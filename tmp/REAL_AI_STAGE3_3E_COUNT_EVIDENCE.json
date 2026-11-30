@@ -1,0 +1,16 @@
+{
+  "record_type": "FAILED_COUNT_ATTEMPT_ONLY",
+  "source": "REAL_API_COUNT_ATTEMPT",
+  "successful_count_evidence": false,
+  "model_id": "gpt-6-luna",
+  "endpoint": "/v1/responses/input_tokens",
+  "http_status": 401,
+  "request_id": "req_0811b9bacf2e495da098df10d9885978",
+  "error_code": "token_invalidated",
+  "error_type": "unavailable",
+  "error_param": "unavailable",
+  "input_tokens": null,
+  "full_request_sha256": null,
+  "count_projection_sha256": null,
+  "note": "This is a sanitized failed-attempt record, not valid REAL_API Count Evidence. Exact request hashes were not retained when the Count API rejected the request."
+}

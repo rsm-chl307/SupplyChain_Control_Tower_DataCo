@@ -1,0 +1,22 @@
+{
+  "calls": [],
+  "case": "missing_argument",
+  "code": "EXPECTED_BEHAVIOR",
+  "count_projection_sha256": "3f15a7c45c9fe16f07d38bf0b0098876611785246a8e8f070cc310540857d3fa",
+  "count_request_id": "req_101aa5cf855a452292bb50b80d4d59d0",
+  "expected_function": null,
+  "full_request_sha256": "0de67d4a949abd74f7e02c612337d374afc718240942290490f3ca2da51540f2",
+  "http_status": 200,
+  "input_tokens": 220,
+  "model_id": "gpt-6-luna",
+  "output_tokens": 34,
+  "request_id": "req_f8188c682c0349b29946ae7ef7395665",
+  "response_id": "resp_048062af8b4d4fca016b0d804bcfa087d0b86c701bc2ff9f42",
+  "response_sha256": "cedb50827df0cafa1f697f26c266e3e11b4c2b98410bd3930c94328d715455f9",
+  "response_status": "completed",
+  "source": "REAL_API_TOOL_PROBE",
+  "stage": "GENERATION",
+  "status": "PASS",
+  "text_present": true,
+  "total_tokens": 254
+}

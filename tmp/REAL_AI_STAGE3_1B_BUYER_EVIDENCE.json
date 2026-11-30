@@ -1,0 +1,11 @@
+{
+  "api_request_id": "req_7483e552dcc84a02b8ef91cc1c2abc69",
+  "context_id": "ctx-0ba2cefc866d37c0bd67f7fa",
+  "count_projection_sha256": "a72e152f1f0d4468e59fc9446bdf5e320ce7da1407ea0148f01b254cf3e7d53d",
+  "counted_at_utc": "2026-11-30T09:12:35.482280+00:00",
+  "full_request_sha256": "ebba9591674c98da1bf0c58ff84dea32a9b9f4c1acedac560eba5279b262e953",
+  "http_status": 200,
+  "input_tokens": 4321,
+  "model_id": "gpt-6-luna",
+  "source": "REAL_API"
+}

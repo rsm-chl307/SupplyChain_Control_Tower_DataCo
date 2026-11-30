@@ -1,0 +1,30 @@
+{
+  "calls": [
+    {
+      "arguments": {
+        "plant_id": "DEMO-PLANT"
+      },
+      "name": "dummy_plant_capacity",
+      "schema_validation": "PASS"
+    }
+  ],
+  "case": "multiple_select",
+  "code": "EXPECTED_BEHAVIOR",
+  "count_projection_sha256": "33f31bd3c523190e02c56322f9818bf03e2e241d8d695da85594dba9ca25bd16",
+  "count_request_id": "req_505f8edac5db48fa8ee889381d49e64d",
+  "expected_function": "dummy_plant_capacity",
+  "full_request_sha256": "ab7f0e5f7d3b47374febcba052c27d13337182caf2c856bedd4205bed941e45a",
+  "http_status": 200,
+  "input_tokens": 214,
+  "model_id": "gpt-6-luna",
+  "output_tokens": 46,
+  "request_id": "req_2a7e4004cb7a49dbac698119d90bad1e",
+  "response_id": "resp_002bf0c1f57d3c56016b0d804629e487d092fb3524035ac1e5",
+  "response_sha256": "0b34bddcf25bfaaf39610609f16800be9d2e65b41df7c3a8dbc1273da65b61f3",
+  "response_status": "completed",
+  "source": "REAL_API_TOOL_PROBE",
+  "stage": "GENERATION",
+  "status": "PASS",
+  "text_present": false,
+  "total_tokens": 260
+}

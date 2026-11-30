@@ -1,0 +1,10 @@
+{
+  "record_type": "GENERATION_NOT_EXECUTED",
+  "source": "NONE",
+  "successful_structured_evidence": false,
+  "reason": "Fresh Count API returned HTTP 401 token_invalidated; Generation gate remained closed.",
+  "generation_request_id": null,
+  "response_id": null,
+  "actual_usage": null,
+  "schema_validation": "NOT EXECUTED"
+}

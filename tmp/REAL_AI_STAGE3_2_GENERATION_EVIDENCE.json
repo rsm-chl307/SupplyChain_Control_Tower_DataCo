@@ -1,0 +1,23 @@
+{
+  "api_request_id": "req_2a23926e69aa41dd8bc48574bbe1c1c9",
+  "cache_write_input_tokens": 4501,
+  "cached_input_tokens": 0,
+  "context_id": "ctx-907fe1476d5fa7bb51cfd5f8",
+  "count_projection_sha256": "3407a374fca0c4be70f51cfb9f8b54d789e6363d70bf26c993615fbc208fe4d8",
+  "count_request_id": "req_fd7f49af0f2e40fda7ae66529766152e",
+  "counted_input_tokens": 4504,
+  "full_request_sha256": "327234e6fb3a55d384c9ef17edbeaa7e057517f37cae0108f1ebc2a3f4b1397a",
+  "generated_at_utc": "2026-11-30T09:20:44.362443+00:00",
+  "http_status": 200,
+  "input_tokens": 4504,
+  "model_id": "gpt-6-luna",
+  "output_text_length": 126,
+  "output_text_sha256": "21de85531093cb0bd4e14b3c6e3fd7ccb38b5641d1eee08b90aeb328ff688a9b",
+  "output_tokens": 72,
+  "reasoning_output_tokens": 37,
+  "response_id": "resp_03371d87f851c3c3016b0d3fe9b96c87d08149b5ff85dc38b8",
+  "response_sha256": "ed82ed5b4f157dbb543b19091af9e80e4e55b1371311a9a614ba0126bfef10e3",
+  "response_status": "completed",
+  "source": "REAL_API_GENERATION",
+  "total_tokens": 4576
+}

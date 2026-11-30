@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from contextlib import closing
+from copy import deepcopy
 from decimal import Decimal
 import hashlib
 import json
@@ -24,6 +25,13 @@ from src.ai_copilot.decision_prep import (
 
 PRICING_SOURCE = "https://developers.openai.com/api/docs/models/gpt-6-luna"
 PRICING_CHECKED_UTC = "2026-11-30"
+BASIC_TEXT_OUTPUT_TOKENS = 512
+BASIC_TEXT_INSTRUCTIONS = (
+    "Use only the supplied synthetic Planning context. Answer the question in one concise "
+    "sentence. Do not invent metrics or execute business actions."
+)
+
+
 @dataclass(frozen=True)
 class PreparedEnvelope:
     wire: bytes
@@ -44,6 +52,21 @@ def prepare_envelope(context: dict, question: str, *, review: ValidatedBrief,
     if type(tools) is not tuple or tools or type(history) is not tuple or history:
         raise PreparationRejected("Tools or conversation history are unsupported")
     prompt = prepare_prompt(context, question, review=review)
+    # The local response validator retains the full JSON Schema. The API's
+    # strict Structured Outputs subset excludes uniqueItems and const.
+    api_schema = deepcopy(RESPONSE_SCHEMA)
+    api_schema["properties"]["response_version"] = {
+        "type": "string", "enum": [RESPONSE_SCHEMA["properties"]["response_version"]["const"]]
+    }
+    def strip_unique_items(value):
+        if isinstance(value, dict):
+            value.pop("uniqueItems", None)
+            for child in value.values():
+                strip_unique_items(child)
+        elif isinstance(value, list):
+            for child in value:
+                strip_unique_items(child)
+    strip_unique_items(api_schema)
     arguments = {
         "model": FIXED_MODEL_ID,
         "instructions": prompt["system_instructions"] + "\n" + prompt["role_instructions"],
@@ -55,7 +78,7 @@ def prepare_envelope(context: dict, question: str, *, review: ValidatedBrief,
             "response_contract_version": prompt["response_contract_version"],
         }).decode(),
         "text": {"format": {"type": "json_schema", "name": "decision_response_v1",
-                            "strict": True, "schema": RESPONSE_SCHEMA}},
+                            "strict": True, "schema": api_schema}},
         "tools": [], "tool_choice": "none", "truncation": "disabled",
         "store": False, "stream": False, "background": False,
         "max_output_tokens": MAX_OUTPUT_TOKENS,
@@ -66,6 +89,24 @@ def prepare_envelope(context: dict, question: str, *, review: ValidatedBrief,
     return PreparedEnvelope(wire, hashlib.sha256(wire).hexdigest(),
                             hashlib.sha256(count_wire).hexdigest(),
                             context["context_id"], FIXED_MODEL_ID, MAX_OUTPUT_TOKENS)
+
+
+def prepare_basic_text_envelope(context: dict, question: str, *,
+                                review: ValidatedBrief) -> PreparedEnvelope:
+    """Derive the one-shot basic text profile from the validated Planner envelope."""
+    base = prepare_envelope(context, question, review=review)
+    body = json.loads(base.wire)
+    body["instructions"] = BASIC_TEXT_INSTRUCTIONS
+    body["text"] = {"format": {"type": "text"}}
+    body["max_output_tokens"] = BASIC_TEXT_OUTPUT_TOKENS
+    wire = canonical_bytes(body)
+    count_wire = canonical_bytes({key: body[key] for key in (
+        "model", "instructions", "input", "text", "tools", "tool_choice", "truncation")})
+    envelope = PreparedEnvelope(wire, hashlib.sha256(wire).hexdigest(),
+                                hashlib.sha256(count_wire).hexdigest(),
+                                base.context_id, FIXED_MODEL_ID, BASIC_TEXT_OUTPUT_TOKENS)
+    validated_count_wire(envelope)
+    return envelope
 
 
 @dataclass(frozen=True)
@@ -80,7 +121,7 @@ class TokenCountEvidence:
 
 
 def validated_count_wire(envelope: PreparedEnvelope) -> bytes:
-    """Validate a canonical offline envelope and its Count projection."""
+    """Return the endpoint-supported projection of an unchanged full envelope."""
     if type(envelope) is not PreparedEnvelope:
         raise PreparationRejected("Prepared request invalid")
     try:
@@ -95,10 +136,15 @@ def validated_count_wire(envelope: PreparedEnvelope) -> bytes:
             or body.get("model") != FIXED_MODEL_ID or body.get("tools") != []
             or body.get("tool_choice") != "none" or body.get("stream") is not False
             or body.get("background") is not False or body.get("store") is not False
-            or body.get("max_output_tokens") != MAX_OUTPUT_TOKENS
-            or envelope.max_output_tokens != MAX_OUTPUT_TOKENS
+            or body.get("max_output_tokens") != envelope.max_output_tokens
             or envelope.model_id != FIXED_MODEL_ID
             or not re.fullmatch(r"[a-f0-9]{64}", envelope.wire_sha256)):
+        raise PreparationRejected("Prepared request invalid")
+    if envelope.max_output_tokens == BASIC_TEXT_OUTPUT_TOKENS:
+        if (body.get("instructions") != BASIC_TEXT_INSTRUCTIONS
+                or body.get("text") != {"format": {"type": "text"}}):
+            raise PreparationRejected("Prepared request invalid")
+    elif envelope.max_output_tokens != MAX_OUTPUT_TOKENS:
         raise PreparationRejected("Prepared request invalid")
     return expected_count
 

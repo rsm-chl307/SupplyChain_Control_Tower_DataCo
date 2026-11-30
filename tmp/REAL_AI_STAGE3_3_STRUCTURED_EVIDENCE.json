@@ -1,0 +1,22 @@
+{
+  "record_type": "FAILED_VALIDATION_ATTEMPT_ONLY",
+  "source": "REAL_API_STRUCTURED_GENERATION_ATTEMPT",
+  "result": "FAILED_LOCAL_VALIDATION",
+  "error_code": "STRUCTURED_LOCAL_VALIDATION_FAILED",
+  "model_id": "gpt-6-luna",
+  "count_request_id": "req_39e2e94f8c5c47fca675ed49e9437bad",
+  "generation_request_id": "req_c7ddd70a868146e89a4eef5d68844fa5",
+  "full_request_sha256": "a6d315a73cbdd9237d36fb77331e88bc551f6b5b52fb9ba2cd144534c720c36b",
+  "count_projection_sha256": "85b3991057f776d42440c50aa6e62e8fdc95cb5bf409e744f3b9b0ce3b63b768",
+  "counted_input_tokens": 4865,
+  "http_status": 200,
+  "response_status": "completed",
+  "assistant_output_nonempty": true,
+  "json_parse": "PASS",
+  "local_schema_validation": "FAIL",
+  "response_id": null,
+  "response_sha256": null,
+  "structured_output_sha256": null,
+  "actual_usage": null,
+  "note": "This is a failure record, not REAL_API Structured Generation Evidence. The adapter did not persist raw response content or values after local validation failed."
+}

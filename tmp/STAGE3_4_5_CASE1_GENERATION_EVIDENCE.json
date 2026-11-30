@@ -1,0 +1,30 @@
+{
+  "calls": [
+    {
+      "arguments": {
+        "product_id": "DEMO-PRODUCT"
+      },
+      "name": "dummy_product_risk",
+      "schema_validation": "PASS"
+    }
+  ],
+  "case": "single_forced",
+  "code": "EXPECTED_BEHAVIOR",
+  "count_projection_sha256": "d8fe41bd8c14be9b1c943ae6c224fcba645c4916c0c23ee82160f081b886de22",
+  "count_request_id": "req_9b831d4263c74f4a8ccc12ee5b0698dc",
+  "expected_function": "dummy_product_risk",
+  "full_request_sha256": "6dd2f1011b9da5011e4d3b11480e7d9087af5a6b3615c55af2c3875a1a29b0f7",
+  "http_status": 200,
+  "input_tokens": 178,
+  "model_id": "gpt-6-luna",
+  "output_tokens": 41,
+  "request_id": "req_41832f3a150546cfb9254ab4e521a62c",
+  "response_id": "resp_0553ca5998f1ac25016b0d8043c1e487d098f4faa63546e7a6",
+  "response_sha256": "02157d4bf952208348962c5d6311498679c96190e04668a21d11e5095608ec76",
+  "response_status": "completed",
+  "source": "REAL_API_TOOL_PROBE",
+  "stage": "GENERATION",
+  "status": "PASS",
+  "text_present": false,
+  "total_tokens": 219
+}
