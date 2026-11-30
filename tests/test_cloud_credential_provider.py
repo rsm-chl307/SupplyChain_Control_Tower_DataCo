@@ -2,10 +2,13 @@
 import unittest
 import sys
 import types
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from src.ai_copilot.credential_provider import (
-    CredentialUnavailable, StreamlitSecretsCredential, credential_provider,
+    CredentialUnavailable, LocalValidationFileCredential, StreamlitSecretsCredential,
+    credential_provider,
 )
 
 
@@ -43,6 +46,53 @@ class CredentialProviderTests(unittest.TestCase):
             credential_provider("windows", secrets={})
         with self.assertRaises(ValueError):
             credential_provider("unknown")
+
+    def test_local_validation_reads_only_explicit_fake_key_file(self):
+        fake = "sk-fake-local-validation-key-only"
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "openai_api_key"
+            path.write_text(fake + "\n", encoding="ascii")
+            path.chmod(0o600)
+            provider = credential_provider("local_validation", path=path)
+            self.assertIsInstance(provider, LocalValidationFileCredential)
+            self.assertEqual(provider.get_api_key(), fake)
+            self.assertNotIn(fake, repr(provider))
+            self.assertNotIn(fake, repr(provider.__dict__))
+
+    def test_local_validation_missing_key_fails_without_leak(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "missing"
+            with self.assertRaisesRegex(CredentialUnavailable, "unavailable") as caught:
+                credential_provider("local_validation", path=path).get_api_key()
+            self.assertNotIn("sk-", str(caught.exception))
+
+    def test_local_validation_rejects_unsafe_file_and_bad_value(self):
+        fake = "sk-fake-local-validation-key-only"
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "openai_api_key"
+            path.write_text(fake, encoding="ascii")
+            path.chmod(0o644)
+            with self.assertRaises(CredentialUnavailable):
+                credential_provider("local_validation", path=path).get_api_key()
+            path.chmod(0o600)
+            path.write_text("not-a-key\n", encoding="ascii")
+            with self.assertRaises(CredentialUnavailable):
+                credential_provider("local_validation", path=path).get_api_key()
+            path.write_text(fake, encoding="ascii")
+            link = Path(directory) / "link"
+            link.symlink_to(path)
+            with self.assertRaises(CredentialUnavailable):
+                credential_provider("local_validation", path=link).get_api_key()
+
+    def test_local_validation_source_is_explicit(self):
+        default = credential_provider("local_validation")
+        self.assertEqual(default._path, Path.home() / ".config/pc-validation/openai_api_key")
+        with self.assertRaises(ValueError):
+            credential_provider("local_validation", secrets={})
+        with self.assertRaises(ValueError):
+            credential_provider("streamlit_cloud", path=Path("/tmp/unused"))
+        with self.assertRaises(ValueError):
+            credential_provider("windows", path=Path("/tmp/unused"))
 
 
 if __name__ == "__main__":
