@@ -62,6 +62,8 @@ Never commit a `secrets.toml`. The release builder rejects that file name.
 5. **Browser UAT** on the public URL: English and Traditional Chinese, a fail-closed message, role switch, expiry.
 6. **Stage 8 acceptance report** under `docs/ai_copilot/real_ai_roadmap/stage_8/`.
 
+> **Lesson from Stage 8 (2026-12-01): after every publish, use "Reboot app".** Streamlit Cloud's automatic "Pulling code changes … Updated app!" re-runs the page script, but objects held in `st.cache_resource` survive it. The shared `CloudAIService` is one of these objects, so it kept the pre-update code, and the new `AI_PROCESS_DAILY_QUESTION_LIMIT` override was ignored until a full reboot. A full reboot also resets the process-local counters.
+
 ## 3. Operations
 
 | Situation | Action |
