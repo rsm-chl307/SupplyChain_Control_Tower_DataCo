@@ -1,0 +1,42 @@
+# P5 eight-scenario evaluation enablement — local implementation
+
+**2026-11-25. Status: BLOCKED at WP3.** WP1 and WP2 are implemented and verified with isolated synthetic tests. WP3 cannot safely cross the Windows Host authorization boundary with the current trusted components; WP4 consequently was not started. No real API call, EV-01 close-out, paid Ledger/Archive operation, Windows deployment, Auto-Run change, or Credential Manager access occurred.
+
+## Source and scope
+
+Reviewed `EIGHT_SCENARIO_MODEL_EVALUATION_PREPARATION.md`, `EIGHT_SCENARIO_EVALUATION_EXECUTION_STATUS.md`, `EIGHT_SCENARIO_BLOCKER_RESOLUTION_PLAN.md`, the pinned `cases.v2.json`, Owner approval and paid Ledger code, Token Count workflow, Provider, Archive, and Windows Runner. The approved registry is EV-01–EV-07 and EV-08-LR, including EV-04 Combined Stress. The corpus hash remains `08a34585b1cb819c82093adb4828734cb05507ea6b6cd6448efc5cc0d819ff50`. Fixture, Ground Truth, prohibited-conclusion, rubric, and partial-coverage rules were not changed.
+
+## WP1 — Owner identity for count failure reconciliation: IMPLEMENTED LOCALLY
+
+**Files:** `src/ai_copilot/p5_token_count_orchestrator.py`, `src/ai_copilot/local_token_count_e2e.py`, `tests/test_p5_token_count_reconciliation.py`.
+
+The existing `OwnerVerifier` and pinned `ApprovalStore` identity are reused. Reconciliation does **not** create or consume a Generation/Campaign approval. `authorize_confirmed_failure()` requires authentication against the existing configured Owner verifier, verifies the exact original Request/Response evidence, and issues a short-lived in-memory authorization bound to purpose, UUID, Case, Run, both file hashes, disposition and reason. `reconcile_confirmed_failure()` reauthenticates and rechecks those bindings and the original HTTP 400 evidence before its existing atomic event/state transaction. The append-only event records the Owner-verifier fingerprint and authorization reference. Duplicate, expired, reused or mismatched authorization fails closed. An old unauthenticated `LOCAL_OPERATOR_CONFIRMATION` event remains readable but no longer releases the global gate. The CLI uses hidden password input and still requires the exact UUID confirmation.
+
+**Focused evidence:** `python -B -m unittest -q tests.test_p5_token_count_reconciliation tests.test_local_token_count_e2e` → **14 passed**; after tightening legacy-event handling, its direct regression test → **1 passed**. Tests used temporary SQLite, a synthetic Owner verifier/store and synthetic HTTP 400 evidence. They covered authentication, binding, expiry, tampering, duplicate close-out, append-only/restart integrity, ordinary FAILED and unresolved UNKNOWN. The configured production Owner identity was not tested or provisioned. The real EV-01 remains UNKNOWN; its actual close-out requires separate explicit Owner confirmation and the existing verifier/store configuration.
+
+## WP2 — versioned evaluation namespace: IMPLEMENTED LOCALLY
+
+**Files:** new `src/ai_copilot/evaluation_namespace.py`, `src/ai_copilot/p5_token_count_orchestrator.py`, new `tests/test_p5_evaluation_namespace.py`.
+
+`p5-eight-scenario-evaluation-v1` / `paid-p5-eight-scenario-evaluation-v1` binds the approved roster digest `182d77d84b9ca047a90ea3491bf8a09efd192bc7639d496dbd3fc56c257e67b3`, pinned corpus digest, spec version and `gpt-6-luna`. It has an exclusive Container metadata root under `<legacy exchange>/evaluations/<namespace>` and an explicit Windows mapping under `C:\SupplyChainCopilot\api_exchange\evaluations\<namespace>`. Creation does not overwrite the historical root or its state. The namespace must verify its exact metadata and read the historical SQLite state in read-only mode before supplying count configuration. The production P5 `assert_new_workflow_allowed()` and `prepare()` paths apply the same legacy gate for this namespace, preventing the new state path from hiding the existing EV-01 UNKNOWN. Preparation also rejects a UUID already present in historical or sibling namespace state/artifacts. Within-namespace Case/UUID uniqueness remains enforced by the existing workflow table. No namespace was created in the production exchange.
+
+**Focused evidence:** `python -B -m unittest -q tests.test_p5_evaluation_namespace` → **5 passed**; `python -B -m unittest -q tests.test_p5_windows_token_count_orchestrator` → **12 passed** after the Prepare change. Tests covered metadata/restart, registry/corpus binding, path mapping, unresolved historical lock, unchanged historical row, duplicate namespace creation, cross-namespace UUID collision, and tampered metadata. The earlier combined run of these modules also passed **16/16** before the final UUID-collision check was added. The versioned Windows path is a mapping only: the currently deployed count Worker still polls its fixed legacy path. Host deployment/configuration is a separate future operation.
+
+## WP3 — Windows-only Generation: BLOCKED BEFORE IMPLEMENTATION
+
+`tools/windows_api_runner/api_runner.py` fixes its operation to `input_token_count` and its destination to `/v1/responses/input_tokens`; the Worker and schemas are count-only. `src/ai_copilot/provider.py::execute_authorized()` keeps real dispatch locked, rejects a no-transport live call, and its dormant HTTP branch would require an API key inside the Container. Existing Owner Approval and Ledger claim are verifiable inside the Container, but no Host-held trust anchor or Host-verifiable operation-specific dispatch permit exists. A Package field containing an approval/claim reference would be Container-controlled text: the Host could not independently prove it was issued after valid budget, Archive Intent and one-use Ledger claim. Manual `EXECUTE` confirms operator intent but does not validate that missing paid-authorization link.
+
+**Minimum Owner decision needed:** choose how the Windows Host will independently authenticate an exact, one-use Generation permit issued *after* the existing P5 gates, including the Host trust anchor/provisioning and revocation/recovery behavior. A Host-pinned verification key or an explicitly approved Host-local authorization check are possible designs, not approved implementations. Any choice must bind the exact namespace, Case, Run, payload, count evidence, approval, Ledger claim and Archive Intent. It must not reuse the API key as approval proof, accept a bare Container-supplied reference, alter the existing count contract, or enable Auto-Run. Once decided, a separate versioned Generation operation and Fake Host tests can be implemented without changing the locked count path. No WP3 code or tests were added.
+
+## WP4 — sequential evaluation coordinator: NOT STARTED
+
+WP4 depends on a valid WP3 Host permit and response contract. The current local count CLI closes its trusted SyntheticHarness when count finishes, and the present paid Ledger holds a case when billed charge is missing. A future coordinator must retain the same live Run/Brief/ProviderRequest/payload through Count → Generation and release the next case only after independently verified charge evidence. Usage alone cannot establish charge. No Fake eight-case generation result or billing state was fabricated.
+
+## Safety and next actions
+
+- Production EV-01 Request, Response, UUID and UNKNOWN state were left unchanged. A final `mode=ro` SQLite query of its original UUID returned `('EV-01', 'UNKNOWN')`. New namespace activation remains blocked by that UNKNOWN until a separately authorized, evidence-validated close-out.
+- The real Provider lock, P1/P2/P3 contracts, Token Count package, Evidence Gate, paid Ledger, Archive and Windows deployment were not changed.
+- All tests were offline and synthetic. No API key was read or logged; no real count or Generation request was sent. `git diff --check` passed. Existing unrelated worktree changes were preserved; no commit/push was made.
+- Windows Host deployment is still required after a safe Generation operation is implemented and separately reviewed. Actual EV-01 close-out, Host deployment, Token Count, Generation, and production Ledger/Archive use all require separate Owner authorization.
+
+**Readiness:** technical enablement is partial. The first real eight-scenario evaluation is **not ready**: historical EV-01 remains unresolved, the Host-verifiable Generation permit is undecided, Windows Generation is unimplemented, and charge reconciliation cannot yet release a case.

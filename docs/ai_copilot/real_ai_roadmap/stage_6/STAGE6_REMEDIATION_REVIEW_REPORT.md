@@ -4,7 +4,7 @@ Date: 2026-12-01. Reviewer: Claude. Real AI roadmap Stage 6 (not the older deplo
 
 ## 1. Objective and scope
 
-Independently verify Codex's targeted offline remediation (`tmp/stage_6/STAGE6_REMEDIATION_EXECUTION_REPORT.md`) against the diagnosis (`tmp/stage_6/STAGE6_TOOL_CALL_DIAGNOSIS.md`), decide whether it can be accepted as the local implementation baseline, and define what remains before the next Planner live validation.
+Independently verify Codex's targeted offline remediation (`docs/ai_copilot/real_ai_roadmap/stage_6/history/STAGE6_REMEDIATION_EXECUTION_REPORT.md`) against the diagnosis (`docs/ai_copilot/real_ai_roadmap/stage_6/history/STAGE6_TOOL_CALL_DIAGNOSIS.md`), decide whether it can be accepted as the local implementation baseline, and define what remains before the next Planner live validation.
 
 Out of scope: credential access, any real Count/Generation request, Buyer and what-if live cases, Stage 7/8, Git commit/push. None of these occurred.
 
@@ -25,7 +25,7 @@ Out of scope: credential access, any real Count/Generation request, Buyer and wh
 
 ## 3. Files inspected
 
-`src/ai_copilot/stage6_local_validation.py` (request builder, `verify_tool_request`, `parse_selection`, `prepare_explanation_request`, offline loop), `tmp/stage_6/run_stage6_live_validation.py`, `src/ai_copilot/stage6_live_budget.py`, `tests/test_stage6_local_validation.py`, `tests/test_stage6_live_runner.py`, `src/ai_copilot/local_tool_contracts.py`, `local_tool_gateway.py`, `local_tool_orchestrator.py` (diff vs `64ca69a`), `src/ai_copilot/provider.py`, `cloud_ai_service.py`, `decision_prep.py`.
+`src/ai_copilot/stage6_local_validation.py` (request builder, `verify_tool_request`, `parse_selection`, `prepare_explanation_request`, offline loop), `docs/ai_copilot/real_ai_roadmap/stage_6/history/run_stage6_live_validation.py`, `src/ai_copilot/stage6_live_budget.py`, `tests/test_stage6_local_validation.py`, `tests/test_stage6_live_runner.py`, `src/ai_copilot/local_tool_contracts.py`, `local_tool_gateway.py`, `local_tool_orchestrator.py` (diff vs `64ca69a`), `src/ai_copilot/provider.py`, `cloud_ai_service.py`, `decision_prep.py`.
 
 Files modified by this review: none in source/tests. Created: this report; moved the handover report into `docs/ai_copilot/real_ai_roadmap/project_handover/`.
 

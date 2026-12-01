@@ -1,6 +1,6 @@
 # AI Decision Copilot V1.2 — P5 Eight-Call Ledger Design Report
 
-Date: **2026-11-22 UTC**. **Decision: READY FOR OWNER IMPLEMENTATION AUTHORIZATION** for a separate **offline-only Ledger implementation stage**, subject to the explicit design decisions below. This document does **not** approve provisioning, eight actual allowances, a budget, API execution or production activation. The implementation-ready specification is [EIGHT_CALL_LEDGER_IMPLEMENTATION_SPEC.md](p5_offline_evaluation/EIGHT_CALL_LEDGER_IMPLEMENTATION_SPEC.md).
+Date: **2026-11-22 UTC**. **Decision: READY FOR OWNER IMPLEMENTATION AUTHORIZATION** for a separate **offline-only Ledger implementation stage**, subject to the explicit design decisions below. This document does **not** approve provisioning, eight actual allowances, a budget, API execution or production activation. The implementation-ready specification is [EIGHT_CALL_LEDGER_IMPLEMENTATION_SPEC.md](../../../ai_copilot/p5_offline_evaluation/EIGHT_CALL_LEDGER_IMPLEMENTATION_SPEC.md).
 
 ## Sequencing and evidence baseline
 

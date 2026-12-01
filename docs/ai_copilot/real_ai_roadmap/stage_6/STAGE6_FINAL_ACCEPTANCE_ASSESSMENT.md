@@ -4,7 +4,7 @@ Date: 2026-12-01. Assessor: Claude. Real AI roadmap Stage 6. **Recommendation: A
 
 > **Owner decision (2026-12-01): ACCEPTED — PASS WITH LIMITATIONS.** The limitations in §6 carry forward. The Owner also authorized the start of Stage 7, beginning with the Stage 7 specification.
 
-This supersedes the BLOCKED decision in `tmp/stage_6/STAGE6_FINAL_ACCEPTANCE_REPORT.md`. Section 7 keeps that earlier decision as history.
+This supersedes the BLOCKED decision in `docs/ai_copilot/real_ai_roadmap/stage_6/history/STAGE6_FINAL_ACCEPTANCE_REPORT.md`. Section 7 keeps that earlier decision as history.
 
 ## 1. Scope
 
@@ -83,7 +83,7 @@ No validation rule was relaxed and no acceptance criterion was broadened. Final 
 
 ## 7. History
 
-The 2026-12-01 BLOCKED decision (`tmp/stage_6/STAGE6_FINAL_ACCEPTANCE_REPORT.md`) was correct when it was made. It was caused by a test-design inconsistency (`tool_choice=auto` against a mandatory tool call), not by model incapability. The remediation and the tranches above resolve it.
+The 2026-12-01 BLOCKED decision (`docs/ai_copilot/real_ai_roadmap/stage_6/history/STAGE6_FINAL_ACCEPTANCE_REPORT.md`) was correct when it was made. It was caused by a test-design inconsistency (`tool_choice=auto` against a mandatory tool call), not by model incapability. The remediation and the tranches above resolve it.
 
 ## 8. Recommended Owner decision
 

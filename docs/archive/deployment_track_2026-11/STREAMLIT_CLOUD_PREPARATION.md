@@ -1,0 +1,13 @@
+# Streamlit Community Cloud preparation
+
+**Current status: Stage 7 Cloud source candidate prepared locally; publication remains unapproved.** The reviewed list excludes the P5 authorized execution module, campaign, local Owner gate and Windows Runner. The builder rejects changes to the pinned list and emits a SHA-256 release manifest. Python 3.12 and actual Community Cloud deployment remain unverified; Stage 8 Owner authorization is required before publication.
+
+## Build source and review it
+
+From the repository root, run `python -B scripts/build_streamlit_demo_source.py /tmp/sct-demo-source-NEWNAME` with a fresh output path. The builder uses only the pinned paths in `STREAMLIT_CLOUD_ALLOWLIST.txt`; it does not scan directories for new files. The list includes the Streamlit entry point, Cloud AI modules, reviewed business definitions, required backend Python files, synthetic fixture, upload templates, locale files, guide, credential adapter, and dependency/configuration files. It excludes `data/raw`, `data/processed`, runtime `tmp`, notebooks, browser artifacts, Power BI files and local paid execution components. Inspect `CLOUD_RELEASE_MANIFEST.json` and the complete output before any Stage 8 publication.
+
+The Streamlit entry point is `dashboard/scenario_planning_app.py`. Select Python 3.12 in Cloud deployment settings. Root `requirements.txt` defines the Python dependencies. `.streamlit/config.toml` sets the upload/message limits. No `packages.txt` is required by the synthetic app path. Community Cloud takes dependencies from the repository root or entrypoint directory [Streamlit dependencies](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies).
+
+For a future, separately authorized API workflow, store `OPENAI_API_KEY` only in Streamlit app Secrets. Keep the local Windows key in Windows Credential Manager. The adapter `src.ai_copilot.credential_provider.credential_provider()` selects one source explicitly and never falls back. Do not add `.streamlit/secrets.toml` to Git. Secret presence is not permission to dispatch. The current Streamlit UI uses a Fake Provider; real generation remains locked and P5 Cloud input-token counting is not wired. The runtime filesystem cannot be treated as durable P5 workflow or audit storage.
+
+The generated demo source contains no DataCo reference inputs. Its independent-week view will report that those inputs are unavailable. The sequential synthetic demo and CSV upload use the same source code and validation logic as local. Uploaded and generated runtime files may be lost after Cloud restart; download outputs needed for later review. A production deployment, public URL, and real API use require separate authorization.

@@ -8,7 +8,7 @@ Local `HEAD` is the existing `445bc3e8679c052ac70eea390c0082de6a98d10a`. Read-on
 
 ## Codex environment repair checkpoint — 2026-11-26
 
-Codex's user `shell_environment_policy.include_only` omitted `REMOTE_CONTAINERS_IPC` and `VSCODE_IPC_HOOK_CLI`, which the VS Code Dev Containers credential helper needs. The policy was backed up and minimally updated to pass both dynamic values from a future VS Code-launched Codex session. Current-session environment and GitHub dry-run remain unverified after the edit because Codex CLI must be relaunched. Local `445bc3e` remains unpushed; the last verified remote SHA is `7de1ea9`. See [environment inheritance repair](CODEX_VSCODE_ENVIRONMENT_INHERITANCE_REPAIR_REPORT.md).
+Codex's user `shell_environment_policy.include_only` omitted `REMOTE_CONTAINERS_IPC` and `VSCODE_IPC_HOOK_CLI`, which the VS Code Dev Containers credential helper needs. The policy was backed up and minimally updated to pass both dynamic values from a future VS Code-launched Codex session. Current-session environment and GitHub dry-run remain unverified after the edit because Codex CLI must be relaunched. Local `445bc3e` remains unpushed; the last verified remote SHA is `7de1ea9`. See [environment inheritance repair](../environment/CODEX_VSCODE_ENVIRONMENT_INHERITANCE_REPAIR_REPORT.md).
 
 ## Authentication recovery update — 2026-11-26
 

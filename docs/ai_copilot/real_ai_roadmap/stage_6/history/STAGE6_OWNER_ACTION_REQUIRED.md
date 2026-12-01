@@ -1,0 +1,17 @@
+# Stage 6 — Owner action required before live validation (2026-12-01)
+
+## Current gate
+
+Stage 5 was accepted and published as `64ca69a7f20903dfcfbff5ce8918054e2f8f08a0`. Stage 6 local request/tool/explanation and bounded synthetic what-if preparation use Mock and source-backed data only. **No credential was read and no live Count or Generation request was sent.** Offline checks cannot establish real-model tool selection, result interpretation or user-interface behavior. The production Fake default, `AI_REAL_PROVIDER_ENABLED=False`, `REAL_PROVIDER_DISPATCH_LOCKED=True`, and production `tools=[]` / `tool_choice=none` remain unchanged.
+
+## Exact Owner action
+
+Authorize one bounded **local Stage 6 live validation** using the existing `LocalValidationFileCredential` loader, after the Owner has checked that the temporary credential is valid. The requested ceiling is **six fresh Responses Input Token Count requests and six matching Responses Generation requests**, with no retry, fixed `gpt-6-luna`, no model fallback, at most 8,000 counted input tokens and 2,500 configured output tokens per Generation. The six turns are two per case: Planner source-backed read; Buyer inventory read; Planner bounded in-memory what-if. Each turn's exact Count and fingerprint must pass before that turn's Generation. A failed Count, rejected call, incomplete response, failed local validation, HTTP/auth error, or usage overrun ends the validation; unused request allowance is not a retry allowance. All tool execution stays in the local approved synthetic Gateway, with no production dispatch, Cloud path or business write. No key is to be pasted into a prompt or report.
+
+The Owner should also confirm the spending ceiling for this local validation and approve use of the current official Standard pricing for reservation. As checked on 2026-12-01, the [official GPT-6 Luna model page](https://developers.openai.com/api/docs/models/gpt-6-luna) lists $0.10 per million input tokens and $0.50 per million output tokens (cached input and other processing tiers differ). Six Generations at the hard token caps imply a **generation-token-only upper estimate of $0.0123 at these Standard uncached rates**. This is a ceiling calculation, not observed cost or a claim about Count billing, processing tier, cache writes or account charges. Recheck the authoritative price and apply the existing reservation/reconciliation gate before live use; fail closed if the price/tier or budget cannot be established. Prior Stage 3 observed input sizes do not authorize or predict Stage 6 tool-context sizes. The exact Stage 6 inputs are unknown until fresh Count.
+
+This report is a request for later authorization, **not authorization itself**. Until then, real API, credential access, model-tool result feedback and local product behavior remain NOT PERFORMED / NOT VERIFIED. Stage 8 remains the final roadmap stage; this request is Stage 6 only.
+
+## Superseding Owner action — 2026-12-01
+
+The Owner subsequently authorized a USD 0.25 bounded local live validation with up to six fresh Count and six Generation requests. That authorization superseded the pending gate above. One Count and one Generation were executed; the required Planner tool call was absent, so the stop rule ended the trial without retry or further cases. See `STAGE6_LIVE_VALIDATION_REPORT.md` and `STAGE6_FINAL_ACCEPTANCE_REPORT.md`. The unused five Count and five Generation slots are not permission to retry this failed case.

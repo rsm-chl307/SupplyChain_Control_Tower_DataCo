@@ -1,0 +1,12 @@
+# A2 Exact Token Counting Review — 2026-11-30
+
+| Severity | Type | Evidence | Finding / disposition |
+|---|---|---|---|
+| BLOCKER | Confirmed limitation | `src/ai_copilot/decision_prep.py:226-245` | `enforce_token_caps` trusts caller-supplied integers. No issued count evidence or complete request binding; cannot authorize paid generation. Add offline fail-closed admission contract. |
+| HIGH | Confirmed limitation | `src/ai_copilot/cloud_ai_service.py:30,146-158,218-230` | Cloud path uses bytes as a proxy, including pricing input. It is not exact token counting; actual usage may be absent. Do not claim this path meets Planner/Buyer 8k cap. Cloud integration is outside this phase. |
+| INFORMATIONAL | Existing separate evidence | `src/ai_copilot/input_token_count_payload.py`, `src/ai_copilot/token_count_evidence.py` | P5 has a count endpoint payload serializer and hash-bound evidence for its distinct 25k/25k campaign. Those historical counts do not apply to a new Planner/Buyer prompt or current Run. Do not reuse them. |
+| INFORMATIONAL | Official method | [OpenAI token counting guide](https://developers.openai.com/api/docs/guides/token-counting) | `/v1/responses/input_tokens` counts the full model input, including roles, tools, schemas and conversation structure when passed the same request payload. Local tokenizer/byte estimates cannot certify this. No endpoint call is authorized now. |
+| HIGH | Confirmed limitation | `src/ai_copilot/decision_prep.py:126-163` | Prompt Context is bounded in bytes, but no exact input count covers instructions, role, question, Context, schema or tool definitions. Add a canonical offline request fingerprint and require external exact count evidence for future admission. |
+| MEDIUM | Confirmed limitation | `src/ai_copilot/decision_prep.py:231-249` | Usage metadata currently records supplied counts without pre-count/reported usage reconciliation. Add fail-closed reconciliation and explicit missing/overrun states. |
+
+The fixed limits are **8,000 input** and **2,500 output** per request. The eight-case planned allowance is 64,000/20,000 tokens; it is not a paid authorization. The count endpoint may itself require account access; no live compatibility is claimed. If exact count or exact payload identity is unavailable, generation must not proceed. Output usage includes non-visible generated tokens per the [official guide](https://developers.openai.com/api/docs/guides/token-counting).

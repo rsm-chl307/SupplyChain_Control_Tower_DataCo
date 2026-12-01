@@ -1,0 +1,84 @@
+# WP3.6 — Production Readiness & Security Qualification
+
+**Status: APPROVED IMPLEMENTATION BASELINE (2026-11-25).** The Owner subsequently authorized WP3.6 implementation; actual stage status and evidence are maintained in `WP3_6_IMPLEMENTATION_AND_VERIFICATION_REPORT.md`. WP3.5 is **PASS — Offline Fake and Windows Native Fake Validation** within its authorized scope. This document defines qualifications for a future **PRODUCTION-READY CANDIDATE** decision. That decision would not enable live dispatch or authorize a paid request. WP3.7 is proposed only.
+
+## Baseline and evidence boundaries
+
+The Windows Generation path uses a separate manual Host CLI (`tools/windows_api_runner/generation_host.py`), Host Owner gate (`generation_owner.py`), Host-signed Owner Authorization (`generation_authorization.py`), P5 issuer-signed Permit and durable Host claim (`generation_permit.py`), Container paid claim/Proposal/Collect (`src/ai_copilot/eight_call_campaign.py`, `windows_generation_dispatch.py`), and append-only Archive (`evaluation_archive.py`). `deploy_generation.ps1` deploys Generation files independently of the Count Worker. The Host and P5 signing keys have separate purposes; the Windows credential is fetched only by the real Host dispatch path. The Container, Host SQLite, Ledger and Archive commit independently. No distributed exactly-once guarantee exists.
+
+WP3.5-A Host output: Generation deployment 7 files, manifest 25/25, `cryptography==46.0.7`, Count Worker Task `Ready`, one isolated Fake transport call, P1 `SUCCEEDED`, Archive Intent/Result, Ledger `UNKNOWN`, charge null, no real API or Credential Manager access. Fake UUID `a4b4fa7e-6a60-416f-9b97-bb908fe8ec02` and Run `sequential_20261125T075423_88099e3f7291` are unrelated to the historical real EV-01 UNKNOWN request. Host backup: `C:\Users\kenop\AppData\Local\SupplyChainCopilot\backups\generation_6d1b43308e9c495cad2348374997bb4e`; stage: `C:\Users\kenop\AppData\Local\Temp\WP3NativeFakeStage_a63f279f002e4039871d5cc2f72ab638`; isolated Host exchange and state are recorded in `WP3_WINDOWS_NATIVE_ACCEPTANCE_REPORT.md`. WP3.5-B corrected Windows PowerShell run: 13 tests, Python exit 0, `OK`, Host Fake PASS; evidence at `C:\Users\kenop\AppData\Local\Temp\WP35BHostSecurity_87dffce36b6c468aafe06b1ddc781e79`. Container suites and their overlapping counts are recorded separately in `WP3_5_B_IMPLEMENTATION_AND_STAGED_VERIFICATION_REPORT.md`.
+
+**Not yet verified:** formal Owner password operation, real Windows Credential Manager lookup, formal Host and issuer key provisioning/pinning, real provider/model compatibility, production Ledger/Archive migration and recovery, billed charge source, paid dispatch, and Count Worker health. The historical real-provider EV-01 remains unresolved; no close-out is inferred from the Fake case. `REAL_PROVIDER_DISPATCH_LOCKED=True` and Auto-Run disabled remain prerequisites. The signed cost limit is a local authorization bound, not a provider-side hard spending limit.
+
+## Staged roadmap and decision points
+
+| Stage | Objective and main output | Dependency and environment | Owner decision / explicit exclusions |
+|---|---|---|---|
+| WP3.6.0 | Inventory deployed versions, trust anchors, stores, schemas and gaps; approve a technical baseline and evidence checklist. | WP3.5 reports; read-only Container and Host inventory. | Owner reviews scope and production locations. No migration, credential read or live dispatch. |
+| WP3.6.1 | Qualify Windows Credential Manager boundary and rotation/revocation runbook. | Approved .0 baseline; Offline/Fake first, then Owner-controlled Windows tests. | Separate authorization for any real credential presence/lookup. No API call. |
+| WP3.6.2 | Provision and qualify separate Host signing and P5 issuer keys, pinned public keys and custody/recovery procedure. | .0/.1 access model; Offline/Fake plus Owner-controlled Host and Container setup. | Separate approval before creating/importing formal keys or Owner verifier. Never copy private material through exchange. |
+| WP3.6.3 | Qualify production Ledger and Archive schema, backup, migration, event integrity and charge reconciliation. | .0 inventory and .2 trust design; read-only production audit, isolated migration rehearsal, then separately approved production action. | No production DB write under this plan. No claim of atomicity across Host/Container/Archive. |
+| WP3.6.4 | Qualify signed Host/Container handoff, restart, replay and ambiguous-dispatch recovery. | .2 verified anchors and .3 state contract; Offline/Fake then native Host/Container Fake. | No real provider call; preserve original UUID on UNKNOWN. |
+| WP3.6.5 | Qualify Generation-only deployment, supervision, logs, redaction, backup, rollback and operating runbook. | .1–.4; Windows Host review and dry-run with test state. | Production configuration/deployment needs separate Owner approval. Count Worker health is a separate workstream. |
+| WP3.6.6 | Security and operational readiness review; decide whether candidate gate is met. | Evidence from all preceding stages. | Formal Owner risk acceptance. Outcome may be `PRODUCTION-READY CANDIDATE`, `WITH LIMITATIONS`, or `BLOCKED`; no live authorization. |
+
+Stage order can change only when a documented dependency requires it; .6 is always last. The existing `WP3_5_B_VERIFICATION_PLAN.md` B01–B20 matrix is prior Fake evidence, not a substitute for the formal qualification below.
+
+| Stage | Minimum implementation/review task and acceptance criterion | Required evidence | Main risk / out of scope |
+|---|---|---|---|
+| .0 | Compare installed/source manifest, deployed paths, trust pins and schema versions; approve a gap register with no guessed production path. | Version/hash inventory, store map, unresolved UNKNOWN list, Owner-reviewed baseline. | Wrong environment identified as production; no state change. |
+| .1 | Test credential-provider failure and redaction, then Owner-controlled native credential qualification; document rotation/revocation. All unauthorized paths reject. | C01/C02 results, account ACL findings, redacted logs and runbook. | Leakage/overbroad account access; no real provider call. |
+| .2 | Define custody and provision two distinct formal keys only after Owner action; test pin/version/rotation/revocation. Wrong or stale key always rejects. | K01/K02, public key IDs, ACL/backup/compromise attestations. | Key loss or substitution; no private key in report/exchange. |
+| .3 | Rehearse schema change and rollback on copies; verify Intent/claim/Result and charge states under failure. No history loss or unverified charge release. | D01–D03, schema diffs, WAL-safe backup/restore proof, event/claim audit. | Legacy incompatibility or disputed billing; no production mutation without approval. |
+| .4 | Exercise signed handoff and fault injection across Host/Container restart. One UUID stays bound and ambiguity stays locked. | H01/H02, hashes, state timelines and reconciliation procedure. | Duplicate paid dispatch; no automatic retry or live API. |
+| .5 | Rehearse Generation-only deployment, rollback, monitoring and redacted logs. Count Task and Runner state remain intact. | O01, manifest hashes, task definition comparison, backup/rollback and alert runbook. | Partial deploy or silent UNKNOWN; no Count Worker repair or production deployment by this plan. |
+| .6 | Review all evidence and severity decisions; Owner signs a scoped readiness verdict only when mandatory gates pass. | S01, signed risk register, exceptions and readiness assessment. | Premature production claim; no dispatch authorization. |
+
+## Qualification matrix
+
+Each test must retain a date, artifact/version hash, synthetic or production-data classification, UUID where applicable, expected/actual result, sanitized failure and reviewer. Never retain password, API key or private key material in evidence.
+
+| ID / stage | Procedure and required evidence | Pass / fail gate | Environment / authorization |
+|---|---|---|---|
+| C01 / .1 | Inject Fake, missing, inaccessible and invalid credential providers; inspect packages, stdout/stderr and logs for synthetic sentinel. | Lookup occurs only after all Host checks and durable claim; no secret leakage; failure cannot dispatch or fabricate result. | Offline/Fake, separately Owner-approved Windows presence check later. |
+| C02 / .1 | Owner-controlled Windows ACL and account-context audit; verify only authorized Host process can read credential; rehearse rotation/revocation without exposing value. | Access and revocation documented; credential remains absent from Container, Codex and exchange. | Windows Credential Security; separate Owner action. Do not use a real request as a lookup test. |
+| K01 / .2 | With ephemeral keys, swap Host and issuer keys, alter public-key pins, revoke/expire signatures, restart and replay proofs/permits. | Wrong role/key/scope/version is rejected before dispatch; one-use claims persist after restart. | Offline/Fake and native Host Fake. |
+| K02 / .2 | Owner provisions distinct formal keys/verifier; record public key IDs, ACLs, backup, recovery, rotation, revocation and compromise steps; verify pinning from both sides. | Private keys never enter Container/repository/exchange; Host and issuer keys differ; lost/revoked pin blocks dispatch. | Windows + Container controlled provisioning; separate Owner authorization. No private key in report. |
+| D01 / .3 | Read-only inventory of existing production Ledger/Archive schemas and event history; compare to `host_owner_claims`, one-use claim and Generation Intent/Result contracts. Rehearse migration against copies. | Compatibility and explicit migration/rollback decision; legacy history intact; incompatible store blocks dispatch. | Read-only audit + isolated copies; production migration separately authorized. |
+| D02 / .3 | Inject failure before/after Archive Intent, Ledger claim, Host claim, Result append and charge write. Audit append-only history and restart. | No dispatch without Intent/claim; ambiguous state HELD/UNKNOWN; no duplicate claim or overwritten evidence. | Offline/Fake; production recovery procedure requires Owner review. |
+| D03 / .3 | Reconcile usage and actual billed charge against authoritative source; test missing, delayed, mismatch and duplicate entries. | Only verified charge releases next case; usage alone does not prove charge; no estimated charge marked actual. | Offline/Fake first; actual billing source and any production write need separate Owner approval. |
+| H01 / .4 | Mutate namespace/campaign/Case/Run/UUID/model, request summary, full payload, count evidence, Approval, budget, Intent, Ledger claim and Permit fields. | Proposal, Owner proof, Permit and response signatures/digests bind the same request; all mismatches reject. | Offline/Fake and native Host/Container Fake. |
+| H02 / .4 | Duplicate and revoke Permit; restart Host and Container at CLAIMED, IN_PROGRESS, after transport and before response persistence; corrupt or lose response. | Durable replay prevention; UNKNOWN/HELD retained; never generate replacement UUID or automatically retry ambiguous dispatch. | Offline/Fake, then controlled native fault tests. |
+| O01 / .5 | Verify installed manifest/version, Generation-only deployment, Count Task definition unchanged, isolated exchange/state, logs redacted, backup and rollback rehearsal. | Hashes match; rollback restores prior version and data; Count Worker independence and evidence retention demonstrated. | Windows Host, separate Owner approval before production changes. |
+| S01 / .6 | Review threat model, risk register, all test evidence, runbooks, cost exposure and outstanding exceptions. | No Critical open; no High open without explicit documented Owner risk acceptance; all required Host/security tests pass. | Review only; formal Owner sign-off. |
+
+## Stage acceptance detail
+
+- **.0 baseline:** record exact deployed manifest and `cryptography` version, Host/Container public key locations, state/Archive/Ledger paths, policy flags, pending UNKNOWN records, and schema versions. If any path or owner is unknown, mark it unresolved; do not infer a production location from Fake paths.
+- **.1 credentials:** distinguish Fake provider injection from real Credential Manager operation. Verify lookup permissions, absent/expired/invalid/inaccessible behavior and redaction. Define rotation and revocation with a rollback point before implementation. A Boolean presence result alone does not prove usable authentication or transport.
+- **.2 keys:** establish separate generation, storage, ACL, backup, public pinning, rotation, revocation and compromise procedures for Host and P5 issuer. Version signatures and pins so old evidence remains verifiable while revoked keys cannot authorize new requests. Any formal password/key action is Owner-controlled and not part of this planning task.
+- **.3 data:** assess legacy schema compatibility before migration, WAL-consistent backups, immutable Archive events, atomic local claims, independent Host/Container transactions, interrupted-write recovery and authoritative charge provenance. Missing/ambiguous charge leaves HELD/UNKNOWN. Do not claim distributed exactly-once.
+- **.4 boundary:** retain strict same-UUID Request/Response reconciliation, signature/digest checks, Host permit one-use state and fail-closed restart semantics. File arrival alone is not authorization or evidence of a successful provider operation.
+- **.5 operations:** document limited Windows account, Generation-only versioning, process lifecycle, monitoring/alerting for stuck UNKNOWN, log sanitization, evidence retention and rollback. Count Worker health must be reviewed separately; Generation Fake success did not test it.
+- **.6 review:** produce a risk-ranked assessment with evidence links, unresolved items, Owner exceptions and a clear gate decision. Any readiness label is conditional on actual qualification results, not on this plan.
+
+## Risk register and current blockers
+
+| Risk | Severity | Current evidence / required closure |
+|---|---|---|
+| Formal credential or signing key absent, wrong ACL or wrong pin | Critical | WP3.5 used Fake credentials/ephemeral keys; require C02/K02 and Owner-controlled provisioning. |
+| Replay or ambiguous dispatch after independent Host/Container commits | Critical | Fake one-use/recovery tested; require H02 and operational reconciliation. No exactly-once claim. |
+| Production Ledger/Archive schema incompatible with Host claim or events | Critical | WP3 implementation notes legacy paid DB needs reviewed handling; require D01, backups and approved migration plan. |
+| Actual charge source absent or disputed | High | Fake charge null, Ledger UNKNOWN; require D03 and explicit billing source before sequential paid release. |
+| Real `gpt-6-luna` Responses endpoint/profile incompatibility | High | No real Generation call; remains WP3.7 qualification, with separate authorization. |
+| Historical real EV-01 UNKNOWN and global gate | High | Still unresolved and unchanged; formal reconciliation or approved namespace/gate review must be resolved without overwriting original evidence. |
+| Windows process supervision or Count Worker health | Medium | Generation Fake ran independently while Count Task Ready; inspect Generation operations separately and track Count health in its own workstream. |
+| Local cost limit mistaken for provider hard limit | High | Documented as local only; require financial exposure controls and Owner decision before any paid test. |
+
+No unresolved Critical risk may pass .6. Any High risk needs either closure or explicit, documented Owner acceptance; an accepted risk does not itself authorize live dispatch. All required Windows Host and security evidence, deployment/rollback review and formal Owner acceptance are mandatory for `PRODUCTION-READY CANDIDATE`.
+
+## Owner actions and WP3.7 boundary
+
+This plan authorizes no execution. Future Owner decisions are needed before real Credential Manager access, formal Owner verifier/key provisioning, production configuration/deployment or Ledger/Archive write, and any real API request. The Owner must review the .0 baseline and qualification evidence before approving each sensitive operation. Do not request secrets in a report or chat. Existing unrelated Git work and historical records must be preserved.
+
+**WP3.7 — Controlled Live Dispatch Qualification** is proposed, not implemented or authorized. It may cover a separately approved real provider transport check, strict request/cost limits, fresh Token Count and Generation qualification, usage and authoritative charge reconciliation, and a controlled evaluation campaign. A real request, paid Generation or production campaign needs a new explicit Owner authorization. No previous Fake result, local cost ceiling or `PRODUCTION-READY CANDIDATE` label can be treated as that authorization.
