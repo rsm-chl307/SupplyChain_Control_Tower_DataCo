@@ -23,9 +23,12 @@ from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
 
 
 LABELS = {
-    "title": ("Decision Copilot — synthetic preview", "決策輔助 — 合成資料預覽"),
-    "scope": ("Pinned synthetic fixture only. AI advice is non-executing; no production Run access.",
-              "僅使用固定合成測試資料。AI 建議不會自行執行，也不存取正式 Run。"),
+    "title": ("Decision Copilot", "決策輔助"),
+    "scope": ("Demo note: because this is a portfolio demo, the Copilot is limited to the system's "
+              "built-in synthetic dataset. AI advice never executes actions and has no access to "
+              "production runs.",
+              "Demo 說明：由於這是作品集展示版本，Copilot 僅限使用系統預設的合成資料集。"
+              "AI 建議不會自行執行任何動作，也不存取正式 Run。"),
     "start": ("Create trusted synthetic Context", "建立受信任的合成 Context"),
     "scenario": ("Synthetic scenario", "合成情境"),
     "close": ("Close and remove synthetic Context", "關閉並移除合成 Context"),
@@ -428,7 +431,7 @@ def render_validated(response: dict) -> None:
 
 def render() -> None:
     st.header(label('title'))
-    st.info(label('scope'))
+    st.caption(label('scope'))
     if not _ai_access():
         return
     role = st.selectbox(label('tool_role'), ['PLANNER', 'BUYER'], key='copilot_tool_role')
