@@ -10,6 +10,7 @@ import re
 import socket
 
 from src.ai_copilot.credential_provider import LocalValidationFileCredential
+from src.ai_copilot.http_safety import GenerationHTTPResponse  # re-exported
 from src.ai_copilot.decision_controls import (
     BASIC_TEXT_OUTPUT_TOKENS, MAX_INPUT_TOKENS, PreparedEnvelope,
     validated_count_wire,
@@ -40,13 +41,6 @@ class RealGenerationRejected(RuntimeError):
         self.error_param = error_param
         self.validation_diagnostic = validation_diagnostic
         super().__init__(code)
-
-
-@dataclass(frozen=True)
-class GenerationHTTPResponse:
-    status_code: int
-    body: bytes
-    request_id: str | None
 
 
 class HTTPSGenerationTransport:

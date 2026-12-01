@@ -9,6 +9,7 @@ import re
 import socket
 
 from src.ai_copilot.credential_provider import LocalValidationFileCredential
+from src.ai_copilot.http_safety import safe_error_field, safe_error_metadata
 from src.ai_copilot.decision_controls import PreparedEnvelope, validated_count_wire
 from src.ai_copilot.decision_prep import FIXED_MODEL_ID, PreparationRejected
 
@@ -34,26 +35,12 @@ class RealCountRejected(RuntimeError):
 
 def _safe_error_field(value: object, *, max_length: int = 128) -> str | None:
     """Admit only short machine-readable identifiers, never provider prose."""
-    if (type(value) is str and len(value) <= max_length
-            and re.fullmatch(r"[A-Za-z0-9_.\[\]-]+", value)):
-        return value
-    return None
+    return safe_error_field(value, max_length=max_length)
 
 
 def _safe_error_metadata(body: bytes) -> tuple[str | None, str | None, str | None]:
     """Parse the three allowlisted OpenAI error fields; discard the body."""
-    if len(body) > MAX_COUNT_RESPONSE_BYTES:
-        return None, None, None
-    try:
-        data = json.loads(body)
-    except (UnicodeDecodeError, ValueError):
-        return None, None, None
-    error = data.get("error") if type(data) is dict else None
-    if type(error) is not dict:
-        return None, None, None
-    return (_safe_error_field(error.get("type")),
-            _safe_error_field(error.get("code")),
-            _safe_error_field(error.get("param")))
+    return safe_error_metadata(body, max_bytes=MAX_COUNT_RESPONSE_BYTES)
 
 
 @dataclass(frozen=True)

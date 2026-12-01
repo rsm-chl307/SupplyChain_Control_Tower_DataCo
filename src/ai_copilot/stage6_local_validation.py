@@ -14,8 +14,10 @@ from src.ai_copilot.decision_prep import FIXED_MODEL_ID, build_context
 from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, local_tool_definitions, validate_local_tool_call,
 )
-from src.ai_copilot.real_basic_generation import GenerationHTTPResponse
-from src.ai_copilot.real_token_count import _safe_error_field, _safe_error_metadata
+from src.ai_copilot.http_safety import (
+    GenerationHTTPResponse, safe_error_field as _safe_error_field,
+    safe_error_metadata as _safe_error_metadata,
+)
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import LocalToolAnswer, validate_tool_explanation
 
