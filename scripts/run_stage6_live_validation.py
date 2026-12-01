@@ -65,6 +65,11 @@ TRANCHES: dict[str, tuple[LiveCase, ...]] = {
         LiveCase("planner_read_auto", "PLANNER", _PLANNER_READ_QUESTION, "auto",
                  "read_planning_section", "service_analysis"),
     ),
+    # Autonomous case alone, for a rerun after the forced case already passed.
+    "planner_autonomous": (
+        LiveCase("planner_read_auto", "PLANNER", _PLANNER_READ_QUESTION, "auto",
+                 "read_planning_section", "service_analysis"),
+    ),
     # Separate, later acceptance items; each needs its own authorization.
     "buyer_and_whatif": (
         LiveCase("buyer_inventory", "BUYER",
@@ -236,6 +241,9 @@ def _run_case(case: LiveCase, *, review, harness, key: str, budget: Stage6LiveBu
     call = selection.function_call
     if call is None:
         raise LiveStop("MISSING_TOOL_CALL")
+    # parse_selection already validated this as a registered, role-allowed tool;
+    # the name is safe metadata (argument values are never persisted).
+    first["selected_tool_name"] = call.get("name")
     if call.get("name") != case.expected_tool:
         raise LiveStop("UNEXPECTED_TOOL_NAME")
     args = json.loads(call["arguments"])

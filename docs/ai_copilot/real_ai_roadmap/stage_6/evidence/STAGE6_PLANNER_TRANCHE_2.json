@@ -1,0 +1,129 @@
+{
+  "authorized_budget_usd": "0.10",
+  "authorized_max_count_requests": 4,
+  "authorized_max_generation_requests": 4,
+  "completed_at_utc": "2026-12-01T06:51:36.195364+00:00",
+  "completed_cases": [
+    "planner_read_forced"
+  ],
+  "estimated_actual_total_usd": "0.00137780",
+  "model": "gpt-6-luna",
+  "planned_cases": [
+    "planner_read_forced",
+    "planner_read_auto"
+  ],
+  "real_count_requests": 3,
+  "real_generation_requests": 3,
+  "remaining_reserved_budget_usd": "0.07",
+  "reserved_total_usd": "0.03",
+  "safe_error_metadata": {},
+  "started_at_utc": "2026-12-01T06:51:16.601818+00:00",
+  "status": "BLOCKED",
+  "stop_code": "UNEXPECTED_TOOL_NAME",
+  "tranche": "planner_tool_calling",
+  "turns": [
+    {
+      "actual_usage": {
+        "input_tokens": 4746,
+        "output_tokens": 21,
+        "total_tokens": 4767
+      },
+      "cached_input_tokens": 0,
+      "case": "planner_read_forced",
+      "count_cost_usd": "0",
+      "count_http_status": 200,
+      "count_projection_sha256": "f25026f81348f20b85b839ebcfc3ffffc76327fd943466ffa108e0f6e4c225ef",
+      "count_request_id": "req_617caf3bfe5248b2a0cb01bb2ee0cee7",
+      "count_status": "PASS",
+      "counted_input_tokens": 4746,
+      "estimated_actual_usd": "0.00048510",
+      "generation_http_status": 200,
+      "generation_request_id": "req_dc19df1a93604eae8b16e90169e459e2",
+      "generation_status": "COMPLETED_HTTP",
+      "model": "gpt-6-luna",
+      "output_item_types": [
+        "function_call"
+      ],
+      "phase": "SELECTION",
+      "processing_tier_actual": "default",
+      "processing_tier_requested": "default",
+      "request_sha256": "4a8bb4e4d45f232cdb3e075ee658948212fbcac841a9c873250436c49213fc15",
+      "reserved_usd": "0.01",
+      "response_id": "resp_09c00af7c8a2c4fd016b0e6e6b0f5087d0b59313a62f9feb18",
+      "response_sha256": "b387d982bd7a058e6bfe4799b95737d7894374aa39b7be21e8d7e915d8a48861",
+      "selection_mode": "forced_read",
+      "tool_name": "read_planning_section",
+      "tool_request_sha256": "1d7a0abdde521c9303ce801bad6c023491c0130362b7a7b5d0242b86e106037e",
+      "tool_result_sha256": "156097a13076a06c79e7353dcad4e7a358f4156463f182617940632c5338bcc2",
+      "tool_result_status": "PUBLISHED_SYNTHETIC",
+      "validated_tool_arguments_sha256": "38fd18a14813ebdd3ecccbf307fa5b86c05eb286748285d0fd79cf69fd292017"
+    },
+    {
+      "actual_usage": {
+        "input_tokens": 4955,
+        "output_tokens": 608,
+        "total_tokens": 5563
+      },
+      "cached_input_tokens": 0,
+      "case": "planner_read_forced",
+      "count_cost_usd": "0",
+      "count_http_status": 200,
+      "count_projection_sha256": "fa0e7af0df52b785391de032735bbcde509becacfc623b8738640112f41b12cb",
+      "count_request_id": "req_a13b24d5e05a4fa18e4c566c1ca6d3fc",
+      "count_status": "PASS",
+      "counted_input_tokens": 4955,
+      "estimated_actual_usd": "0.00079950",
+      "fact_count": 12,
+      "final_facts_sha256": "a49ca788e86698980bb4e23a734e19bd15855686aa362c3b45c3de1c9d57cbba",
+      "final_summary_sha256": "7a5601b3811579451d758deff91efe10a4755457ffd8149695c75cf4eec37965",
+      "generation_http_status": 200,
+      "generation_request_id": "req_5c53c230f3054c58a3abbf365a2685b4",
+      "generation_status": "VALIDATED",
+      "model": "gpt-6-luna",
+      "output_item_types": [
+        "reasoning",
+        "message"
+      ],
+      "phase": "EXPLANATION",
+      "processing_tier_actual": "default",
+      "processing_tier_requested": "default",
+      "request_sha256": "7c4da0e27bcf3dd3d6d830effcee128626a906757b94657b30c60ac85bcedd5c",
+      "reserved_usd": "0.01",
+      "response_id": "resp_09c00af7c8a2c4fd016b0e6e6fabf487d0b2d91655140752fe",
+      "response_sha256": "36cf2813b9b6a9a9b5a46e65c3cf42072d16b53e092aaf316e3b40ad0775d573",
+      "selection_mode": "forced_read"
+    },
+    {
+      "actual_usage": {
+        "input_tokens": 522,
+        "output_tokens": 82,
+        "total_tokens": 604
+      },
+      "cached_input_tokens": 0,
+      "case": "planner_read_auto",
+      "count_cost_usd": "0",
+      "count_http_status": 200,
+      "count_projection_sha256": "66e2450a5f1b7c14623ba78902f256935d58f091652186d587f3d404d4819bf9",
+      "count_request_id": "req_029e842fc7ac4f6d8b852dbd3fcaf7fa",
+      "count_status": "PASS",
+      "counted_input_tokens": 522,
+      "estimated_actual_usd": "0.00009320",
+      "generation_http_status": 200,
+      "generation_request_id": "req_fd4b5fccf0a74dfca91432bdb01911e2",
+      "generation_status": "COMPLETED_HTTP",
+      "model": "gpt-6-luna",
+      "output_item_types": [
+        "reasoning",
+        "function_call"
+      ],
+      "phase": "SELECTION",
+      "processing_tier_actual": "default",
+      "processing_tier_requested": "default",
+      "request_sha256": "ec89d6cacb11f7a2bd03b2c0813f5568ab04f228447dc0c587a10f62d110ed6b",
+      "reserved_usd": "0.01",
+      "response_id": "resp_0b191028ee3fbfc2016b0e6e767bd487d0b11c479cc2bdae9c",
+      "response_sha256": "473e23fd910af77314a4388c765b3e4ffec330fadc455e9b6a102f8f8f9dbc3e",
+      "selection_mode": "auto"
+    }
+  ]
+}

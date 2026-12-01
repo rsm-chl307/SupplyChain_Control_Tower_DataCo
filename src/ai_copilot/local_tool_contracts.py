@@ -99,16 +99,19 @@ _SIM_OUTPUT = canonical_bytes({
 
 _REGISTRY = MappingProxyType({
     "read_planning_section": LocalToolSpec(
-        "read_planning_section", "Read a bounded section of an issued synthetic Planning Brief; no calculation or write.",
+        "read_planning_section", ("Read one section of the active scenario's issued synthetic Planning Brief. Use this for "
+         "authoritative facts about the active scenario; no calculation or write."),
         _input({"section": {"type": "string", "enum": list(SECTIONS)}}),
         _OUTPUT, ("PLANNER", "BUYER")),
     "inspect_synthetic_scenario": LocalToolSpec(
-        "inspect_synthetic_scenario", "Inspect an already published scenario in the same disposable synthetic Planning Run.",
+        "inspect_synthetic_scenario", ("Inspect a different, already published scenario in the same disposable synthetic "
+         "Planning Run for comparison. For the active scenario use read_planning_section."),
         _input({"scenario": {"type": "string", "enum": list(SCENARIOS)},
                 "section": {"type": "string", "enum": list(SECTIONS)}}),
         _OUTPUT, ("PLANNER",)),
     "simulate_synthetic_what_if": LocalToolSpec(
-        "simulate_synthetic_what_if", "Run an in-memory bounded synthetic scenario using the approved Planning Engine; never publish results.",
+        "simulate_synthetic_what_if", ("Simulate new demand and capacity multipliers in memory with the approved Planning "
+         "Engine, only when the user asks for a what-if; never publish results."),
         _input({"plant_id": {"type": "string", "enum": ["P1"]},
                 "demand_multiplier": {"type": "number", "minimum": 1.0, "maximum": 1.2},
                 "capacity_multiplier": {"type": "number", "minimum": 0.8, "maximum": 1.0}}),

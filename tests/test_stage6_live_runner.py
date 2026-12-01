@@ -194,6 +194,8 @@ class Stage6LiveRunnerOfflineTests(unittest.TestCase):
                 self.assertEqual(result["completed_cases"], [])
                 self.assertEqual(len(result["turns"]), 1)
                 self.assertNotIn("tool_result_sha256", result["turns"][0])
+                self.assertEqual(result["turns"][0].get("selected_tool_name"),
+                                 "inspect_synthetic_scenario" if code == "UNEXPECTED_TOOL_NAME" else None)
 
     def test_auto_failure_is_reported_separately_from_forced_pass(self):
         result = self._trial(generation=_patched_output(FakeGeneration, _no_call_when_auto))
@@ -236,6 +238,14 @@ class Stage6LiveRunnerOfflineTests(unittest.TestCase):
                     live.run(live.LiveAuthorization("planner_tool_calling", 4, 4,
                                                     Decimal("0.10"), target))
                 self.assertEqual(target.read_text(), "{}")
+
+    def test_autonomous_only_tranche_needs_two_requests_each(self):
+        result = self._trial(tranche="planner_autonomous", count=2, generation_limit=2, usd="0.05")
+        self.assertEqual(result["status"], "PASS", result.get("stop_code"))
+        self.assertEqual(result["completed_cases"], ["planner_read_auto"])
+        self.assertEqual(result["turns"][0]["selection_mode"], "auto")
+        self.assertEqual(result["turns"][0]["selected_tool_name"], "read_planning_section")
+        self.assertEqual((result["real_count_requests"], result["real_generation_requests"]), (2, 2))
 
     def test_buyer_and_whatif_tranche_finishes_under_its_own_authorization(self):
         result = self._trial(tranche="buyer_and_whatif")

@@ -49,5 +49,14 @@ class LocalToolContractTests(unittest.TestCase):
                 validate_local_tool_result(spec, bad)
 
 
+    def test_planner_tool_descriptions_separate_active_scenario_reads(self):
+        # Live 2026-12-01: an autonomous Planner selected a non-expected registered
+        # tool for an active-Baseline question; descriptions must not overlap.
+        tools = {x["name"]: x["description"] for x in local_tool_definitions("PLANNER")}
+        self.assertIn("active scenario", tools["read_planning_section"])
+        self.assertIn("different", tools["inspect_synthetic_scenario"])
+        self.assertIn("read_planning_section", tools["inspect_synthetic_scenario"])
+        self.assertIn("what-if", tools["simulate_synthetic_what_if"])
+
 if __name__ == "__main__":
     unittest.main()
