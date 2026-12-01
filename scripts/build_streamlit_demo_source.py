@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt"
 ALLOWED_SUFFIXES = {".py", ".json", ".csv", ".md", ".toml", ".txt"}
 ALLOWED_ROOTS = {"dashboard", "src", "examples", "docs", ".streamlit"}
-ALLOWLIST_SHA256 = "1f9e474213b3b2200795c8d00382e7676968b56d0239f47431c362d4a368853a"
+ALLOWLIST_SHA256 = "d4c9b4afd9d35269fcfed2205d87fa0830afbfa15736a3b4f79cec26e252a30b"
 P5_RUNTIME_PATHS = {
     Path("src/ai_copilot/eight_call_campaign.py"),
     Path("tools/windows_api_runner/api_runner.py"),
@@ -29,6 +29,10 @@ CLOUD_COPILOT_MODULES = {
     "__init__.py", "cloud_access.py", "cloud_ai_service.py", "cloud_knowledge.py",
     "cloud_question.py", "credential_provider.py", "provider_base.py",
     "response_contract.py",
+    # Stage 7 WP7.1 (2026-12-01): reviewed local tool modules the Copilot view
+    # imports since Stage 5; no network, credential, file write or P5 runtime.
+    "decision_prep.py", "local_tool_contracts.py", "local_tool_gateway.py",
+    "local_tool_orchestrator.py", "local_whatif.py",
 }
 
 

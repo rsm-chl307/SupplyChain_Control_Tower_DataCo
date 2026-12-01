@@ -1,10 +1,10 @@
 # Stage 7 — Cloud Security & Release Preparation: Specification
 
-Date: 2026-12-01. Author: Claude. Real AI roadmap Stage 7. Status: **DRAFT for Owner approval**.
+Date: 2026-12-01. Author: Claude. Real AI roadmap Stage 7. Status: **APPROVED by Owner 2026-12-01** (hard limit USD 5; implementation authorized).
 
 ## 1. Objective
 
-Prepare a Streamlit Community Cloud release candidate in which the Copilot uses the real `gpt-6-luna` model. The model works through the Stage 6 source-verified tool-calling loop (Owner decision A), behind a single Owner-defined password, with total spend held under USD 10 per month. Stage 7 ends with a locally validated, reproducible release candidate and a Stage 8 deployment runbook. Deployment, Cloud Secrets configuration and live Cloud tests are Stage 8.
+Prepare a Streamlit Community Cloud release candidate in which the Copilot uses the real `gpt-6-luna` model. The model works through the Stage 6 source-verified tool-calling loop (Owner decision A), behind a single Owner-defined password, with total spend capped by a USD 5/month provider-side hard limit (Owner decision 2026-12-01, superseding USD 10). Stage 7 ends with a locally validated, reproducible release candidate and a Stage 8 deployment runbook. Deployment, Cloud Secrets configuration and live Cloud tests are Stage 8.
 
 The product remains a scenario-based decision-support prototype running on synthetic demo data. The Planning Engine remains the only source of authoritative numbers.
 
@@ -12,7 +12,7 @@ The product remains a scenario-based decision-support prototype running on synth
 
 | Source | Content |
 |---|---|
-| Owner decisions 2026-12-01 | Real AI in Cloud behind a single password; option A (tool-calling loop); USD 10/month global cap; Git and Cloud operations pre-authorized; credential use and real API requests need fresh authorization each time |
+| Owner decisions 2026-12-01 | Real AI in Cloud behind a single Owner-chosen password (the password Cloud app users enter to unlock the AI Copilot; Planning pages stay public); option A (tool-calling loop); **USD 5/month** global hard limit (revised from USD 10); Git and Cloud operations pre-authorized; credential use and real API requests need fresh authorization each time |
 | Stage 6 acceptance (PASS WITH LIMITATIONS) | Validated loop in `src/ai_copilot/stage6_local_validation.py` with the Stage 4 Gateway/contracts. Limitation: single-sample reliability, so fail-closed refusals are expected occasionally. |
 | Earlier deployment track (2026-11-24…27, accepted for its own scope) | Cloud-only allowlist builder (`scripts/build_streamlit_demo_source.py`, hash-pinned 74-file list, P5 runtime exclusion); Python 3.12 runtime; password gate `cloud_access.py` (scrypt verifier in Secrets, 5-failure lockout, 30-min signed grant); `CloudAIService` (per-session and per-process limits, price policy, single-dispatch reservation); `CloudOpenAIProvider` (single-turn, no tools); `StreamlitSecretsCredential`; a separate private Demo repository and Streamlit app URL |
 | Unchanged | Local and dev defaults stay Fake. P5 `REAL_PROVIDER_DISPATCH_LOCKED=True` stays (P5 runtime is excluded from Cloud). Planning business rules, fixed model, no business-data writes. |
@@ -43,7 +43,7 @@ Each package is tested before the next one starts.
 - `max_output_tokens = 2,500` per turn, consistent with Stage 6. Reasoning tokens count as output, and Stage 6 explanations used up to 608.
 - Any deviation fails closed with a safe code: missing or unexpected tool, invalid arguments, tool-result invalid, explanation rejected, incomplete, provider error or timeout. Stage 6 R7 rejection-reason identifiers go to logs only.
 
-### WP7.3 — Spend controls (USD 10/month)
+### WP7.3 — Spend controls (USD 5/month hard limit)
 
 Worst case per question = 2 turns × (8,000 in × $0.10/M + 2,500 out × $0.50/M) = **USD 0.0041**.
 
@@ -56,7 +56,7 @@ Control layers and what each one does and does not guarantee:
 
 | Layer | What it does | Guarantee? |
 |---|---|---|
-| L1. OpenAI project hard limit (Owner action) | A dedicated project and API key used only by the Cloud app; monthly hard limit **USD 9.50** with "Enforce a hard limit" ON. The USD 0.50 margin absorbs the documented propagation overshoot, which the app's request pacing keeps small. | **Yes, the only hard global guarantee.** It is enforced by the provider for every process, restart and user. |
+| L1. OpenAI project hard limit (Owner action) | A dedicated project and API key used only by the Cloud app; monthly hard limit **USD 5.00** with "Enforce a hard limit" ON (Owner decision). Any documented propagation overshoot is expected to be small, because the app paces requests and a single question costs at most USD 0.0041. | **Yes, the only hard global guarantee.** It is enforced by the provider for every process, restart and user. |
 | L2. App per-process daily cap (30 questions) and per-session limits | Slows usage and limits abuse inside one running process | **No.** The counters live in memory. A restart resets them, and multiple processes each have their own counter. |
 | L3. App behaviour on 429 `project_spend_limit_exceeded` / `organization_spend_limit_exceeded` / `credit_balance_exhausted` | Shows "monthly AI budget reached" and disables AI in that process until the cycle resets; no retry | Prevents repeated rejected calls; spend control itself comes from L1 |
 
@@ -103,7 +103,7 @@ A durable app-side global counter (an external database) is not proposed. With L
 | 2 | Output cap per turn | 2,500 tokens |
 | 3 | Daily question cap per process | 30 (pacing only; not a guarantee, see WP7.3) |
 | 4 | Automatic retry on fail-closed | None; the user may rephrase (counts against limits) |
-| 5 | Provider-side guarantee | Dedicated OpenAI project + key, **hard limit USD 9.50/month with "Enforce a hard limit" ON** (Owner sets and confirms before AI is enabled) |
+| 5 | Provider-side guarantee | Dedicated OpenAI project + key, **hard limit USD 5.00/month with "Enforce a hard limit" ON** (Owner decision) (Owner sets and confirms before AI is enabled) |
 | 7 | Password | Chosen by the Owner, ≥ 12 characters enforced (≥ 16 recommended); generated into a verifier locally by the Owner |
 | 6 | Legacy single-turn real path (`CloudOpenAIProvider`) | Not used when the real provider is enabled; kept in code for now, removal deferred |
 

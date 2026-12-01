@@ -283,3 +283,9 @@ The Owner chose to diagnose by rerun and authorized ≤4/4 Count/Generation and 
 ### Owner acceptance — Stage 6, 2026-12-01
 
 The Owner formally accepted Real AI roadmap Stage 6 (Real AI End-to-End Validation) as **ACCEPTED — PASS WITH LIMITATIONS**. The limitations are single-sample live evidence with unmeasured reliability, an unknown cause for one earlier Buyer explanation rejection, mild routing hints in the validation questions, and validation run only in the isolated local path. The product UI still uses the Stage 5 offline adapter. Stage 7 (Cloud Security & Release Preparation) is authorized to start with a specification. Stage 8 remains the final stage.
+
+## Real AI roadmap Stage 7 — Cloud Security & Release Preparation (started 2026-12-01)
+
+The Owner approved the Stage 7 specification (`docs/ai_copilot/real_ai_roadmap/stage_7/STAGE7_SPECIFICATION.md`). The provider-side guarantee is now a dedicated OpenAI project with a **USD 5/month hard limit** ("Enforce a hard limit" ON), revised from USD 10. The official spend-limits guide confirms that alerts alone do not stop traffic. The in-app daily caps only pace usage and are not a guarantee, because they reset when the process restarts. The AI-unlock password is chosen by the Owner and turned into a verifier locally. Planning pages stay public.
+
+WP7.1 fixed a verified release-build break: since Stage 5, a candidate built from `main` could not start, because the Copilot tool modules were missing from the Cloud allowlist. Five reviewed modules were added and the allowlist hash was re-pinned. A new isolated-interpreter startup test fails on the old allowlist and passes now. All 83 Cloud and Copilot tests passed. See `docs/ai_copilot/real_ai_roadmap/stage_7/STAGE7_WP7_1_RELEASE_BUILD_INTEGRITY_REPORT.md`.

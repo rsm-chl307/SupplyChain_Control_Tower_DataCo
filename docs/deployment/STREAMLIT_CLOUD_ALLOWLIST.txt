@@ -49,6 +49,11 @@ src/ai_copilot/cloud_ai_service.py
 src/ai_copilot/cloud_knowledge.py
 src/ai_copilot/cloud_question.py
 src/ai_copilot/credential_provider.py
+src/ai_copilot/decision_prep.py
+src/ai_copilot/local_tool_contracts.py
+src/ai_copilot/local_tool_gateway.py
+src/ai_copilot/local_tool_orchestrator.py
+src/ai_copilot/local_whatif.py
 src/ai_copilot/provider_base.py
 src/ai_copilot/response_contract.py
 src/allocation_engine.py
