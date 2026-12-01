@@ -2,6 +2,8 @@
 
 Date: 2026-12-01. Author: Claude. Real AI roadmap Stage 7. Spec: [STAGE7_SPECIFICATION.md](STAGE7_SPECIFICATION.md) (Owner-approved; USD 5/month provider hard limit). **Recommendation: ACCEPT — PASS WITH LIMITATIONS** (the Owner decides).
 
+> **Owner decision (2026-12-01): ACCEPTED — PASS WITH LIMITATIONS.** The Owner also confirmed three Stage 8 prerequisites: (1) the dedicated OpenAI project has a USD 5 monthly limit with "Enforce a hard limit" ON, and the Cloud key belongs to that project; (2) the Cloud Secrets are saved with `AI_REAL_PROVIDER_ENABLED = false` and a temporary unlock-password verifier for testing; (3) the Streamlit app is now public.
+
 ## 1. Result per work package
 
 | WP | Result | Evidence | Commit |

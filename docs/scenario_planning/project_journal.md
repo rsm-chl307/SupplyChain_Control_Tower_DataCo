@@ -293,3 +293,12 @@ WP7.1 fixed a verified release-build break: since Stage 5, a candidate built fro
 ### Stage 7 implementation complete — 2026-12-01
 
 WP7.1–WP7.7 are implemented, with no real API request. `CloudAIService.ask_with_tools` brings the Stage 6 source-verified tool loop to the Cloud Copilot behind the password grant, the fixed model and price policy, shared pacing limits and up-front reservation of both turns, with no retry. A provider spend-limit 429 disables AI until the month changes. The Owner-side verifier helper keeps the chosen password off-record. The UI shows real answers with exact source facts, and when AI is off the Fake path is unchanged. The release candidate (81 allowlisted files) builds deterministically, starts in isolation and passed the secret scan. Full suite: 881 tests. Two superseded legacy UI tests were updated, and one pre-existing environment-dependent Phase 1 test still errors. Claude recommends **ACCEPT — PASS WITH LIMITATIONS**; the Owner decides. Stage 8 needs Owner actions (USD 5 hard-limit project and key, verifier, Secrets) and a fresh live-test authorization. See `docs/ai_copilot/real_ai_roadmap/stage_7/STAGE7_READINESS_REPORT.md` and `STAGE8_DEPLOYMENT_RUNBOOK.md`.
+
+### Owner acceptance — Stage 7, 2026-12-01
+
+The Owner accepted Real AI roadmap Stage 7 (Cloud Security & Release Preparation) as **ACCEPTED — PASS WITH LIMITATIONS**. Stage 8 prerequisites confirmed by the Owner:
+- The dedicated OpenAI project has a USD 5/month hard limit enforced, and the Cloud key is from that project.
+- The Streamlit Secrets are saved with AI off and a temporary-password verifier for testing. The Owner will rotate it after the tests.
+- The app was made public.
+
+Stage 8 (Cloud Deployment & Acceptance, the final stage) starts. Real Cloud AI questions still need a fresh authorization.
