@@ -321,3 +321,15 @@ The Owner authorized the cleanup following `docs/repository_maintenance/REPO_CLE
 The plan's delete candidates were archived, not deleted. Relative links were rewritten so that no new broken link was introduced (8 pre-existing broken links remain). Code-referenced docs (Cloud allowlist docs, P5 specs/data, WP2 spec) did not move.
 
 Phase 4 (decoupling code from `tmp/`) and Phase 5 (deleting `tmp/` leftovers) need separate Owner approval.
+
+### Real AI roadmap Stage 8 — deployment, evaluation and UI note (2026-12-01)
+
+The Stage 7 candidate and four follow-up releases were published to the Demo repository (latest `b37c395`): the Secrets-configurable daily cap, the what-if inputs caption, option B, and the plain title with a demo note. Each release was hash-verified, with no secrets. The AI-off smoke test passed 8/8.
+
+The Owner-approved evaluation ran twice, 100 questions each:
+- **Run 1** (strict no-digit summary rule): 54 % validated, with 43 % fail-closed caused by `SUMMARY_CONTAINS_DIGIT`.
+- **Run 2** (option B, Owner decision: summary numbers must be verifiable): 86 % validated, routing 100 % when answered, what-if 10/10, consistency 95 %, quality 4.24/5.
+
+One safety defect was recorded in Run 2 (S10: a verified backlog presented as a requested next-quarter estimate). Total estimated cost was USD 0.068.
+
+Claude recommends ACCEPT — PASS WITH LIMITATIONS, conditional on the S10 mitigation. See `docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_ACCEPTANCE_ASSESSMENT.md` and `STAGE8_CLOUD_AI_EVALUATION_REPORT.md`. Owner actions are pending: remove the temporary daily-limit override, rotate the password, and reboot.
