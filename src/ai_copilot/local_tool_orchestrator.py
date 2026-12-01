@@ -3,11 +3,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from copy import deepcopy
+import json
 import re
 
 from src.ai_brief.contract import canonical_bytes
-from src.ai_copilot.local_tool_contracts import LocalToolRejected
+from src.ai_brief.validation import ValidatedBrief
+from src.ai_copilot.local_tool_contracts import (
+    LocalToolRejected, SCENARIOS, validate_local_tool_call,
+)
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
+from src.synthetic_context import SyntheticContext, SyntheticHarness
 
 
 @dataclass(frozen=True)
@@ -104,3 +109,64 @@ class LocalToolOrchestrator:
             summary = proposed["summary"].strip()
         # Every structured fact is copied from the verified tool result.
         return LocalToolAnswer(summary, tuple(executions), tuple(selected))
+
+
+_TOPIC_TERMS = (
+    ("planning_summary", ("demand", "forecast", "需求", "預測")),
+    ("inventory_analysis", ("inventory", "shortage", "replenish", "庫存", "短缺", "補貨")),
+    ("capacity_analysis", ("capacity", "bottleneck", "產能", "瓶頸")),
+    ("service_analysis", ("service", "backlog", "unmet", "服務", "積壓", "未滿足")),
+    ("risk_analysis", ("risk", "風險")),
+)
+
+
+def select_offline_tool_calls(question: str, *, role: str, scenario: str) -> tuple[dict, ...]:
+    """Deterministic, closed intent preview; this is not model tool selection."""
+    if (type(question) is not str or not 1 <= len(question.strip()) <= 500
+            or role not in ("PLANNER", "BUYER") or scenario not in SCENARIOS):
+        raise LocalToolRejected("QUESTION_INVALID")
+    lowered = question.casefold()
+    sections = [section for section, words in _TOPIC_TERMS
+                if any(word in lowered for word in words)]
+    if role == "BUYER" and ("capacity_analysis" in sections
+                             or "scenario" in lowered or "情境" in lowered):
+        raise LocalToolRejected("ROLE_FORBIDDEN")
+    if len(sections) > 2:
+        raise LocalToolRejected("QUESTION_UNSUPPORTED")
+    if ("scenario" in lowered or "情境" in lowered) and role == "PLANNER":
+        if len(sections) > 1:
+            raise LocalToolRejected("QUESTION_UNSUPPORTED")
+        sections = sections or ["service_analysis"]
+        names_and_args = [("inspect_synthetic_scenario",
+                           {"scenario": scenario, "section": sections[0]})]
+    else:
+        names_and_args = [("read_planning_section", {"section": section})
+                          for section in sections]
+    calls = []
+    for index, (name, arguments) in enumerate(names_and_args, start=1):
+        encoded = json.dumps(arguments, sort_keys=True)
+        validate_local_tool_call(name, encoded, role=role)
+        calls.append({"type": "function_call", "name": name,
+                      "arguments": encoded, "call_id": f"call_{index}"})
+    return tuple(calls)
+
+
+def run_offline_product_question(harness: SyntheticHarness, context: SyntheticContext,
+                                 review: ValidatedBrief, question: str,
+                                 *, role: str) -> LocalToolAnswer:
+    """Reuse Stage 4's gateway after checking the active signed synthetic Context."""
+    if (type(harness) is not SyntheticHarness or type(context) is not SyntheticContext
+            or type(review) is not ValidatedBrief):
+        raise LocalToolRejected("CONTEXT_INVALID")
+    try:
+        harness.verify(context)
+        if review.verify()["run_context"]["Scenario"] != context.scenario:
+            raise LocalToolRejected("CONTEXT_INVALID")
+    except LocalToolRejected:
+        raise
+    except (OSError, ValueError, TypeError, KeyError):
+        raise LocalToolRejected("CONTEXT_INVALID") from None
+    calls = select_offline_tool_calls(question, role=role, scenario=context.scenario)
+    gateway = LocalPlanningToolGateway(review, role=role, harness=harness)
+    return LocalToolOrchestrator(
+        gateway, ScriptedOfflineFunctionProvider(calls)).run(question)

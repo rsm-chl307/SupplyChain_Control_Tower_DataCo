@@ -18,6 +18,8 @@ from src.ai_copilot.cloud_access import (
 from src.ai_copilot.cloud_ai_service import CloudAIRejected, CloudAIService
 from src.ai_copilot.cloud_question import CloudOpenAIProvider
 from src.ai_copilot.credential_provider import credential_provider
+from src.ai_copilot.local_tool_contracts import LocalToolRejected
+from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
 
 
 LABELS = {
@@ -67,6 +69,14 @@ LABELS = {
                            "AI 回應不可用或結果不明；系統未重試。"),
     "review_required": ("Unstructured quantity requires human review; no advisory is displayed.",
                         "未結構化數量主張須由人工審核；不顯示建議。"),
+    "tool_role": ("Planning role", "規劃角色"),
+    "tool_preview": ("Inspect with offline Planning tools", "使用離線規劃工具查詢"),
+    "tool_verified": ("Verified Planning results", "經驗證的規劃結果"),
+    "tool_summary": ("Offline summary, not a real AI explanation", "離線摘要，非真實 AI 解讀"),
+    "tool_none": ("No supported Planning lookup matched this question.",
+                  "此問題未對應目前支援的規劃查詢。"),
+    "tool_unavailable": ("Planning tool preview is unavailable for this question or Context.",
+                         "此問題或 Context 無法使用規劃工具預覽。"),
 }
 
 
@@ -146,8 +156,17 @@ def _clear_expired_ai_context() -> None:
         except (OSError, ValueError):
             pass
     for key in ('copilot_context', 'copilot_outcome', 'copilot_request',
-                'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
+                'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
+                'copilot_tool_result', 'copilot_tool_context_id', 'copilot_tool_question',
+                '_copilot_tool_role',
+                'copilot_brief_context_signature'):
         st.session_state.pop(key, None)
+
+
+def _clear_tool_state() -> None:
+    st.session_state.pop('copilot_tool_result', None)
+    st.session_state.pop('copilot_tool_context_id', None)
+    st.session_state.pop('copilot_tool_question', None)
 
 
 def _ai_access() -> bool:
@@ -346,6 +365,10 @@ def render() -> None:
     st.info(label('scope'))
     if not _ai_access():
         return
+    role = st.selectbox(label('tool_role'), ['PLANNER', 'BUYER'], key='copilot_tool_role')
+    if st.session_state.get('_copilot_tool_role') != role:
+        _clear_tool_state()
+        st.session_state['_copilot_tool_role'] = role
     scenario = st.selectbox(label('scenario'),
                             ['Baseline', 'Demand_Surge', 'Capacity_Disruption', 'Combined_Stress'],
                             key='copilot_synthetic_scenario')
@@ -363,6 +386,8 @@ def render() -> None:
             st.session_state['copilot_cleanup_timer'] = timer
             for key in ('copilot_outcome', 'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
                 st.session_state.pop(key, None)
+            st.session_state.pop('copilot_brief_context_signature', None)
+            _clear_tool_state()
         except (OSError, ValueError, KeyError, TypeError):
             st.error(label('blocked'))
             return
@@ -372,8 +397,10 @@ def render() -> None:
             timer.cancel()
         st.session_state['copilot_harness'].close()
         for key in ('copilot_harness', 'copilot_context', 'copilot_outcome',
-                    'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
+                    'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
+                    'copilot_brief_context_signature'):
             st.session_state.pop(key, None)
+        _clear_tool_state()
         return
     harness = st.session_state.get('copilot_harness')
     context = st.session_state.get('copilot_context')
@@ -382,6 +409,8 @@ def render() -> None:
     if context.scenario != scenario:
         for key in ('copilot_outcome', 'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
             st.session_state.pop(key, None)
+        st.session_state.pop('copilot_brief_context_signature', None)
+        _clear_tool_state()
         st.info(label('start'))
         return
     try:
@@ -390,13 +419,17 @@ def render() -> None:
         st.session_state.pop('copilot_outcome', None)
         st.session_state.pop('copilot_request', None)
         st.session_state.pop('copilot_approval_ref', None)
+        st.session_state.pop('copilot_brief_context_signature', None)
+        _clear_tool_state()
         st.error(label('blocked'))
         return
     st.caption('Run ID: ' + context.run_id + ' · Scenario: ' + context.scenario)
     if st.button(label('prepare'), key='copilot_prepare'):
         st.session_state['copilot_outcome'] = prepare_brief(harness, context)
+        st.session_state['copilot_brief_context_signature'] = context.signature
         for key in ('copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
             st.session_state.pop(key, None)
+        _clear_tool_state()
     outcome = st.session_state.get('copilot_outcome')
     if outcome is None:
         return
@@ -406,6 +439,12 @@ def render() -> None:
     try:
         brief = outcome.review.verify()
     except (ValueError, TypeError):
+        _clear_tool_state()
+        st.error(label('blocked'))
+        return
+    if (st.session_state.get('copilot_brief_context_signature') != context.signature
+            or brief['run_context']['Scenario'] != context.scenario):
+        _clear_tool_state()
         st.error(label('blocked'))
         return
     st.subheader(label('review'))
@@ -446,6 +485,36 @@ def render() -> None:
             st.error(_ai_failure_label(exc.code))
     question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500)
     settings = ai_settings()
+    if st.button(label('tool_preview'), key='copilot_tool_preview'):
+        _clear_tool_state()
+        try:
+            with st.spinner(label('tool_preview')):
+                tool_answer = run_offline_product_question(
+                    harness, context, outcome.review, question, role=role)
+            st.session_state['copilot_tool_result'] = tool_answer
+            st.session_state['copilot_tool_context_id'] = context.signature
+            st.session_state['copilot_tool_question'] = question.strip()
+        except LocalToolRejected as exc:
+            st.error(label('tool_unavailable') + ' (' + exc.code + ')')
+    tool_answer = st.session_state.get('copilot_tool_result')
+    if (tool_answer is not None
+            and st.session_state.get('copilot_tool_context_id') == context.signature
+            and st.session_state.get('copilot_tool_question') == question.strip()):
+        if tool_answer.executions:
+            st.subheader(label('tool_verified'))
+            for execution in tool_answer.executions:
+                result = execution.result
+                st.caption(execution.tool_name + ' · Run ' + result['run_id']
+                           + ' · Scenario ' + result['scenario_id']
+                           + ' · Context ' + result['context_id']
+                           + ' · section ' + result['section'])
+            st.json(list(tool_answer.facts))
+        else:
+            st.info(label('tool_none'))
+        st.caption(label('tool_summary'))
+        st.text(tool_answer.summary)
+    elif tool_answer is not None:
+        _clear_tool_state()
     ask_label = 'ai_ask_live' if settings.get('AI_REAL_PROVIDER_ENABLED', False) is True else 'ai_ask'
     if st.button(label(ask_label), key='copilot_ask'):
         previous = st.session_state.get('copilot_chat', [])
