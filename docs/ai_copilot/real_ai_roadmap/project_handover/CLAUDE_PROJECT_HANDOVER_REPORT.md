@@ -26,7 +26,7 @@ Scope: read-only repository, documentation and test audit. No source, test or do
 | Tracked modified | 27 (incl. 10 tracked `src/__pycache__/*.pyc`) |
 | Untracked | 67 entries (directories counted once) |
 | Stage 5 files vs `64ca69a` | `dashboard/copilot_view.py`, `tests/test_stage5_copilot_product_ui.py`, `tests/test_stage5_offline_tool_bridge.py` byte-identical. The two Stage 5 test files show as *untracked* only because local HEAD predates `64ca69a`. |
-| `tmp/` | Git-ignored (`.gitignore:2 /tmp/`). All stage reports under `tmp/` are local-only and not version-controlled. |
+| `tmp/` | Git-ignored (`.gitignore:2 /tmp/`). **Correction (2026-12-01, from the repository cleanup inventory):** 44 files under `tmp/` (the Real AI Stage 1–3 reports, evidence and scripts) were force-added in earlier commits and are on `origin/main`. Everything else under `tmp/` is local-only. |
 
 ### Attribution of uncommitted changes (by content and mtime)
 
