@@ -121,6 +121,8 @@ An actual DataCo reference run exposed a -1.14e-13 machine-roundoff capacity bal
 
 The Streamlit entry now defaults to the portable sequential mode; reference inputs are not read on initial load. Full upload/mapping wizards remain deferred. Detailed tests, run IDs and protected-data checks are in tmp/data_source_extensibility_2026-11-17.md.
 
+P5 EV-05 exact-count integration is recorded in the [P5 readiness update](../ai_copilot/p5_offline_evaluation/P5_PAID_ACCEPTANCE_READINESS.md). The one measured count is bound to transient payload bytes, and paid reservation now fails closed on missing or changed exact-count evidence. This does not alter planning business rules or activate paid execution.
+
 ## Phase 3 WP2 — Scenario Trade-off Analysis (2026-11-18)
 
 Owner-authorized implementation follows the complete [WP2 v1.0 specification](../wp2_scenario_tradeoff_analysis_specification.md), independently of historical Route B work-package numbering. [Implementation progress and acceptance evidence](../wp2_implementation_progress.md) records sequential WP2.1–WP2.4 gates.

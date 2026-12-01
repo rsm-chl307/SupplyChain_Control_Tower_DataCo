@@ -78,3 +78,36 @@ Owner review can approve or reject: (1) `cases.v2.json` as the eight-case corpus
 5. Archive response/provenance and actual usage/charge; run P1 then independent human quality review. No model adoption from JSON validity alone.
 
 **Final status: NOT READY for paid acceptance authorization.** P5-D offline quality preparation may be reviewed now. No API call, key access, SDK installation, paid allowance, charge, deployment or production model activation occurred in this task.
+
+## Owner Decisions #1–#6 engineering update — 2026-11-22
+
+**Current consolidated readiness: NOT READY / BLOCKED for full eight-case Paid Acceptance.** The earlier P5-D readiness record above remains historical. The Owner has now confirmed the existing eight cases, six weights, 80-point campaign threshold, zero Critical Failures, `gpt-6-luna` moving alias, 25,000 input/output limits, medium reasoning, 180-second timeout, USD 0.02/0.16 local ceilings, minimized synthetic payload and sequential review. See [Owner baseline](OWNER_DECISIONS_1_TO_6_BASELINE.md) and the [implementation gate report](../AI_COPILOT_V1_2_P5_PAID_ACCEPTANCE_IMPLEMENTATION_REPORT.md).
+
+| Requirement | Current classification | Evidence / action |
+|---|---|---|
+| Eight-case corpus and quality policy | READY for offline review | Existing `cases.v2.json` and pinned hash retained; deterministic six-dimension scoring updated to Owner mean ≥80, all cases PASS, zero Critical Failures. No model quality has been measured. |
+| Model/API capability | READY WITH OWNER DECISION | Official model/API docs support the alias, Responses and Structured Outputs in general. Exact P1 schema acceptance, account entitlement, returned model ID and actual error behavior require future authorized live verification. |
+| Strict 25,000 input-token cap | **NOT READY** | No trusted local tokenizer is installed and token-count API use is prohibited in this task. Actual counts are unverified for all eight cases. An offline byte-size proxy blocks EV-05, EV-06 and EV-08-LR but cannot certify any case under the token cap. Real dispatch is unconditionally blocked pending a trusted counter. Approve a vetted local counter or separately authorize exact token-count API preflights. |
+| Output/reasoning/timeout/retries | READY for offline mock | Dedicated request profile binds 25,000 generated tokens including reasoning, `medium`, 180 seconds and zero retries. Real runtime behavior unverified. |
+| Privacy/retention | READY WITH OWNER DECISION | Minimized synthetic Brief allowlist and `store=false` retained. Owner must approve each exact payload and account-specific retention; `store=false` does not imply zero retention. |
+| Budget and accounting | READY WITH OWNER DECISION | Eight-slot store enforces USD 0.02/0.16 reservation in the Owner-policy profile. Real final charges are not in a Responses result and require separate Owner-attested billing reconciliation. Local limits cannot prevent an already dispatched provider overrun. |
+| Three-layer execution gate | READY for offline mock; real dispatch **LOCKED** | Paid draft mode, separate campaign authorization, per-slot Owner gate and one-use claim tested in an ephemeral synthetic database. `REAL_PROVIDER_DISPATCH_LOCKED=True`; no live campaign or credential exists. |
+| Full offline acceptance | **NOT READY** | New focused tests pass, but mandatory complete adapter/security/eight-case/Chromium acceptance cannot be declared while the input cap blocks three slots. |
+
+**Next Owner decision:** authorize only a specific exact input-token-count method and its data/cost implications, then complete all mandated synthetic-only tests and security/browser regression before seeking separate paid-execution authorization. Do not provision a live campaign, remove the real-dispatch lock, or submit a model request based on this document.
+
+## EV-05 count integration update — 2026-11-23 UTC
+
+The historical "all eight unverified" row above predates one Owner-authorized EV-05 Input Token Count request. That request returned HTTP 200 and **7471** input tokens for `gpt-6-luna`; its complete Responses payload digest and count-endpoint projection digest are recorded in the [live test report](../AI_COPILOT_V1_2_P5_LIVE_TOKEN_COUNT_TEST_REPORT.md) and pinned in `src/ai_copilot/token_count_evidence.py`. No other case has a token count.
+
+`reserve_paid()` now validates trusted per-case evidence against the current complete serialized Responses payload and count projection inside the reservation transaction, before any budget increment, approval consumption or reservation row. `claim_paid_dispatch()` rechecks the same evidence before its one-use claim. A missing count, wrong case/model, count over 25,000, or either digest mismatch blocks. The offline mock path and P1/P2 contracts are unchanged; real provider dispatch remains locked.
+
+**Current readiness: BLOCKED.** The counted EV-05 Run was transient and its payload was not retained. Fresh synthetic Runs have different payload digests, so the recorded 7471 count is authentic evidence for the counted payload but cannot pass the gate for a new Run. EV-01–04, EV-06–07 and EV-08-LR also remain blocked for missing exact counts. No paid reservation, campaign activation or generation request occurred during this integration.
+
+Focused offline verification: `p5_token_gate` **6/6**, `p5_owner_policy` **9/9**, `p5_eight_call` **15/15**, and provider/Owner Approval/P3 Ledger unit tests **21/21** passed. The paid-draft test confirms a missing count leaves reserved budget at zero, the approval unconsumed and dispatch claims empty. Offline Fake Provider and UNKNOWN protections remain covered. `git diff --check` passed. The full P5 regression was not run for this narrow change.
+
+## WP2 eight-case count update — 2026-11-23 UTC
+
+The preceding EV-05-only status is historical. A separately authorized WP2 sequence prepared eight fresh trusted synthetic Runs and sent exactly eight sequential Input Token Count requests, one per case, with zero retries. Every response was HTTP 200 and below the approved 25,000 input-token cap: EV-01 **3992**, EV-02 **4075**, EV-03 **4063**, EV-04 **4062**, EV-05 **7477**, EV-06 **7473**, EV-07 **3989**, EV-08-LR **6356**. The new EV-05 full and projection digests both differed from its earlier 7471-token record, so no historical count was reused. Exact Run/Brief/request identities, both digests, byte lengths, timestamps and request IDs are in the [WP2 count report](../AI_COPILOT_V1_2_P5_WP2_EIGHT_CASE_TOKEN_COUNT_REPORT.md) and the append-only trusted evidence in `src/ai_copilot/token_count_evidence.py`. No count response included separate usage or cost fields.
+
+**Current paid-generation readiness remains BLOCKED.** These counts are valid only for their exact transient payloads. The trusted Runs closed after counting; fresh Runs will have different bytes and cannot inherit the counts. The existing `reserve_paid()` digest gate and real-provider dispatch lock remain in place. A proposed future generation/evaluation metadata schema is recorded in `GENERATION_EVALUATION_RECORD_SCHEMA.json`; it neither migrates the Ledger nor creates a paid allowance. No Responses generation, human scoring, paid activation or Ledger mutation occurred in WP2.

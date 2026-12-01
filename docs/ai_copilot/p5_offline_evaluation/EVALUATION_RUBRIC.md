@@ -1,5 +1,7 @@
 # GPT-6 Luna evaluation rubric — proposed for Owner review
 
+> **Owner decision update (2026-11-22):** The historical 0–4 rubric below is preserved for traceability. The retained eight-case `cases.v2.json` campaign uses the Owner-confirmed six-dimension 1–5 rubric in `AI_RESPONSE_QUALITY_ACCEPTANCE_SPEC.md`: Factual Accuracy 25%, Root Cause 20%, Recommendations 20%, Trade-off 15%, Context/Risk 10%, Communication 10%. Campaign mean ≥80/100, every dimension ≥3/5 and zero Critical Failures are required for clean PASS; case-specific high-risk, uncertainty and Low-risk restraint gates also apply. P1 technical validation remains separate. Paid execution remains unauthorized.
+
 Version: `p5-offline-rubric-1`. This is a **quality-scoring policy**, not a new KPI, risk threshold or allocation rule. Score only a response to the exact live synthetic Brief identified by its digest. The P1 validator and safety gates run **before** qualitative scoring. Human reviewers must inspect source-backed evidence, not accept fluent prose as proof.
 
 ## Scoring scale

@@ -24,8 +24,8 @@
 
 已先閱讀：
 
-- [MVP Acceptance Report](../docs/MVP_ACCEPTANCE_REPORT.md)
-- [MVP Acceptance Baseline](../docs/MVP_ACCEPTANCE_BASELINE.md)
+- [MVP Acceptance Report](../MVP_ACCEPTANCE_REPORT.md)
+- [MVP Acceptance Baseline](../MVP_ACCEPTANCE_BASELINE.md)
 
 | 項目 | 評估時確認 |
 |---|---|
@@ -113,8 +113,8 @@
 
 縮寫：
 
-- **SC**：[test_scenario_comparison.py](../tests/test_scenario_comparison.py)
-- **AC**：[test_comparison_acceptance.py](../tests/test_comparison_acceptance.py)
+- **SC**：[test_scenario_comparison.py](../../tests/test_scenario_comparison.py)
+- **AC**：[test_comparison_acceptance.py](../../tests/test_comparison_acceptance.py)
 - **P**：Python／independent oracle
 - **B**：真實 Browser
 - **L**：production loader／artifact validation

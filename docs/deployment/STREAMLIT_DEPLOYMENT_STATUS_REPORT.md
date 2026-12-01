@@ -1,5 +1,9 @@
 # Streamlit Community Cloud Deployment Status Audit
 
+> **2026-11-25 UTC update — historical audit preserved below.** The 2026-11-19 `NOT CONFIGURED` conclusion describes evidence available on that date; it is no longer a current finding that no App URL or deployment repository exists. The Owner has now chosen a Cloud-only portfolio Demo direction. See [architecture assessment](CLOUD_ONLY_ARCHITECTURE_ASSESSMENT.md), [roadmap](CLOUD_MIGRATION_ROADMAP.md), [cost comparison](CLOUD_COST_AND_FREE_TIER_COMPARISON.md), and [security design](CLOUD_SECURITY_AND_SECRETS_DESIGN.md).
+>
+> Current original-repository `main` is `be425671b27918788dfcec0d39b2d221158cfef7` (read-only remote `git ls-remote`), replacing the historical `b29984919342d71c9bc8d3086805058886659cc2` baseline. Public GitHub Deployments remains empty, Actions runs zero and HEAD checks zero for that **original** repository; these do not prove Streamlit App status. Later records document a separate private Demo repository with historical `main=281ac77ba0745c1ebea041fc8f347ade07b8b6b2` and URL `https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/`. The current private repository SHA and Cloud deployed SHA could not be authenticated from this environment. On 2026-11-25 the URL returned unauthenticated HTTP 303 to `share.streamlit.io`, so public access and browser UAT remain **unverified**. The current development worktree is not a reviewed deployment candidate; its newer 75-file preparation is explicitly blocked by P5 execution-content checks. No deployment, push, Cloud settings change or paid request was performed for this update.
+
 - 查核時間：2026-11-19 03:49 UTC（GitHub API 查詢及本機檢查於本次工作階段執行）。
 - 專案：Supply Chain Copilot／SupplyChain_Control_Tower_DataCo。
 - 任務：READ-ONLY DEPLOYMENT STATUS AUDIT。
