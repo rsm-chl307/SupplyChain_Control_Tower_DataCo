@@ -282,41 +282,39 @@ class Stage6CloudUITests(unittest.TestCase):
         self.addCleanup(provider_patch.stop)
         self.app = AppTest.from_file("dashboard/scenario_planning_app.py", default_timeout=60).run()
 
-    def test_public_planning_and_password_to_mock_transport(self):
-        self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
+    # Stage 7 WP7.5 (Owner decision A, 2026-12-01): with the real provider enabled the
+    # Copilot uses the source-verified tool loop (see tests/test_stage7_copilot_real_ui.py).
+    # These UI tests now assert that the superseded single-turn path is not used.
+    def _unlock_and_prepare(self):
         self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
-        self.assertFalse(any(button.key == "copilot_ask" for button in self.app.button))
+        self.assertFalse(any(button.key.startswith("copilot_ask") for button in self.app.button))
         self.app.text_input(key="copilot_ai_password").set_value("fake-password")
         self.app.button(key="FormSubmitter:copilot_ai_access-Unlock AI preview").click().run()
         self.app.button(key="copilot_start").click().run()
         self.app.button(key="copilot_prepare").click().run()
-        self.app.text_area(key="copilot_question").set_value("Why has service level declined?")
-        self.app.button(key="copilot_ask").click().run()
+
+    def test_public_planning_and_password_to_mock_transport(self):
+        self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
+        self._unlock_and_prepare()
+        keys = {button.key for button in self.app.button}
+        self.assertIn("copilot_ask_live", keys)
+        self.assertNotIn("copilot_ask", keys)
         self.assertFalse(self.app.exception)
-        self.assertEqual(self.app.session_state["copilot_result"].status, "VALIDATED")
-        self.assertEqual(len(self.transport.calls), 1)
-        accounting = self.app.session_state["copilot_last_usage"]
-        self.assertEqual(accounting["provider_usage"], {"input_tokens": 10, "output_tokens": 20})
-        self.assertEqual(accounting["provider_request_id"], "req_fake_ui")
-        self.assertIsNotNone(accounting["estimated_usd_reserved"])
+        self.assertIsNone(self.transport)  # Legacy single-turn provider never constructed.
         self.assertNotIn("synthetic-sentinel-only", repr(self.app.session_state))
 
     def test_missing_key_does_not_break_public_planning(self):
         self.settings.pop("OPENAI_API_KEY")
+        self.settings.update({"AI_MODEL_ID": "gpt-6-luna", "AI_PRICE_MODEL_ID": "gpt-6-luna"})
         self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
         self.assertFalse(self.app.exception)
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
-        self.app.text_input(key="copilot_ai_password").set_value("fake-password")
-        self.app.button(key="FormSubmitter:copilot_ai_access-Unlock AI preview").click().run()
-        self.app.button(key="copilot_start").click().run()
-        self.app.button(key="copilot_prepare").click().run()
+        self._unlock_and_prepare()
         self.app.text_area(key="copilot_question").set_value("Inspect service risk")
-        self.app.button(key="copilot_ask").click().run()
+        self.app.button(key="copilot_ask_live").click().run()
         self.assertFalse(self.app.exception)
+        self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
         self.assertNotIn("copilot_result", self.app.session_state)
-        self.assertNotIn("copilot_last_usage", self.app.session_state)
-        self.assertEqual(self.transport.calls, [])
-
+        self.assertIsNone(self.transport)
 
 if __name__ == "__main__":
     unittest.main()
