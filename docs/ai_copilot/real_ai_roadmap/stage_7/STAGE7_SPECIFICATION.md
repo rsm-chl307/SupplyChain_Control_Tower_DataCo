@@ -44,13 +44,29 @@ Each package is tested before the next one starts.
 - Any deviation fails closed with a safe code: missing or unexpected tool, invalid arguments, tool-result invalid, explanation rejected, incomplete, provider error or timeout. Stage 6 R7 rejection-reason identifiers go to logs only.
 
 ### WP7.3 — Spend controls (USD 10/month)
-- Worst case per question = 2 turns × (8,000 in × $0.10/M + 2,500 out × $0.50/M) = **USD 0.0041**.
-- **Layer 1, provider-side (Owner action, authoritative):** a dedicated OpenAI project and API key for the Cloud app, with a USD 10/month project budget. Stage 7 must check the current OpenAI documentation to confirm whether the project budget is a hard stop or only an alert, and record the answer. If it is only an alert, the Owner must be told before Stage 8.
-- **Layer 2, app-side:** a per-process daily cap of 30 questions (the existing value). A monthly ceiling is derived so that 30 questions/day × 31 days × USD 0.0041 ≈ USD 3.8 stays under the cap even with one restart per day. Per-session limits stay. Layer 2 resets when the process restarts, so it is **not** a guarantee by itself. Layer 1 is the guarantee.
-- The price policy settings (`AI_PRICE_*`) must match the model page; a mismatch fails closed (existing behaviour).
+
+Worst case per question = 2 turns × (8,000 in × $0.10/M + 2,500 out × $0.50/M) = **USD 0.0041**.
+
+**Verified on 2026-12-01** ([OpenAI Spend limits guide](https://developers.openai.com/api/docs/guides/spend-limits)):
+- A spend **alert** "Sends a notification; API traffic continues"; "Spend alerts do not enforce a cap."
+- A project **hard limit** is opt-in. In Project settings → Limits → Spend → "Edit spend limit", set the monthly amount and turn on **"Enforce a hard limit"**. Once reached, requests billed to that project get HTTP **429 `project_spend_limit_exceeded`**.
+- "Enforcement is not instantaneous, so recorded spend can slightly exceed the configured amount." The limit resets with the next monthly cycle.
+
+Control layers and what each one does and does not guarantee:
+
+| Layer | What it does | Guarantee? |
+|---|---|---|
+| L1. OpenAI project hard limit (Owner action) | A dedicated project and API key used only by the Cloud app; monthly hard limit **USD 9.50** with "Enforce a hard limit" ON. The USD 0.50 margin absorbs the documented propagation overshoot, which the app's request pacing keeps small. | **Yes, the only hard global guarantee.** It is enforced by the provider for every process, restart and user. |
+| L2. App per-process daily cap (30 questions) and per-session limits | Slows usage and limits abuse inside one running process | **No.** The counters live in memory. A restart resets them, and multiple processes each have their own counter. |
+| L3. App behaviour on 429 `project_spend_limit_exceeded` / `organization_spend_limit_exceeded` / `credit_balance_exhausted` | Shows "monthly AI budget reached" and disables AI in that process until the cycle resets; no retry | Prevents repeated rejected calls; spend control itself comes from L1 |
+
+Gate: real AI must not be enabled in Cloud (Stage 8) until the Owner confirms that L1 is configured with "Enforce a hard limit" ON for the dedicated project. Claude has no access to the OpenAI dashboard and cannot verify the setting itself.
+
+A durable app-side global counter (an external database) is not proposed. With L1 in place it adds cost and a new dependency without adding a guarantee.
 
 ### WP7.4 — Secrets, access and kill switch
-- Local helper `scripts/make_ai_access_verifier.py`. It prompts for the password with `getpass`, generates a random salt and prints only `AI_ACCESS_SALT_HEX` / `AI_ACCESS_SCRYPT_HEX` for the Owner to paste into Streamlit Secrets. The password never passes through Claude, Git or logs.
+- The **password is chosen entirely by the Owner.** The local helper `scripts/make_ai_access_verifier.py` asks the Owner to type it twice (`getpass`, no echo), enforces a minimum strength (≥ 12 characters), generates a random salt and prints only `AI_ACCESS_SALT_HEX` / `AI_ACCESS_SCRYPT_HEX` for the Owner to paste into Streamlit Secrets. The password never passes through Claude, Git or logs, and only the salted scrypt verifier is stored. Changing the password means rerunning the helper and replacing the two Secrets.
+- The lockout (5 failures → 15 minutes) is per browser session, so a new session starts with a fresh attempt counter. Protection against guessing therefore relies on password strength and the scrypt cost, and L1 caps the spend in any case. The Owner should use a long passphrase (≥ 16 characters recommended).
 - Secrets inventory (names, purpose and the safe default of each) and a rotation procedure, documented in the Stage 8 runbook. No values are committed. `secrets.toml` stays excluded by the builder.
 - Kill switch: `AI_REAL_PROVIDER_ENABLED=false` (the default) returns the app to the Fake path without a redeploy. Removing the verifier disables unlock.
 
@@ -85,9 +101,10 @@ Each package is tested before the next one starts.
 |---|---|---|
 | 1 | Count call in Cloud | Not used; byte-proxy and output caps bound each turn |
 | 2 | Output cap per turn | 2,500 tokens |
-| 3 | Daily question cap per process | 30 (≈ USD 3.8/month worst case) |
+| 3 | Daily question cap per process | 30 (pacing only; not a guarantee, see WP7.3) |
 | 4 | Automatic retry on fail-closed | None; the user may rephrase (counts against limits) |
-| 5 | Provider-side guarantee | Dedicated OpenAI project + key with a USD 10/month budget (Owner sets it in Stage 8) |
+| 5 | Provider-side guarantee | Dedicated OpenAI project + key, **hard limit USD 9.50/month with "Enforce a hard limit" ON** (Owner sets and confirms before AI is enabled) |
+| 7 | Password | Chosen by the Owner, ≥ 12 characters enforced (≥ 16 recommended); generated into a verifier locally by the Owner |
 | 6 | Legacy single-turn real path (`CloudOpenAIProvider`) | Not used when the real provider is enabled; kept in code for now, removal deferred |
 
 ## 7. Acceptance criteria for Stage 7
