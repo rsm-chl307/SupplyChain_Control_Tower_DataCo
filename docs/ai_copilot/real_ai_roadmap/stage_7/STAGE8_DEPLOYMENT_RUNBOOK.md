@@ -49,6 +49,7 @@ AI_SESSION_ESTIMATED_USD_LIMIT = "0.06"
 | `AI_MODEL_ID`, `AI_PRICE_MODEL_ID` | Must both be `gpt-6-luna` | Mismatch → AI refuses (fail closed) |
 | `AI_PRICE_*_USD_PER_MILLION` | Standard rates checked on 2026-12-01; used for the app-side reservation | Must match the official price page |
 | `AI_SESSION_ESTIMATED_USD_LIMIT` | Per-session reservation ceiling. Each question reserves USD 0.0073 (2 turns, byte-proxy), so 0.06 allows the 8-question session limit. | — |
+| `AI_PROCESS_DAILY_QUESTION_LIMIT` (optional, added in Stage 8) | Temporary override of the per-process daily question cap. Must be a TOML integer from 1 to 500. Used only for the Stage 8 evaluation. **Remove the line afterwards** to return to the default of 30. | Absent → 30. Invalid (e.g. quoted, 0, >500) → AI refuses with "configuration unavailable". |
 
 Never commit a `secrets.toml`. The release builder rejects that file name.
 

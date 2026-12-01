@@ -46,7 +46,10 @@ MAX_OUTPUT_TOKENS = 500
 MAX_OUTPUT_BYTES = 16_000
 SESSION_REQUEST_LIMIT = 8
 SESSION_INPUT_BYTES_LIMIT = 240_000
-PROCESS_DAILY_REQUEST_LIMIT = 30
+PROCESS_DAILY_REQUEST_LIMIT = 30  # Default when the Secrets override is absent.
+# Owner-approved temporary override for the Stage 8 evaluation (2026-12-01):
+# Secrets AI_PROCESS_DAILY_QUESTION_LIMIT, an integer 1..500. Remove it to return to 30.
+MAX_PROCESS_DAILY_REQUEST_LIMIT = 500
 MIN_REQUEST_INTERVAL_SECONDS = 1.0
 WINDOW_SECONDS = 60.0
 WINDOW_REQUEST_LIMIT = 3
@@ -59,6 +62,19 @@ SPEND_LIMIT_ERROR_CODES = frozenset({
     "project_spend_limit_exceeded", "organization_spend_limit_exceeded",
     "organization_usage_limit_exceeded", "credit_balance_exhausted",
 })
+
+
+def daily_question_limit(settings: Mapping[str, object]) -> int:
+    """Per-process daily cap: Secrets override (1..500) or the default; invalid fails closed."""
+    try:
+        value = settings.get("AI_PROCESS_DAILY_QUESTION_LIMIT")
+    except Exception:
+        raise CloudAIRejected("CONFIGURATION_UNAVAILABLE") from None
+    if value is None:
+        return PROCESS_DAILY_REQUEST_LIMIT
+    if type(value) is not int or not 1 <= value <= MAX_PROCESS_DAILY_REQUEST_LIMIT:
+        raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
+    return value
 
 
 class CloudAIRejected(RuntimeError):
@@ -150,7 +166,7 @@ class CloudAIService:
 
     def _reserve(self, nonce: str, digest: str, input_bytes: int, output_tokens: int,
                  reserve: Decimal | None, price: "PricePolicy | None", timestamp: float, *,
-                 input_limit: int, output_limit: int) -> None:
+                 input_limit: int, output_limit: int, daily_limit: int) -> None:
         """Apply the shared process/session limits and reserve before any dispatch."""
         with self._lock:
             day = int(timestamp // 86_400)
@@ -158,7 +174,7 @@ class CloudAIService:
                 self._daily_day, self._daily_requests = day, 0
                 self._sessions = {key: value for key, value in self._sessions.items()
                                   if value.timestamps and timestamp - value.timestamps[-1] < 1800}
-            if self._daily_requests >= PROCESS_DAILY_REQUEST_LIMIT:
+            if self._daily_requests >= daily_limit:
                 raise CloudAIRejected("RATE_LIMIT_EXCEEDED")
             usage = self._sessions.setdefault(nonce, _SessionUse())
             recent = [when for when in usage.timestamps if timestamp - when < WINDOW_SECONDS]
@@ -209,6 +225,7 @@ class CloudAIService:
             raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
         if enabled and model == "offline-fixture-only":
             raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
+        daily_limit = daily_question_limit(settings)
         try:
             bound = prepare_cloud_question(review, question, prior_turns=prior_turns,
                                            model_snapshot=model)
@@ -234,7 +251,8 @@ class CloudAIService:
 
         self._reserve(nonce, bound.request_digest, input_bytes, MAX_OUTPUT_TOKENS, reserve, price,
                       timestamp, input_limit=SESSION_INPUT_BYTES_LIMIT,
-                      output_limit=SESSION_REQUEST_LIMIT * MAX_OUTPUT_TOKENS)
+                      output_limit=SESSION_REQUEST_LIMIT * MAX_OUTPUT_TOKENS,
+                      daily_limit=daily_limit)
 
         try:
             if enabled:
@@ -348,6 +366,7 @@ class CloudAIService:
         price = PricePolicy.from_settings(settings)
         if price is None or price.model != FIXED_MODEL_ID:
             raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
+        daily_limit = daily_question_limit(settings)
         with self._lock:
             if self._budget_exhausted_month == self._utc_month(timestamp):
                 raise CloudAIRejected("MONTHLY_BUDGET_REACHED")
@@ -369,7 +388,8 @@ class CloudAIService:
         self._reserve(nonce, selection_request.wire_sha256, input_reserved, output_reserved,
                       reserve, price, timestamp,
                       input_limit=SESSION_REQUEST_LIMIT * input_reserved,
-                      output_limit=SESSION_REQUEST_LIMIT * output_reserved)
+                      output_limit=SESSION_REQUEST_LIMIT * output_reserved,
+                      daily_limit=daily_limit)
         try:
             key = credential_provider("streamlit_cloud", secrets=settings).get_api_key()
         except CredentialUnavailable:
