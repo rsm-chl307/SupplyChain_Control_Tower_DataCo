@@ -27,6 +27,8 @@ Type your chosen password twice. It needs at least 12 characters, and 16 or more
 
 In the Streamlit Community Cloud app → Settings → **Secrets**, paste the following. Keep AI **off** for the first deployment:
 
+> Copy only the nine setting lines, from `OPENAI_API_KEY` to `AI_SESSION_ESTIMATED_USD_LIMIT`. Do not copy the code-fence marker line (```` ```toml ````) or a bare `toml` line, because Streamlit rejects them as invalid TOML. Replace every `<…>` placeholder with the real value and keep the quotes. `AI_REAL_PROVIDER_ENABLED` is an unquoted boolean.
+
 ```toml
 OPENAI_API_KEY = "<key from 1.1, dedicated project>"
 AI_ACCESS_SALT_HEX = "<from 1.2>"
