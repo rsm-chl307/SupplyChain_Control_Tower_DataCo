@@ -2,6 +2,8 @@
 
 Date: 2026-12-01. Assessor: Claude. Real AI roadmap Stage 6. **Recommendation: ACCEPT — PASS WITH LIMITATIONS** (the Owner decides).
 
+> **Owner decision (2026-12-01): ACCEPTED — PASS WITH LIMITATIONS.** The limitations in §6 carry forward. The Owner also authorized the start of Stage 7, beginning with the Stage 7 specification.
+
 This supersedes the BLOCKED decision in `tmp/stage_6/STAGE6_FINAL_ACCEPTANCE_REPORT.md`. Section 7 keeps that earlier decision as history.
 
 ## 1. Scope
