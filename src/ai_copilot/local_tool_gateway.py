@@ -20,6 +20,7 @@ from src.ai_copilot.local_tool_contracts import (
     validate_local_tool_result,
 )
 from src.synthetic_context import SyntheticHarness
+from src.ai_copilot.local_whatif import simulate_local_whatif
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,13 @@ class LocalPlanningToolGateway:
 
     def _perform(self, spec: LocalToolSpec, arguments: dict) -> _SourceResult:
         review = self._review
+        if spec.name == "simulate_synthetic_what_if":
+            if self._harness is None or self._context["scenario_id"] != "Baseline":
+                raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
+            context = self._harness.issue("Baseline")
+            return _SourceResult(review, simulate_local_whatif(
+                self._harness, context, arguments, context_id=self.context_id,
+                planning_run_id=self._context["planning_run_id"]))
         if spec.name == "inspect_synthetic_scenario":
             if self._harness is None:
                 raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
@@ -111,6 +119,18 @@ class LocalPlanningToolGateway:
             review = source_result.review
             brief = review.verify()
             context = build_context(review, role=self._role, now=datetime.now(timezone.utc))
+            if spec.name == "simulate_synthetic_what_if":
+                if (review is not self._review or self._harness is None
+                        or self._context["scenario_id"] != "Baseline"
+                        or context["planning_run_id"] != self._context["planning_run_id"]):
+                    raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
+                issued = self._harness.issue("Baseline")
+                expected = simulate_local_whatif(self._harness, issued, arguments,
+                                                 context_id=self.context_id,
+                                                 planning_run_id=self._context["planning_run_id"])
+                if canonical_bytes(result) != canonical_bytes(expected):
+                    raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
+                return result
             if (brief["data_scope"]["Data_Mode"] != "SYNTHETIC_DEMO"
                     or context["planning_run_id"] != self._context["planning_run_id"]
                     or (spec.name == "read_planning_section" and review is not self._review)

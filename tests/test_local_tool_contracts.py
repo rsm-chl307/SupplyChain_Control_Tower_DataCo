@@ -13,7 +13,8 @@ class LocalToolContractTests(unittest.TestCase):
         planner = local_tool_definitions("PLANNER")
         buyer = local_tool_definitions("BUYER")
         self.assertEqual([x["name"] for x in planner],
-                         ["read_planning_section", "inspect_synthetic_scenario"])
+                         ["read_planning_section", "inspect_synthetic_scenario",
+                          "simulate_synthetic_what_if"])
         self.assertEqual([x["name"] for x in buyer], ["read_planning_section"])
         planner[0]["parameters"]["properties"]["section"]["enum"].clear()
         self.assertTrue(local_tool_definitions("PLANNER")[0]["parameters"]["properties"]["section"]["enum"])

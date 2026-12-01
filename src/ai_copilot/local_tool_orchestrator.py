@@ -67,48 +67,54 @@ class LocalToolOrchestrator:
                 raise LocalToolRejected("CALL_INVALID")
             seen.add(item.get("call_id"))
             executions.append(self._gateway.execute(item))
-        facts = []
-        for execution in executions:
-            result = execution.result
-            for record in result["records"]:
-                for field, value in record["values"].items():
-                    facts.append({"tool_name": execution.tool_name,
-                                  "scenario_id": result["scenario_id"],
-                                  "source_ref": record["source_ref"],
-                                  "field": field, "value": value})
-        proposed = self._provider.explain()
-        if proposed is None:
-            summary = ("Verified synthetic Planning evidence was retrieved."
-                       if executions else "No Planning data lookup was required.")
-            selected = facts
-        else:
-            if (set(proposed) != {"summary", "facts"}
-                    or type(proposed["summary"]) is not str
-                    or not 1 <= len(proposed["summary"].strip()) <= 500
-                    or re.search(r"\d", proposed["summary"])
-                    or type(proposed["facts"]) is not list
-                    or len(proposed["facts"]) > 20
-                    or (executions and not proposed["facts"])
-                    or (not executions and proposed["facts"])):
+        return validate_tool_explanation(tuple(executions), self._provider.explain())
+
+
+def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
+                              proposed: dict | None) -> LocalToolAnswer:
+    """Allow only exact source-backed facts in an offline or later model explanation."""
+    if type(executions) is not tuple or any(type(x) is not LocalToolExecution for x in executions):
+        raise LocalToolRejected("EXPLANATION_INVALID")
+    facts = []
+    for execution in executions:
+        result = execution.result
+        for record in result["records"]:
+            for field, value in record["values"].items():
+                facts.append({"tool_name": execution.tool_name,
+                              "scenario_id": result["scenario_id"],
+                              "source_ref": record["source_ref"],
+                              "field": field, "value": value})
+    if proposed is None:
+        summary = ("Verified synthetic Planning evidence was retrieved."
+                   if executions else "No Planning data lookup was required.")
+        selected = facts
+    else:
+        if (type(proposed) is not dict or set(proposed) != {"summary", "facts"}
+                or type(proposed["summary"]) is not str
+                or not 1 <= len(proposed["summary"].strip()) <= 500
+                or re.search(r"\d", proposed["summary"])
+                or type(proposed["facts"]) is not list
+                or len(proposed["facts"]) > 20
+                or (executions and not proposed["facts"])
+                or (not executions and proposed["facts"])):
+            raise LocalToolRejected("EXPLANATION_INVALID")
+        available = {canonical_bytes(fact) for fact in facts}
+        selected = []
+        seen = set()
+        for fact in proposed["facts"]:
+            if type(fact) is not dict or set(fact) != {
+                "tool_name", "scenario_id", "source_ref", "field", "value"}:
                 raise LocalToolRejected("EXPLANATION_INVALID")
-            available = {canonical_bytes(fact) for fact in facts}
-            selected = []
-            seen = set()
-            for fact in proposed["facts"]:
-                if type(fact) is not dict or set(fact) != {
-                    "tool_name", "scenario_id", "source_ref", "field", "value"}:
-                    raise LocalToolRejected("EXPLANATION_INVALID")
-                try:
-                    identity = canonical_bytes(fact)
-                except (TypeError, ValueError):
-                    raise LocalToolRejected("EXPLANATION_INVALID") from None
-                if identity not in available or identity in seen:
-                    raise LocalToolRejected("EXPLANATION_FACT_MISMATCH")
-                seen.add(identity)
-                selected.append(fact)
-            summary = proposed["summary"].strip()
-        # Every structured fact is copied from the verified tool result.
-        return LocalToolAnswer(summary, tuple(executions), tuple(selected))
+            try:
+                identity = canonical_bytes(fact)
+            except (TypeError, ValueError):
+                raise LocalToolRejected("EXPLANATION_INVALID") from None
+            if identity not in available or identity in seen:
+                raise LocalToolRejected("EXPLANATION_FACT_MISMATCH")
+            seen.add(identity)
+            selected.append(fact)
+        summary = proposed["summary"].strip()
+    return LocalToolAnswer(summary, executions, tuple(selected))
 
 
 _TOPIC_TERMS = (

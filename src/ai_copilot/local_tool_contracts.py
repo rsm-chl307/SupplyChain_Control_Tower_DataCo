@@ -42,8 +42,12 @@ class LocalToolSpec:
 
     def response_tool_definition(self) -> dict:
         """Responses API-compatible definition; caller gets a fresh copy."""
+        parameters = self.input_schema()
+        for field in parameters["properties"].values():
+            field.pop("minimum", None)
+            field.pop("maximum", None)
         return {"type": "function", "name": self.name, "description": self.description,
-                "strict": True, "parameters": self.input_schema()}
+                "strict": True, "parameters": parameters}
 
 
 def _input(properties: dict) -> bytes:
@@ -69,6 +73,29 @@ _OUTPUT = canonical_bytes({
     "additionalProperties": False,
 })
 
+_SIM_OUTPUT = canonical_bytes({
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        "tool_name": {"const": "simulate_synthetic_what_if"},
+        "run_id": {"type": "string"}, "scenario_id": {"const": "Stage6_WhatIf"},
+        "context_id": {"type": "string"}, "section": {"const": "simulated_scenario"},
+        "data_status": {"const": "SIMULATED_NOT_PUBLISHED"},
+        "simulation_inputs": {"type": "object", "additionalProperties": False,
+            "properties": {"plant_id": {"const": "P1"},
+                "demand_multiplier": {"type": "number"},
+                "capacity_multiplier": {"type": "number"}},
+            "required": ["plant_id", "demand_multiplier", "capacity_multiplier"]},
+        "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "records": {"type": "array", "minItems": 1, "maxItems": 1, "items": {
+            "type": "object", "additionalProperties": False,
+            "properties": {"kind": {"const": "SIMULATED_SCENARIO_KPI"},
+                "source_ref": {"const": "s1"}, "values": {"type": "object"}},
+            "required": ["kind", "source_ref", "values"]}},
+    },
+    "required": ["tool_name", "run_id", "scenario_id", "context_id", "section",
+                 "data_status", "simulation_inputs", "source_sha256", "records"],
+})
+
 
 _REGISTRY = MappingProxyType({
     "read_planning_section": LocalToolSpec(
@@ -80,6 +107,12 @@ _REGISTRY = MappingProxyType({
         _input({"scenario": {"type": "string", "enum": list(SCENARIOS)},
                 "section": {"type": "string", "enum": list(SECTIONS)}}),
         _OUTPUT, ("PLANNER",)),
+    "simulate_synthetic_what_if": LocalToolSpec(
+        "simulate_synthetic_what_if", "Run an in-memory bounded synthetic scenario using the approved Planning Engine; never publish results.",
+        _input({"plant_id": {"type": "string", "enum": ["P1"]},
+                "demand_multiplier": {"type": "number", "minimum": 1.0, "maximum": 1.2},
+                "capacity_multiplier": {"type": "number", "minimum": 0.8, "maximum": 1.0}}),
+        _SIM_OUTPUT, ("PLANNER",)),
 })
 
 for _spec in _REGISTRY.values():

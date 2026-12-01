@@ -1,0 +1,471 @@
+"""Isolated Stage 6 Responses rehearsal; this module has no live transport or key loader."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+from typing import Callable
+
+from src.ai_brief.contract import canonical_bytes
+from src.ai_brief.validation import ValidatedBrief
+from src.ai_copilot.decision_prep import FIXED_MODEL_ID, build_context
+from src.ai_copilot.local_tool_contracts import (
+    LocalToolRejected, local_tool_definitions, validate_local_tool_call,
+)
+from src.ai_copilot.real_basic_generation import GenerationHTTPResponse
+from src.ai_copilot.real_token_count import _safe_error_field, _safe_error_metadata
+from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
+from src.ai_copilot.local_tool_orchestrator import LocalToolAnswer, validate_tool_explanation
+
+
+MAX_INPUT_TOKENS = 8_000
+MAX_OUTPUT_TOKENS = 2_500
+MAX_RESPONSE_BYTES = 262_144
+COUNT_KEYS = ("model", "instructions", "input", "text", "tools",
+              "tool_choice", "parallel_tool_calls", "truncation")
+REQUEST_KEYS = frozenset(COUNT_KEYS) | {"store", "stream", "background", "max_output_tokens", "service_tier"}
+SELECTION_INSTRUCTIONS = (
+    "Use only the supplied synthetic Planning context as factual evidence. "
+    "Select at most one available read-only Planning function when its result is needed. "
+    "Never invent Planning values or unavailable tool arguments. "
+    "Do not execute business actions. If no tool applies, reply briefly without numbers."
+)
+PLANNER_ROUTING_INSTRUCTIONS = (
+    "Use the supplied synthetic Planning identity only for routing. It contains no KPI values. "
+    "For authoritative Planning facts, select one approved local function. "
+    "Never invent Planning values or unavailable tool arguments. "
+    "Do not execute business actions. If no tool applies, reply briefly without numbers."
+)
+EXPLANATION_INSTRUCTIONS = (
+    "Explain only the verified local Planning tool result. Return JSON with summary and facts. "
+    "Do not put numeric values in summary. Every fact must copy an exact field, value, "
+    "scenario_id and source_ref from the tool result. Never invent a KPI."
+)
+EXPLANATION_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        "summary": {"type": "string"},
+        "facts": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+            "properties": {"tool_name": {"type": "string"}, "scenario_id": {"type": "string"},
+                "source_ref": {"type": "string"}, "field": {"type": "string"},
+                "value": {"type": ["string", "number", "integer", "boolean", "null"]}},
+            "required": ["tool_name", "scenario_id", "source_ref", "field", "value"]}},
+    }, "required": ["summary", "facts"],
+}
+
+
+class Stage6Rejected(RuntimeError):
+    """Stable error without prompt, response body, arguments or credentials."""
+
+    def __init__(self, code: str, *, http_status: int | None = None,
+                 request_id: str | None = None, error_type: str | None = None,
+                 error_code: str | None = None, error_param: str | None = None) -> None:
+        self.code = code
+        self.http_status = http_status
+        self.request_id = request_id
+        self.error_type = error_type
+        self.error_code = error_code
+        self.error_param = error_param
+        super().__init__(code)
+
+
+@dataclass(frozen=True)
+class PreparedToolRequest:
+    wire: bytes
+    count_wire: bytes
+    wire_sha256: str
+    count_sha256: str
+    context_id: str
+    role: str
+    phase: str
+    max_output_tokens: int
+
+
+def _request(body: dict, *, context_id: str, role: str, phase: str) -> PreparedToolRequest:
+    wire = canonical_bytes(body)
+    count_wire = canonical_bytes({key: body[key] for key in COUNT_KEYS})
+    request = PreparedToolRequest(
+        wire, count_wire, hashlib.sha256(wire).hexdigest(),
+        hashlib.sha256(count_wire).hexdigest(), context_id, role, phase,
+        body["max_output_tokens"])
+    verify_tool_request(request)
+    return request
+
+
+def verify_tool_request(request: PreparedToolRequest) -> None:
+    """Recompute hashes and enforce the isolated local policy before any Count."""
+    if type(request) is not PreparedToolRequest:
+        raise Stage6Rejected("REQUEST_INVALID")
+    try:
+        body = json.loads(request.wire)
+        expected_count = canonical_bytes({key: body[key] for key in COUNT_KEYS})
+        input_items = body["input"]
+        if (type(body) is not dict or set(body) != REQUEST_KEYS
+                or canonical_bytes(body) != request.wire or expected_count != request.count_wire
+                or hashlib.sha256(request.wire).hexdigest() != request.wire_sha256
+                or hashlib.sha256(request.count_wire).hexdigest() != request.count_sha256
+                or body["model"] != FIXED_MODEL_ID or body["max_output_tokens"] != MAX_OUTPUT_TOKENS
+                or body["service_tier"] != "default"
+                or request.max_output_tokens != MAX_OUTPUT_TOKENS
+                or body["store"] is not False or body["stream"] is not False
+                or body["background"] is not False or body["truncation"] != "disabled"
+                or body["parallel_tool_calls"] is not False
+                or request.role not in ("PLANNER", "BUYER")
+                or not isinstance(request.context_id, str)
+                or not request.context_id.startswith("ctx-")
+                or type(input_items) is not list or not input_items
+                or body["text"] != {"format": {"type": "text"}} and request.phase == "SELECTION"):
+            raise ValueError
+        if request.phase == "SELECTION":
+            routing = (request.role == "PLANNER" and body["tool_choice"] == "auto")
+            if (body["instructions"] != (PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS)
+                    or body["tool_choice"] not in ("auto", {"type": "function", "name": "read_planning_section"})
+                    or (body["tool_choice"] != "auto" and request.role != "PLANNER")
+                    or body["tools"] != local_tool_definitions(request.role)
+                    or len(input_items) != 1 or input_items[0].get("role") != "user"):
+                raise ValueError
+            payload = json.loads(input_items[0]["content"])
+            if (payload.get("role") != request.role
+                    or payload.get("planning_context", {}).get("context_id") != request.context_id):
+                raise ValueError
+            if routing:
+                projected = payload["planning_context"]
+                if (set(projected) != {"context_schema_version", "context_id", "role",
+                        "planning_run_id", "scenario_id", "brief_digest", "data_status", "source_refs"}
+                        or projected["role"] != request.role
+                        or not isinstance(projected["source_refs"], list)
+                        or any(type(ref) is not str for ref in projected["source_refs"])
+                        or "sections" in projected):
+                    raise ValueError
+        elif request.phase == "EXPLANATION":
+            if (body["instructions"] != EXPLANATION_INSTRUCTIONS or body["tools"] != []
+                    or body["tool_choice"] != "none"
+                    or body["text"] != {"format": {"type": "json_schema", "name": "local_tool_explanation",
+                                             "schema": EXPLANATION_SCHEMA, "strict": True}}
+                    or len(input_items) < 3 or input_items[0].get("role") != "user"
+                    or input_items[-1].get("type") != "function_call_output"):
+                raise ValueError
+            payload = json.loads(input_items[0]["content"])
+            if (payload.get("role") != request.role
+                    or payload.get("planning_context", {}).get("context_id") != request.context_id):
+                raise ValueError
+            calls = [x for x in input_items[1:-1] if x.get("type") == "function_call"]
+            if len(calls) != 1 or calls[0].get("call_id") != input_items[-1].get("call_id"):
+                raise ValueError
+            validate_local_tool_call(calls[0].get("name"), calls[0].get("arguments"), role=request.role)
+        else:
+            raise ValueError
+    except (ValueError, TypeError, KeyError, AttributeError, UnicodeDecodeError,
+            LocalToolRejected):
+        raise Stage6Rejected("REQUEST_INVALID") from None
+
+
+def prepare_selection_request(review: ValidatedBrief, *, role: str,
+                              question: str, now: datetime | None = None,
+                              selection_mode: str = "auto") -> PreparedToolRequest:
+    if type(question) is not str or not 1 <= len(question.strip()) <= 500:
+        raise Stage6Rejected("QUESTION_INVALID")
+    if selection_mode not in ("auto", "forced_read"):
+        raise Stage6Rejected("REQUEST_INVALID")
+    if selection_mode == "forced_read" and role != "PLANNER":
+        raise Stage6Rejected("REQUEST_INVALID")
+    try:
+        context = build_context(review, role=role, now=now or datetime.now(timezone.utc))
+        # The Gateway retains the verified Brief. Selection needs identity and
+        # provenance, not the answer values it is supposed to retrieve.
+        routing = role == "PLANNER" and selection_mode == "auto"
+        if routing:
+            routing_context = {key: context[key] for key in (
+                "context_schema_version", "context_id", "role", "planning_run_id",
+                "scenario_id", "brief_digest", "data_status")}
+            routing_context["source_refs"] = sorted(
+                item["source_ref_id"] for item in context["source_manifest"])
+        else:
+            routing_context = context
+        user_input = canonical_bytes({"role": role, "question": question.strip(),
+                                      "planning_context": routing_context}).decode("utf-8")
+        body = {"model": FIXED_MODEL_ID,
+                "instructions": PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS,
+                "input": [{"role": "user", "content": user_input}],
+                "text": {"format": {"type": "text"}},
+                "tools": local_tool_definitions(role),
+                "tool_choice": ("auto" if selection_mode == "auto" else
+                                {"type": "function", "name": "read_planning_section"}),
+                "parallel_tool_calls": False, "truncation": "disabled",
+                "store": False, "stream": False, "background": False,
+                "service_tier": "default",
+                "max_output_tokens": MAX_OUTPUT_TOKENS}
+        return _request(body, context_id=context["context_id"],
+                        role=role, phase="SELECTION")
+    except (ValueError, TypeError, KeyError, LocalToolRejected):
+        raise Stage6Rejected("CONTEXT_OR_ROLE_INVALID") from None
+
+
+@dataclass(frozen=True)
+class OfflineCountEvidence:
+    source: str
+    request_sha256: str
+    count_projection_sha256: str
+    input_tokens: int
+    request_id: str
+
+
+def verify_offline_count(request: PreparedToolRequest,
+                         evidence: OfflineCountEvidence) -> int:
+    verify_tool_request(request)
+    if (type(evidence) is not OfflineCountEvidence or evidence.source != "OFFLINE_MOCK"
+            or evidence.request_sha256 != request.wire_sha256
+            or evidence.count_projection_sha256 != request.count_sha256
+            or type(evidence.input_tokens) is not int
+            or not 0 < evidence.input_tokens <= MAX_INPUT_TOKENS
+            or not re.fullmatch(r"mock-[A-Za-z0-9_-]{1,80}", str(evidence.request_id))):
+        raise Stage6Rejected("COUNT_EVIDENCE_INVALID")
+    return evidence.input_tokens
+
+
+@dataclass(frozen=True)
+class ParsedSelection:
+    response_id: str
+    request_id: str
+    response_sha256: str
+    output_items: tuple[dict, ...]
+    function_call: dict | None
+    text: str | None
+    usage: dict[str, int]
+
+
+def _parse_response(response: GenerationHTTPResponse) -> dict:
+    if type(response) is not GenerationHTTPResponse:
+        raise Stage6Rejected("RESPONSE_INVALID")
+    if response.status_code != 200:
+        kind, code, param = _safe_error_metadata(response.body)
+        raise Stage6Rejected("HTTP_ERROR", http_status=response.status_code,
+                             request_id=_safe_error_field(response.request_id),
+                             error_type=kind, error_code=code, error_param=param)
+    if len(response.body) > MAX_RESPONSE_BYTES:
+        raise Stage6Rejected("RESPONSE_TOO_LARGE", http_status=200,
+                             request_id=_safe_error_field(response.request_id))
+    try:
+        data = json.loads(response.body)
+    except (UnicodeDecodeError, ValueError):
+        raise Stage6Rejected("RESPONSE_INVALID", http_status=200,
+                             request_id=_safe_error_field(response.request_id)) from None
+    if (type(data) is not dict or data.get("object") != "response"
+            or data.get("status") != "completed" or data.get("model") != FIXED_MODEL_ID
+            or not re.fullmatch(r"resp_[A-Za-z0-9_-]{1,124}", str(data.get("id")))
+            or not re.fullmatch(r"req_[A-Za-z0-9_-]{1,124}", str(response.request_id))
+            or type(data.get("output")) is not list):
+        raise Stage6Rejected("RESPONSE_INVALID", http_status=200,
+                             request_id=_safe_error_field(response.request_id))
+    usage = data.get("usage")
+    if (type(usage) is not dict or any(type(usage.get(k)) is not int for k in
+            ("input_tokens", "output_tokens", "total_tokens"))
+            or not 0 < usage["input_tokens"] <= MAX_INPUT_TOKENS
+            or not 0 < usage["output_tokens"] <= MAX_OUTPUT_TOKENS
+            or usage["total_tokens"] != usage["input_tokens"] + usage["output_tokens"]):
+        raise Stage6Rejected("USAGE_INVALID", http_status=200,
+                             request_id=_safe_error_field(response.request_id))
+    return data
+
+
+def parse_selection(response: GenerationHTTPResponse,
+                    request: PreparedToolRequest) -> ParsedSelection:
+    verify_tool_request(request)
+    if request.phase != "SELECTION":
+        raise Stage6Rejected("REQUEST_INVALID")
+    data = _parse_response(response)
+    calls = []
+    messages = []
+    for item in data["output"]:
+        if type(item) is not dict:
+            raise Stage6Rejected("OUTPUT_INVALID")
+        if item.get("type") == "reasoning":
+            continue
+        if item.get("type") == "function_call":
+            try:
+                validate_local_tool_call(item.get("name"), item.get("arguments"), role=request.role)
+            except LocalToolRejected as exc:
+                raise Stage6Rejected(exc.code) from None
+            if (not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", str(item.get("call_id")))
+                    or item.get("status", "completed") != "completed"):
+                raise Stage6Rejected("CALL_INVALID")
+            calls.append(item)
+            continue
+        if (item.get("type") == "message" and item.get("role") == "assistant"
+                and item.get("status") == "completed"
+                and type(item.get("content")) is list):
+            parts = item["content"]
+            if (len(parts) != 1 or type(parts[0]) is not dict
+                    or parts[0].get("type") != "output_text"
+                    or type(parts[0].get("text")) is not str
+                    or not parts[0]["text"].strip()):
+                raise Stage6Rejected("OUTPUT_INVALID")
+            messages.append(parts[0]["text"].strip())
+            continue
+        raise Stage6Rejected("OUTPUT_INVALID")
+    if len(calls) > 1 or (calls and messages) or (not calls and len(messages) != 1):
+        raise Stage6Rejected("OUTPUT_AMBIGUOUS")
+    return ParsedSelection(data["id"], response.request_id,
+                           hashlib.sha256(response.body).hexdigest(),
+                           tuple(data["output"]), calls[0] if calls else None,
+                           messages[0] if messages else None,
+                           {key: data["usage"][key] for key in
+                            ("input_tokens", "output_tokens", "total_tokens")})
+
+
+def prepare_explanation_request(selection_request: PreparedToolRequest,
+                                selection: ParsedSelection,
+                                execution: LocalToolExecution) -> PreparedToolRequest:
+    """Carry the exact model call and verified local output into the second turn."""
+    verify_tool_request(selection_request)
+    if (selection_request.phase != "SELECTION" or type(selection) is not ParsedSelection
+            or type(execution) is not LocalToolExecution or selection.function_call is None
+            or selection.function_call.get("call_id") != execution.call_id
+            or selection.function_call.get("name") != execution.tool_name
+            or hashlib.sha256(canonical_bytes(execution.result)).hexdigest() != execution.result_sha256):
+        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    original = json.loads(selection_request.wire)
+    body = {**original, "instructions": EXPLANATION_INSTRUCTIONS,
+            "input": original["input"] + list(selection.output_items) + [execution.as_response_item()],
+            "text": {"format": {"type": "json_schema", "name": "local_tool_explanation",
+                                "schema": EXPLANATION_SCHEMA, "strict": True}},
+            "tools": [], "tool_choice": "none"}
+    return _request(body, context_id=selection_request.context_id,
+                    role=selection_request.role, phase="EXPLANATION")
+
+
+def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolRequest,
+                      execution: LocalToolExecution) -> LocalToolAnswer:
+    verify_tool_request(request)
+    if request.phase != "EXPLANATION" or type(execution) is not LocalToolExecution:
+        raise Stage6Rejected("REQUEST_INVALID")
+    if json.loads(request.wire)["input"][-1] != execution.as_response_item():
+        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    data = _parse_response(response)
+    output = data["output"]
+    messages = [item for item in output if type(item) is dict and item.get("type") == "message"]
+    if (len(messages) != 1 or len(output) != 1 or messages[0].get("role") != "assistant"
+            or messages[0].get("status") != "completed"
+            or type(messages[0].get("content")) is not list
+            or len(messages[0]["content"]) != 1
+            or messages[0]["content"][0].get("type") != "output_text"):
+        raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
+    try:
+        proposed = json.loads(messages[0]["content"][0]["text"])
+        return validate_tool_explanation((execution,), proposed)
+    except (ValueError, TypeError, KeyError, LocalToolRejected):
+        raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED") from None
+
+
+@dataclass(frozen=True)
+class OfflineLoopResult:
+    answer: LocalToolAnswer
+    selection_request_sha256: str
+    explanation_request_sha256: str | None
+    tool_result_sha256: str | None
+    turn_evidence: tuple[OfflineTurnEvidence, ...]
+    source: str = "OFFLINE_MOCK"
+
+
+@dataclass(frozen=True)
+class OfflineTurnEvidence:
+    source: str
+    phase: str
+    request_sha256: str
+    count_projection_sha256: str
+    count_request_id: str
+    counted_input_tokens: int
+    generation_request_id: str
+    response_id: str
+    response_sha256: str
+    actual_usage: dict[str, int]
+    tool_name: str | None
+    tool_result_sha256: str | None
+    retry_count: int = 0
+
+
+def _turn_evidence(request: PreparedToolRequest, count: OfflineCountEvidence,
+                   response_id: str, generation_request_id: str,
+                   response_body: bytes, usage: dict[str, int],
+                   tool_name: str | None = None,
+                   result_sha256: str | None = None) -> OfflineTurnEvidence:
+    return OfflineTurnEvidence("OFFLINE_MOCK", request.phase, request.wire_sha256,
+        request.count_sha256, count.request_id, count.input_tokens,
+        generation_request_id, response_id, hashlib.sha256(response_body).hexdigest(),
+        usage, tool_name, result_sha256)
+
+
+def _require_mock_response(response: GenerationHTTPResponse) -> None:
+    try:
+        if (type(response) is not GenerationHTTPResponse
+                or not str(response.request_id).startswith("req_mock")
+                or not str(json.loads(response.body).get("id", "")).startswith("resp_mock")):
+            raise ValueError
+    except (ValueError, TypeError, AttributeError, UnicodeDecodeError):
+        raise Stage6Rejected("MOCK_RESPONSE_REQUIRED") from None
+
+
+def run_offline_tool_loop(selection_request: PreparedToolRequest,
+                          count: OfflineCountEvidence,
+                          selection_response: GenerationHTTPResponse,
+                          gateway: LocalPlanningToolGateway,
+                          explanation_count: Callable[[PreparedToolRequest], OfflineCountEvidence] | None = None,
+                          explanation_response: GenerationHTTPResponse | None = None,
+                          expected_tool: str | None = None,
+                          expected_section: str | None = None) -> OfflineLoopResult:
+    """Execute one strictly mocked selection and at most one local tool and explanation."""
+    verify_offline_count(selection_request, count)
+    _require_mock_response(selection_response)
+    if type(gateway) is not LocalPlanningToolGateway or gateway.context_id != selection_request.context_id:
+        raise Stage6Rejected("CONTEXT_MISMATCH")
+    try:
+        selected = parse_selection(selection_response, selection_request)
+    except Stage6Rejected as exc:
+        if expected_tool is not None and exc.code in ("ARGUMENTS_INVALID", "ARGUMENTS_SCHEMA_INVALID"):
+            raise Stage6Rejected("INVALID_TOOL_ARGUMENTS") from None
+        raise
+    if selected.usage["input_tokens"] != count.input_tokens:
+        raise Stage6Rejected("USAGE_COUNT_MISMATCH")
+    if expected_tool is not None:
+        if selected.function_call is None:
+            raise Stage6Rejected("MISSING_TOOL_CALL")
+        if selected.function_call["name"] != expected_tool:
+            raise Stage6Rejected("UNEXPECTED_TOOL_NAME")
+        _, selected_args = validate_local_tool_call(
+            selected.function_call["name"], selected.function_call["arguments"],
+            role=selection_request.role)
+        if expected_section is not None and selected_args.get("section") != expected_section:
+            raise Stage6Rejected("INVALID_TOOL_ARGUMENTS")
+    first = _turn_evidence(selection_request, count, selected.response_id,
+        selected.request_id, selection_response.body, selected.usage,
+        selected.function_call.get("name") if selected.function_call else None)
+    if selected.function_call is None:
+        if explanation_count is not None or explanation_response is not None or re.search(r"\d", selected.text or ""):
+            raise Stage6Rejected("NO_TOOL_OUTPUT_INVALID")
+        answer = validate_tool_explanation((), {"summary": selected.text, "facts": []})
+        return OfflineLoopResult(answer, selection_request.wire_sha256, None, None, (first,))
+    try:
+        execution = gateway.execute(selected.function_call)
+    except LocalToolRejected as exc:
+        if exc.code.startswith("RESULT_") or exc.code == "SOURCE_EMPTY_OR_OVERSIZED":
+            raise Stage6Rejected("TOOL_RESULT_INVALID") from None
+        raise Stage6Rejected(exc.code) from None
+    request = prepare_explanation_request(selection_request, selected, execution)
+    if explanation_count is None or explanation_response is None:
+        raise Stage6Rejected("EXPLANATION_EVIDENCE_MISSING")
+    second_count = explanation_count(request)
+    verify_offline_count(request, second_count)
+    _require_mock_response(explanation_response)
+    answer = parse_explanation(explanation_response, request, execution)
+    observed = json.loads(explanation_response.body)["usage"]
+    if observed["input_tokens"] != second_count.input_tokens:
+        raise Stage6Rejected("USAGE_COUNT_MISMATCH")
+    second = _turn_evidence(request, second_count,
+        json.loads(explanation_response.body)["id"], explanation_response.request_id,
+        explanation_response.body, {key: observed[key]
+        for key in ("input_tokens", "output_tokens", "total_tokens")},
+        execution.tool_name, execution.result_sha256)
+    return OfflineLoopResult(answer, selection_request.wire_sha256,
+                             request.wire_sha256, execution.result_sha256, (first, second))
