@@ -82,6 +82,7 @@ LABELS = {
                       "真實 AI（gpt-6-luna）會選擇核准的規劃工具；畫面上的每個數字都來自經驗證的工具結果。"
                       "僅使用合成資料。"),
     "ai_tool_answer": ("AI answer — source-verified", "AI 回答 — 已核對來源"),
+    "ai_whatif_inputs": ("What-if inputs used", "模擬使用的參數"),
     "ai_tool_facts": ("Verified Planning facts used", "採用的已驗證規劃事實"),
     "ai_tool_no_data": ("No Planning data was used for this answer.", "此回答未使用規劃資料。"),
     "ai_tool_labels": ("AI-generated explanation of synthetic Planning results; not a business decision.",
@@ -218,6 +219,12 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                        + ' · Scenario ' + result['scenario_id']
                        + ' · Context ' + result['context_id']
                        + ' · section ' + result['section'])
+            inputs = result.get('simulation_inputs')
+            if isinstance(inputs, dict):
+                # Show the exact verified parameters so a substituted value is visible.
+                st.caption(f"{label('ai_whatif_inputs')}: plant {inputs['plant_id']}"
+                           f" · demand ×{inputs['demand_multiplier']}"
+                           f" · capacity ×{inputs['capacity_multiplier']}")
         st.caption(label('ai_tool_facts'))
         st.json(list(answer.answer.facts))
     else:

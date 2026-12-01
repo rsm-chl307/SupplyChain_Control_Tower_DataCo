@@ -71,6 +71,19 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         for secret in (TEST_PASSWORD, FAKE_KEY, self.settings["AI_ACCESS_SCRYPT_HEX"]):
             self.assertNotIn(secret, state)
 
+    def test_what_if_answer_shows_the_verified_inputs(self):
+        self.transport = FakeTransport(("simulate_synthetic_what_if", {
+            "plant_id": "P1", "demand_multiplier": 1.1, "capacity_multiplier": 0.8}))
+        self._ready(question="Simulate P1 with demand 1.1 and capacity 0.8.")
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertFalse(self.app.exception)
+        self.assertIn("What-if inputs used: plant P1 · demand ×1.1 · capacity ×0.8", self._texts())
+
+    def test_read_answer_has_no_what_if_inputs_line(self):
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertNotIn("What-if inputs used", self._texts())
+
     def test_fail_closed_answer_shows_rephrase_and_keeps_nothing(self):
         def fabricate(proposed):
             proposed["facts"][0]["value"] = "fabricated"
