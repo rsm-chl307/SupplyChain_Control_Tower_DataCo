@@ -1,0 +1,111 @@
+"""Stage 7 WP7.5: Copilot UI on the real tool path, with fake HTTPS transport only."""
+import socket
+import unittest
+from unittest.mock import patch
+
+from streamlit.testing.v1 import AppTest
+
+from dashboard import copilot_view
+from src.ai_copilot import cloud_ai_service as service_module
+from src.ai_copilot.cloud_access import password_verifier
+from tests.test_stage7_cloud_tool_service import FAKE_KEY, FakeTransport
+
+APP = "dashboard/scenario_planning_app.py"
+SUBMIT = "FormSubmitter:copilot_ai_access-Unlock AI preview"
+TEST_PASSWORD = "offline-test-password-only"
+
+
+class Stage7CopilotRealUITests(unittest.TestCase):
+    def setUp(self):
+        deny = patch.object(socket.socket, "connect", side_effect=AssertionError("No network"))
+        deny.start()
+        self.addCleanup(deny.stop)
+        salt = bytes(range(32))
+        self.settings = {
+            "AI_ACCESS_SALT_HEX": salt.hex(),
+            "AI_ACCESS_SCRYPT_HEX": password_verifier(TEST_PASSWORD, salt).hex(),
+            "AI_REAL_PROVIDER_ENABLED": True, "AI_MODEL_ID": "gpt-6-luna",
+            "AI_PRICE_MODEL_ID": "gpt-6-luna", "AI_PRICE_INPUT_USD_PER_MILLION": "0.10",
+            "AI_PRICE_OUTPUT_USD_PER_MILLION": "0.50", "AI_SESSION_ESTIMATED_USD_LIMIT": "0.10",
+            "OPENAI_API_KEY": FAKE_KEY,
+        }
+        settings_patch = patch.object(copilot_view, "ai_settings", side_effect=lambda: self.settings)
+        settings_patch.start()
+        self.addCleanup(settings_patch.stop)
+        copilot_view.cloud_ai_service.clear()  # Fresh process-local limits per test.
+        self.transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}))
+        transport_patch = patch.object(service_module, "HTTPSResponsesTransport",
+                                       side_effect=lambda: self.transport)
+        transport_patch.start()
+        self.addCleanup(transport_patch.stop)
+        self.app = AppTest.from_file(APP, default_timeout=120).run()
+
+    def _ready(self, question="What is the verified service-level risk?"):
+        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.text_input(key="copilot_ai_password").set_value(TEST_PASSWORD)
+        self.app.button(key=SUBMIT).click().run()
+        self.app.button(key="copilot_start").click().run()
+        self.app.button(key="copilot_prepare").click().run()
+        self.app.text_area(key="copilot_question").set_value(question)
+        self.assertFalse(self.app.exception)
+
+    def _texts(self):
+        return "\n".join([item.value for item in self.app.text] + [item.value for item in self.app.caption]
+                         + [item.value for item in self.app.subheader] + [item.value for item in self.app.error])
+
+    def test_real_tool_answer_is_shown_with_source_facts(self):
+        self._ready()
+        keys = {button.key for button in self.app.button}
+        self.assertIn("copilot_ask_live", keys)
+        self.assertNotIn("copilot_ask", keys)
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertFalse(self.app.exception)
+        answer = self.app.session_state["copilot_ai_tool_answer"]
+        self.assertEqual(answer.tool_name, "read_planning_section")
+        self.assertEqual(len(self.transport.payloads), 2)
+        texts = self._texts()
+        self.assertIn("AI answer — source-verified", texts)
+        self.assertIn("read_planning_section", texts)
+        self.assertIn("Verified synthetic Planning evidence is shown.", texts)
+        state = repr(self.app.session_state)
+        for secret in (TEST_PASSWORD, FAKE_KEY, self.settings["AI_ACCESS_SCRYPT_HEX"]):
+            self.assertNotIn(secret, state)
+
+    def test_fail_closed_answer_shows_rephrase_and_keeps_nothing(self):
+        def fabricate(proposed):
+            proposed["facts"][0]["value"] = "fabricated"
+        self.transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}),
+                                       explanation=fabricate)
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertFalse(self.app.exception)
+        self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
+        self.assertIn("Please rephrase", self._texts())
+
+    def test_provider_spend_limit_message(self):
+        self.transport = FakeTransport(status=429, error_code="project_spend_limit_exceeded")
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertIn("monthly AI budget has been reached", self._texts())
+
+    def test_role_change_clears_previous_answer(self):
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertIn("copilot_ai_tool_answer", self.app.session_state)
+        self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
+        self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
+        self.assertNotIn("AI answer — source-verified", self._texts())
+
+    def test_disabled_flag_keeps_fake_path_without_network(self):
+        self.settings["AI_REAL_PROVIDER_ENABLED"] = False
+        self._ready()
+        keys = {button.key for button in self.app.button}
+        self.assertIn("copilot_ask", keys)
+        self.assertNotIn("copilot_ask_live", keys)
+        self.app.button(key="copilot_ask").click().run()
+        self.assertEqual(self.app.session_state["copilot_result"].status, "VALIDATED")
+        self.assertEqual(self.transport.payloads, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

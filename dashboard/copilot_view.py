@@ -77,6 +77,21 @@ LABELS = {
                   "此問題未對應目前支援的規劃查詢。"),
     "tool_unavailable": ("Planning tool preview is unavailable for this question or Context.",
                          "此問題或 Context 無法使用規劃工具預覽。"),
+    "ai_real_scope": ("Real AI (gpt-6-luna) selects an approved Planning tool; every number shown comes "
+                      "from the verified tool result. Synthetic data only.",
+                      "真實 AI（gpt-6-luna）會選擇核准的規劃工具；畫面上的每個數字都來自經驗證的工具結果。"
+                      "僅使用合成資料。"),
+    "ai_tool_answer": ("AI answer — source-verified", "AI 回答 — 已核對來源"),
+    "ai_tool_facts": ("Verified Planning facts used", "採用的已驗證規劃事實"),
+    "ai_tool_no_data": ("No Planning data was used for this answer.", "此回答未使用規劃資料。"),
+    "ai_tool_labels": ("AI-generated explanation of synthetic Planning results; not a business decision.",
+                       "AI 產生的合成規劃結果說明；並非業務決策。"),
+    "ai_rephrase": ("Could not produce a source-verified answer. Please rephrase the question; "
+                    "nothing was retried.",
+                    "無法產生經來源核對的回答。請換個問法；系統未自動重試。"),
+    "ai_monthly_budget": ("The monthly AI budget has been reached; AI is unavailable until next month. "
+                          "Planning remains available.",
+                          "本月 AI 額度已用完；下個月前無法使用 AI。規劃功能仍可使用。"),
 }
 
 
@@ -91,11 +106,16 @@ def _ai_failure_label(code: str) -> str:
         return label('ai_budget_limited')
     if code == 'ACCESS_DENIED':
         return label('ai_denied')
+    if code == 'MONTHLY_BUDGET_REACHED':
+        return label('ai_monthly_budget')
+    if code in {'TOOL_SELECTION_REJECTED', 'TOOL_REJECTED', 'ANSWER_REJECTED'}:
+        return label('ai_rephrase')
     if code == 'INPUT_LIMIT_EXCEEDED':
         return label('ai_input_limit')
     if code == 'OUTPUT_LIMIT_EXCEEDED':
         return label('ai_output_limit')
-    if code in {'CONFIGURATION_UNAVAILABLE', 'MISSING_API_KEY', 'INVALID_CONFIGURATION'}:
+    if code in {'CONFIGURATION_UNAVAILABLE', 'MISSING_API_KEY', 'INVALID_CONFIGURATION',
+                'AUTHENTICATION_FAILURE'}:
         return label('ai_config_error')
     if code == 'CONTEXT_INVALID':
         return label('ai_query_invalid')
@@ -158,7 +178,7 @@ def _clear_expired_ai_context() -> None:
     for key in ('copilot_context', 'copilot_outcome', 'copilot_request',
                 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
                 'copilot_tool_result', 'copilot_tool_context_id', 'copilot_tool_question',
-                '_copilot_tool_role',
+                '_copilot_tool_role', 'copilot_ai_tool_answer', 'copilot_ai_tool_key',
                 'copilot_brief_context_signature'):
         st.session_state.pop(key, None)
 
@@ -167,6 +187,45 @@ def _clear_tool_state() -> None:
     st.session_state.pop('copilot_tool_result', None)
     st.session_state.pop('copilot_tool_context_id', None)
     st.session_state.pop('copilot_tool_question', None)
+    st.session_state.pop('copilot_ai_tool_answer', None)
+    st.session_state.pop('copilot_ai_tool_key', None)
+
+
+def _real_tool_section(harness, context, review, role: str, question: str) -> None:
+    """Real-model tool loop (Stage 7 WP7.2/7.5); only shown when the real provider is enabled."""
+    st.caption(label('ai_real_scope'))
+    key = (context.signature, role, question.strip())
+    if st.button(label('ai_ask_live'), key='copilot_ask_live'):
+        st.session_state.pop('copilot_ai_tool_answer', None)
+        st.session_state.pop('copilot_ai_tool_key', None)
+        try:
+            with st.spinner(label('ai_ask_live')):
+                answer = cloud_ai_service().ask_with_tools(
+                    st.session_state, ai_settings(), review, harness, role, question)
+            st.session_state['copilot_ai_tool_answer'] = answer
+            st.session_state['copilot_ai_tool_key'] = key
+        except CloudAIRejected as exc:
+            st.error(_ai_failure_label(exc.code))
+    answer = st.session_state.get('copilot_ai_tool_answer')
+    if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
+        return
+    st.subheader(label('ai_tool_answer'))
+    st.text(answer.answer.summary)
+    if answer.answer.executions:
+        for execution in answer.answer.executions:
+            result = execution.result
+            st.caption(execution.tool_name + ' · Run ' + result['run_id']
+                       + ' · Scenario ' + result['scenario_id']
+                       + ' · Context ' + result['context_id']
+                       + ' · section ' + result['section'])
+        st.caption(label('ai_tool_facts'))
+        st.json(list(answer.answer.facts))
+    else:
+        st.info(label('ai_tool_no_data'))
+    st.caption(label('ai_tool_labels'))
+    usage = answer.provider_usage
+    st.caption(f"{label('ai_usage')}: input={usage['input_tokens']}, output={usage['output_tokens']}"
+               f" · {label('ai_estimate')}: {answer.estimated_usd_reserved}")
 
 
 def _ai_access() -> bool:
@@ -515,8 +574,9 @@ def render() -> None:
         st.text(tool_answer.summary)
     elif tool_answer is not None:
         _clear_tool_state()
-    ask_label = 'ai_ask_live' if settings.get('AI_REAL_PROVIDER_ENABLED', False) is True else 'ai_ask'
-    if st.button(label(ask_label), key='copilot_ask'):
+    if settings.get('AI_REAL_PROVIDER_ENABLED', False) is True:
+        _real_tool_section(harness, context, outcome.review, role, question)
+    elif st.button(label('ai_ask'), key='copilot_ask'):
         previous = st.session_state.get('copilot_chat', [])
         turns = tuple((item['question'], item['outcome'].response['executive_assessment']['summary'])
                       for item in previous[-3:] if item['outcome'].status == 'VALIDATED')
