@@ -104,6 +104,25 @@ def _two_calls(body, data):
         data["output"] = data["output"] + [dict(data["output"][0], call_id="call_second")]
 
 
+_REASONING = {"type": "reasoning", "id": "rs_mock", "summary": []}
+
+
+def _reasoning_first(body, data):
+    # Live 2026-12-01: gpt-6-luna returned [reasoning, message] on the explanation turn.
+    data["output"] = [dict(_REASONING)] + data["output"]
+
+
+def _explanation_extra_call(body, data):
+    if body["tool_choice"] == "none":
+        data["output"] = data["output"] + [{"type": "function_call", "name": "read_planning_section",
+            "call_id": "call_extra", "arguments": "{}", "status": "completed"}]
+
+
+def _explanation_two_messages(body, data):
+    if body["tool_choice"] == "none":
+        data["output"] = [dict(_REASONING)] + data["output"] + data["output"]
+
+
 class Stage6LiveRunnerOfflineTests(unittest.TestCase):
     def _trial(self, tranche="planner_tool_calling", generation=FakeGeneration,
                count=4, generation_limit=4, usd="0.10", credential=FakeCredential):
@@ -145,6 +164,23 @@ class Stage6LiveRunnerOfflineTests(unittest.TestCase):
         self.assertEqual(len({t["count_projection_sha256"] for t in turns}), 4)
         self.assertEqual([t["generation_status"] for t in (turns[1], turns[3])],
                          ["VALIDATED", "VALIDATED"])
+
+    def test_reasoning_items_are_accepted_on_both_turns(self):
+        result = self._trial(generation=_patched_output(FakeGeneration, _reasoning_first))
+        self.assertEqual(result["status"], "PASS", result.get("stop_code"))
+        self.assertEqual(result["completed_cases"], ["planner_read_forced", "planner_read_auto"])
+        self.assertEqual([t["output_item_types"] for t in result["turns"]],
+                         [["reasoning", "function_call"], ["reasoning", "message"]] * 2)
+
+    def test_explanation_turn_still_requires_exactly_one_message(self):
+        for mutate in (_explanation_extra_call, _explanation_two_messages):
+            with self.subTest(mutate=mutate.__name__):
+                result = self._trial(generation=_patched_output(FakeGeneration, mutate))
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertEqual(result["stop_code"], "EXPLANATION_OUTPUT_INVALID")
+                self.assertEqual(result["completed_cases"], [])
+                self.assertEqual((result["real_count_requests"],
+                                  result["real_generation_requests"]), (2, 2))
 
     def test_forced_failure_stops_before_gateway_second_turn_and_auto_case(self):
         for mutate, code in ((_no_call, "MISSING_TOOL_CALL"),

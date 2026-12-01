@@ -344,7 +344,10 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
     if json.loads(request.wire)["input"][-1] != execution.as_response_item():
         raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
     data = _parse_response(response)
-    output = data["output"]
+    # Reasoning items are legitimate Responses output (as parse_selection already
+    # accepts); everything else must be exactly one assistant message.
+    output = [item for item in data["output"]
+              if not (type(item) is dict and item.get("type") == "reasoning")]
     messages = [item for item in output if type(item) is dict and item.get("type") == "message"]
     if (len(messages) != 1 or len(output) != 1 or messages[0].get("role") != "assistant"
             or messages[0].get("status") != "completed"
