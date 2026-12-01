@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from threading import Lock
 import hashlib
+import json
 import logging
 import time
 from typing import Callable, Mapping
@@ -22,6 +23,19 @@ from src.ai_copilot.cloud_question import CloudProviderFailure
 from src.ai_brief.contract import canonical_bytes
 from src.ai_copilot.provider_base import ProviderBlocked, ProviderResult
 from src.ai_copilot.response_contract import ResponseOutcome, classify_response
+from src.ai_copilot.cloud_question import (
+    CloudHTTPResponse, CloudResponsesTransport, HTTPSResponsesTransport, MAX_HTTP_RESPONSE_BYTES,
+)
+from src.ai_copilot.credential_provider import CredentialUnavailable, credential_provider
+from src.ai_copilot.decision_prep import FIXED_MODEL_ID
+from src.ai_copilot.http_safety import GenerationHTTPResponse, safe_error_metadata
+from src.ai_copilot.local_tool_contracts import LocalToolRejected
+from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
+from src.ai_copilot.local_tool_orchestrator import LocalToolAnswer, validate_tool_explanation
+from src.ai_copilot.stage6_local_validation import (
+    MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
+    parse_explanation, parse_selection, prepare_explanation_request, prepare_selection_request,
+)
 
 
 _LOG = logging.getLogger(__name__)
@@ -36,6 +50,15 @@ PROCESS_DAILY_REQUEST_LIMIT = 30
 MIN_REQUEST_INTERVAL_SECONDS = 1.0
 WINDOW_SECONDS = 60.0
 WINDOW_REQUEST_LIMIT = 3
+
+# Stage 7 WP7.2 tool-calling path (Owner decision A). Two model turns per question.
+TOOL_TURNS = 2
+TOOL_MAX_INPUT_BYTES = 24_000  # Measured 2026-12-01: Buyer 17.1 KB, Planner auto <= 3.7 KB.
+TOOL_TIMEOUT_SECONDS = 60.0
+SPEND_LIMIT_ERROR_CODES = frozenset({
+    "project_spend_limit_exceeded", "organization_spend_limit_exceeded",
+    "organization_usage_limit_exceeded", "credit_balance_exhausted",
+})
 
 
 class CloudAIRejected(RuntimeError):
@@ -100,6 +123,19 @@ class CloudAIAnswer:
     provider_request_id: str | None
 
 
+@dataclass(frozen=True)
+class CloudToolAnswer:
+    """Source-verified answer from the real-model tool loop (no prompt or raw text kept)."""
+
+    answer: LocalToolAnswer
+    role: str
+    tool_name: str | None
+    provider_usage: dict
+    estimated_usd_reserved: Decimal
+    model_id: str
+    provider_request_ids: tuple[str, ...]
+
+
 class CloudAIService:
     """One backend contract for Fake/Mock now and a separately authorized provider later."""
 
@@ -108,6 +144,43 @@ class CloudAIService:
         self._sessions: dict[str, _SessionUse] = {}
         self._daily_day: int | None = None
         self._daily_requests = 0
+        # Set when the provider reports a spend/credit limit; AI stays off in this
+        # process until the UTC month changes. The provider hard limit is the guarantee.
+        self._budget_exhausted_month: tuple[int, int] | None = None
+
+    def _reserve(self, nonce: str, digest: str, input_bytes: int, output_tokens: int,
+                 reserve: Decimal | None, price: "PricePolicy | None", timestamp: float, *,
+                 input_limit: int, output_limit: int) -> None:
+        """Apply the shared process/session limits and reserve before any dispatch."""
+        with self._lock:
+            day = int(timestamp // 86_400)
+            if self._daily_day != day:
+                self._daily_day, self._daily_requests = day, 0
+                self._sessions = {key: value for key, value in self._sessions.items()
+                                  if value.timestamps and timestamp - value.timestamps[-1] < 1800}
+            if self._daily_requests >= PROCESS_DAILY_REQUEST_LIMIT:
+                raise CloudAIRejected("RATE_LIMIT_EXCEEDED")
+            usage = self._sessions.setdefault(nonce, _SessionUse())
+            recent = [when for when in usage.timestamps if timestamp - when < WINDOW_SECONDS]
+            if (digest in usage.digests
+                    or (usage.timestamps and timestamp - usage.timestamps[-1] < MIN_REQUEST_INTERVAL_SECONDS)):
+                raise CloudAIRejected("DUPLICATE_OR_TOO_FAST")
+            if len(recent) >= WINDOW_REQUEST_LIMIT or len(usage.timestamps) >= SESSION_REQUEST_LIMIT:
+                raise CloudAIRejected("RATE_LIMIT_EXCEEDED")
+            if (usage.input_bytes + input_bytes > input_limit
+                    or usage.output_reserved + output_tokens > output_limit):
+                raise CloudAIRejected("USAGE_BUDGET_EXCEEDED")
+            if (price is not None and usage.estimated_usd_reserved + reserve
+                    > price.session_estimated_usd_limit):
+                raise CloudAIRejected("USAGE_BUDGET_EXCEEDED")
+            # Reserve before external code. Never refund uncertain executions.
+            usage.timestamps.append(timestamp)
+            usage.digests.add(digest)
+            usage.input_bytes += input_bytes
+            usage.output_reserved += output_tokens
+            if reserve is not None:
+                usage.estimated_usd_reserved += reserve
+            self._daily_requests += 1
 
     def ask(self, session: Mapping[str, object], settings: Mapping[str, object],
             review: ValidatedBrief, question: str,
@@ -159,35 +232,9 @@ class CloudAIService:
         bound = replace(bound, wire_body=wire_body,
                         wire_digest=hashlib.sha256(wire_body).hexdigest())
 
-        with self._lock:
-            day = int(timestamp // 86_400)
-            if self._daily_day != day:
-                self._daily_day, self._daily_requests = day, 0
-                self._sessions = {key: value for key, value in self._sessions.items()
-                                  if value.timestamps and timestamp - value.timestamps[-1] < 1800}
-            if self._daily_requests >= PROCESS_DAILY_REQUEST_LIMIT:
-                raise CloudAIRejected("RATE_LIMIT_EXCEEDED")
-            usage = self._sessions.setdefault(nonce, _SessionUse())
-            recent = [when for when in usage.timestamps if timestamp - when < WINDOW_SECONDS]
-            if (bound.request_digest in usage.digests
-                    or (usage.timestamps and timestamp - usage.timestamps[-1] < MIN_REQUEST_INTERVAL_SECONDS)):
-                raise CloudAIRejected("DUPLICATE_OR_TOO_FAST")
-            if len(recent) >= WINDOW_REQUEST_LIMIT or len(usage.timestamps) >= SESSION_REQUEST_LIMIT:
-                raise CloudAIRejected("RATE_LIMIT_EXCEEDED")
-            if (usage.input_bytes + input_bytes > SESSION_INPUT_BYTES_LIMIT
-                    or usage.output_reserved + MAX_OUTPUT_TOKENS > SESSION_REQUEST_LIMIT * MAX_OUTPUT_TOKENS):
-                raise CloudAIRejected("USAGE_BUDGET_EXCEEDED")
-            if (price is not None and usage.estimated_usd_reserved + reserve
-                    > price.session_estimated_usd_limit):
-                raise CloudAIRejected("USAGE_BUDGET_EXCEEDED")
-            # Reserve before external code. Never refund uncertain executions.
-            usage.timestamps.append(timestamp)
-            usage.digests.add(bound.request_digest)
-            usage.input_bytes += input_bytes
-            usage.output_reserved += MAX_OUTPUT_TOKENS
-            if reserve is not None:
-                usage.estimated_usd_reserved += reserve
-            self._daily_requests += 1
+        self._reserve(nonce, bound.request_digest, input_bytes, MAX_OUTPUT_TOKENS, reserve, price,
+                      timestamp, input_limit=SESSION_INPUT_BYTES_LIMIT,
+                      output_limit=SESSION_REQUEST_LIMIT * MAX_OUTPUT_TOKENS)
 
         try:
             if enabled:
@@ -236,3 +283,146 @@ class CloudAIService:
         return CloudAIAnswer(outcome, bound.request_digest, input_bytes,
                              MAX_OUTPUT_TOKENS, provider_usage, reserve,
                              bound.provider_request.model_snapshot, result.provider_request_id)
+
+    @staticmethod
+    def _utc_month(timestamp: float) -> tuple[int, int]:
+        moment = time.gmtime(timestamp)
+        return moment.tm_year, moment.tm_mon
+
+    def _dispatch_tool_turn(self, request: PreparedToolRequest, *, key: str,
+                            transport: CloudResponsesTransport, timestamp: float) -> GenerationHTTPResponse:
+        """One HTTPS call for one prepared turn; never retried."""
+        if len(request.wire) > TOOL_MAX_INPUT_BYTES:
+            raise CloudAIRejected("INPUT_LIMIT_EXCEEDED")
+        try:
+            response = transport.create(request.wire, api_key=key, timeout_seconds=TOOL_TIMEOUT_SECONDS)
+        except (TimeoutError, ConnectionError, OSError):
+            _LOG.warning("Cloud AI tool turn outcome uncertain phase=%s", request.phase)
+            raise CloudAIRejected("PROVIDER_OUTCOME_UNKNOWN") from None
+        except Exception:
+            _LOG.warning("Cloud AI tool turn transport failed phase=%s", request.phase)
+            raise CloudAIRejected("PROVIDER_ERROR") from None
+        if type(response) is not CloudHTTPResponse or not isinstance(response.body, bytes):
+            raise CloudAIRejected("PROVIDER_OUTCOME_UNKNOWN")
+        if response.status_code in (401, 403):
+            raise CloudAIRejected("AUTHENTICATION_FAILURE")
+        if response.status_code == 429:
+            _, code, _ = safe_error_metadata(response.body)
+            if code in SPEND_LIMIT_ERROR_CODES:
+                with self._lock:
+                    self._budget_exhausted_month = self._utc_month(timestamp)
+                _LOG.warning("Cloud AI provider spend limit reached code=%s", code)
+                raise CloudAIRejected("MONTHLY_BUDGET_REACHED")
+            raise CloudAIRejected("PROVIDER_RATE_LIMIT")
+        if not 200 <= response.status_code < 300:
+            _LOG.warning("Cloud AI tool turn HTTP status=%s phase=%s", response.status_code, request.phase)
+            raise CloudAIRejected("PROVIDER_ERROR")
+        if len(response.body) > MAX_HTTP_RESPONSE_BYTES:
+            raise CloudAIRejected("OUTPUT_LIMIT_EXCEEDED")
+        return GenerationHTTPResponse(response.status_code, response.body, response.request_id)
+
+    def ask_with_tools(self, session: Mapping[str, object], settings: Mapping[str, object],
+                       review: ValidatedBrief, harness, role: str, question: str, *,
+                       transport: CloudResponsesTransport | None = None,
+                       now: float | None = None) -> CloudToolAnswer:
+        """Password-gated, budgeted, single-attempt Stage 6 tool loop with the real model.
+
+        Selection (auto, role-filtered tools) -> local contract/role validation ->
+        Gateway execution on the synthetic Planning Run -> result feedback ->
+        explanation validated fact-by-fact against the tool result. Any deviation
+        fails closed; nothing is retried. Two turns are reserved up front.
+        """
+        timestamp = time.time() if now is None else now
+        if not ai_access_authorized(session, settings, now=timestamp):
+            raise CloudAIRejected("ACCESS_DENIED")
+        nonce = session.get("_ai_access_nonce")
+        if not isinstance(nonce, str):
+            raise CloudAIRejected("ACCESS_DENIED")
+        try:
+            enabled = settings.get("AI_REAL_PROVIDER_ENABLED", False)
+            model = settings.get("AI_MODEL_ID")
+        except Exception:
+            raise CloudAIRejected("CONFIGURATION_UNAVAILABLE") from None
+        if enabled is not True or model != FIXED_MODEL_ID:
+            raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
+        price = PricePolicy.from_settings(settings)
+        if price is None or price.model != FIXED_MODEL_ID:
+            raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
+        with self._lock:
+            if self._budget_exhausted_month == self._utc_month(timestamp):
+                raise CloudAIRejected("MONTHLY_BUDGET_REACHED")
+        if role not in ("PLANNER", "BUYER") or harness is None:
+            raise CloudAIRejected("CONTEXT_INVALID")
+        try:
+            selection_request = prepare_selection_request(
+                review, role=role, question=question, selection_mode="auto")
+            gateway = LocalPlanningToolGateway(review, role=role, harness=harness)
+        except (Stage6Rejected, LocalToolRejected, ValueError, TypeError, KeyError):
+            raise CloudAIRejected("CONTEXT_INVALID") from None
+        if gateway.context_id != selection_request.context_id:
+            raise CloudAIRejected("CONTEXT_INVALID")
+        if len(selection_request.wire) > TOOL_MAX_INPUT_BYTES:
+            raise CloudAIRejected("INPUT_LIMIT_EXCEEDED")
+        input_reserved = TOOL_TURNS * TOOL_MAX_INPUT_BYTES
+        output_reserved = TOOL_TURNS * TOOL_MAX_OUTPUT_TOKENS
+        reserve = price.reserved_cost(input_reserved, output_reserved)
+        self._reserve(nonce, selection_request.wire_sha256, input_reserved, output_reserved,
+                      reserve, price, timestamp,
+                      input_limit=SESSION_REQUEST_LIMIT * input_reserved,
+                      output_limit=SESSION_REQUEST_LIMIT * output_reserved)
+        try:
+            key = credential_provider("streamlit_cloud", secrets=settings).get_api_key()
+        except CredentialUnavailable:
+            raise CloudAIRejected("MISSING_API_KEY") from None
+        transport = transport if transport is not None else HTTPSResponsesTransport()
+        request_ids: list[str] = []
+        usage_total = {"input_tokens": 0, "output_tokens": 0}
+
+        def record(request_id: str | None, usage: dict) -> None:
+            if isinstance(request_id, str):
+                request_ids.append(request_id)
+            for name in usage_total:
+                usage_total[name] += usage[name]
+
+        response = self._dispatch_tool_turn(selection_request, key=key, transport=transport,
+                                            timestamp=timestamp)
+        try:
+            selected = parse_selection(response, selection_request)
+        except Stage6Rejected as exc:
+            _LOG.warning("Cloud AI tool selection rejected code=%s", exc.code)
+            raise CloudAIRejected("TOOL_SELECTION_REJECTED") from None
+        record(selected.request_id, selected.usage)
+        if selected.function_call is None:
+            try:
+                answer = validate_tool_explanation((), {"summary": selected.text or "", "facts": []})
+            except LocalToolRejected:
+                _LOG.warning("Cloud AI no-tool answer rejected")
+                raise CloudAIRejected("ANSWER_REJECTED") from None
+            _LOG.info("Cloud AI tool loop completed tool=none usage=%s", usage_total)
+            return CloudToolAnswer(answer, role, None, dict(usage_total), reserve,
+                                   FIXED_MODEL_ID, tuple(request_ids))
+        try:
+            execution = gateway.execute(selected.function_call)
+        except LocalToolRejected as exc:
+            _LOG.warning("Cloud AI tool execution rejected code=%s", exc.code)
+            raise CloudAIRejected("TOOL_REJECTED") from None
+        try:
+            explanation_request = prepare_explanation_request(selection_request, selected, execution)
+        except Stage6Rejected:
+            raise CloudAIRejected("TOOL_REJECTED") from None
+        response = self._dispatch_tool_turn(explanation_request, key=key, transport=transport,
+                                            timestamp=timestamp)
+        try:
+            answer = parse_explanation(response, explanation_request, execution)
+        except Stage6Rejected as exc:
+            _LOG.warning("Cloud AI explanation rejected code=%s reasons=%s",
+                         exc.code, ",".join(exc.reasons))
+            raise CloudAIRejected("ANSWER_REJECTED") from None
+        try:
+            explained = json.loads(response.body)["usage"]
+            record(response.request_id, {name: explained[name] for name in usage_total})
+        except (ValueError, KeyError, TypeError):
+            raise CloudAIRejected("INVALID_RESPONSE") from None
+        _LOG.info("Cloud AI tool loop completed tool=%s usage=%s", execution.tool_name, usage_total)
+        return CloudToolAnswer(answer, role, execution.tool_name, dict(usage_total), reserve,
+                               FIXED_MODEL_ID, tuple(request_ids))
