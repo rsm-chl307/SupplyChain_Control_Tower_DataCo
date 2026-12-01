@@ -123,6 +123,34 @@ def _explanation_two_messages(body, data):
         data["output"] = [dict(_REASONING)] + data["output"] + data["output"]
 
 
+def _explanation_rewrite(change):
+    def mutate(body, data):
+        if body["tool_choice"] != "none":
+            return
+        result = json.loads(body["input"][-1]["output"])
+        message = data["output"][-1]["content"][0]
+        proposed = json.loads(message["text"])
+        change(proposed, result)
+        message["text"] = json.dumps(proposed)
+    return mutate
+
+
+def _summary_with_identifier(proposed, result):
+    proposed["summary"] = "Product P-1 at plant P-3 needs attention."
+
+
+def _float_written_as_int(proposed, result):
+    record = result["records"][0]
+    field, value = next((k, v) for k, v in record["values"].items()
+                        if type(v) is float and v.is_integer())
+    proposed["facts"] = [{"tool_name": result["tool_name"], "scenario_id": result["scenario_id"],
+                          "source_ref": record["source_ref"], "field": field, "value": int(value)}]
+
+
+def _wrong_value(proposed, result):
+    proposed["facts"][0]["value"] = "fabricated-value-marker"
+
+
 class Stage6LiveRunnerOfflineTests(unittest.TestCase):
     def _trial(self, tranche="planner_tool_calling", generation=FakeGeneration,
                count=4, generation_limit=4, usd="0.10", credential=FakeCredential):
@@ -181,6 +209,20 @@ class Stage6LiveRunnerOfflineTests(unittest.TestCase):
                 self.assertEqual(result["completed_cases"], [])
                 self.assertEqual((result["real_count_requests"],
                                   result["real_generation_requests"]), (2, 2))
+
+    def test_explanation_rejection_records_only_rule_identifiers(self):
+        for change, reasons in ((_summary_with_identifier, ["SUMMARY_CONTAINS_DIGIT"]),
+                                (_float_written_as_int, ["FACT_NUMERIC_TYPE_MISMATCH"]),
+                                (_wrong_value, ["FACT_VALUE_MISMATCH"])):
+            with self.subTest(change=change.__name__):
+                result = self._trial(generation=_patched_output(
+                    FakeGeneration, _explanation_rewrite(change)))
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertEqual(result["stop_code"], "EXPLANATION_VALIDATION_FAILED")
+                self.assertEqual(result["safe_error_metadata"], {"rejection_reasons": reasons})
+                text = json.dumps(result)
+                for leaked in ("P-1", "P-3", "fabricated-value-marker", "needs attention"):
+                    self.assertNotIn(leaked, text)
 
     def test_forced_failure_stops_before_gateway_second_turn_and_auto_case(self):
         for mutate, code in ((_no_call, "MISSING_TOOL_CALL"),

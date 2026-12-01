@@ -61,8 +61,11 @@ class Stage6Rejected(RuntimeError):
 
     def __init__(self, code: str, *, http_status: int | None = None,
                  request_id: str | None = None, error_type: str | None = None,
-                 error_code: str | None = None, error_param: str | None = None) -> None:
+                 error_code: str | None = None, error_param: str | None = None,
+                 reasons: tuple[str, ...] = ()) -> None:
         self.code = code
+        # Allowlisted rule identifiers only (see EXPLANATION_REJECTION_REASONS).
+        self.reasons = reasons
         self.http_status = http_status
         self.request_id = request_id
         self.error_type = error_type
@@ -355,11 +358,72 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
             or len(messages[0]["content"]) != 1
             or messages[0]["content"][0].get("type") != "output_text"):
         raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
+    text = messages[0]["content"][0].get("text")
     try:
-        proposed = json.loads(messages[0]["content"][0]["text"])
+        proposed = json.loads(text)
         return validate_tool_explanation((execution,), proposed)
     except (ValueError, TypeError, KeyError, LocalToolRejected):
-        raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED") from None
+        raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED",
+                             reasons=explanation_rejection_reasons(execution, text)) from None
+
+
+EXPLANATION_REJECTION_REASONS = frozenset({
+    "JSON_INVALID", "SHAPE_INVALID", "SUMMARY_LENGTH_INVALID", "SUMMARY_CONTAINS_DIGIT",
+    "FACT_COUNT_INVALID", "FACT_SHAPE_INVALID", "FACT_DUPLICATE",
+    "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH", "FACT_SOURCE_NOT_FOUND",
+})
+
+
+def _numerically_equal(left: object, right: object) -> bool:
+    numeric = (int, float)
+    return (type(left) in numeric and type(right) in numeric
+            and float(left) == float(right))
+
+
+def explanation_rejection_reasons(execution: LocalToolExecution, text: object) -> tuple[str, ...]:
+    """Diagnose which explanation rules failed, for safe live metadata.
+
+    Diagnostic only: acceptance is decided solely by ``validate_tool_explanation``.
+    Returns sorted identifiers from ``EXPLANATION_REJECTION_REASONS``; never content.
+    """
+    try:
+        proposed = json.loads(text)
+    except (ValueError, TypeError):
+        return ("JSON_INVALID",)
+    if (type(proposed) is not dict or set(proposed) != {"summary", "facts"}
+            or type(proposed["summary"]) is not str or type(proposed["facts"]) is not list):
+        return ("SHAPE_INVALID",)
+    reasons = set()
+    if not 1 <= len(proposed["summary"].strip()) <= 500:
+        reasons.add("SUMMARY_LENGTH_INVALID")
+    if re.search(r"\d", proposed["summary"]):
+        reasons.add("SUMMARY_CONTAINS_DIGIT")
+    if not 1 <= len(proposed["facts"]) <= 20:
+        reasons.add("FACT_COUNT_INVALID")
+    result = execution.result
+    source = {(execution.tool_name, result["scenario_id"], record["source_ref"], field): value
+              for record in result["records"] for field, value in record["values"].items()}
+    seen = set()
+    for fact in proposed["facts"]:
+        if type(fact) is not dict or set(fact) != {
+                "tool_name", "scenario_id", "source_ref", "field", "value"}:
+            reasons.add("FACT_SHAPE_INVALID")
+            continue
+        key = (fact["tool_name"], fact["scenario_id"], fact["source_ref"], fact["field"])
+        try:
+            identity = canonical_bytes(fact)
+        except (TypeError, ValueError):
+            reasons.add("FACT_SHAPE_INVALID")
+            continue
+        if identity in seen:
+            reasons.add("FACT_DUPLICATE")
+        seen.add(identity)
+        if key not in source:
+            reasons.add("FACT_SOURCE_NOT_FOUND")
+        elif canonical_bytes({"v": fact["value"]}) != canonical_bytes({"v": source[key]}):
+            reasons.add("FACT_NUMERIC_TYPE_MISMATCH"
+                        if _numerically_equal(fact["value"], source[key]) else "FACT_VALUE_MISMATCH")
+    return tuple(sorted(reasons))
 
 
 @dataclass(frozen=True)

@@ -34,7 +34,7 @@ from src.ai_copilot.stage6_live_budget import (
     PER_GENERATION_RESERVE, Stage6BudgetRejected, Stage6LiveBudget,
 )
 from src.ai_copilot.stage6_local_validation import (
-    MAX_INPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
+    EXPLANATION_REJECTION_REASONS, MAX_INPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
     parse_explanation, parse_selection, prepare_explanation_request,
     prepare_selection_request, verify_tool_request,
 )
@@ -310,6 +310,10 @@ def run(authorization: LiveAuthorization) -> dict:
                                else type(exc).__name__)
         if isinstance(exc, LiveStop):
             record["safe_error_metadata"] = exc.metadata
+        elif isinstance(exc, Stage6Rejected) and exc.reasons:
+            # Allowlisted rule identifiers only; never model text or values.
+            record["safe_error_metadata"] = {"rejection_reasons": [
+                reason for reason in exc.reasons if reason in EXPLANATION_REJECTION_REASONS]}
     finally:
         del key
         record.update(real_count_requests=budget.count_requests,
