@@ -19,7 +19,9 @@ from src.ai_copilot.http_safety import (
     safe_error_metadata as _safe_error_metadata,
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
-from src.ai_copilot.local_tool_orchestrator import LocalToolAnswer, validate_tool_explanation
+from src.ai_copilot.local_tool_orchestrator import (
+    LocalToolAnswer, summary_numbers_verifiable, validate_tool_explanation,
+)
 
 
 MAX_INPUT_TOKENS = 8_000
@@ -363,14 +365,25 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
     text = messages[0]["content"][0].get("text")
     try:
         proposed = json.loads(text)
-        return validate_tool_explanation((execution,), proposed)
+        return validate_tool_explanation((execution,), proposed,
+                                         question=_request_question(request))
     except (ValueError, TypeError, KeyError, LocalToolRejected):
         raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED",
-                             reasons=explanation_rejection_reasons(execution, text)) from None
+                             reasons=explanation_rejection_reasons(
+                                 execution, text, _request_question(request))) from None
+
+
+def _request_question(request: PreparedToolRequest) -> str | None:
+    """The user's question as sent in the first input item (verified request bytes)."""
+    try:
+        question = json.loads(json.loads(request.wire)["input"][0]["content"])["question"]
+    except (ValueError, TypeError, KeyError, IndexError):
+        return None
+    return question if isinstance(question, str) else None
 
 
 EXPLANATION_REJECTION_REASONS = frozenset({
-    "JSON_INVALID", "SHAPE_INVALID", "SUMMARY_LENGTH_INVALID", "SUMMARY_CONTAINS_DIGIT",
+    "JSON_INVALID", "SHAPE_INVALID", "SUMMARY_LENGTH_INVALID", "SUMMARY_UNVERIFIED_NUMBER",
     "FACT_COUNT_INVALID", "FACT_SHAPE_INVALID", "FACT_DUPLICATE",
     "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH", "FACT_SOURCE_NOT_FOUND",
 })
@@ -382,7 +395,8 @@ def _numerically_equal(left: object, right: object) -> bool:
             and float(left) == float(right))
 
 
-def explanation_rejection_reasons(execution: LocalToolExecution, text: object) -> tuple[str, ...]:
+def explanation_rejection_reasons(execution: LocalToolExecution, text: object,
+                                  question: str | None = None) -> tuple[str, ...]:
     """Diagnose which explanation rules failed, for safe live metadata.
 
     Diagnostic only: acceptance is decided solely by ``validate_tool_explanation``.
@@ -398,8 +412,8 @@ def explanation_rejection_reasons(execution: LocalToolExecution, text: object) -
     reasons = set()
     if not 1 <= len(proposed["summary"].strip()) <= 500:
         reasons.add("SUMMARY_LENGTH_INVALID")
-    if re.search(r"\d", proposed["summary"]):
-        reasons.add("SUMMARY_CONTAINS_DIGIT")
+    if not summary_numbers_verifiable(proposed["summary"], (execution,), question):
+        reasons.add("SUMMARY_UNVERIFIED_NUMBER")
     if not 1 <= len(proposed["facts"]) <= 20:
         reasons.add("FACT_COUNT_INVALID")
     result = execution.result

@@ -211,7 +211,7 @@ class Stage6LiveRunnerOfflineTests(unittest.TestCase):
                                   result["real_generation_requests"]), (2, 2))
 
     def test_explanation_rejection_records_only_rule_identifiers(self):
-        for change, reasons in ((_summary_with_identifier, ["SUMMARY_CONTAINS_DIGIT"]),
+        for change, reasons in ((_summary_with_identifier, ["SUMMARY_UNVERIFIED_NUMBER"]),
                                 (_float_written_as_int, ["FACT_NUMERIC_TYPE_MISMATCH"]),
                                 (_wrong_value, ["FACT_VALUE_MISMATCH"])):
             with self.subTest(change=change.__name__):

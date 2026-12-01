@@ -70,8 +70,58 @@ class LocalToolOrchestrator:
         return validate_tool_explanation(tuple(executions), self._provider.explain())
 
 
+_NUMBER_TOKEN = re.compile(r"[A-Za-z0-9._%/-]*[0-9][A-Za-z0-9._%/-]*")
+
+
+def _number_tokens(text: str) -> set[str]:
+    """ASCII tokens that contain a digit, without surrounding sentence punctuation."""
+    return {token.strip(".-/") for token in _NUMBER_TOKEN.findall(text)} - {""}
+
+
+def verifiable_number_tokens(executions: tuple[LocalToolExecution, ...],
+                             question: str | None = None) -> set[str]:
+    """Digit-bearing tokens a summary may use (Owner decision 2026-12-01, option B).
+
+    Allowed: tokens that appear verbatim in the verified tool result (string values
+    such as identifiers and dates, numeric values in their exact JSON form or the
+    integer form of an integer-valued float, source references, scenario IDs,
+    what-if inputs) and tokens the user wrote in the question. Rounded or
+    converted numbers are not allowed.
+    """
+    allowed: set[str] = set()
+    for execution in executions:
+        result = execution.result
+        texts = [execution.tool_name, str(result.get("scenario_id", ""))]
+        values = [v for record in result["records"] for v in record["values"].values()]
+        texts += [record["source_ref"] for record in result["records"]]
+        inputs = result.get("simulation_inputs")
+        if isinstance(inputs, dict):
+            values += list(inputs.values())
+        for value in values:
+            if isinstance(value, str):
+                texts.append(value)
+            elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                allowed.add(json.dumps(value))
+                if float(value).is_integer():
+                    allowed.add(str(int(value)))
+        for text in texts:
+            allowed |= _number_tokens(text)
+    if isinstance(question, str):
+        allowed |= _number_tokens(question)
+    return allowed
+
+
+def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecution, ...],
+                               question: str | None = None) -> bool:
+    """True when every number in the summary is traceable to the tool result or question."""
+    if any(char.isdigit() and char not in "0123456789" for char in summary):
+        return False  # Full-width or other non-ASCII digits cannot be verified.
+    return _number_tokens(summary) <= verifiable_number_tokens(executions, question)
+
+
 def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
-                              proposed: dict | None) -> LocalToolAnswer:
+                              proposed: dict | None, *,
+                              question: str | None = None) -> LocalToolAnswer:
     """Allow only exact source-backed facts in an offline or later model explanation."""
     if type(executions) is not tuple or any(type(x) is not LocalToolExecution for x in executions):
         raise LocalToolRejected("EXPLANATION_INVALID")
@@ -92,7 +142,7 @@ def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
         if (type(proposed) is not dict or set(proposed) != {"summary", "facts"}
                 or type(proposed["summary"]) is not str
                 or not 1 <= len(proposed["summary"].strip()) <= 500
-                or re.search(r"\d", proposed["summary"])
+                or not summary_numbers_verifiable(proposed["summary"], executions, question)
                 or type(proposed["facts"]) is not list
                 or len(proposed["facts"]) > 20
                 or (executions and not proposed["facts"])

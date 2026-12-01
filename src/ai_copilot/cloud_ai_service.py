@@ -414,7 +414,8 @@ class CloudAIService:
         record(selected.request_id, selected.usage)
         if selected.function_call is None:
             try:
-                answer = validate_tool_explanation((), {"summary": selected.text or "", "facts": []})
+                answer = validate_tool_explanation((), {"summary": selected.text or "", "facts": []},
+                                                   question=question)
             except LocalToolRejected:
                 _LOG.warning("Cloud AI no-tool answer rejected")
                 raise CloudAIRejected("ANSWER_REJECTED") from None
