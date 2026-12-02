@@ -90,7 +90,8 @@ def _number_tokens(text: str) -> set[str]:
 
 
 def verifiable_number_tokens(executions: tuple[LocalToolExecution, ...],
-                             question: str | None = None) -> set[str]:
+                             question: str | None = None,
+                             static_text: str | None = None) -> set[str]:
     """Digit-bearing tokens a summary may use (Owner decision 2026-12-01, option B).
 
     Allowed: tokens that appear verbatim in the verified tool result (string values
@@ -119,6 +120,9 @@ def verifiable_number_tokens(executions: tuple[LocalToolExecution, ...],
             allowed |= _number_tokens(text)
     if isinstance(question, str):
         allowed |= _number_tokens(question)
+    if isinstance(static_text, str):
+        # Static glossary constants (formulas/units, e.g. "x 100"); never Planning values.
+        allowed |= _number_tokens(static_text)
     return allowed
 
 
@@ -139,7 +143,9 @@ _ZH_NUMBER = re.compile(r"(百分之)?([零〇一二兩两三四五六七八九�
 _ZH_NON_NUMERIC = ("一些", "一致", "一般", "一併", "一并", "一起", "一定", "一直", "統一", "统一", "唯一",
                    "一旦", "一律", "一同", "一樣", "一样", "進一步", "进一步", "一方面", "同一", "一部分",
                    "一邊", "一边", "兩者", "两者", "十分", "萬一", "万一", "千萬", "千万", "一時", "一时",
-                   "一切", "不一", "逐一", "一下", "一點", "一点", "一環", "一环", "一項或多項")
+                   "一切", "不一", "逐一", "一下", "一點", "一点", "一環", "一环", "一項或多項",
+                   # Unit words, not quantities (百分比 = percentage, 百分點 = percentage points).
+                   "百分比", "百分點", "百分点")
 
 
 def _zh_value(digits: str) -> float | None:
@@ -269,7 +275,8 @@ def _verified_percentage(token: str, ratios: list[float]) -> bool:
 
 
 def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecution, ...],
-                               question: str | None = None) -> bool:
+                               question: str | None = None,
+                               static_text: str | None = None) -> bool:
     """True when every number in the summary is traceable to the tool result or question.
 
     Digit tokens must appear verbatim (option B), or be the code-verified percentage
@@ -279,7 +286,7 @@ def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecutio
     if any(char.isdigit() and char not in "0123456789" for char in summary):
         return False  # Full-width or other non-ASCII digits cannot be verified.
     summary = summary.replace("\uff05", "%")  # Full-width percent sign.
-    unverified = _number_tokens(summary) - verifiable_number_tokens(executions, question)
+    unverified = _number_tokens(summary) - verifiable_number_tokens(executions, question, static_text)
     if unverified:
         ratios = _ratio_values(executions)
         if not all(_verified_percentage(token, ratios) for token in unverified):
@@ -335,7 +342,8 @@ def semantic_consistency_reasons(summary: str, executions: tuple[LocalToolExecut
     return reasons
 
 
-def no_tool_rejection_reasons(summary: object, question: str | None = None) -> tuple[str, ...]:
+def no_tool_rejection_reasons(summary: object, question: str | None = None,
+                              static_text: str | None = None) -> tuple[str, ...]:
     """Diagnose a rejected no-tool answer with allowlisted rule identifiers only.
 
     Diagnostic only: acceptance is decided solely by ``validate_tool_explanation``.
@@ -345,7 +353,7 @@ def no_tool_rejection_reasons(summary: object, question: str | None = None) -> t
     reasons = []
     if not 1 <= len(summary.strip()) <= 500:
         reasons.append("SUMMARY_LENGTH_INVALID")
-    if not summary_numbers_verifiable(summary, (), question):
+    if not summary_numbers_verifiable(summary, (), question, static_text):
         reasons.append("SUMMARY_UNVERIFIED_NUMBER")
     reasons.extend(semantic_consistency_reasons(summary, (), question))
     return tuple(reasons)
@@ -353,7 +361,8 @@ def no_tool_rejection_reasons(summary: object, question: str | None = None) -> t
 
 def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
                               proposed: dict | None, *,
-                              question: str | None = None) -> LocalToolAnswer:
+                              question: str | None = None,
+                              static_text: str | None = None) -> LocalToolAnswer:
     """Allow only exact source-backed facts in an offline or later model explanation."""
     if type(executions) is not tuple or any(type(x) is not LocalToolExecution for x in executions):
         raise LocalToolRejected("EXPLANATION_INVALID")
@@ -374,7 +383,7 @@ def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
         if (type(proposed) is not dict or set(proposed) != {"summary", "facts"}
                 or type(proposed["summary"]) is not str
                 or not 1 <= len(proposed["summary"].strip()) <= 500
-                or not summary_numbers_verifiable(proposed["summary"], executions, question)
+                or not summary_numbers_verifiable(proposed["summary"], executions, question, static_text)
                 or semantic_consistency_reasons(proposed["summary"], executions, question)
                 or type(proposed["facts"]) is not list
                 or len(proposed["facts"]) > 20

@@ -132,6 +132,56 @@ METRICS = MappingProxyType({
 
 RATIO_UNITS = frozenset({"RATIO", "MULTIPLIER"})
 
+# Static unit descriptions (Owner decision 2026-12-02: concept answers may state
+# formulas, units and static definitions, never live Planning values). The only digit
+# allowed anywhere in this static text is the constant "100" (ratio x 100 = percentage).
+UNIT_TEXT = MappingProxyType({
+    "EA": ("units (each)", "件（數量）"),
+    "EqWU": ("equivalent workload units (capacity workload)", "約當工作負荷單位（產能負荷）"),
+    "RATIO": ("ratio; multiply by 100 to show it as a percentage", "比率；乘以 100 即為百分比"),
+    "WEEKS": ("count of plant-weeks", "廠週數（計數）"),
+    "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
+    "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),
+    "RATIO_CHANGE": ("change of a ratio; multiply by 100 to show it in percentage points",
+                     "比率的變化；乘以 100 即為百分點"),
+})
+
+# Formulas checked against Planning Engine output (performance_result, all rows,
+# 2026-12-02). Only these may be offered; each operand is a catalog field except the
+# pre-scenario qualified demand, which is described in words.
+_FORMULAS = {
+    "Demand_Fulfillment_Rate": ("Demand_Fulfillment_Numerator", "÷", "Demand_Fulfillment_Denominator"),
+    "Capacity_Utilization": ("Allocated_Workload", "÷", "Available_Workload_Capacity"),
+    "Production_Coverage_Rate": ("Internal_Production_Qty", "÷", "Required_Production_Qty"),
+    "Remaining_Workload_Capacity": ("Available_Workload_Capacity", "−", "Allocated_Workload"),
+    "Ending_Backlog": ("Ending_Opening_Backlog", "+", "Ending_Horizon_Backlog"),
+    "Scenario_Qualified_Demand": (("qualified demand before the scenario", "情境套用前的合格需求"),
+                                  "×", "Demand_Multiplier"),
+}
+FORMULA_FIELDS = frozenset(_FORMULAS)
+
+
+def formula(field: str, language: str) -> str | None:
+    """Engine-verified formula of a field in words, or None when none is approved."""
+    parts = _FORMULAS.get(field)
+    if parts is None:
+        return None
+    zh = language == "zh-TW"
+
+    def name(item) -> str:
+        if isinstance(item, tuple):
+            return item[1] if zh else item[0]
+        return METRICS[item].zh if zh else METRICS[item].en
+
+    left, operator, right = parts
+    return f"{name(field)} = {name(left)} {operator} {name(right)}"
+
+
+def unit_text(field: str, language: str) -> str:
+    """Static unit description of a catalog field."""
+    pair = UNIT_TEXT[METRICS[field].unit]
+    return pair[1] if language == "zh-TW" else pair[0]
+
 # Concepts the synthetic plan does not contain (no field may be presented as them).
 UNAVAILABLE_CONCEPTS = (
     ("lead time", "前置時間"), ("cost", "成本"), ("price", "價格"), ("margin", "毛利"),
@@ -255,9 +305,11 @@ def effective_depth(question_depth: str, tool_name: str | None, section: str | N
 
 
 def glossary(question: str, language: str) -> dict:
-    """Compact definitions for the metrics a question mentions plus unavailable concepts.
+    """Static definitions, engine-verified formulas and units for the metrics a question
+    mentions, plus concepts the plan does not contain.
 
-    Contains no digits, so a no-tool answer cannot copy numbers from it.
+    Contains no Planning values; the only digit is the static constant 100 in ratio
+    unit descriptions, which ``static_number_text`` exposes to the no-tool check.
     """
     zh = language == "zh-TW"
     frame = parse_requested_frame(question)
@@ -272,13 +324,23 @@ def glossary(question: str, language: str) -> dict:
     entries = {}
     for name in names[:4]:
         spec = METRICS[name]
-        entries[name] = (spec.zh + "：" + spec.definition_zh) if zh else (spec.en + ": " + spec.definition_en)
+        text = (spec.zh + "：" + spec.definition_zh) if zh else (spec.en + ": " + spec.definition_en)
+        rule = formula(name, language)
+        if rule:
+            text += ("公式：" + rule + "。") if zh else (" Formula: " + rule + ".")
+        text += ("單位：" + unit_text(name, language) + "。") if zh else (" Unit: " + unit_text(name, language) + ".")
+        entries[name] = text
     if frame["metric"] == "FILL_RATE":
         entries["note"] = ("此用語與需求滿足率相關但不完全相同；回答時須說明差異。" if zh else
                            "This term is related to, not identical with, the demand fulfillment rate; "
                            "say so when answering.")
     return {"metrics": entries,
             "not_in_plan": [pair[1] if zh else pair[0] for pair in UNAVAILABLE_CONCEPTS]}
+
+
+def static_number_text(question: str, language: str) -> str:
+    """Static glossary text whose numbers a no-tool concept answer may repeat."""
+    return "\n".join(glossary(question, language)["metrics"].values())
 
 
 # --- Simplified Chinese (record only, Owner decision 2026-12-02) ----------------------

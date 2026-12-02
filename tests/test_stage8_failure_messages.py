@@ -159,6 +159,49 @@ class CloudV2LoopTests(stage7_service.CloudToolServiceTests):
                 self.ask(transport, now=500.0, question="Service question?")
         self.assertEqual(caught.exception.ref, "TL_TOOL_TIMEOUT")
 
+    # -- Concept questions (Owner decision 2026-12-02) ---------------------------------
+    def test_concept_answer_may_state_formula_and_unit(self):
+        question = "什麼是服務水準？"
+        text = ("服務水準在本計畫中以需求滿足率表示：需求滿足率 = 已滿足需求 ÷ 滿足率分母。"
+                "單位為比率，乘以 100 即為百分比。")
+        answer = self.ask(FakeTransport(no_call_text=text), question=question)
+        self.assertEqual(answer.answer.summary, text)
+        self.assertIsNone(answer.tool_name)
+
+    def test_concept_answer_with_a_live_value_is_rejected(self):
+        for n, text in enumerate(("需求滿足率 = 已滿足需求 ÷ 滿足率分母；目前為 53.8%。",
+                                  "需求滿足率 = 已滿足需求 ÷ 滿足率分母；目前為 100%。",
+                                  "The demand fulfillment rate is 0.54.")):
+            with self.subTest(text=text):
+                with self.assertRaises(CloudAIRejected) as caught:
+                    self.ask(FakeTransport(no_call_text=text), question=f"What is the service level ({n})?",
+                             now=101.0 + 5 * n)
+                self.assertEqual(caught.exception.ref, "NT_SUMMARY_UNVERIFIED_NUMBER")
+
+    def test_static_constant_is_only_allowed_when_the_glossary_has_it(self):
+        # Ending backlog is a quantity: its glossary has no "100", so none may appear.
+        with self.assertRaises(CloudAIRejected) as caught:
+            self.ask(FakeTransport(no_call_text="Ending backlog is counted in units; multiply by 100."),
+                     question="What is the ending backlog?")
+        self.assertEqual(caught.exception.ref, "NT_SUMMARY_UNVERIFIED_NUMBER")
+
+
+class StaticNumberValidationTests(unittest.TestCase):
+    def test_static_text_extends_only_the_no_tool_allowance(self):
+        from src.ai_copilot.local_tool_orchestrator import (
+            no_tool_rejection_reasons, summary_numbers_verifiable)
+        static = "Unit: ratio; multiply by 100 to show it as a percentage."
+        self.assertTrue(summary_numbers_verifiable("Ratio × 100 is the percentage.", (), "What?", static))
+        self.assertFalse(summary_numbers_verifiable("Ratio × 100 is the percentage.", (), "What?"))
+        self.assertFalse(summary_numbers_verifiable("It is 100%.", (), "What?", static))
+        self.assertEqual(no_tool_rejection_reasons("Ratio × 100.", "What?", static), ())
+
+    def test_percentage_unit_words_are_not_numbers(self):
+        from src.ai_copilot.local_tool_orchestrator import _spelled_numbers
+        self.assertEqual(_spelled_numbers("乘以 100 即為百分比；變化以百分點表示。"), [])
+        self.assertEqual(_spelled_numbers("約百分之五十"), [50.0])  # Real quantities still count.
+        self.assertEqual(_spelled_numbers("一百件"), [100.0])
+
 
 if __name__ == "__main__":
     unittest.main()

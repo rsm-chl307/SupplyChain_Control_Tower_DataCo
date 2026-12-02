@@ -91,9 +91,12 @@ LABELS = {
                    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。"
                    "重要決策請以規劃儀表板的資料確認。"),
     "ai_tool_answer": ("AI answer — numbers source-verified", "AI 回答 — 數字已核對來源"),
-    "ai_legend": ("Plain text: verified Planning facts. Italics: interpretation. [n]: source of each "
-                  "number; calculations are checked by code.",
-                  "一般字體：已驗證的規劃事實。斜體：解讀。[n]：數字來源；計算已由程式驗算。"),
+    # Owner request 2026-12-02: interpretation is marked with a text label, not italics.
+    "ai_legend": ("[n]: source of each verified Planning number; calculations are checked by code. "
+                  "Sentences marked (Interpretation) are AI interpretation, not verified facts.",
+                  "[n]：已核對規劃數字的來源；計算已由程式驗算。標示（解讀）的句子為 AI 的解讀，"
+                  "並非已驗證的事實。"),
+    "ai_interpretation_tag": ("(Interpretation)", "（解讀）"),
     "ai_recommendations": ("Suggested next steps (not verified results)", "建議（非已驗證結果）"),
     "ai_checked_calcs": ("Checked calculations", "已驗算的計算"),
     "ai_status_partial": ("Partial answer: the exact metric, level or scenario asked for is not in "
@@ -329,7 +332,8 @@ def _md(text: str) -> str:
 
 
 def _render_structured_answer(answer) -> None:
-    """Prose answer (Stage 8 v2): facts plain, interpretation italic, [n] fact markers,
+    """Prose answer (Stage 8 v2): facts plain, interpretation prefixed with a text label
+    (no italics, Owner request 2026-12-02), [n] fact markers,
     recommendations listed separately as not verified."""
     if answer.answer_status == 'PARTIAL':
         st.caption(label('ai_status_partial'))
@@ -343,7 +347,8 @@ def _render_structured_answer(answer) -> None:
         if segment['type'] == 'RECOMMENDATION':
             recommendations.append(text + (' ' + markers if markers else ''))
         elif segment['type'] == 'INSIGHT':
-            parts.append('*' + text + '*' + (' ' + markers if markers else ''))
+            parts.append(_md(label('ai_interpretation_tag')) + ' ' + text
+                         + (' ' + markers if markers else ''))
         else:
             parts.append(text + (' ' + markers if markers else ''))
     if parts:

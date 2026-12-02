@@ -371,4 +371,5 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Tests:** full regression 115 modules (1,044 tests) OK; the known P5 harness exception is unchanged.
 - **Next:** published to Demo `4e8b6f2`; Owner Reboot pending; the live V2 evaluation needs Owner authorization.
 - **Plan and record:** `docs/ai_copilot/real_ai_roadmap/stage_8/AI_RESPONSE_QUALITY_IMPLEMENTATION_PLAN.md` §11.
+- **Follow-up (Owner request, same day):** interpretation is now marked with a "(Interpretation)" / "（解讀）" label instead of italics, which were hard to read. Concept questions may receive formulas, units and static definitions. Six formulas are offered, all verified against engine output, and live Planning values remain blocked on the no-tool path. 百分比/百分點 are no longer parsed as the number 100. Record: plan §11.6.
 

@@ -38,7 +38,9 @@ from src.ai_copilot.local_tool_orchestrator import (
 from src.ai_copilot.stage6_local_validation import (
     MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
     parse_explanation, parse_selection, prepare_explanation_request, prepare_selection_request,
+    reply_language,
 )
+from src.ai_copilot.metric_catalog import static_number_text
 
 
 _LOG = logging.getLogger(__name__)
@@ -442,10 +444,13 @@ class CloudAIService:
         record(selected.request_id, selected.usage)
         if selected.function_call is None:
             try:
+                # Concept answers may repeat static glossary constants (formulas, units),
+                # never Planning values (Owner decision 2026-12-02).
+                static = static_number_text(question, reply_language(question))
                 answer = validate_tool_explanation((), {"summary": selected.text or "", "facts": []},
-                                                   question=question)
+                                                   question=question, static_text=static)
             except LocalToolRejected:
-                reasons = no_tool_rejection_reasons(selected.text or "", question)
+                reasons = no_tool_rejection_reasons(selected.text or "", question, static)
                 _LOG.warning("Cloud AI no-tool answer rejected reasons=%s", ",".join(reasons))
                 raise CloudAIRejected("ANSWER_REJECTED",
                                       phase_ref("NT_", reasons[0]) if reasons else None) from None

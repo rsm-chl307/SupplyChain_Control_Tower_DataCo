@@ -404,3 +404,20 @@ Full regression on 2026-12-02: 115 unittest modules, 1,044 tests, all OK; functi
 
 Published to Demo `4e8b6f2` on 2026-12-02 (source main `9f97595`, includes `162a5d9`; fresh clone: 82 files, 0 hash mismatches). Next: Owner Reboot, then an Owner-authorized V2 evaluation (116 questions, estimated USD 0.10–0.15). The D2 Buyer context decision follows from that run.
 
+### 11.6 Follow-up adjustments before the third test (2026-12-02, Owner request)
+
+1. **No italics for interpretation.** Italic text was hard to read. An INSIGHT sentence now starts with a text label, "(Interpretation)" / "（解讀）", in regular type. The legend under the answer explains the label and the `[n]` markers. The evaluation runner counts these labels instead of `<em>` elements.
+2. **Concept answers may state formulas, units and static definitions.** The glossary entry for each metric in the question now includes a static unit description and, where approved, a formula. Only six formulas are offered, each checked against Planning Engine output on every row of `performance_result`, with a test that re-checks them:
+   - demand fulfillment rate = fulfilled demand ÷ fulfillment denominator
+   - capacity utilization = allocated workload ÷ available capacity
+   - production coverage rate = internal production ÷ required production
+   - remaining capacity = available capacity − allocated workload
+   - ending backlog = ending opening backlog + ending horizon backlog
+   - scenario qualified demand = qualified demand × demand multiplier
+
+   A candidate formula for fulfilled demand (the sum of the three `Fulfilled_*` fields) does not hold on engine output, so it is not offered. The only digit allowed in the static glossary text is the constant 100 (ratio × 100 = percentage).
+3. **Answers without a tool** may now repeat number tokens from that static glossary text in addition to the question. Any live Planning value still fails closed with `NT_SUMMARY_UNVERIFIED_NUMBER` (tested: "53.8%", "100%", "0.54"). The selection instructions now say a concept answer may give the formula, unit and static definition from the glossary, never a current Planning value.
+4. **Fix found along the way:** the Chinese words 百分比 (percentage) and 百分點 (percentage points) were read as the number 100. They are now treated as unit words. 百分之五十 still counts as 50.
+
+Known limit: a tool-backed (v2) answer that writes a formula constant such as "× 100" is still checked as a number and may fail closed. Concept explanations are expected on the no-tool path.
+

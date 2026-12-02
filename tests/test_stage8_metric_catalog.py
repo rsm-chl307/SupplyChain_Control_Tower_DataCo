@@ -6,8 +6,8 @@ from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot.local_tool_contracts import SECTIONS
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.metric_catalog import (
-    DEPTH_BUDGETS, METRICS, answer_depth, effective_depth, glossary, metric_group,
-    parse_requested_frame, simplified_characters,
+    DEPTH_BUDGETS, FORMULA_FIELDS, METRICS, UNIT_TEXT, _FORMULAS, answer_depth, effective_depth,
+    formula, glossary, metric_group, parse_requested_frame, simplified_characters, static_number_text,
 )
 from src.synthetic_context import SyntheticHarness
 
@@ -48,14 +48,68 @@ class CatalogCoverageTests(unittest.TestCase):
             if field.endswith("_Rate") or field.endswith("Utilization"):
                 self.assertEqual(spec.unit, "RATIO", field)
 
-    def test_glossary_and_definitions_contain_no_digits(self):
+    def test_glossary_digits_are_only_the_static_percentage_constant(self):
+        import re
         for spec in METRICS.values():
             self.assertFalse(any(c.isdigit() for c in spec.definition_en + spec.definition_zh))
+        for pair in UNIT_TEXT.values():
+            self.assertTrue(set(re.findall(r"\d+", " ".join(pair))) <= {"100"})
         for question, language in (("What is the fill rate and backlog?", "en"),
-                                   ("什麼是期末積壓與服務水準？", "zh-TW")):
+                                   ("什麼是期末積壓與服務水準？", "zh-TW"),
+                                   ("What is capacity utilization and remaining capacity?", "en")):
             text = json.dumps(glossary(question, language), ensure_ascii=False)
-            self.assertFalse(any(c.isdigit() for c in text))
+            self.assertTrue(set(re.findall(r"\d+", text)) <= {"100"}, text)
             self.assertTrue(glossary(question, language)["metrics"])
+        self.assertIn("100", static_number_text("What is the service level?", "en"))
+        self.assertEqual(static_number_text("What is the ending backlog?", "en").count("100"), 0)
+
+    def test_glossary_carries_formula_and_unit(self):
+        entry = glossary("什麼是服務水準？", "zh-TW")["metrics"]["Demand_Fulfillment_Rate"]
+        self.assertIn("公式：需求滿足率 = 已滿足需求 ÷ 滿足率分母", entry)
+        self.assertIn("單位：比率；乘以 100 即為百分比", entry)
+        entry = glossary("What is the ending backlog?", "en")["metrics"]["Ending_Backlog"]
+        self.assertIn("Formula: ending backlog = ending opening backlog + ending horizon backlog", entry)
+        self.assertIn("Unit: units (each)", entry)
+        # Metrics without an engine-verified formula get a unit only.
+        entry = glossary("What is lost sales?", "en")["metrics"]["Lost_Sales_Qty"]
+        self.assertNotIn("Formula", entry)
+        self.assertIn("Unit:", entry)
+        self.assertIsNone(formula("Demand_Fulfillment_Numerator", "en"))
+        self.assertEqual(set(UNIT_TEXT), {spec.unit for spec in METRICS.values()})
+
+
+class FormulaEngineTests(unittest.TestCase):
+    """Every offered formula must hold on Planning Engine output (all scenarios and rows)."""
+
+    def test_formulas_hold_on_engine_output(self):
+        from io import BytesIO
+        import pandas as pd
+        harness = SyntheticHarness()
+        try:
+            context = harness.issue("Baseline")
+            snapshot = dict(harness.snapshot(context))
+            gateway = LocalPlanningToolGateway(prepare_brief(harness, context).review,
+                                               role="PLANNER", harness=harness)
+            multiplier = {}
+            for scenario in ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress"):
+                result = gateway.execute(call("inspect_synthetic_scenario", {
+                    "scenario": scenario, "section": "planning_summary"})).result
+                multiplier[scenario] = next(r["values"]["Demand_Multiplier"] for r in result["records"]
+                                            if "Demand_Multiplier" in r["values"])
+        finally:
+            harness.close()
+        perf = pd.read_csv(BytesIO(snapshot["performance_result"]))
+        self.assertEqual(FORMULA_FIELDS, {
+            "Demand_Fulfillment_Rate", "Capacity_Utilization", "Production_Coverage_Rate",
+            "Remaining_Workload_Capacity", "Ending_Backlog", "Scenario_Qualified_Demand"})
+        ops = {"÷": lambda a, b: a / b, "−": lambda a, b: a - b, "+": lambda a, b: a + b}
+        for field, (left, op, right) in _FORMULAS.items():
+            if field == "Scenario_Qualified_Demand":
+                expected = perf["Qualified_Demand"] * perf["Scenario"].map(multiplier)
+            else:
+                expected = ops[op](perf[left], perf[right])
+            close = ((perf[field] - expected).abs() < 1e-9) | (perf[field].isna() & expected.isna())
+            self.assertTrue(close.all(), field)
 
     def test_glossary_explains_fill_rate_is_only_related(self):
         self.assertIn("note", glossary("What is the fill rate?", "en")["metrics"])

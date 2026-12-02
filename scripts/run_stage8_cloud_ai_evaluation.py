@@ -134,7 +134,8 @@ def answer_section(frame) -> dict:
         for (const e of all.slice(start + 1)) {
             const kind = e.getAttribute('data-testid');
             if (kind === 'stHeading') break;
-            out.push([kind, e.innerText, e.querySelectorAll('em').length]);
+            const tags = (e.innerText.match(/\(Interpretation\)|（解讀）/g) || []).length;
+            out.push([kind, e.innerText, tags]);
         }
         return out;
     }""")
@@ -148,7 +149,7 @@ def answer_section(frame) -> dict:
         if kind == "stMarkdown":
             if text.startswith("Suggested next steps"):
                 result["recommendations"] = text
-            elif result["answer_text"] is None and not text.startswith(("Plain text:", "AI can make")):
+            elif result["answer_text"] is None and not text.startswith(("Plain text:", "[n]:", "AI can make")):
                 result["answer_text"] = text
                 result["interpretation_count"] = emphasis
         elif kind == "stText":

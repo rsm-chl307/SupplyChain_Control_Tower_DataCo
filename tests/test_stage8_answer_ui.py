@@ -41,14 +41,25 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         markdown = self._markdown()
         self.assertIn("Verified synthetic Planning evidence is shown", markdown)
         self.assertIn("\\[1\\]", markdown)                       # Fact source marker
-        self.assertIn("*This suggests the plan needs attention.*", markdown.replace("\\", ""))
+        plain = markdown.replace("\\", "")
+        self.assertIn("(Interpretation) This suggests the plan needs attention.", plain)
+        self.assertNotIn("*This suggests", plain)                # No italics (Owner request)
         texts = self._texts()
         self.assertIn("AI answer — numbers source-verified", texts)
-        self.assertIn("Italics: interpretation", texts)
+        self.assertIn("Sentences marked (Interpretation) are AI interpretation", texts)
+        self.assertNotIn("Italics", texts)
         self.assertIn(NOTICE_EN, texts)                         # Repeated under the answer
         self.assertNotIn("Suggested next steps", markdown)      # Analytical tier: no recommendation
         for heading in ("Conclusion", "Evidence", "Limitations"):
             self.assertNotIn(heading, [item.value for item in self.app.subheader])
+
+    def test_interpretation_label_in_traditional_chinese(self):
+        self._ready()
+        self.app.session_state["ui_locale"] = "zh-TW"
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertFalse(self.app.exception)
+        self.assertIn("（解讀） This suggests", self._markdown().replace("\\", ""))
+        self.assertIn("標示（解讀）的句子為 AI 的解讀", self._texts())
 
     def test_decision_answer_lists_recommendations_as_not_verified(self):
         self.transport = FakeTransport(("simulate_synthetic_what_if", {
