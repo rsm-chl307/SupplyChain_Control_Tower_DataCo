@@ -351,3 +351,9 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Cleanup Phase 5 and the browser-UAT evidence:** groups B and F and the browser-UAT evidence (with traces) were zipped outside the repository, verified file by file, copied by the Owner to Windows and hash-checked. Then groups A, B, D, E, F and the evidence were deleted: `tmp/` went from 2.6 GB to 512 MB, keeping the Stage 8 runner's venv and browsers. After deletion, 108 unittest modules (956 tests) passed, plus 6 of 7 function-style Windows tests. The one failure is the known, Owner-accepted P5 harness test. The Stage 8 runner still starts. Archive details: `docs/archive/README.md`.
 - Full-text Run 2 spot-check samples for the Owner: `STAGE8_RUN2_SPOT_CHECK_SAMPLES.md`.
 
+### Stage 8 batch 3 — verified percentages, reply language, leftover changes (2026-12-02)
+
+- **Owner decision:** a verified ratio may be written as a percentage, code-checked: ratio fields only, at most 2 decimals, with exact round-trip. Quantities cannot become percentages, and exact-fact validation is unchanged.
+- **S17 language error fixed deterministically:** the request carries `reply_language` derived from the question, and its integrity is verified.
+- **Leftover working-tree changes from the Codex period:** the Owner-confirmed P5 quality policy (`p5-quality-owner-1`, campaign PASS at mean ≥ 80) was committed, because the archived P5 implementation report records it as adopted. Tracked `.pyc` files were untracked and an empty temp file was deleted.
+

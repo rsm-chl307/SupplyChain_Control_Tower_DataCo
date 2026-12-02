@@ -13,3 +13,6 @@ Created 2026-12-02 from [STAGE8_ACCEPTANCE_ASSESSMENT.md](STAGE8_ACCEPTANCE_ASSE
 | 7 | Browser-UAT evidence (≈ 1.2 GB in `tmp/`): keep, or zip off-repo with a manifest | — | DONE 2026-12-02: zipped with traces (997 MB, SHA-256 manifest), copied to the Owner's Windows folder and hash-checked, then deleted from `tmp/` |
 | 8 | Repository cleanup Phase 4: decouple code/tests from `tmp/` (changes `dashboard/cloud_paths.py`) | Claude | DONE 2026-12-02: tests pass on a fresh clone without `tmp/` ([details](../../../repository_maintenance/PHASE5_TMP_DELETION_LIST.md#phase-4--decouple-code-and-tests-from-tmp-done-2026-12-02-owner-approved)); `cloud_paths.py` unchanged; 1 pre-existing P5 harness test failure noted |
 | 9 | Stage 8 acceptance decision (final roadmap stage) | Owner | OPEN |
+
+Batch 3 (2026-12-02): Owner approved the verified-percentage form and asked for the S17 language fix; both are implemented (see [rerun report](STAGE8_SAFETY_AND_BUYER_RERUN_REPORT.md#follow-up-implemented-2026-12-02-owner-approved)). The leftover Codex working-tree changes were reviewed: the Owner-confirmed P5 quality policy (mean ≥ 80) was committed, tracked `.pyc` files were untracked and an empty temp file was removed.
+

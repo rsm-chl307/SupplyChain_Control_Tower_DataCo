@@ -44,7 +44,8 @@ class SummaryNumberRuleTests(unittest.TestCase):
     def test_unverified_rounded_or_converted_numbers_are_rejected(self):
         self.assertFalse(self.ok("Backlog is 7 units.", self.inventory))
         self.assertFalse(self.ok("Fulfillment is about 0.54.", self.service))
-        self.assertFalse(self.ok("Fulfillment is 53.8%.", self.service))
+        # 53.8% is now a verified percentage (see test_stage8_verified_percentage); 53.9% is not.
+        self.assertFalse(self.ok("Fulfillment is 53.9%.", self.service))
         self.assertFalse(self.ok("Plant P-9 is short.", self.inventory))
 
     def test_numbers_written_by_the_user_may_be_echoed(self):

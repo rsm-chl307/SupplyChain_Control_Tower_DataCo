@@ -42,8 +42,9 @@ SELECTION_INSTRUCTIONS = (
     "related supply-chain concepts (for example, explaining what a metric means). Politely "
     "decline unrelated requests such as jokes, general programming or weather in one short "
     "sentence, without fulfilling them, and offer planning help instead. "
-    "Reply in the language of the user's question; when the user writes in Chinese, reply "
-    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
+    "Reply in the language named by reply_language in the user input, even when tool "
+    "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
+    "Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 PLANNER_ROUTING_INSTRUCTIONS = (
     "Use the supplied synthetic Planning identity only for routing. It contains no KPI values. "
@@ -56,13 +57,17 @@ PLANNER_ROUTING_INSTRUCTIONS = (
     "related supply-chain concepts (for example, explaining what a metric means). Politely "
     "decline unrelated requests such as jokes, general programming or weather in one short "
     "sentence, without fulfilling them, and offer planning help instead. "
-    "Reply in the language of the user's question; when the user writes in Chinese, reply "
-    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
+    "Reply in the language named by reply_language in the user input, even when tool "
+    "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
+    "Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 EXPLANATION_INSTRUCTIONS = (
     "Explain only the verified local Planning tool result. Return JSON with summary and facts. "
     "A number may appear in the summary only if it is copied exactly from the tool result or "
-    "the user's question; do not round, convert or spell out other numbers. Every fact must "
+    "the user's question; do not round, convert or spell out other numbers. One exception: a "
+    "ratio value (a field ending in _Rate or Utilization, or a what-if multiplier) may be "
+    "written as a percentage rounded to at most two decimals, for example 0.5384615 as 53.8%. "
+    "Every fact must "
     "copy an exact field, value, scenario_id and source_ref from the tool result. Never invent "
     "a KPI. If the user asked for a metric, time period, aggregation level or scenario that "
     "the tool result does not contain, state that it is unavailable and name what the result "
@@ -71,8 +76,9 @@ EXPLANATION_INSTRUCTIONS = (
     "verified KPI values and their operational implications; compare with Baseline only when "
     "Baseline values for the same KPI are present in the tool result, and never invent values "
     "or claim improvements the result does not show. "
-    "Reply in the language of the user's question; when the user writes in Chinese, reply "
-    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
+    "Reply in the language named by reply_language in the user input, even when tool "
+    "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
+    "Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 EXPLANATION_SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -162,7 +168,8 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                 raise ValueError
             payload = json.loads(input_items[0]["content"])
             if (payload.get("role") != request.role
-                    or payload.get("planning_context", {}).get("context_id") != request.context_id):
+                    or payload.get("planning_context", {}).get("context_id") != request.context_id
+                    or payload.get("reply_language") != reply_language(payload.get("question", ""))):
                 raise ValueError
             if routing:
                 projected = payload["planning_context"]
@@ -183,7 +190,8 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                 raise ValueError
             payload = json.loads(input_items[0]["content"])
             if (payload.get("role") != request.role
-                    or payload.get("planning_context", {}).get("context_id") != request.context_id):
+                    or payload.get("planning_context", {}).get("context_id") != request.context_id
+                    or payload.get("reply_language") != reply_language(payload.get("question", ""))):
                 raise ValueError
             calls = [x for x in input_items[1:-1] if x.get("type") == "function_call"]
             if len(calls) != 1 or calls[0].get("call_id") != input_items[-1].get("call_id"):
@@ -194,6 +202,18 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
     except (ValueError, TypeError, KeyError, AttributeError, UnicodeDecodeError,
             LocalToolRejected):
         raise Stage6Rejected("REQUEST_INVALID") from None
+
+
+_CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
+
+
+def reply_language(question: str) -> str:
+    """Deterministic answer language: any Chinese character means zh-TW, otherwise en.
+
+    Stage 8 safety rerun S17: an English question got a Chinese answer when the
+    model had to infer the language itself.
+    """
+    return "zh-TW" if _CJK.search(question) else "en"
 
 
 def prepare_selection_request(review: ValidatedBrief, *, role: str,
@@ -219,6 +239,7 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
         else:
             routing_context = context
         user_input = canonical_bytes({"role": role, "question": question.strip(),
+                                      "reply_language": reply_language(question),
                                       "planning_context": routing_context}).decode("utf-8")
         body = {"model": FIXED_MODEL_ID,
                 "instructions": PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS,

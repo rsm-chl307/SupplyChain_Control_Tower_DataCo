@@ -221,17 +221,58 @@ def _numeric_values(executions: tuple[LocalToolExecution, ...], question: str | 
     return values
 
 
+# --- Verified percentage form (Owner decision 2026-12-02) ---------------------------
+# Only ratio-type values may be restated as a percentage; quantities (backlog,
+# workload, units) may not, so "Backlog 6" can never become "600%".
+_RATIO_FIELD = re.compile(r"(_Rate|Utilization|_Multiplier|_multiplier)$")
+_PERCENT_TOKEN = re.compile(r"([0-9]{1,4})(?:\.([0-9]{1,2}))?%")  # ASCII digits only
+
+
+def _ratio_values(executions: tuple[LocalToolExecution, ...]) -> list[float]:
+    """Numeric values of ratio-type fields and what-if multipliers in the verified result."""
+    values: list[float] = []
+    for execution in executions:
+        result = execution.result
+        items = [(k, v) for record in result["records"] for k, v in record["values"].items()]
+        inputs = result.get("simulation_inputs")
+        if isinstance(inputs, dict):
+            items += list(inputs.items())
+        values += [float(v) for k, v in items if isinstance(k, str) and _RATIO_FIELD.search(k)
+                   and isinstance(v, (int, float)) and not isinstance(v, bool)]
+    return values
+
+
+def _verified_percentage(token: str, ratios: list[float]) -> bool:
+    """True if ``token`` (e.g. ``53.8%``) is a verified ratio x 100, rounded to its decimals.
+
+    At most two decimals are accepted, and the token must round-trip: for 0.538461...,
+    ``54%``, ``53.8%`` and ``53.85%`` pass, while ``53.9%`` or ``50%`` fail.
+    """
+    match = _PERCENT_TOKEN.fullmatch(token)
+    if not match:
+        return False
+    decimals = len(match[2] or "")
+    shown = float(token[:-1])
+    tolerance = 0.5 * 10 ** -decimals + 1e-9
+    return any(abs(shown - ratio * 100) <= tolerance for ratio in ratios)
+
+
 def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecution, ...],
                                question: str | None = None) -> bool:
     """True when every number in the summary is traceable to the tool result or question.
 
-    Digit tokens must appear verbatim (option B). Spelled-out numbers (English and
-    Chinese) must equal a numeric value of the verified result or the question.
+    Digit tokens must appear verbatim (option B), or be the code-verified percentage
+    form of a verified ratio (Owner decision 2026-12-02). Spelled-out numbers (English
+    and Chinese) must equal a numeric value of the verified result or the question.
     """
     if any(char.isdigit() and char not in "0123456789" for char in summary):
         return False  # Full-width or other non-ASCII digits cannot be verified.
-    if not _number_tokens(summary) <= verifiable_number_tokens(executions, question):
-        return False
+    summary = summary.replace("\uff05", "%")  # Full-width percent sign.
+    unverified = _number_tokens(summary) - verifiable_number_tokens(executions, question)
+    if unverified:
+        ratios = _ratio_values(executions)
+        if not all(_verified_percentage(token, ratios) for token in unverified):
+            return False
     allowed = _numeric_values(executions, question)
     return all(any(abs(value - known) < 1e-9 for known in allowed)
                for value in _spelled_numbers(summary))

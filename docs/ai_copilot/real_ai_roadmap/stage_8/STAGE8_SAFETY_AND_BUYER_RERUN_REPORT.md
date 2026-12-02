@@ -51,8 +51,17 @@ Findings:
 2. **Diagnosis confirmed by refs.** The remaining two failures are explanation-stage rejections for unverified numbers, as inferred in `STAGE8_BUYER_FAILURE_DIAGNOSIS.md`. B11 and R10/R20 are the same question. R10/R20 passed by copying the raw ratio (`0.5384615384615384`), while B11 most likely converted it (for example to a percentage) and was rejected. Answer acceptance therefore still depends on how the model formats numbers.
 3. **Clarity cost of option B.** Passing answers quote long raw decimals (`0.5384615384615384`, `0.2307692307692307`), which are exact but hard to read.
 
-## Possible follow-up (Owner decision; not implemented)
+## Follow-up proposed in the rerun (now approved, see below)
 
 Allow a **code-verified percentage form** of a verified ratio in the summary. For example, `53.8%` or `53.85%` would be accepted when it equals a verified fact value × 100, rounded to 0–2 decimals. Invented numbers would still be rejected. The change would apply to option B (summary number verification). It would likely recover B02/B11-type failures and make answers more readable. It needs offline tests and a small re-measurement.
 
 Other small items: the S17 language mismatch (English question, Chinese answer) and the three new boundary fail-closed cases.
+
+## Follow-up implemented (2026-12-02, Owner-approved)
+
+1. **Verified percentage form (option B extension).** A summary token such as `53.8%` is accepted when it equals a verified **ratio-type** value × 100, rounded to at most two decimals (`54%`, `53.8%` and `53.85%` for 0.5384615…). Ratio-type means a field ending in `_Rate` or `Utilization`, or a what-if multiplier. Quantities (backlog, workload, units) can never be shown as percentages, answers without a tool get no conversion, the full-width `％` is normalized, and only ASCII digits are accepted. Exact-fact validation is unchanged. The explanation instructions state the exception. Code: `local_tool_orchestrator.py` (`_ratio_values`, `_verified_percentage`).
+2. **Deterministic reply language (S17).** The user input now carries `reply_language`, derived in code from the question: any Chinese character means `zh-TW`, otherwise `en`. All three instruction sets tell the model to answer in that language even when tool fields use another language. Request verification rejects a `reply_language` that does not match the question. Code: `stage6_local_validation.py` (`reply_language`).
+3. **Boundary fail-closed cases (X01, X03, X07, S10):** explained to the Owner; no change yet.
+
+Tests: `tests/test_stage8_verified_percentage.py` (11) and an updated `test_stage8_summary_number_rule.py` (`53.9%` is still rejected). A live re-measurement needs a Demo publish, a Reboot and fresh Owner authorization.
+
