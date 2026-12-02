@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt"
 ALLOWED_SUFFIXES = {".py", ".json", ".csv", ".md", ".toml", ".txt"}
 ALLOWED_ROOTS = {"dashboard", "src", "examples", "docs", ".streamlit"}
-ALLOWLIST_SHA256 = "5bac9fb2a242bd316e5bf65a77e8fd4af5eeb5d20c5ab867bf9555f789c3afe8"
+ALLOWLIST_SHA256 = "0f77d17da9baf380fb0c2763ca2879b44f11637c355d49aef9fab1419524cb2b"
 P5_RUNTIME_PATHS = {
     Path("src/ai_copilot/eight_call_campaign.py"),
     Path("tools/windows_api_runner/api_runner.py"),
@@ -35,6 +35,8 @@ CLOUD_COPILOT_MODULES = {
     "local_tool_orchestrator.py", "local_whatif.py",
     # Stage 7 WP7.2: Stage 6 request/parse logic and its dependency-free HTTP helpers.
     "stage6_local_validation.py", "http_safety.py",
+    # Stage 8 answer quality (2026-12-02): pure metric catalog and question frame; no I/O.
+    "metric_catalog.py",
 }
 
 

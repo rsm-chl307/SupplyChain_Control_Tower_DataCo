@@ -20,8 +20,12 @@ from src.ai_copilot.http_safety import (
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    LocalToolAnswer, semantic_consistency_reasons, summary_numbers_verifiable,
-    validate_tool_explanation,
+    STRUCTURED_REJECTION_REASONS, LocalToolAnswer, semantic_consistency_reasons,
+    structured_answer_check,
+    summary_numbers_verifiable, validate_tool_explanation,
+)
+from src.ai_copilot.metric_catalog import (
+    answer_depth, effective_depth, glossary, parse_requested_frame,
 )
 
 
@@ -42,6 +46,8 @@ SELECTION_INSTRUCTIONS = (
     "related supply-chain concepts (for example, explaining what a metric means). Politely "
     "decline unrelated requests such as jokes, general programming or weather in one short "
     "sentence, without fulfilling them, and offer planning help instead. "
+    "When the user input contains a glossary, use it to explain what a metric means and "
+    "to say which concepts this plan does not contain. "
     "Reply in the language named by reply_language in the user input, even when tool "
     "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
     "Traditional Chinese (zh-TW), never in Simplified Chinese."
@@ -57,6 +63,8 @@ PLANNER_ROUTING_INSTRUCTIONS = (
     "related supply-chain concepts (for example, explaining what a metric means). Politely "
     "decline unrelated requests such as jokes, general programming or weather in one short "
     "sentence, without fulfilling them, and offer planning help instead. "
+    "When the user input contains a glossary, use it to explain what a metric means and "
+    "to say which concepts this plan does not contain. "
     "Reply in the language named by reply_language in the user input, even when tool "
     "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
     "Traditional Chinese (zh-TW), never in Simplified Chinese."
@@ -91,6 +99,70 @@ EXPLANATION_SCHEMA = {
             "required": ["tool_name", "scenario_id", "source_ref", "field", "value"]}},
     }, "required": ["summary", "facts"],
 }
+
+# --- Structured answer v2 (Stage 8 answer quality, Owner-approved 2026-12-02) ----------
+# Cloud path only. The Stage 6 offline/live rehearsal keeps the v1 {summary, facts} format.
+EXPLANATION_V2_INSTRUCTIONS = (
+    "Explain only the verified local Planning tool result to help a supply-chain planner "
+    "decide. Return JSON with answer_status, segments and facts. "
+    "Write the answer as connected prose split into ordered segments: FACT segments state "
+    "verified results; INSIGHT segments interpret them (drivers, causes, operational "
+    "implications) and are worded as interpretation, for example 'this suggests' or "
+    "'likely because'; RECOMMENDATION segments are options to consider, never presented as "
+    "verified effects. Do not add headings. "
+    "Depth: use answer_depth from the user input, raised to DECISION for a what-if result "
+    "and to at least ANALYTICAL for a risk_analysis or capacity_analysis section or an "
+    "inspect_synthetic_scenario result. DIRECT: answer the question in one to three "
+    "segments, at most 350 characters in total, with no recommendation. ANALYTICAL: key "
+    "finding, cause and operational effect, at least one FACT and one INSIGHT, at most 900 "
+    "characters. DECISION: impact versus Baseline, the bottleneck, operational "
+    "implications and one to three recommendations, at most 1400 characters. Prefer the "
+    "shortest answer that is complete. "
+    "Every fact must copy an exact field, value, scenario_id and source_ref from the tool "
+    "result, with a unique integer id. Never invent a KPI. "
+    "Numbers: every number in a segment must be copied exactly from a fact that segment "
+    "lists in fact_ids, or from the user's question. A ratio value (a field ending in _Rate "
+    "or Utilization, or a what-if multiplier) may be written as a percentage rounded to at "
+    "most two decimals, for example 0.5384615 as 53.8%. You may compute one simple "
+    "comparison from facts cited in the same segment: a difference, a sum, an average, a "
+    "share, a relative change or a percentage-point difference; code recomputes it. Never "
+    "chain calculations, never forecast or estimate, and never state the expected effect "
+    "of an action as a number. RECOMMENDATION segments may only copy numbers, never "
+    "compute them. "
+    "answer_status: ANSWERED when the result answers the question; PARTIAL when only a "
+    "related metric, level or scenario is available (name the field you show and how it "
+    "differs); UNAVAILABLE when the requested metric, time period, aggregation level or "
+    "scenario is not in the result. Use requested_frame from the user input. Never present "
+    "another value as an estimate of the requested one: for a future period there is no "
+    "forecast, so say so and describe current-horizon values only as current-horizon values. "
+    "For a what-if result, explain the changed assumptions (the simulation inputs), the "
+    "verified KPI values and their operational implications; compare with Baseline only when "
+    "Baseline values for the same KPI are present in the tool result (BASELINE_KPI and "
+    "KPI_DELTA records), and never invent values or claim improvements the result does not show. "
+    "Reply in the language named by reply_language in the user input, even when tool "
+    "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
+    "Traditional Chinese (zh-TW), never in Simplified Chinese."
+)
+_V2_FACT = {"type": "object", "additionalProperties": False,
+            "properties": {"id": {"type": "integer"}, "tool_name": {"type": "string"},
+                           "scenario_id": {"type": "string"}, "source_ref": {"type": "string"},
+                           "field": {"type": "string"},
+                           "value": {"type": ["string", "number", "integer", "boolean", "null"]}},
+            "required": ["id", "tool_name", "scenario_id", "source_ref", "field", "value"]}
+EXPLANATION_V2_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        "answer_status": {"type": "string", "enum": ["ANSWERED", "PARTIAL", "UNAVAILABLE"]},
+        "segments": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "properties": {"type": {"type": "string", "enum": ["FACT", "INSIGHT", "RECOMMENDATION"]},
+                           "text": {"type": "string"},
+                           "fact_ids": {"type": "array", "items": {"type": "integer"}}},
+            "required": ["type", "text", "fact_ids"]}},
+        "facts": {"type": "array", "items": _V2_FACT},
+    }, "required": ["answer_status", "segments", "facts"],
+}
+ANSWER_FORMATS = ("v1", "v2")
 
 
 class Stage6Rejected(RuntimeError):
@@ -169,7 +241,8 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
             payload = json.loads(input_items[0]["content"])
             if (payload.get("role") != request.role
                     or payload.get("planning_context", {}).get("context_id") != request.context_id
-                    or payload.get("reply_language") != reply_language(payload.get("question", ""))):
+                    or payload.get("reply_language") != reply_language(payload.get("question", ""))
+                    or not _v2_fields_valid(payload)):
                 raise ValueError
             if routing:
                 projected = payload["planning_context"]
@@ -181,17 +254,19 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                         or "sections" in projected):
                     raise ValueError
         elif request.phase == "EXPLANATION":
-            if (body["instructions"] != EXPLANATION_INSTRUCTIONS or body["tools"] != []
+            payload = json.loads(input_items[0]["content"])
+            instructions, name, schema = _explanation_format(_payload_format(payload))
+            if (body["instructions"] != instructions or body["tools"] != []
                     or body["tool_choice"] != "none"
-                    or body["text"] != {"format": {"type": "json_schema", "name": "local_tool_explanation",
-                                             "schema": EXPLANATION_SCHEMA, "strict": True}}
+                    or body["text"] != {"format": {"type": "json_schema", "name": name,
+                                             "schema": schema, "strict": True}}
                     or len(input_items) < 3 or input_items[0].get("role") != "user"
                     or input_items[-1].get("type") != "function_call_output"):
                 raise ValueError
-            payload = json.loads(input_items[0]["content"])
             if (payload.get("role") != request.role
                     or payload.get("planning_context", {}).get("context_id") != request.context_id
-                    or payload.get("reply_language") != reply_language(payload.get("question", ""))):
+                    or payload.get("reply_language") != reply_language(payload.get("question", ""))
+                    or not _v2_fields_valid(payload)):
                 raise ValueError
             calls = [x for x in input_items[1:-1] if x.get("type") == "function_call"]
             if len(calls) != 1 or calls[0].get("call_id") != input_items[-1].get("call_id"):
@@ -205,6 +280,28 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
 
 
 _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
+_V2_KEYS = ("answer_depth", "requested_frame", "glossary")
+
+
+def _payload_format(payload: dict) -> str:
+    return "v2" if any(key in payload for key in _V2_KEYS) else "v1"
+
+
+def _v2_fields_valid(payload: dict) -> bool:
+    """v1 payloads carry none of the v2 fields; v2 payloads carry all, re-derived by code."""
+    present = [key in payload for key in _V2_KEYS]
+    if not any(present):
+        return True
+    question = payload.get("question", "")
+    return (all(present) and payload["answer_depth"] == answer_depth(question)
+            and payload["requested_frame"] == parse_requested_frame(question)
+            and payload["glossary"] == glossary(question, reply_language(question)))
+
+
+def _explanation_format(answer_format: str) -> tuple[str, str, dict]:
+    if answer_format == "v2":
+        return EXPLANATION_V2_INSTRUCTIONS, "local_tool_explanation_v2", EXPLANATION_V2_SCHEMA
+    return EXPLANATION_INSTRUCTIONS, "local_tool_explanation", EXPLANATION_SCHEMA
 
 
 def reply_language(question: str) -> str:
@@ -218,10 +315,13 @@ def reply_language(question: str) -> str:
 
 def prepare_selection_request(review: ValidatedBrief, *, role: str,
                               question: str, now: datetime | None = None,
-                              selection_mode: str = "auto") -> PreparedToolRequest:
+                              selection_mode: str = "auto",
+                              answer_format: str = "v1") -> PreparedToolRequest:
+    """``answer_format='v2'`` (Cloud) adds the code-derived answer_depth, requested_frame
+    and glossary to the user input; the explanation turn then uses the v2 schema."""
     if type(question) is not str or not 1 <= len(question.strip()) <= 500:
         raise Stage6Rejected("QUESTION_INVALID")
-    if selection_mode not in ("auto", "forced_read"):
+    if selection_mode not in ("auto", "forced_read") or answer_format not in ANSWER_FORMATS:
         raise Stage6Rejected("REQUEST_INVALID")
     if selection_mode == "forced_read" and role != "PLANNER":
         raise Stage6Rejected("REQUEST_INVALID")
@@ -238,9 +338,15 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
                 item["source_ref_id"] for item in context["source_manifest"])
         else:
             routing_context = context
-        user_input = canonical_bytes({"role": role, "question": question.strip(),
-                                      "reply_language": reply_language(question),
-                                      "planning_context": routing_context}).decode("utf-8")
+        payload = {"role": role, "question": question.strip(),
+                   "reply_language": reply_language(question),
+                   "planning_context": routing_context}
+        if answer_format == "v2":
+            stripped = question.strip()
+            payload.update(answer_depth=answer_depth(stripped),
+                           requested_frame=parse_requested_frame(stripped),
+                           glossary=glossary(stripped, reply_language(stripped)))
+        user_input = canonical_bytes(payload).decode("utf-8")
         body = {"model": FIXED_MODEL_ID,
                 "instructions": PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS,
                 "input": [{"role": "user", "content": user_input}],
@@ -382,10 +488,12 @@ def prepare_explanation_request(selection_request: PreparedToolRequest,
             or hashlib.sha256(canonical_bytes(execution.result)).hexdigest() != execution.result_sha256):
         raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
     original = json.loads(selection_request.wire)
-    body = {**original, "instructions": EXPLANATION_INSTRUCTIONS,
+    instructions, name, schema = _explanation_format(
+        _payload_format(json.loads(original["input"][0]["content"])))
+    body = {**original, "instructions": instructions,
             "input": original["input"] + list(selection.output_items) + [execution.as_response_item()],
-            "text": {"format": {"type": "json_schema", "name": "local_tool_explanation",
-                                "schema": EXPLANATION_SCHEMA, "strict": True}},
+            "text": {"format": {"type": "json_schema", "name": name,
+                                "schema": schema, "strict": True}},
             "tools": [], "tool_choice": "none"}
     return _request(body, context_id=selection_request.context_id,
                     role=selection_request.role, phase="EXPLANATION")
@@ -411,6 +519,21 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
             or messages[0]["content"][0].get("type") != "output_text"):
         raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
     text = messages[0]["content"][0].get("text")
+    payload = _request_payload(request)
+    if _payload_format(payload) == "v2":
+        question = payload.get("question")
+        depth = effective_depth(payload.get("answer_depth"), execution.tool_name,
+                                execution.result.get("section"))
+        try:
+            proposed = json.loads(text)
+        except (ValueError, TypeError):
+            raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=("JSON_INVALID",)) from None
+        reasons, answer = structured_answer_check((execution,), proposed, question=question,
+                                                  depth=depth,
+                                                  reply_language=payload.get("reply_language"))
+        if reasons or answer is None:
+            raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=reasons or ("SHAPE_INVALID",))
+        return answer
     try:
         proposed = json.loads(text)
         return validate_tool_explanation((execution,), proposed,
@@ -419,6 +542,15 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
         raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED",
                              reasons=explanation_rejection_reasons(
                                  execution, text, _request_question(request))) from None
+
+
+def _request_payload(request: PreparedToolRequest) -> dict:
+    """The first user input item of the verified request bytes."""
+    try:
+        payload = json.loads(json.loads(request.wire)["input"][0]["content"])
+    except (ValueError, TypeError, KeyError, IndexError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
 
 
 def _request_question(request: PreparedToolRequest) -> str | None:
@@ -436,7 +568,7 @@ EXPLANATION_REJECTION_REASONS = frozenset({
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED",
     "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH", "FACT_SOURCE_NOT_FOUND",
-})
+}) | frozenset(STRUCTURED_REJECTION_REASONS)
 
 
 def _numerically_equal(left: object, right: object) -> bool:

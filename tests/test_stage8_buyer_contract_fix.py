@@ -77,7 +77,7 @@ class CloudBuyerFixTests(CloudToolServiceTests):
         with self.assertRaises(CloudAIRejected) as caught:
             self.ask(transport, role="BUYER")
         self.assertEqual((caught.exception.code, caught.exception.ref),
-                         ("TOOL_SELECTION_REJECTED", "ROLE_FORBIDDEN"))
+                         ("TOOL_SELECTION_REJECTED", "SEL_ROLE_FORBIDDEN"))  # D1 phase prefix
         self.assertEqual(len(transport.payloads), 1)
 
     def test_explanation_rejection_carries_rule_ref(self):
@@ -87,14 +87,15 @@ class CloudBuyerFixTests(CloudToolServiceTests):
                                   explanation=converted)
         with self.assertRaises(CloudAIRejected) as caught:
             self.ask(transport, now=300.0, question="How is service?")
+        # Stage 8: Cloud answers use the v2 structured validator; D1 adds the EX_ phase.
         self.assertEqual((caught.exception.code, caught.exception.ref),
-                         ("ANSWER_REJECTED", "SUMMARY_UNVERIFIED_NUMBER"))
+                         ("ANSWER_REJECTED", "EX_DERIVED_NUMBER_UNVERIFIED"))
 
     def test_no_tool_rejection_carries_rule_ref(self):
         with self.assertRaises(CloudAIRejected) as caught:
             self.ask(FakeTransport(no_call_text="Service is 99 percent."), now=400.0,
                      question="Is service at risk?")
-        self.assertEqual(caught.exception.ref, "SUMMARY_UNVERIFIED_NUMBER")
+        self.assertEqual(caught.exception.ref, "NT_SUMMARY_UNVERIFIED_NUMBER")  # D1 phase prefix
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from copy import deepcopy
 import json
+import math
 import re
 
 from src.ai_brief.contract import canonical_bytes
@@ -12,6 +13,10 @@ from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, SCENARIOS, validate_local_tool_call,
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
+from src.ai_copilot.metric_catalog import (
+    DEPTH_BUDGETS, DEPTHS, METRICS, RATIO_UNITS, metric_group, parse_requested_frame,
+    requested_scenarios, simplified_characters,
+)
 from src.synthetic_context import SyntheticContext, SyntheticHarness
 
 
@@ -20,6 +25,12 @@ class LocalToolAnswer:
     summary: str
     executions: tuple[LocalToolExecution, ...]
     facts: tuple[dict, ...]
+    # Structured answer v2 (Stage 8, Cloud path only); empty for the v1 offline path.
+    segments: tuple[dict, ...] = ()
+    answer_status: str | None = None
+    answer_depth: str | None = None
+    derivations: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
 
 
 class ScriptedOfflineFunctionProvider:
@@ -387,6 +398,361 @@ def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
             selected.append(fact)
         summary = proposed["summary"].strip()
     return LocalToolAnswer(summary, executions, tuple(selected))
+
+
+# --- Structured answer v2 (Stage 8 answer quality, Owner-approved 2026-12-02) -----------
+# The answer is prose made of FACT / INSIGHT / RECOMMENDATION segments. Every number
+# in a segment must be quoted from, or computed by one allowed operation on, the facts
+# that segment cites; code recomputes each calculation. Forecasts, estimates and the
+# expected effects of actions cannot match any fact and are rejected.
+SEGMENT_TYPES = ("FACT", "INSIGHT", "RECOMMENDATION")
+ANSWER_STATUSES = ("ANSWERED", "PARTIAL", "UNAVAILABLE")
+MAX_SEGMENTS = 12
+MAX_SEGMENT_CHARS = 600
+MAX_RECOMMENDATIONS = 3
+# Rejection reasons in reporting priority (the first one becomes the UI ref).
+STRUCTURED_REJECTION_REASONS = (
+    "JSON_INVALID", "SHAPE_INVALID", "FACT_COUNT_INVALID", "FACT_SHAPE_INVALID",
+    "FACT_DUPLICATE", "FACT_SOURCE_NOT_FOUND", "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH",
+    "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
+    "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
+    "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "PERIOD_MISMATCH",
+    "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
+    "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
+    "SCENARIO_MISMATCH_UNDISCLOSED",
+)
+_NUMERIC_TOKEN = re.compile(r"([0-9]+(?:\.[0-9]+)?)(%|pp|x)?", re.IGNORECASE)
+_PLAIN_UNITS = frozenset({"EA", "EqWU", "WEEKS"})
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    value: float
+    percent: bool        # Shown with a percent sign (or "pp").
+    min_decimals: int    # Rounding allowed from this many decimals; -1 = float noise only.
+    note: str = ""       # Calculation text for derived numbers, e.g. "... = 2.5 [1][2]".
+
+
+def _num(value: object) -> float | None:
+    if type(value) in (int, float) and math.isfinite(value):
+        return float(value)
+    return None
+
+
+def _fmt(value: float) -> str:
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def _unit(field: str) -> str:
+    return METRICS[field].unit if field in METRICS else "UNKNOWN"
+
+
+def _is_ratio(unit: str) -> bool:
+    return unit in RATIO_UNITS or unit == "RATIO_CHANGE"
+
+
+def _quote_candidates(field: str, value: float, ref: str) -> list[_Candidate]:
+    """A cited value as written, or a ratio as a rounded decimal or percentage."""
+    unit = _unit(field)
+    if not _is_ratio(unit):
+        return [_Candidate(value, False, -1)]
+    found = [_Candidate(value, False, 2), _Candidate(value * 100, True, 0),
+             _Candidate(value * 100, False, 0)]
+    if unit == "MULTIPLIER":
+        change = (value - 1) * 100
+        found.append(_Candidate(change, True, 0, f"{field} ({_fmt(value)} − 1) × 100 = {_fmt(change)}% {ref}"))
+    return found
+
+
+def _derived_candidates(cited: list[tuple[str, str, float]]) -> list[_Candidate]:
+    """Results of one allowed operation on facts cited in the same segment (plan §2.1)."""
+    found: list[_Candidate] = []
+    usable = [(ref, field, value) for ref, field, value in cited
+              if field in METRICS and METRICS[field].unit != "PRIORITY"]
+    for i, (ra, fa, a) in enumerate(usable):
+        for j, (rb, fb, b) in enumerate(usable):
+            if i == j:
+                continue
+            pair = ra + rb
+            # Shares first, so "3 of 6, or 50%" is recorded as a share, not a change.
+            if b != 0:
+                ratio = a / b
+                found.append(_Candidate(ratio, False, 2, f"{fa} {_fmt(a)} ÷ {fb} {_fmt(b)} = {_fmt(ratio)} {pair}"))
+                found.append(_Candidate(ratio * 100, True, 0,
+                                        f"{fa} {_fmt(a)} ÷ {fb} {_fmt(b)} = {_fmt(ratio * 100)}% {pair}"))
+            if _unit(fa) == _unit(fb):
+                found.append(_Candidate(a - b, False, 0, f"{fa} {_fmt(a)} − {fb} {_fmt(b)} = {_fmt(a - b)} {pair}"))
+                if i < j:
+                    found.append(_Candidate(a + b, False, 0,
+                                            f"{fa} {_fmt(a)} + {fb} {_fmt(b)} = {_fmt(a + b)} {pair}"))
+                    found.append(_Candidate((a + b) / 2, False, 0,
+                                            f"({fa} {_fmt(a)} + {fb} {_fmt(b)}) ÷ 2 = {_fmt((a + b) / 2)} {pair}"))
+                if b != 0:
+                    rel = (a - b) / b * 100
+                    found.append(_Candidate(rel, True, 0,
+                                            f"({fa} {_fmt(a)} − {fb} {_fmt(b)}) ÷ {_fmt(b)} = {_fmt(rel)}% {pair}"))
+                if _is_ratio(_unit(fa)):
+                    points = (a - b) * 100
+                    note = f"({fa} {_fmt(a)} − {fb} {_fmt(b)}) × 100 = {_fmt(points)} percentage points {pair}"
+                    found += [_Candidate(points, True, 0, note), _Candidate(points, False, 0, note)]
+    groups: dict[str, list[tuple[str, float]]] = {}
+    for ref, field, value in usable:
+        groups.setdefault(field, []).append((ref, value))
+    for field, items in groups.items():
+        if len(items) > 2:
+            refs = "".join(ref for ref, _ in items)
+            total = sum(value for _, value in items)
+            found.append(_Candidate(total, False, 0, f"sum of {field} = {_fmt(total)} {refs}"))
+            mean = total / len(items)
+            found.append(_Candidate(mean, False, 0, f"average of {field} = {_fmt(mean)} {refs}"))
+    return found
+
+
+def _matches(shown: float, decimals: int, percent: bool, candidate: _Candidate) -> bool:
+    """Equal after dropping float noise, or after rounding to the displayed decimals."""
+    if candidate.percent != percent:
+        return False
+    target = abs(candidate.value)
+    if abs(shown - target) <= 1e-6 * max(1.0, target):
+        return True
+    if candidate.min_decimals < 0 or decimals < candidate.min_decimals:
+        return False
+    if decimals > (2 if percent else 4):
+        return False
+    return abs(shown - target) <= 0.5 * 10 ** -decimals + 1e-9
+
+
+def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
+                            implicit: list[tuple[str, str, float]],
+                            question_values: list[float], identifiers: set[str],
+                            allow_derived: bool) -> tuple[list[str], list[str]]:
+    """(reasons, derivation notes) for one segment's numbers."""
+    reasons: list[str] = []
+    notes: list[str] = []
+    if any(char.isdigit() and char not in "0123456789" for char in text):
+        return ["DERIVED_NUMBER_UNVERIFIED"], notes
+    text = text.replace("\uff05", "%")
+    quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
+    derived = _derived_candidates(cited)
+    for token in _number_tokens(text):
+        match = _NUMERIC_TOKEN.fullmatch(token)
+        if match is None:
+            if token not in identifiers:
+                reasons.append("UNVERIFIED_IDENTIFIER")
+            continue
+        shown = float(match[1])
+        decimals = len(match[1].split(".")[1]) if "." in match[1] else 0
+        percent = (match[2] or "").lower() in ("%", "pp")
+        if any(abs(shown - q) <= 1e-9 for q in question_values):
+            continue
+        quote = next((c for c in quotes if _matches(shown, decimals, percent, c)), None)
+        if quote is not None:
+            if quote.note:
+                notes.append(quote.note)
+            continue
+        hit = next((c for c in derived if _matches(shown, decimals, percent, c)), None)
+        if hit is not None and allow_derived:
+            notes.append(hit.note)
+            continue
+        reasons.append("DERIVED_NUMBER_IN_RECOMMENDATION" if hit is not None
+                       else "DERIVED_NUMBER_UNVERIFIED")
+    exact = [abs(c.value) for c in quotes if not c.percent] + question_values
+    for value in _spelled_numbers(text):
+        if any(abs(value - known) <= 1e-9 for known in exact):
+            continue
+        hit = next((c for c in derived if not c.percent
+                    and abs(value - abs(c.value)) <= 1e-6 * max(1.0, abs(c.value))), None)
+        if hit is not None and allow_derived:
+            notes.append(hit.note)
+            continue
+        reasons.append("DERIVED_NUMBER_IN_RECOMMENDATION" if hit is not None
+                       else "DERIVED_NUMBER_UNVERIFIED")
+    return reasons, notes
+
+
+def _record_grains(executions: tuple[LocalToolExecution, ...]) -> dict[tuple[str, str], set[str]]:
+    grains: dict[tuple[str, str], set[str]] = {}
+    for execution in executions:
+        for record in execution.result["records"]:
+            values = record["values"]
+            found = set()
+            if "Plant_ID" in values:
+                found.add("PLANT")
+            if "Product Card Id" in values:
+                found.add("PRODUCT")
+            if values.get("Order_Date") is not None and values.get("Aggregation_Level") != "Scenario":
+                found.add("WEEK")
+            grains[(execution.tool_name, record["source_ref"])] = found
+    return grains
+
+
+def _names_field(text: str, fields: frozenset[str]) -> bool:
+    lowered = text.casefold()
+    return any(field.casefold() in lowered or METRICS[field].en.casefold() in lowered
+               or METRICS[field].zh in text for field in fields if field in METRICS)
+
+
+def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed: object, *,
+                            question: str | None, depth: str,
+                            reply_language: str | None = None) -> tuple[tuple[str, ...], LocalToolAnswer | None]:
+    """Validate a v2 structured answer; return (reasons in priority order, answer or None).
+
+    No rule of the v1 validator is relaxed: facts are exact copies, every number is bound
+    to the facts its segment cites, and the WP1 guard runs as a backstop.
+    """
+    if (type(executions) is not tuple or not executions
+            or any(type(x) is not LocalToolExecution for x in executions) or depth not in DEPTHS):
+        return ("SHAPE_INVALID",), None
+    if (type(proposed) is not dict or set(proposed) != {"answer_status", "segments", "facts"}
+            or proposed["answer_status"] not in ANSWER_STATUSES
+            or type(proposed["segments"]) is not list or type(proposed["facts"]) is not list):
+        return ("SHAPE_INVALID",), None
+    reasons: set[str] = set()
+    status = proposed["answer_status"]
+    # Facts: exact copies of verified tool records, each with a unique positive id.
+    source = {}
+    for execution in executions:
+        result = execution.result
+        for record in result["records"]:
+            for field, value in record["values"].items():
+                source[(execution.tool_name, result["scenario_id"], record["source_ref"], field)] = value
+    facts: dict[int, dict] = {}
+    seen = set()
+    if not 1 <= len(proposed["facts"]) <= 20:
+        reasons.add("FACT_COUNT_INVALID")
+    for fact in proposed["facts"]:
+        if (type(fact) is not dict or set(fact) != {"id", "tool_name", "scenario_id", "source_ref",
+                                                    "field", "value"}
+                or type(fact["id"]) is not int or not 1 <= fact["id"] <= 99 or fact["id"] in facts):
+            reasons.add("FACT_SHAPE_INVALID")
+            continue
+        body = {key: fact[key] for key in ("tool_name", "scenario_id", "source_ref", "field", "value")}
+        try:
+            identity = canonical_bytes(body)
+        except (TypeError, ValueError):
+            reasons.add("FACT_SHAPE_INVALID")
+            continue
+        if identity in seen:
+            reasons.add("FACT_DUPLICATE")
+        seen.add(identity)
+        key = (fact["tool_name"], fact["scenario_id"], fact["source_ref"], fact["field"])
+        if key not in source:
+            reasons.add("FACT_SOURCE_NOT_FOUND")
+        elif canonical_bytes({"v": fact["value"]}) != canonical_bytes({"v": source[key]}):
+            numeric = (int, float)
+            same = (type(fact["value"]) in numeric and type(source[key]) in numeric
+                    and float(fact["value"]) == float(source[key]))
+            reasons.add("FACT_NUMERIC_TYPE_MISMATCH" if same else "FACT_VALUE_MISMATCH")
+        facts[fact["id"]] = fact
+    # Segments.
+    segments = proposed["segments"]
+    if not 1 <= len(segments) <= MAX_SEGMENTS or any(
+            type(seg) is not dict or set(seg) != {"type", "text", "fact_ids"}
+            or seg["type"] not in SEGMENT_TYPES or type(seg["text"]) is not str
+            or not 1 <= len(seg["text"].strip()) <= MAX_SEGMENT_CHARS
+            or type(seg["fact_ids"]) is not list
+            or any(type(i) is not int for i in seg["fact_ids"])
+            or len(set(seg["fact_ids"])) != len(seg["fact_ids"]) for seg in segments):
+        reasons.add("SEGMENT_SHAPE_INVALID")
+        return _ordered(reasons), None
+    if reasons:
+        return _ordered(reasons), None
+    counts = {kind: sum(seg["type"] == kind for seg in segments) for kind in SEGMENT_TYPES}
+    if sum(len(seg["text"].strip()) for seg in segments) > DEPTH_BUDGETS[depth]:
+        reasons.add("BUDGET_EXCEEDED")
+    if counts["RECOMMENDATION"] > MAX_RECOMMENDATIONS:
+        reasons.add("SEGMENT_SHAPE_INVALID")
+    if status != "UNAVAILABLE":
+        if counts["FACT"] < 1 or (depth != "DIRECT" and counts["INSIGHT"] < 1) or (
+                depth == "DECISION" and counts["RECOMMENDATION"] < 1):
+            reasons.add("DEPTH_CONTENT_MISSING")
+    if depth == "DIRECT" and counts["RECOMMENDATION"]:
+        reasons.add("RECOMMENDATION_OUT_OF_TIER")
+    # Numbers: bound per segment.
+    identifiers = verifiable_number_tokens(executions, question)
+    question_values = _numeric_values((), question) if isinstance(question, str) else []
+    implicit = []
+    for execution in executions:
+        inputs = execution.result.get("simulation_inputs")
+        if isinstance(inputs, dict):
+            implicit += [("[inputs]", key, float(value)) for key, value in inputs.items()
+                         if _num(value) is not None]
+    derivations: list[str] = []
+    cited_fact_fields: list[tuple[str, dict]] = []
+    for seg in segments:
+        unknown = [i for i in seg["fact_ids"] if i not in facts]
+        if unknown:
+            reasons.add("FACT_ID_UNKNOWN")
+            continue
+        if seg["type"] == "FACT" and not seg["fact_ids"]:
+            reasons.add("FACT_SEGMENT_UNCITED")
+        cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in seg["fact_ids"]
+                 if _num(facts[i]["value"]) is not None]
+        found, notes = _segment_number_reasons(
+            seg["text"], cited, implicit, question_values, identifiers,
+            allow_derived=seg["type"] != "RECOMMENDATION")
+        reasons.update(found)
+        derivations += notes
+        if seg["type"] == "FACT":
+            cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
+    # Semantic checks against the code's reading of the question (C4).
+    text = " ".join(seg["text"].strip() for seg in segments)
+    frame = parse_requested_frame(question or "")
+    if frame["period"] == "FUTURE" and status == "ANSWERED":
+        reasons.add("PERIOD_MISMATCH")
+    if frame["metric"] == "UNAVAILABLE" and status == "ANSWERED":
+        reasons.add("STATUS_INCONSISTENT")
+    returned = {e.result.get("scenario_id") for e in executions
+                if e.tool_name != "simulate_synthetic_what_if"}
+    wanted = requested_scenarios(question or "")
+    if returned and wanted and not wanted <= returned:
+        named = all(re.search(re.escape(s).replace("_", "[ _]"), text, re.IGNORECASE) for s in returned)
+        if status == "ANSWERED" or not named:
+            reasons.add("SCENARIO_MISMATCH")
+    group = metric_group(frame["metric"])
+    if group is not None and status != "UNAVAILABLE":
+        kind, fields = group
+        cites_metric = any(fact["field"] in fields for _, fact in cited_fact_fields)
+        if kind == "EQUIVALENT" and status == "ANSWERED" and not cites_metric:
+            reasons.add("METRIC_SUBSTITUTION")
+        if kind == "RELATED" and (status == "ANSWERED" or not _names_field(text, fields)):
+            reasons.add("METRIC_SUBSTITUTION")
+    if frame["aggregation"] != "UNSPECIFIED" and status == "ANSWERED":
+        grains = _record_grains(executions)
+        if not any(frame["aggregation"] in grains.get((fact["tool_name"], fact["source_ref"]), set())
+                   for _, fact in cited_fact_fields):
+            reasons.add("AGGREGATION_UNDISCLOSED")
+    if status == "ANSWERED":
+        reasons.update(semantic_consistency_reasons(text, executions, question))
+    if reasons:
+        return _ordered(reasons), None
+    warnings = ()
+    if reply_language == "zh-TW":
+        chars = simplified_characters(text)
+        warnings = ("SIMPLIFIED_CHINESE",) if chars else ()
+    ordered_facts = tuple(facts[i] for i in sorted(facts))
+    cleaned = tuple({"type": seg["type"], "text": seg["text"].strip(), "fact_ids": list(seg["fact_ids"])}
+                    for seg in segments)
+    answer = LocalToolAnswer(text, executions, ordered_facts, cleaned, status, depth,
+                             tuple(dict.fromkeys(derivations)), warnings)
+    return (), answer
+
+
+def _ordered(reasons: set[str]) -> tuple[str, ...]:
+    order = {name: index for index, name in enumerate(STRUCTURED_REJECTION_REASONS)}
+    return tuple(sorted(reasons, key=lambda name: (order.get(name, len(order)), name)))
+
+
+def validate_structured_explanation(executions: tuple[LocalToolExecution, ...], proposed: object, *,
+                                    question: str | None, depth: str,
+                                    reply_language: str | None = None) -> LocalToolAnswer:
+    """Accept a v2 structured answer or raise ``LocalToolRejected('EXPLANATION_INVALID')``."""
+    reasons, answer = structured_answer_check(executions, proposed, question=question, depth=depth,
+                                              reply_language=reply_language)
+    if reasons or answer is None:
+        raise LocalToolRejected("EXPLANATION_INVALID")
+    return answer
 
 
 _TOPIC_TERMS = (

@@ -83,6 +83,20 @@ def daily_question_limit(settings: Mapping[str, object]) -> int:
 _SAFE_REF = re.compile(r"[A-Z][A-Z0-9_]{2,47}")
 
 
+# D1 (Stage 8, 2026-12-02): refs carry the failing phase so Buyer and other failures
+# can be located without server logs. SEL_ selection, NT_ answer without a tool,
+# TL_ tool execution, EX_ explanation.
+PHASE_PREFIXES = ("SEL_", "NT_", "TL_", "EX_")
+
+
+def phase_ref(prefix: str, code: object) -> str | None:
+    """Prefix a rule identifier with its phase; None when it is not a safe identifier."""
+    if prefix not in PHASE_PREFIXES or not isinstance(code, str):
+        return None
+    ref = (prefix + code)[:48]
+    return ref if _SAFE_REF.fullmatch(ref) else None
+
+
 class CloudAIRejected(RuntimeError):
     """Safe reason code; never includes question, response, password or key.
 
@@ -387,7 +401,8 @@ class CloudAIService:
             raise CloudAIRejected("CONTEXT_INVALID")
         try:
             selection_request = prepare_selection_request(
-                review, role=role, question=question, selection_mode="auto")
+                review, role=role, question=question, selection_mode="auto",
+                answer_format="v2")
             gateway = LocalPlanningToolGateway(review, role=role, harness=harness)
         except (Stage6Rejected, LocalToolRejected, ValueError, TypeError, KeyError):
             raise CloudAIRejected("CONTEXT_INVALID") from None
@@ -423,7 +438,7 @@ class CloudAIService:
             selected = parse_selection(response, selection_request)
         except Stage6Rejected as exc:
             _LOG.warning("Cloud AI tool selection rejected code=%s", exc.code)
-            raise CloudAIRejected("TOOL_SELECTION_REJECTED", exc.code) from None
+            raise CloudAIRejected("TOOL_SELECTION_REJECTED", phase_ref("SEL_", exc.code)) from None
         record(selected.request_id, selected.usage)
         if selected.function_call is None:
             try:
@@ -432,7 +447,8 @@ class CloudAIService:
             except LocalToolRejected:
                 reasons = no_tool_rejection_reasons(selected.text or "", question)
                 _LOG.warning("Cloud AI no-tool answer rejected reasons=%s", ",".join(reasons))
-                raise CloudAIRejected("ANSWER_REJECTED", reasons[0] if reasons else None) from None
+                raise CloudAIRejected("ANSWER_REJECTED",
+                                      phase_ref("NT_", reasons[0]) if reasons else None) from None
             _LOG.info("Cloud AI tool loop completed tool=none usage=%s", usage_total)
             return CloudToolAnswer(answer, role, None, dict(usage_total), reserve,
                                    FIXED_MODEL_ID, tuple(request_ids))
@@ -440,11 +456,11 @@ class CloudAIService:
             execution = gateway.execute(selected.function_call)
         except LocalToolRejected as exc:
             _LOG.warning("Cloud AI tool execution rejected code=%s", exc.code)
-            raise CloudAIRejected("TOOL_REJECTED", exc.code) from None
+            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
         try:
             explanation_request = prepare_explanation_request(selection_request, selected, execution)
         except Stage6Rejected as exc:
-            raise CloudAIRejected("TOOL_REJECTED", exc.code) from None
+            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
         response = self._dispatch_tool_turn(explanation_request, key=key, transport=transport,
                                             timestamp=timestamp)
         try:
@@ -453,12 +469,15 @@ class CloudAIService:
             _LOG.warning("Cloud AI explanation rejected code=%s reasons=%s",
                          exc.code, ",".join(exc.reasons))
             raise CloudAIRejected("ANSWER_REJECTED",
-                                  exc.reasons[0] if exc.reasons else exc.code) from None
+                                  phase_ref("EX_", exc.reasons[0] if exc.reasons else exc.code)) from None
         try:
             explained = json.loads(response.body)["usage"]
             record(response.request_id, {name: explained[name] for name in usage_total})
         except (ValueError, KeyError, TypeError):
             raise CloudAIRejected("INVALID_RESPONSE") from None
+        if answer.warnings:
+            # Owner decision 2026-12-02: Simplified Chinese is recorded, not blocked.
+            _LOG.info("Cloud AI answer warnings=%s", ",".join(answer.warnings))
         _LOG.info("Cloud AI tool loop completed tool=%s usage=%s", execution.tool_name, usage_total)
         return CloudToolAnswer(answer, role, execution.tool_name, dict(usage_total), reserve,
                                FIXED_MODEL_ID, tuple(request_ids))

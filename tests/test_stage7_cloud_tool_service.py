@@ -9,6 +9,7 @@ from src.ai_copilot import cloud_ai_service as service_module
 from src.ai_copilot.cloud_access import authenticate_ai_access, password_verifier
 from src.ai_copilot.cloud_ai_service import CloudAIRejected, CloudAIService
 from src.ai_copilot.cloud_question import CloudHTTPResponse
+from src.ai_copilot.metric_catalog import effective_depth
 from src.synthetic_context import SyntheticHarness
 
 FAKE_KEY = "sk-test-only-" + "a" * 40
@@ -30,8 +31,9 @@ class FakeTransport:
     """Scripted Responses API: selection returns a call, explanation copies facts."""
 
     def __init__(self, call=None, *, explanation=None, status=None, error_code=None,
-                 raises=None, no_call_text=None):
+                 raises=None, no_call_text=None, status_v2="ANSWERED"):
         self.call = call
+        self.status_v2 = status_v2
         self.explanation = explanation
         self.status = status
         self.error_code = error_code
@@ -60,12 +62,30 @@ class FakeTransport:
                                "arguments": json.dumps(args), "status": "completed"}], n)
         result = json.loads(body["input"][-1]["output"])
         record = result["records"][0]
-        field, value = next(iter(record["values"].items()))
+        v2 = body["text"]["format"]["name"] == "local_tool_explanation_v2"
+        items = list(record["values"].items()) if v2 else [next(iter(record["values"].items()))]
         facts = [{"tool_name": result["tool_name"], "scenario_id": result["scenario_id"],
-                  "source_ref": record["source_ref"], "field": field, "value": value}]
+                  "source_ref": record["source_ref"], "field": field, "value": value}
+                 for field, value in items]
         proposed = {"summary": "Verified synthetic Planning evidence is shown.", "facts": facts}
         if self.explanation is not None:
             self.explanation(proposed)
+        if v2:
+            # Stage 8 structured answer: the same content as FACT/INSIGHT(/RECOMMENDATION)
+            # segments, sized to the depth tier the request carries.
+            payload = json.loads(body["input"][0]["content"])
+            depth = effective_depth(payload["answer_depth"], result["tool_name"],
+                                    result.get("section"))
+            ids = list(range(1, len(proposed["facts"]) + 1))
+            segments = [{"type": "FACT", "text": proposed["summary"], "fact_ids": ids},
+                        {"type": "INSIGHT", "text": "This suggests the plan needs attention.",
+                         "fact_ids": []}]
+            if depth == "DECISION":
+                segments.append({"type": "RECOMMENDATION",
+                                 "text": "Consider reviewing capacity with the planning team.",
+                                 "fact_ids": []})
+            proposed = {"answer_status": self.status_v2, "segments": segments,
+                        "facts": [{**fact, "id": i} for i, fact in zip(ids, proposed["facts"])]}
         return _response([{"type": "reasoning", "id": "rs_fake2", "summary": []},
                           {"type": "message", "role": "assistant", "status": "completed",
                            "content": [{"type": "output_text", "text": json.dumps(proposed)}]}], n,
@@ -120,7 +140,11 @@ class CloudToolServiceTests(unittest.TestCase):
         self.assertEqual(answer.tool_name, "read_planning_section")
         self.assertEqual(answer.role, "PLANNER")
         self.assertEqual(len(answer.answer.executions), 1)
-        self.assertEqual(len(answer.answer.facts), 1)
+        # Stage 8 v2: the fake answer cites every field of the first record.
+        record = answer.answer.executions[0].result["records"][0]
+        self.assertEqual(len(answer.answer.facts), len(record["values"]))
+        self.assertEqual(answer.answer.answer_status, "ANSWERED")
+        self.assertEqual([s["type"] for s in answer.answer.segments], ["FACT", "INSIGHT"])
         self.assertEqual(answer.provider_usage, {"input_tokens": 250, "output_tokens": 80})
         self.assertEqual(answer.provider_request_ids, ("req_fake1", "req_fake2"))
         self.assertEqual(answer.model_id, "gpt-6-luna")

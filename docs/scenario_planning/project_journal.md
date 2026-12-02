@@ -357,3 +357,18 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **S17 language error fixed deterministically:** the request carries `reply_language` derived from the question, and its integrity is verified.
 - **Leftover working-tree changes from the Codex period:** the Owner-confirmed P5 quality policy (`p5-quality-owner-1`, campaign PASS at mean ≥ 80) was committed, because the archived P5 implementation report records it as adopted. Tracked `.pyc` files were untracked and an empty temp file was deleted.
 
+### Stage 8 batch 4 — AI answer quality, Phases 1 and 2 (2026-12-02)
+
+- **Owner direction:** answers were too brief to support decisions. The Owner rejected a multi-block layout. Answers are now prose whose sentences are typed as fact, interpretation or recommendation: facts carry `[n]` source markers, interpretation is shown in italics, and recommendations are listed separately as not verified. Depth depends on the question, decided by code: direct (≤ 350 characters), analytical (≤ 900) or decision (≤ 1,400; what-if questions are always decision depth).
+- **Verified computation (Owner decision):** the AI may compute one simple comparison (difference, sum, average, share, relative change or percentage points) from facts cited in the same sentence. Code recomputes it and shows it as a checked calculation. Forecasts, estimates, chained arithmetic and numeric effects of recommendations are rejected.
+- **Semantic validation:** a new metric catalog (`src/ai_copilot/metric_catalog.py`) gives each question a code-derived frame (metric, period, aggregation, scenario). It rejects metric substitution, future-period answers presented as answered, unavailable metrics and wrong scenarios. A related metric such as fill rate must be marked as partial and disclosed. The WP1 guard stays as a backstop.
+- **What-if:** results now include the Baseline KPIs from the same engine run, the KPI engine's own change columns, the binding plant-week and the most affected product.
+- **Usability:**
+  - Fail-closed messages explain the rule in plain EN/ZH and keep a phase-prefixed reference (`SEL_` / `NT_` / `TL_` / `EX_`).
+  - The Copilot page states that AI can make mistakes.
+  - Buyer tool routing hints were added.
+- **Unchanged:** the Planning Engine, business rules, role permissions and spend limits. The offline Stage 6 path keeps the v1 format.
+- **Tests:** full regression 115 modules (1,044 tests) OK; the known P5 harness exception is unchanged.
+- **Next:** Demo publish and Owner Reboot; the live V2 evaluation needs Owner authorization.
+- **Plan and record:** `docs/ai_copilot/real_ai_roadmap/stage_8/AI_RESPONSE_QUALITY_IMPLEMENTATION_PLAN.md` §11.
+

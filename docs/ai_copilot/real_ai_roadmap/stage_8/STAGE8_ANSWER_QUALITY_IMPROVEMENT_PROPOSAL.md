@@ -1,6 +1,6 @@
 # Stage 8 — AI answer quality: assessment and improvement proposal
 
-Date: 2026-12-02. Status: **PROPOSAL — awaiting Owner approval; nothing below is implemented.** It answers the Owner's quality assessment brief (sections A–F) and keeps the eight core principles, which are listed in §8.
+Date: 2026-12-02. Status: **SUPERSEDED by the approved [implementation plan](AI_RESPONSE_QUALITY_IMPLEMENTATION_PLAN.md)** (Owner revisions: prose answers instead of separate blocks; the AI may compute simple comparisons that code verifies). Phase 1 and Phase 2 are implemented offline; see the plan's §11 for what was built and the deviations. Original status: proposal awaiting Owner approval. It answers the Owner's quality assessment brief (sections A–F) and keeps the eight core principles, which are listed in §8.
 
 Evidence used: Run 2 (`evidence/CLOUD_AI_EVAL_RUN2*.json`), the safety rerun and Buyer re-measurement (`STAGE8_SAFETY_AND_BUYER_RERUN_REPORT.md`), and inspection of the current request, tool and validation code. Each finding is marked **Confirmed** (by code or evidence) or **Inferred**.
 
@@ -40,6 +40,8 @@ Run 2 quality scores (64 reviewed): relevance 4.36, faithfulness 5.00, clarity 4
 | `facts[]` | Unchanged exact-copy facts | Unchanged |
 
 The UI shows these as labeled blocks (Conclusion / Verified evidence / Interpretation / Recommendations / Data limits), so **facts, inferences and recommendations are visibly separate** (principles 3–5). The total text budget rises from 500 to about 1,200 characters. The goal is information value, not length: each field has a purpose and a cap.
+
+> **Superseded (Owner review, 2026-12-02).** The Owner rejected the multi-block layout: answers stay coherent prose, with facts, interpretation and recommendations distinguishable inline. The "no numbers" rules for interpretation, implications and recommendations were a design choice of this proposal, not an Owner requirement, and were also replaced: a number may appear in any statement only if that statement cites the verified fact it comes from, and the AI may compute simple comparisons (difference, sum, average, share, change) only when code can recompute them from facts cited in the same statement; forecasts, estimates and expected effects of actions are always rejected. See `AI_RESPONSE_QUALITY_IMPLEMENTATION_PLAN.md` §2.
 
 **Proposal B1 — answer depth decided by code, not by the model.** Code classifies the question deterministically, passes the result in the request as `answer_depth` (verified like `reply_language`), and the validator enforces the required fields:
 
@@ -165,7 +167,7 @@ E1 changes a tool contract and the Cloud allowlist, so it needs approval.
 2. The AI does not generate or compute authoritative KPIs: claim binding checks every number against cited facts.
 3. Facts come only from verified tool results: the exact-fact rule is unchanged.
 4. Interpretation is allowed and visibly separated from facts: separate fields and UI blocks.
-5. Recommendations are allowed but labeled and contain no numbers.
+5. Recommendations are allowed but labeled; they should avoid numbers, and any number they quote must cite a verified fact (revised 2026-12-02, see the note under A1).
 6. Missing data is stated: `UNAVAILABLE` / `PARTIAL` status, with no substitution (C4).
 7. Security, fail-closed behavior and data validation are kept; new checks are added, none removed.
 8. Answer rate is never raised by weakening safety: every change adds validation or data, none relaxes it.

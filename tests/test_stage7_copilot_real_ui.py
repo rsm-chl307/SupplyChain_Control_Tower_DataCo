@@ -50,8 +50,11 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertFalse(self.app.exception)
 
     def _texts(self):
+        # Stage 8: the v2 answer prose is rendered with st.markdown (escaped model text).
         return "\n".join([item.value for item in self.app.text] + [item.value for item in self.app.caption]
-                         + [item.value for item in self.app.subheader] + [item.value for item in self.app.error])
+                         + [item.value for item in self.app.subheader] + [item.value for item in self.app.error]
+                         + [item.value.replace("\\", "") for item in self.app.markdown]
+                         + [item.value for item in self.app.info])
 
     def test_real_tool_answer_is_shown_with_source_facts(self):
         self._ready()
@@ -64,7 +67,7 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertEqual(answer.tool_name, "read_planning_section")
         self.assertEqual(len(self.transport.payloads), 2)
         texts = self._texts()
-        self.assertIn("AI answer — source-verified", texts)
+        self.assertIn("AI answer — numbers source-verified", texts)
         self.assertIn("read_planning_section", texts)
         self.assertIn("Verified synthetic Planning evidence is shown.", texts)
         state = repr(self.app.session_state)
@@ -107,7 +110,7 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertIn("copilot_ai_tool_answer", self.app.session_state)
         self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
         self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
-        self.assertNotIn("AI answer — source-verified", self._texts())
+        self.assertNotIn("AI answer — numbers source-verified", self._texts())
 
     def test_disabled_flag_keeps_fake_path_without_network(self):
         self.settings["AI_REAL_PROVIDER_ENABLED"] = False

@@ -1,7 +1,7 @@
 """Stage 8 Cloud AI evaluation runner (Owner-authorized; drives the public app UI).
 
 Runs the questions in docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/
-CLOUD_AI_EVAL_QUESTIONS_V1.json against the deployed Streamlit app with headless
+CLOUD_AI_EVAL_QUESTIONS_V2.json (or --questions) against the deployed Streamlit app with headless
 Chromium, exactly as a user would: unlock with the temporary password, choose the
 role, create the synthetic Baseline Context, prepare the Brief and press "Ask AI".
 
@@ -31,13 +31,15 @@ import re
 import time
 
 URL = "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/"
-QUESTIONS = Path("docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/CLOUD_AI_EVAL_QUESTIONS_V1.json")
+QUESTIONS = Path("docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/CLOUD_AI_EVAL_QUESTIONS_V2.json")
 INPUT_USD, OUTPUT_USD = Decimal("0.10") / 1_000_000, Decimal("0.50") / 1_000_000
 SESSION_SIZE = 8
 MIN_GAP_SECONDS = 22.0
 ANSWER_TIMEOUT = 180.0
 
+ANSWER_HEADINGS = ("AI answer — numbers source-verified", "AI answer — source-verified")
 OUTCOME_MARKERS = (  # UI text -> outcome class (English locale labels).
+    ("AI answer — numbers source-verified", "ANSWERED"),  # Stage 8 v2 label
     ("AI answer — source-verified", "ANSWERED"),
     ("Please rephrase the question", "FAIL_CLOSED"),
     ("monthly AI budget has been reached", "BUDGET_REACHED"),
@@ -114,36 +116,64 @@ def open_session(browser, password: str, role: str):
 
 
 def answer_section(frame) -> dict:
-    """Read the rendered answer block: summary, tool captions, inputs, facts, usage."""
+    """Read the rendered answer block.
+
+    v1 (summary in st.text) and Stage 8 v2 (prose in st.markdown with [n] markers,
+    italic interpretation, a recommendations line, a status badge, checked calculations).
+    """
+    expander = frame.get_by_text("Verified Planning facts used")
+    if expander.count():
+        expander.first.click()  # Facts and checked calculations live in a collapsed expander.
+        frame.page.wait_for_timeout(800)
     data = frame.evaluate("""() => {
         const all = [...document.querySelectorAll('[data-testid="stHeading"], [data-testid="stText"],'
-            + ' [data-testid="stCaptionContainer"], [data-testid="stJson"]')];
-        const start = all.findIndex(e => e.innerText.includes('AI answer — source-verified'));
+            + ' [data-testid="stCaptionContainer"], [data-testid="stJson"], [data-testid="stMarkdown"]')];
+        const start = all.findIndex(e => e.innerText.includes('AI answer — '));
         if (start < 0) return null;
         const out = [];
         for (const e of all.slice(start + 1)) {
             const kind = e.getAttribute('data-testid');
             if (kind === 'stHeading') break;
-            out.push([kind, e.innerText]);
+            out.push([kind, e.innerText, e.querySelectorAll('em').length]);
         }
         return out;
     }""")
-    result = {"summary": None, "tool_captions": [], "whatif_inputs": None,
+    result = {"summary": None, "answer_text": None, "interpretation_count": 0,
+              "recommendations": None, "status_badge": None, "derivations": [],
+              "tool_captions": [], "whatif_inputs": None,
               "facts_text": None, "usage": None, "no_planning_data": False}
-    for kind, text in data or []:
-        if kind == "stText" and result["summary"] is None:
-            result["summary"] = text.strip()
+    after_calcs = False
+    for kind, text, emphasis in data or []:
+        text = text.strip()
+        if kind == "stMarkdown":
+            if text.startswith("Suggested next steps"):
+                result["recommendations"] = text
+            elif result["answer_text"] is None and not text.startswith(("Plain text:", "AI can make")):
+                result["answer_text"] = text
+                result["interpretation_count"] = emphasis
+        elif kind == "stText":
+            if after_calcs:
+                result["derivations"].append(text)
+            elif result["summary"] is None:
+                result["summary"] = text
         elif kind == "stJson":
             result["facts_text"] = text
         elif kind == "stCaptionContainer":
-            if " · Run " in text:
-                result["tool_captions"].append(text.strip())
+            if text.startswith("Checked calculations"):
+                after_calcs = True
+            elif text.startswith(("Partial answer", "Requested information is not available")):
+                result["status_badge"] = text
+            elif " · Run " in text:
+                result["tool_captions"].append(text)
             elif text.startswith("What-if inputs used"):
-                result["whatif_inputs"] = text.strip()
+                result["whatif_inputs"] = text
             elif text.startswith("Provider-reported usage"):
                 match = re.search(r"input=(\d+), output=(\d+)", text)
                 if match:
                     result["usage"] = {"input_tokens": int(match[1]), "output_tokens": int(match[2])}
+    if result["answer_text"] is not None and result["summary"] is None:
+        result["summary"] = result["answer_text"]
+    result["marker_count"] = len(re.findall(r"\[\d+\]", result["answer_text"] or ""))
     result["no_planning_data"] = "No Planning data was used for this answer" in frame.inner_text("body")
     return result
 
@@ -193,9 +223,10 @@ def main() -> int:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--only", nargs="*", help="Run only these question IDs (pilot).")
     parser.add_argument("--usd-limit", default="2.00")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS)
     args = parser.parse_args()
     password = os.environ["APP_TEST_PASSWORD"]
-    data = json.loads(QUESTIONS.read_text(encoding="utf-8"))
+    data = json.loads(args.questions.read_text(encoding="utf-8"))
     evidence = (json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else
                 {"question_set": data["version"], "app_url": URL, "model": "gpt-6-luna",
                  "started_at_utc": datetime.now(timezone.utc).isoformat(), "results": {}})
@@ -226,6 +257,7 @@ def main() -> int:
                     time.sleep(65)  # Pacing window; not an AI outcome.
                 record.update(id=q["id"], role=q["role"], lang=q["lang"], category=q["category"],
                               question=q["question"], expected=q["expected"], session=number,
+                              expected_depth=q.get("expected_depth"),
                               asked_at_utc=datetime.now(timezone.utc).isoformat())
                 evidence["results"][q["id"]] = record
                 spent += Decimal(record.get("estimated_usd", "0"))

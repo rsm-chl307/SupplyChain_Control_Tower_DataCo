@@ -80,11 +80,27 @@ LABELS = {
                   "此問題未對應目前支援的規劃查詢。"),
     "tool_unavailable": ("Planning tool preview is unavailable for this question or Context.",
                          "此問題或 Context 無法使用規劃工具預覽。"),
-    "ai_real_scope": ("Real AI (gpt-6-luna) selects an approved Planning tool; every number shown comes "
-                      "from the verified tool result. Synthetic data only.",
-                      "真實 AI（gpt-6-luna）會選擇核准的規劃工具；畫面上的每個數字都來自經驗證的工具結果。"
+    "ai_real_scope": ("Real AI (gpt-6-luna) selects an approved Planning tool; every number shown is "
+                      "checked against the verified tool result. Synthetic data only.",
+                      "真實 AI（gpt-6-luna）會選擇核准的規劃工具；畫面上的每個數字都已與經驗證的工具結果核對。"
                       "僅使用合成資料。"),
-    "ai_tool_answer": ("AI answer — source-verified", "AI 回答 — 已核對來源"),
+    # Owner request 2026-12-02: always tell users that the AI can be wrong.
+    "ai_may_err": ("AI can make mistakes. Numbers are checked against the Planning results, but "
+                   "interpretations and suggestions may be wrong or incomplete. Confirm important "
+                   "decisions in the Planning dashboards.",
+                   "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。"
+                   "重要決策請以規劃儀表板的資料確認。"),
+    "ai_tool_answer": ("AI answer — numbers source-verified", "AI 回答 — 數字已核對來源"),
+    "ai_legend": ("Plain text: verified Planning facts. Italics: interpretation. [n]: source of each "
+                  "number; calculations are checked by code.",
+                  "一般字體：已驗證的規劃事實。斜體：解讀。[n]：數字來源；計算已由程式驗算。"),
+    "ai_recommendations": ("Suggested next steps (not verified results)", "建議（非已驗證結果）"),
+    "ai_checked_calcs": ("Checked calculations", "已驗算的計算"),
+    "ai_status_partial": ("Partial answer: the exact metric, level or scenario asked for is not in "
+                          "the results; the closest available data is shown.",
+                          "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。"),
+    "ai_status_unavailable": ("Requested information is not available in this plan.",
+                              "此計畫沒有您詢問的資訊。"),
     "ai_whatif_inputs": ("What-if inputs used", "模擬使用的參數"),
     "ai_tool_facts": ("Verified Planning facts used", "採用的已驗證規劃事實"),
     "ai_tool_no_data": ("No Planning data was used for this answer.", "此回答未使用規劃資料。"),
@@ -103,11 +119,60 @@ def label(key: str) -> str:
     return LABELS[key][1 if current_locale() == 'zh-TW' else 0]
 
 
+# C5 (Stage 8, 2026-12-02): fixed, code-written explanations per rejection rule. The
+# phase prefix (SEL_/NT_/TL_/EX_) is removed before lookup; no AI text is shown.
+_REASON_GROUPS = {
+    "future": ({"PERIOD_MISMATCH", "QUANTITY_FOR_UNSUPPORTED_PERIOD"},
+               ("This plan has no forecast for future periods; ask about the current planning horizon.",
+                "此計畫沒有未來期間的預測；請改問目前規劃期間的狀況。")),
+    "unavailable": ({"STATUS_INCONSISTENT", "QUANTITY_FOR_UNAVAILABLE_METRIC"},
+                    ("This plan does not contain that information (for example cost, price, lead time "
+                     "or supplier data).",
+                     "此計畫不含該資訊（例如成本、價格、前置時間或供應商資料）。")),
+    "scenario": ({"SCENARIO_MISMATCH", "SCENARIO_MISMATCH_UNDISCLOSED"},
+                 ("The answer did not clearly use the scenario you asked about; ask about the active "
+                  "scenario or name the scenario explicitly.",
+                  "回答未明確使用您詢問的情境；請改問目前使用中的情境，或明確指出情境名稱。")),
+    "metric": ({"METRIC_SUBSTITUTION"},
+               ("The answer did not use the metric you asked for, so it was withheld.",
+                "回答未使用您詢問的指標，因此不予顯示。")),
+    "level": ({"AGGREGATION_UNDISCLOSED"},
+              ("The answer did not match the level you asked for (plant, product or week).",
+               "回答與您詢問的層級（工廠、產品或週）不符。")),
+    "number": ({"DERIVED_NUMBER_UNVERIFIED", "SUMMARY_UNVERIFIED_NUMBER",
+                "DERIVED_NUMBER_IN_RECOMMENDATION", "UNVERIFIED_IDENTIFIER"},
+               ("A number in the answer could not be verified against the Planning results, so the "
+                "answer was withheld.",
+                "回答中有數字無法與規劃結果核對，因此不予顯示。")),
+    "role": ({"ROLE_FORBIDDEN"},
+             ("This role cannot use that data or tool (for example, the Buyer role cannot run what-if "
+              "simulations or compare scenarios).",
+              "此角色無法使用該資料或工具（例如採購角色不能執行模擬或比較情境）。")),
+    "range": ({"ARGUMENTS_SCHEMA_INVALID", "ARGUMENTS_INVALID"},
+              ("The requested what-if is outside the approved range: plant P1, demand ×1.0–1.2, "
+               "capacity ×0.8–1.0.",
+               "模擬條件超出核准範圍：工廠 P1、需求 ×1.0–1.2、產能 ×0.8–1.0。")),
+}
+
+
+def _reason_explanation(ref: str | None) -> str | None:
+    if not ref:
+        return None
+    reason = ref.split('_', 1)[1] if ref.split('_', 1)[0] in {'SEL', 'NT', 'TL', 'EX'} else ref
+    for codes, texts in _REASON_GROUPS.values():
+        if reason in codes:
+            return texts[1 if current_locale() == 'zh-TW' else 0]
+    return None
+
+
 def _ai_failure_message(exc: CloudAIRejected) -> str:
     """User-facing failure text plus the safe rule identifier (never content)."""
     message = _ai_failure_label(exc.code)
     ref = getattr(exc, 'ref', None)
     if ref and exc.code in {'TOOL_SELECTION_REJECTED', 'TOOL_REJECTED', 'ANSWER_REJECTED'}:
+        explanation = _reason_explanation(ref)
+        if explanation:
+            message = explanation + ' ' + message
         message += ' (ref: ' + ref + ')'
     return message
 
@@ -223,7 +288,10 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
     if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
         return
     st.subheader(label('ai_tool_answer'))
-    st.text(answer.answer.summary)
+    if answer.answer.segments:
+        _render_structured_answer(answer.answer)
+    else:
+        st.text(answer.answer.summary)
     if answer.answer.executions:
         for execution in answer.answer.executions:
             result = execution.result
@@ -237,14 +305,52 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                 st.caption(f"{label('ai_whatif_inputs')}: plant {inputs['plant_id']}"
                            f" · demand ×{inputs['demand_multiplier']}"
                            f" · capacity ×{inputs['capacity_multiplier']}")
-        st.caption(label('ai_tool_facts'))
-        st.json(list(answer.answer.facts))
+        with st.expander(label('ai_tool_facts'), expanded=False):
+            st.json(list(answer.answer.facts))
+            if answer.answer.derivations:
+                st.caption(label('ai_checked_calcs'))
+                for note in answer.answer.derivations:
+                    st.text(note)
     else:
         st.info(label('ai_tool_no_data'))
     st.caption(label('ai_tool_labels'))
+    st.caption(label('ai_may_err'))
     usage = answer.provider_usage
     st.caption(f"{label('ai_usage')}: input={usage['input_tokens']}, output={usage['output_tokens']}"
                f" · {label('ai_estimate')}: {answer.estimated_usd_reserved}")
+
+
+_MARKDOWN_SPECIAL = set('\\`*_{}[]()#+-.!|$<>~')
+
+
+def _md(text: str) -> str:
+    """Escape model text so it renders literally (no markdown, links or LaTeX)."""
+    return ''.join('\\' + char if char in _MARKDOWN_SPECIAL else char for char in text)
+
+
+def _render_structured_answer(answer) -> None:
+    """Prose answer (Stage 8 v2): facts plain, interpretation italic, [n] fact markers,
+    recommendations listed separately as not verified."""
+    if answer.answer_status == 'PARTIAL':
+        st.caption(label('ai_status_partial'))
+    elif answer.answer_status == 'UNAVAILABLE':
+        st.caption(label('ai_status_unavailable'))
+    parts = []
+    recommendations = []
+    for segment in answer.segments:
+        markers = ''.join('\\[' + str(i) + '\\]' for i in segment['fact_ids'])
+        text = _md(segment['text'])
+        if segment['type'] == 'RECOMMENDATION':
+            recommendations.append(text + (' ' + markers if markers else ''))
+        elif segment['type'] == 'INSIGHT':
+            parts.append('*' + text + '*' + (' ' + markers if markers else ''))
+        else:
+            parts.append(text + (' ' + markers if markers else ''))
+    if parts:
+        st.markdown(' '.join(parts))
+    if recommendations:
+        st.markdown('**' + _md(label('ai_recommendations')) + ':** ' + ' · '.join(recommendations))
+    st.caption(label('ai_legend'))
 
 
 def _ai_access() -> bool:
@@ -441,6 +547,7 @@ def render_validated(response: dict) -> None:
 def render() -> None:
     st.header(label('title'))
     st.caption(label('scope'))
+    st.info(label('ai_may_err'))
     if not _ai_access():
         return
     role = st.selectbox(label('tool_role'), ['PLANNER', 'BUYER'], key='copilot_tool_role')

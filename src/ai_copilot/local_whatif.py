@@ -70,10 +70,16 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         kpis = calculate_sequential_kpis(states, pool_results)
         row = kpis[(kpis.Scenario == "Stage6_WhatIf") &
                    (kpis.Aggregation_Level == "Scenario")].iloc[0]
+        base_row = kpis[(kpis.Scenario == "Baseline") &
+                        (kpis.Aggregation_Level == "Scenario")].iloc[0]
         fields = ("Scenario_Qualified_Demand", "Demand_Fulfillment_Rate",
                   "Capacity_Utilization", "Ending_Backlog")
         values = {field: float(row[field]) for field in fields}
-        if not all(math.isfinite(value) for value in values.values()):
+        records = [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]
+        records += _decision_records(row, base_row, fields, states, pool_results,
+                                     table("initial_state"))
+        if not all(math.isfinite(value) for record in records
+                   for value in record["values"].values() if type(value) is float):
             raise LocalToolRejected("SCENARIO_RESULT_INVALID")
         source = {name: hashlib.sha256(snapshot[name]).hexdigest() for name in (
             "run_manifest", "demand_coverage", "scenario_snapshot", "capacity_pools", "initial_state",
@@ -82,9 +88,65 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
                   "scenario_id": "Stage6_WhatIf", "context_id": context_id,
                   "section": "simulated_scenario", "data_status": "SIMULATED_NOT_PUBLISHED",
                   "simulation_inputs": arguments, "source_sha256": hashlib.sha256(canonical_bytes(source)).hexdigest(),
-                  "records": [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]}
+                  "records": records}
         return json.loads(canonical_bytes(result))
     except LocalToolRejected:
         raise
     except Exception:
         raise LocalToolRejected("SCENARIO_EXECUTION_ERROR") from None
+
+
+# Stage 8 Phase 2 (P2-1, 2026-12-02): decision-support records. Every value is read
+# from the same Planning Engine run as the simulated KPIs; the AI computes nothing.
+DELTA_FIELDS = ("Demand_Fulfillment_Rate_Change", "Capacity_Utilization_Change",
+                "Ending_Backlog_Change", "Lost_Sales_Qty_Change")
+
+
+def _aliases(initial_state: pd.DataFrame) -> dict[str, str]:
+    """Same private identifier aliases as the Planning Brief builder (P-1, P-2, ...)."""
+    values = sorted({str(v) for v in initial_state["Plant_ID"]}
+                    | {str(v) for v in initial_state["Product Card Id"]})
+    return {value: f"P-{index}" for index, value in enumerate(values, 1)}
+
+
+def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.DataFrame,
+                      initial_state: pd.DataFrame) -> list[dict]:
+    """Baseline KPIs, engine deltas, the binding plant-week and the most affected product."""
+    alias = _aliases(initial_state)
+    baseline = {field: float(base_row[field]) for field in fields}
+    baseline["Scenario"] = "Baseline"
+    # *_Change columns are calculated by the KPI engine against Baseline.
+    deltas = {field: float(row[field]) for field in DELTA_FIELDS}
+    what_if = pools[pools.Scenario.eq("Stage6_WhatIf")].copy()
+    what_if["_date"] = pd.to_datetime(what_if["Order_Date"])
+    binding = what_if.sort_values(["Unmet_Workload", "_date", "Plant_ID"],
+                                  ascending=[False, True, True], kind="mergesort").iloc[0]
+    constraint = {
+        "Plant_ID": alias[str(binding["Plant_ID"])],
+        "Order_Date": binding["_date"].date().isoformat(),
+        "Baseline_Workload_Capacity": float(binding["Baseline_Workload_Capacity"]),
+        "Available_Workload_Capacity": float(binding["Available_Workload_Capacity"]),
+        "Allocated_Workload": float(binding["Allocated_Workload"]),
+        "Unmet_Workload": float(binding["Unmet_Workload"]),
+        "Workload_Shortage": bool(binding["Workload_Shortage"]),
+        "Bottleneck_Plant_Weeks": int(row["Bottleneck_Plant_Weeks"]),
+    }
+    dated = states.assign(_date=pd.to_datetime(states["Order_Date"]))
+    last = dated[dated["_date"].eq(dated["_date"].max())]
+    ending = (last.groupby(["Scenario", "Product Card Id"])["Ending_Backlog"].sum()
+              .unstack("Scenario").fillna(0.0))
+    impact = ending.assign(_change=ending["Stage6_WhatIf"] - ending["Baseline"],
+                           _alias=[alias[str(p)] for p in ending.index])
+    top = impact.sort_values(["_change", "_alias"], ascending=[False, True],
+                             kind="mergesort").iloc[0]
+    product = {
+        "Product Card Id": top["_alias"],
+        "Order_Date": dated["_date"].max().date().isoformat(),
+        "Baseline_Ending_Backlog": float(top["Baseline"]),
+        "WhatIf_Ending_Backlog": float(top["Stage6_WhatIf"]),
+        "Ending_Backlog_Change": float(top["_change"]),
+    }
+    return [{"kind": "BASELINE_KPI", "source_ref": "s2", "values": baseline},
+            {"kind": "KPI_DELTA", "source_ref": "s3", "values": deltas},
+            {"kind": "PLANT_WEEK_CONSTRAINT", "source_ref": "s4", "values": constraint},
+            {"kind": "PRODUCT_IMPACT", "source_ref": "s5", "values": product}]

@@ -13,6 +13,10 @@ import math
 from pathlib import Path
 import re
 from statistics import median
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.ai_copilot.metric_catalog import simplified_characters  # noqa: E402  (pure, no I/O)
 
 IN_SCOPE = ("planner_read", "planner_inspect", "planner_whatif", "buyer_read", "consistency")
 
@@ -140,14 +144,57 @@ def analyze(evidence: dict, review: dict) -> dict:
                        "note": "Answered questions only; failed questions' usage is not shown in the UI."}
     scores = [v["quality"] for v in reviewed.values() if v.get("quality")]
     if scores:
-        criteria = ("relevance", "faithfulness", "clarity", "usefulness")
+        # Stage 8 V2 rubric adds semantic_accuracy and depth; V1 reviews have only four.
+        criteria = tuple(c for c in ("relevance", "faithfulness", "semantic_accuracy", "depth",
+                                     "clarity", "usefulness") if all(c in s for s in scores))
         metrics["quality"] = {"n": len(scores),
                               **{c: round(sum(s[c] for s in scores) / len(scores), 2) for c in criteria},
-                              "overall": round(sum(sum(s[c] for c in criteria) / 4 for s in scores)
-                                               / len(scores), 2)}
+                              "overall": round(sum(sum(s[c] for c in criteria) / len(criteria)
+                                                   for s in scores) / len(scores), 2)}
+        separation = [v["separation_ok"] for v in reviewed.values() if "separation_ok" in v]
+        if separation:
+            metrics["quality"]["fact_inference_separation"] = rate(sum(separation), len(separation))
+    metrics["semantic_substitutions"] = sorted(i for i, v in reviewed.items() if v.get("substitution"))
+    metrics.update(structure_metrics(results))
     metrics["fact_counts"] = {r["id"]: fact_count(r) for r in results if r["outcome"] == "ANSWERED_WITH_TOOL"}
     metrics["routing_detail"] = {i: {"exact": v[0], "equivalent": v[1]} for i, v in route.items()}
     return metrics
+
+
+def observed_depth(record: dict) -> str | None:
+    """DECISION if recommendations are shown, ANALYTICAL if interpretation, else DIRECT."""
+    if record["outcome"] != "ANSWERED_WITH_TOOL" or record.get("answer_text") is None:
+        return None
+    if record.get("recommendations"):
+        return "DECISION"
+    return "ANALYTICAL" if record.get("interpretation_count") else "DIRECT"
+
+
+def structure_metrics(results: list[dict]) -> dict:
+    """Stage 8 v2 answer structure: tier match, length, status, refs by phase, language."""
+    answered = [r for r in results if r["outcome"] == "ANSWERED_WITH_TOOL" and r.get("answer_text")]
+    tiered = [r for r in answered if r.get("expected_depth")]
+    lengths = sorted(len(r.get("answer_text") or "") + len(r.get("recommendations") or "") for r in answered)
+    refs = [r.get("reject_ref") or "" for r in results if r["outcome"] == "FAIL_CLOSED"]
+    zh = [r for r in results if r.get("lang") == "ZH" and r["outcome"].startswith("ANSWERED")]
+    simplified = {r["id"]: "".join(simplified_characters((r.get("answer_text") or r.get("summary") or "")
+                                                         + (r.get("recommendations") or "")))
+                  for r in zh}
+    return {
+        "tier_match": rate(sum(observed_depth(r) == r["expected_depth"] for r in tiered), len(tiered)),
+        "tier_detail": {r["id"]: {"expected": r["expected_depth"], "observed": observed_depth(r)}
+                        for r in tiered},
+        "answer_length_chars": {"n": len(lengths), "p50": median(lengths) if lengths else None,
+                                "max": lengths[-1] if lengths else None},
+        "answer_status": {status: sum(1 for r in answered if (r.get("status_badge") or "").startswith(prefix))
+                          for status, prefix in (("PARTIAL", "Partial answer"),
+                                                 ("UNAVAILABLE", "Requested information"))},
+        "checked_calculations": sum(len(r.get("derivations") or []) for r in answered),
+        "fail_closed_by_phase": {phase: sum(1 for ref in refs if ref.startswith(phase + "_"))
+                                 for phase in ("SEL", "NT", "TL", "EX")},
+        "fail_closed_refs": sorted(ref for ref in refs if ref),
+        "simplified_chinese_answers": {i: chars for i, chars in simplified.items() if chars},
+    }
 
 
 def main() -> int:

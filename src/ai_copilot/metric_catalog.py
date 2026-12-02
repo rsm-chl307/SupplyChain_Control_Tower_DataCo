@@ -1,0 +1,292 @@
+"""Metric catalog, question frame and answer depth for the Cloud AI Copilot (Stage 8).
+
+Pure data and deterministic functions: no I/O, no provider, no Planning calculation.
+The Planning Engine stays the single source of truth for every value; this module
+only describes what each returned field means so answers can be checked for
+metric, period, aggregation and scenario substitution.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+from types import MappingProxyType
+
+
+@dataclass(frozen=True)
+class MetricSpec:
+    """Meaning of one numeric field returned by an approved Planning tool."""
+
+    unit: str            # EA, EqWU, RATIO, WEEKS, PRIORITY, MULTIPLIER
+    period: str          # HORIZON_TOTAL, HORIZON_END, HORIZON_START, WEEK, CONFIG, CHANGE
+    en: str
+    zh: str
+    definition_en: str
+    definition_zh: str
+
+
+def _m(unit, period, en, zh, d_en, d_zh):
+    return MetricSpec(unit, period, en, zh, d_en, d_zh)
+
+
+METRICS = MappingProxyType({
+    # Scenario configuration and demand
+    "Demand_Multiplier": _m("MULTIPLIER", "CONFIG", "demand multiplier", "需求倍數",
+        "Scenario demand relative to Baseline demand.", "情境需求相對於 Baseline 需求的倍數。"),
+    "Capacity_Multiplier": _m("MULTIPLIER", "CONFIG", "capacity multiplier", "產能倍數",
+        "Scenario capacity relative to Baseline capacity.", "情境產能相對於 Baseline 產能的倍數。"),
+    "Scenario_Qualified_Demand": _m("EA", "HORIZON_TOTAL", "scenario qualified demand", "情境合格需求",
+        "Demand in scope for planning after the scenario multiplier, summed over the horizon.",
+        "套用情境倍數後、納入規劃範圍的需求，為整個規劃期間的加總。"),
+    "Required_Production_Qty": _m("EA", "HORIZON_TOTAL", "required production quantity", "需求生產量",
+        "Production needed after inventory and receipts, summed over weekly rows.",
+        "扣除庫存與到貨後仍需生產的數量，為各週列的加總。"),
+    "Internal_Production_Qty": _m("EA", "HORIZON_TOTAL", "internal production quantity", "內部生產量",
+        "Quantity produced with allocated capacity over the horizon.", "規劃期間以已分配產能生產的數量。"),
+    "External_Receipts_Qty": _m("EA", "HORIZON_TOTAL", "external receipts", "外部到貨量",
+        "Planned receipts from outside sources.", "來自外部的預定到貨量。"),
+    # Inventory and backlog
+    "Beginning_Inventory": _m("EA", "HORIZON_START", "beginning inventory", "期初庫存",
+        "Inventory at the start of the row's week.", "該週開始時的庫存。"),
+    "Beginning_Backlog": _m("EA", "HORIZON_START", "beginning backlog", "期初積壓",
+        "Unfilled demand carried into the row's week.", "帶入該週的未滿足需求。"),
+    "Beginning_Opening_Backlog": _m("EA", "HORIZON_START", "beginning opening backlog", "期初既有積壓",
+        "Backlog that existed before the planning horizon.", "規劃期間開始前就已存在的積壓。"),
+    "Ending_Inventory": _m("EA", "HORIZON_END", "ending inventory", "期末庫存",
+        "Inventory left at the end of the horizon (or row week).", "規劃期末（或該週末）剩餘的庫存。"),
+    "Ending_Backlog": _m("EA", "HORIZON_END", "ending backlog", "期末積壓",
+        "Unfilled demand at the end of the horizon (or row week); not a forecast.",
+        "規劃期末（或該週末）仍未滿足的需求；不是預測。"),
+    "Ending_Horizon_Backlog": _m("EA", "HORIZON_END", "ending horizon backlog", "期末期間內積壓",
+        "Ending backlog that originated inside the planning horizon.", "期末積壓中源自規劃期間內的部分。"),
+    "Ending_Opening_Backlog": _m("EA", "HORIZON_END", "ending opening backlog", "期末既有積壓",
+        "Ending backlog that existed before the horizon.", "期末積壓中於規劃期間前就存在的部分。"),
+    # Capacity
+    "Allocated_Workload": _m("EqWU", "HORIZON_TOTAL", "allocated workload", "已分配工作負荷",
+        "Capacity workload used by allocation.", "分配所使用的產能工作負荷。"),
+    "Available_Workload_Capacity": _m("EqWU", "HORIZON_TOTAL", "available capacity", "可用產能",
+        "Workload capacity available in the scenario.", "情境中可用的產能工作負荷。"),
+    "Baseline_Workload_Capacity": _m("EqWU", "WEEK", "baseline capacity", "基準產能",
+        "Plant-week capacity before scenario changes.", "情境調整前的廠週產能。"),
+    "Remaining_Workload_Capacity": _m("EqWU", "HORIZON_TOTAL", "remaining capacity", "剩餘產能",
+        "Capacity left unused after allocation.", "分配後未使用的產能。"),
+    "Unmet_Workload": _m("EqWU", "HORIZON_TOTAL", "unmet workload", "未滿足工作負荷",
+        "Workload that could not be allocated because capacity ran out.", "因產能不足而無法分配的工作負荷。"),
+    "Capacity_Utilization": _m("RATIO", "HORIZON_TOTAL", "capacity utilization", "產能利用率",
+        "Allocated workload divided by available capacity.", "已分配工作負荷除以可用產能。"),
+    "Bottleneck_Plant_Weeks": _m("WEEKS", "HORIZON_TOTAL", "bottleneck plant-weeks", "瓶頸廠週數",
+        "Number of plant-weeks with a capacity shortage.", "產能不足的廠週數量。"),
+    "Capacity_Reduction_From_Baseline": _m("EqWU", "WEEK", "capacity reduction from Baseline", "相對 Baseline 的產能減少",
+        "Plant-week capacity removed by the scenario.", "情境在該廠週減少的產能。"),
+    "Plant_Week_Allocated_Workload": _m("EqWU", "WEEK", "plant-week allocated workload", "廠週已分配負荷",
+        "Allocated workload in one plant-week.", "單一廠週的已分配工作負荷。"),
+    "Plant_Week_Capacity_Utilization": _m("RATIO", "WEEK", "plant-week utilization", "廠週產能利用率",
+        "Utilization of one plant-week.", "單一廠週的產能利用率。"),
+    "Plant_Week_Unmet_Workload": _m("EqWU", "WEEK", "plant-week unmet workload", "廠週未滿足負荷",
+        "Unmet workload in one plant-week.", "單一廠週的未滿足工作負荷。"),
+    "Product_Allocated_Workload": _m("EqWU", "WEEK", "product allocated workload", "產品已分配負荷",
+        "Workload allocated to one product in that plant-week.", "該廠週分配給單一產品的工作負荷。"),
+    "Product_Unmet_Workload": _m("EqWU", "WEEK", "product unmet workload", "產品未滿足負荷",
+        "Workload of one product that could not be allocated in that plant-week.", "該廠週單一產品無法分配的工作負荷。"),
+    # Service
+    "Demand_Fulfillment_Rate": _m("RATIO", "HORIZON_TOTAL", "demand fulfillment rate", "需求滿足率",
+        "Fulfilled demand divided by qualified demand for the stated cohort; the plan's service-level measure.",
+        "指定批次中已滿足需求除以合格需求；本計畫的服務水準指標。"),
+    "Demand_Fulfillment_Numerator": _m("EA", "HORIZON_TOTAL", "fulfilled demand", "已滿足需求",
+        "Numerator of the demand fulfillment rate.", "需求滿足率的分子。"),
+    "Demand_Fulfillment_Denominator": _m("EA", "HORIZON_TOTAL", "fulfillment denominator", "滿足率分母",
+        "Denominator of the demand fulfillment rate.", "需求滿足率的分母。"),
+    "Fulfilled_Current_Qty": _m("EA", "HORIZON_TOTAL", "fulfilled current demand", "當期已滿足量",
+        "Demand fulfilled in the week it arose.", "在需求發生當週即滿足的數量。"),
+    "Fulfilled_Horizon_Backlog_Qty": _m("EA", "HORIZON_TOTAL", "fulfilled horizon backlog", "已滿足期間內積壓",
+        "Backlog from inside the horizon that was later fulfilled.", "規劃期間內產生、之後補足的積壓。"),
+    "Fulfilled_Opening_Backlog_Qty": _m("EA", "HORIZON_TOTAL", "fulfilled opening backlog", "已滿足既有積壓",
+        "Pre-horizon backlog that was fulfilled.", "規劃期間前既有、已補足的積壓。"),
+    "Lost_Sales_Qty": _m("EA", "HORIZON_TOTAL", "lost sales", "流失銷售量",
+        "Demand dropped under the backlog policy.", "依積壓政策被放棄的需求。"),
+    "Production_Coverage_Rate": _m("RATIO", "HORIZON_TOTAL", "production coverage rate", "生產覆蓋率",
+        "Internal production divided by required production.", "內部生產量除以需求生產量。"),
+    # Risk
+    "Planning_Priority": _m("PRIORITY", "CONFIG", "planning priority", "規劃優先序",
+        "Allocation priority of the product (higher is served first).", "產品的分配優先序（數字越高越先分配）。"),
+    # What-if inputs (simulation_inputs)
+    "demand_multiplier": _m("MULTIPLIER", "CONFIG", "what-if demand multiplier", "模擬需求倍數",
+        "Demand multiplier used in the what-if.", "模擬使用的需求倍數。"),
+    "capacity_multiplier": _m("MULTIPLIER", "CONFIG", "what-if capacity multiplier", "模擬產能倍數",
+        "Capacity multiplier used in the what-if.", "模擬使用的產能倍數。"),
+    # What-if changes versus Baseline (computed by the KPI engine)
+    "Demand_Fulfillment_Rate_Change": _m("RATIO_CHANGE", "CHANGE", "fulfillment rate change vs Baseline",
+        "滿足率相對 Baseline 變化", "What-if fulfillment rate minus Baseline (KPI engine).",
+        "模擬滿足率減去 Baseline（KPI 引擎計算）。"),
+    "Capacity_Utilization_Change": _m("RATIO_CHANGE", "CHANGE", "utilization change vs Baseline",
+        "利用率相對 Baseline 變化", "What-if utilization minus Baseline (KPI engine).",
+        "模擬利用率減去 Baseline（KPI 引擎計算）。"),
+    "Ending_Backlog_Change": _m("EA", "CHANGE", "ending backlog change vs Baseline", "期末積壓相對 Baseline 變化",
+        "What-if ending backlog minus Baseline (KPI engine).", "模擬期末積壓減去 Baseline（KPI 引擎計算）。"),
+    "Lost_Sales_Qty_Change": _m("EA", "CHANGE", "lost sales change vs Baseline", "流失銷售相對 Baseline 變化",
+        "What-if lost sales minus Baseline (KPI engine).", "模擬流失銷售減去 Baseline（KPI 引擎計算）。"),
+    "Baseline_Ending_Backlog": _m("EA", "HORIZON_END", "Baseline ending backlog", "Baseline 期末積壓",
+        "Product ending backlog in Baseline at the horizon end.", "Baseline 情境下該產品的期末積壓。"),
+    "WhatIf_Ending_Backlog": _m("EA", "HORIZON_END", "what-if ending backlog", "模擬期末積壓",
+        "Product ending backlog in the what-if at the horizon end.", "模擬情境下該產品的期末積壓。"),
+})
+
+RATIO_UNITS = frozenset({"RATIO", "MULTIPLIER"})
+
+# Concepts the synthetic plan does not contain (no field may be presented as them).
+UNAVAILABLE_CONCEPTS = (
+    ("lead time", "前置時間"), ("cost", "成本"), ("price", "價格"), ("margin", "毛利"),
+    ("profit", "利潤"), ("revenue", "營收"), ("customer", "客戶"),
+    ("supplier performance", "供應商績效"), ("purchase order", "採購單"), ("MOQ", "最小訂購量"),
+    ("bill of materials", "物料清單"), ("forecast for future periods", "未來期間預測"),
+)
+
+# --- Question frame ---------------------------------------------------------------
+# Frame metric key, synonym pattern, status, fields. EQUIVALENT means the field answers the request;
+# RELATED means it is a different metric that may only be shown with disclosure.
+_SYNONYMS = (
+    ("SERVICE_LEVEL", r"service level|服務水準|服務水平|fulfil?l?ment rate|滿足率|達交率", "EQUIVALENT",
+     ("Demand_Fulfillment_Rate",)),
+    ("FILL_RATE", r"fill rate|填充率|訂單滿足率", "RELATED", ("Demand_Fulfillment_Rate",)),
+    ("BACKLOG", r"backlog|積壓|欠交|unmet demand|未滿足需求", "EQUIVALENT",
+     ("Ending_Backlog", "Ending_Horizon_Backlog", "Ending_Opening_Backlog", "Beginning_Backlog",
+      "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change")),
+    # Owner default 2026-12-02: shortage = current-horizon unmet demand, backlog or capacity
+    # shortage flags, with the period stated; never a forecast.
+    ("SHORTAGE", r"shortage|短缺|缺貨|缺料", "EQUIVALENT",
+     ("Ending_Backlog", "Ending_Horizon_Backlog", "Unmet_Workload", "Product_Unmet_Workload",
+      "Plant_Week_Unmet_Workload", "Lost_Sales_Qty", "Ending_Inventory", "Workload_Shortage",
+      "Capacity_Shortage", "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog",
+      "Ending_Backlog_Change")),
+    ("UTILIZATION", r"utili[sz]ation|利用率|稼動率", "EQUIVALENT",
+     ("Capacity_Utilization", "Plant_Week_Capacity_Utilization", "Capacity_Utilization_Change")),
+    ("LOST_SALES", r"lost sales|流失銷售|銷售損失", "EQUIVALENT", ("Lost_Sales_Qty", "Lost_Sales_Qty_Change")),
+    ("ENDING_INVENTORY", r"ending inventory|期末庫存", "EQUIVALENT", ("Ending_Inventory",)),
+    ("PRODUCTION_COVERAGE", r"production coverage|生產覆蓋", "EQUIVALENT", ("Production_Coverage_Rate",)),
+)
+_UNAVAILABLE = re.compile(
+    r"lead[- ]?time|\bcost|\bprice|\bmargin|\bprofit|\brevenue|\bcustomers?\b|supplier performance"
+    r"|purchase order|\bMOQ\b|bill of materials|\bBOM\b"
+    r"|前置時間|前置时间|交期|成本|價格|价格|毛利|利潤|利润|營收|营收|客戶|客户|採購單|最小訂購量|物料清單",
+    re.IGNORECASE)
+FUTURE_PERIOD = re.compile(
+    r"\b(next|coming|upcoming|following)\s+(day|week|month|quarter|year)s?\b|\bforecast|\bpredict"
+    r"|\bprojection|\bin the future\b|下(個|一|个)?(週|周|月|季|年|期)|明年|明天|未來|未来|預測|预测",
+    re.IGNORECASE)
+_AGGREGATION = (
+    ("WEEK", r"\bweekly\b|per week|each week|by week|week by week|每週|每周|逐週|各週"),
+    ("PLANT", r"by plant|per plant|each plant|which plant|各廠|每個廠|哪個廠|哪一個廠|哪個工廠|哪座工廠"),
+    ("PRODUCT", r"by product|per product|each product|which product|各產品|每個產品|哪個產品|哪一個產品|哪些產品"),
+)
+SCENARIO_IDS = ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress")
+
+
+def _scenario_pattern(scenario: str) -> str:
+    return re.escape(scenario).replace("_", "[ _]")
+
+
+def requested_scenarios(text: str) -> frozenset[str]:
+    return frozenset(s for s in SCENARIO_IDS
+                     if re.search(_scenario_pattern(s), text, re.IGNORECASE))
+
+
+def parse_requested_frame(question: str) -> dict[str, str]:
+    """Deterministic reading of what the question asks for; UNSPECIFIED when unclear.
+
+    Several matching metrics, aggregations or scenarios also give UNSPECIFIED so that
+    a broad question is never rejected for substitution.
+    """
+    text = question if isinstance(question, str) else ""
+    if _UNAVAILABLE.search(text):
+        metric = "UNAVAILABLE"
+    else:
+        hits = [key for key, pattern, _, _ in _SYNONYMS if re.search(pattern, text, re.IGNORECASE)]
+        metric = hits[0] if len(hits) == 1 else "UNSPECIFIED"
+    aggregations = [name for name, pattern in _AGGREGATION if re.search(pattern, text, re.IGNORECASE)]
+    scenarios = requested_scenarios(text)
+    return {
+        "metric": metric,
+        "period": "FUTURE" if FUTURE_PERIOD.search(text) else "UNSPECIFIED",
+        "aggregation": aggregations[0] if len(aggregations) == 1 else "UNSPECIFIED",
+        "scenario": next(iter(scenarios)) if len(scenarios) == 1 else "UNSPECIFIED",
+    }
+
+
+def metric_group(metric: str) -> tuple[str, frozenset[str]] | None:
+    """(EQUIVALENT|RELATED, fields) for a frame metric key, or None when not a catalog group."""
+    for key, _, status, fields in _SYNONYMS:
+        if key == metric:
+            return status, frozenset(fields)
+    return None
+
+
+# --- Answer depth ---------------------------------------------------------------------
+DEPTHS = ("DIRECT", "ANALYTICAL", "DECISION")
+DEPTH_BUDGETS = MappingProxyType({"DIRECT": 350, "ANALYTICAL": 900, "DECISION": 1400})
+_DECISION = re.compile(
+    r"what[- ]if|\bsimulat|\bshould\b|recommend|prioriti[sz]|\ballocate|what (can|do|should) (i|we)"
+    r"|how (can|do|should) (i|we)|next step|action|mitigat"
+    r"|模擬|假設|如果|建議|應該|該怎麼|怎麼辦|如何因應|如何改善|優先|分配|行動|對策|下一步",
+    re.IGNORECASE)
+_ANALYTICAL = re.compile(
+    r"\bwhy\b|cause|driver|compar|differ|versus|\bvs\b|which .*\b(most|highest|lowest|worst|largest)"
+    r"|\brisk|bottleneck|impact|explain|analy[sz]|constraint|trend"
+    r"|為什麼|原因|導致|驅動|比較|差異|相比|風險|瓶頸|影響|解釋|分析|限制|哪個最|哪一個最|最嚴重|最高|最低",
+    re.IGNORECASE)
+
+
+def answer_depth(question: str) -> str:
+    """Depth tier from the question alone (decided by code, verified in the request)."""
+    text = question if isinstance(question, str) else ""
+    if _DECISION.search(text):
+        return "DECISION"
+    if _ANALYTICAL.search(text):
+        return "ANALYTICAL"
+    return "DIRECT"
+
+
+def effective_depth(question_depth: str, tool_name: str | None, section: str | None) -> str:
+    """The tool raises the tier: what-if is a decision; risk/capacity/comparison is analytical."""
+    rank = DEPTHS.index(question_depth) if question_depth in DEPTHS else 0
+    if tool_name == "simulate_synthetic_what_if":
+        rank = 2
+    elif tool_name == "inspect_synthetic_scenario" or section in ("risk_analysis", "capacity_analysis"):
+        rank = max(rank, 1)
+    return DEPTHS[rank]
+
+
+def glossary(question: str, language: str) -> dict:
+    """Compact definitions for the metrics a question mentions plus unavailable concepts.
+
+    Contains no digits, so a no-tool answer cannot copy numbers from it.
+    """
+    zh = language == "zh-TW"
+    frame = parse_requested_frame(question)
+    names: list[str] = []
+    text = question if isinstance(question, str) else ""
+    for _, pattern, _, fields in _SYNONYMS:
+        if re.search(pattern, text, re.IGNORECASE) and fields[0] not in names:
+            names.append(fields[0])
+    for name in METRICS:
+        if re.search(re.escape(name), text, re.IGNORECASE) and name not in names:
+            names.append(name)
+    entries = {}
+    for name in names[:4]:
+        spec = METRICS[name]
+        entries[name] = (spec.zh + "：" + spec.definition_zh) if zh else (spec.en + ": " + spec.definition_en)
+    if frame["metric"] == "FILL_RATE":
+        entries["note"] = ("此用語與需求滿足率相關但不完全相同；回答時須說明差異。" if zh else
+                           "This term is related to, not identical with, the demand fulfillment rate; "
+                           "say so when answering.")
+    return {"metrics": entries,
+            "not_in_plan": [pair[1] if zh else pair[0] for pair in UNAVAILABLE_CONCEPTS]}
+
+
+# --- Simplified Chinese (record only, Owner decision 2026-12-02) ----------------------
+SIMPLIFIED_ONLY = frozenset(
+    "这们个为产时会说对发应经动务实现进过还没让计划货运单输测满库减势额风险质项题门间关与从开机构"
+    "负责将书长话记见观规级压齐断续积际数据资价购场厂线显变释议确认优")
+
+
+def simplified_characters(text: str) -> tuple[str, ...]:
+    """Simplified-only characters found in a Traditional Chinese answer (sorted, unique)."""
+    return tuple(sorted({char for char in text if char in SIMPLIFIED_ONLY}))

@@ -86,10 +86,17 @@ _SIM_OUTPUT = canonical_bytes({
                 "capacity_multiplier": {"type": "number"}},
             "required": ["plant_id", "demand_multiplier", "capacity_multiplier"]},
         "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "records": {"type": "array", "minItems": 1, "maxItems": 1, "items": {
+        # Stage 8 P2-1: s1 simulated KPIs, then Baseline KPIs, engine deltas, the binding
+        # plant-week and the most affected product (all from the same engine run).
+        "records": {"type": "array", "minItems": 1, "maxItems": 5,
+            "prefixItems": [{"properties": {"kind": {"const": kind}, "source_ref": {"const": ref}}}
+                            for kind, ref in (("SIMULATED_SCENARIO_KPI", "s1"), ("BASELINE_KPI", "s2"),
+                                              ("KPI_DELTA", "s3"), ("PLANT_WEEK_CONSTRAINT", "s4"),
+                                              ("PRODUCT_IMPACT", "s5"))],
+            "items": {
             "type": "object", "additionalProperties": False,
-            "properties": {"kind": {"const": "SIMULATED_SCENARIO_KPI"},
-                "source_ref": {"const": "s1"}, "values": {"type": "object"}},
+            "properties": {"kind": {"type": "string"},
+                "source_ref": {"type": "string", "pattern": "^s[1-5]$"}, "values": {"type": "object"}},
             "required": ["kind", "source_ref", "values"]}},
     },
     "required": ["tool_name", "run_id", "scenario_id", "context_id", "section",
@@ -125,7 +132,11 @@ for _spec in _REGISTRY.values():
 
 BUYER_SECTIONS = tuple(x for x in SECTIONS if x != "capacity_analysis")
 _BUYER_READ_NOTE = (" For the Buyer role, capacity_analysis is not available; capacity-shortage "
-                    "flags are reported in risk_analysis.")
+                    "flags are reported in risk_analysis."
+                    # D3 (Stage 8, 2026-12-02): routing hints for purchasing questions.
+                    " For purchasing questions (stock to chase, shortages, what to expedite) read "
+                    "inventory_analysis or risk_analysis; for service level read service_analysis; "
+                    "for an overall summary read planning_summary.")
 
 
 def local_tool_definitions(role: str) -> list[dict]:
