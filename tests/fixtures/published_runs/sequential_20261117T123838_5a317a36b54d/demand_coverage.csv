@@ -1,0 +1,7 @@
+Plant_ID,Product Card Id,Order_Date,Gross_Demand,Qualified_Demand,Excluded_Demand,Coverage_Status,Coverage_Basis,Eligibility_Version,Run_ID,Schema_Version
+SITE-1,001,2017-01-08,4,4,0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,001,2017-01-15,1,1,0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,001,2017-01-22,0,0,0,OBSERVED_ZERO,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,SKU-A,2017-01-08,6,6,0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,SKU-A,2017-01-15,1,1,0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,SKU-A,2017-01-22,1,1,0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,user-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1

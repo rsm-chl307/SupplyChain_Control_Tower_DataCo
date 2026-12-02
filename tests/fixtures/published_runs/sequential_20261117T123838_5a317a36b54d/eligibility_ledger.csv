@@ -1,0 +1,7 @@
+Product Card Id,Plant_ID,Order_Date,Demand_Qty,Status,Quantity_Unit,Source_Record_ID,Gross_Demand,Is_Qualified,Qualified_Demand,Excluded_Demand,Exclusion_Reason,Run_ID,Schema_Version
+SKU-A,SITE-1,2017-01-08,6,RELEASED,EA,csv-record-1,6,True,6,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SKU-A,SITE-1,2017-01-15,1,RELEASED,EA,csv-record-2,1,True,1,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SKU-A,SITE-1,2017-01-22,1,RELEASED,EA,csv-record-3,1,True,1,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1
+001,SITE-1,2017-01-08,4,RELEASED,EA,csv-record-4,4,True,4,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1
+001,SITE-1,2017-01-15,1,RELEASED,EA,csv-record-5,1,True,1,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1
+001,SITE-1,2017-01-22,0,RELEASED,EA,csv-record-6,0,True,0,0,,sequential_20261117T123838_5a317a36b54d,sequential_v1

@@ -1,0 +1,4 @@
+Plant_ID,Order_Date,Baseline_Workload_Capacity,Workload_Unit,Factor_Version,Capacity_Version,Provenance_Type,Run_ID,Schema_Version
+SITE-1,2017-01-08,4,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-15,6,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-22,0,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,sequential_20261117T123838_5a317a36b54d,sequential_v1

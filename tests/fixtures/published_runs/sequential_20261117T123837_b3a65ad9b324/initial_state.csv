@@ -1,0 +1,3 @@
+Plant_ID,Product Card Id,Beginning_Inventory,Beginning_Backlog,Provenance_Type,Initial_State_Version,Run_ID,Schema_Version
+P1,1,1.0,0.0,SYNTHETIC_DEMO,portable-synthetic-demo-v1,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,2,0.0,0.0,SYNTHETIC_DEMO,portable-synthetic-demo-v1,sequential_20261117T123837_b3a65ad9b324,sequential_v1

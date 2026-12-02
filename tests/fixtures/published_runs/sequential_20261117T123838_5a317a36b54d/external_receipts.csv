@@ -1,0 +1,2 @@
+Receipt_ID,Plant_ID,Product Card Id,Order_Date,External_Receipts_Qty,Provenance_Type,Receipt_Schedule_Version,Run_ID,Schema_Version
+sample-receipt,SITE-1,001,2017-01-22,2,SYNTHETIC_EXAMPLE,user-csv-example-v1,sequential_20261117T123838_5a317a36b54d,sequential_v1

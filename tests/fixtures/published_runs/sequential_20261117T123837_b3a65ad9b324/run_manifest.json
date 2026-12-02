@@ -1,0 +1,356 @@
+{
+  "Run_ID": "sequential_20261117T123837_b3a65ad9b324",
+  "Schema_Version": "sequential_v1",
+  "Execution_Status": "SUCCEEDED",
+  "Validation_Status": "PASSED",
+  "Publication_Status": "PUBLISHED",
+  "Started_At": "2026-11-17T12:38:37.563407+00:00",
+  "Configuration": {
+    "planning_start_week": "2017-01-08",
+    "planning_end_week": "2017-01-22",
+    "quantity_step": 0,
+    "allocation_policy": "PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT",
+    "scenarios": [
+      {
+        "Scenario": "Baseline",
+        "Demand_Multiplier": 1.0,
+        "Capacity_Multiplier": 1.0,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Demand_Surge",
+        "Demand_Multiplier": 1.1,
+        "Capacity_Multiplier": 1.0,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Capacity_Disruption",
+        "Demand_Multiplier": 1.0,
+        "Capacity_Multiplier": 0.8,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Combined_Stress",
+        "Demand_Multiplier": 1.1,
+        "Capacity_Multiplier": 0.8,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      }
+    ],
+    "data_mode": "SYNTHETIC_DEMO",
+    "assumption_version": "portable-synthetic-demo-v1",
+    "planning_interpretation": "RETROSPECTIVE",
+    "demand_format": "ORDER_LINES",
+    "source_is_complete": true,
+    "status_eligibility": {
+      "COMPLETE": true,
+      "CANCELED": false,
+      "SUSPECTED_FRAUD": false
+    },
+    "eligibility_version": "synthetic-fixture-v1",
+    "files": {
+      "products": {
+        "path": "products.csv"
+      },
+      "plants": {
+        "path": "plants.csv"
+      },
+      "product_plant_mapping": {
+        "path": "product_plant_mapping.csv"
+      },
+      "demand": {
+        "path": "demand.csv"
+      },
+      "workload_factors": {
+        "path": "workload_factors.csv"
+      },
+      "initial_inventory": {
+        "path": "initial_inventory.csv"
+      },
+      "external_receipts": {
+        "path": "external_receipts.csv"
+      },
+      "weekly_capacity": {
+        "path": "weekly_capacity.csv"
+      }
+    }
+  },
+  "Source_Hashes": {
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/products.csv": "612c3b8a87efec1d21981acb401d685fa949dc62fac482f487b3049639e09393",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/plants.csv": "457033301960c8441008d608ba7d057a03e485f47f92d0ebb430bd95237e6f12",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/product_plant_mapping.csv": "a485d4fc94ca1d0e4aad9a5d91fe4858fe4f35d8560872c39141d7d15c604d53",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/demand.csv": "fb2f44256bc4ea28e22ed9900818ec7f44e35683da8c694bd1228d2540cfcc68",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/workload_factors.csv": "1d801e1491eb3ccae4623c4ba9790abade79a10b149eee174271fdbdbe177dbb",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/initial_inventory.csv": "11baf5c688fb1287624fa7cecaaccf489f39bd7bfe32c17191d5187d1d19fc1c",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/external_receipts.csv": "f5ad33a2dc7fef667c4a33ba6812b9fe7519723629a3aad2f7ea634bec1c106c",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/weekly_capacity.csv": "ee782c07e0f1062d7d7e83c46d33b1e68cfcdfd75f129572974a1e4102e82569"
+  },
+  "Artifacts": {
+    "eligibility_ledger": {
+      "Path": "eligibility_ledger.csv",
+      "SHA256": "ead934ecd91d18cbedd12a7fc5d8e3145332865eb04e6aa8f113968b5cf04818",
+      "Rows": 7
+    },
+    "weekly_demand": {
+      "Path": "weekly_demand.csv",
+      "SHA256": "830e948d81c8d1a9d34997873710c3968125e0d9420cc161de569db50110e7d7",
+      "Rows": 6
+    },
+    "demand_coverage": {
+      "Path": "demand_coverage.csv",
+      "SHA256": "e0abd752bf47789c6cab8db054afdf9e42c00e46ae0262772d55a4ca792f81ea",
+      "Rows": 6
+    },
+    "initial_state": {
+      "Path": "initial_state.csv",
+      "SHA256": "9952ecfd2dfa6b83be3f7e874de0f5b69c74774259a85c38560304b7cc5ed279",
+      "Rows": 2
+    },
+    "external_receipts": {
+      "Path": "external_receipts.csv",
+      "SHA256": "df9f4debb69db5ebb2dd6204f60b6be7de50609f892e8d344acff580e1044108",
+      "Rows": 0
+    },
+    "workload_factors": {
+      "Path": "workload_factors.csv",
+      "SHA256": "01b0dbc862c7b557ad993e3b28616ab466de494493c28a2e4ed6b7b46b9cdb30",
+      "Rows": 2
+    },
+    "capacity_baseline": {
+      "Path": "capacity_baseline.csv",
+      "SHA256": "ab4b5543763fdcfe680957d84e6140db5545144779164d2565a4d29edd0fd2ed",
+      "Rows": 3
+    },
+    "scenario_snapshot": {
+      "Path": "scenario_snapshot.csv",
+      "SHA256": "2888e33d23b02af8f0d17db2726ee5fcb1417f32ac294359e7c568cbc1dc73e4",
+      "Rows": 24
+    },
+    "capacity_pools": {
+      "Path": "capacity_pools.csv",
+      "SHA256": "f887a94fb63731591643ea19be9a43f7da1d4a12d8824b748b9f5422770a68cc",
+      "Rows": 12
+    },
+    "allocation_result": {
+      "Path": "allocation_result.csv",
+      "SHA256": "ffc42e5d5a54f1b9b496d099d0e19c9744415e5b2e55a8a11eb9d3d895732f08",
+      "Rows": 24
+    },
+    "performance_result": {
+      "Path": "performance_result.csv",
+      "SHA256": "c849429a5f5ba3fcd6818b35e79d2b4a856d7c7db755e11673ae08b37de5681c",
+      "Rows": 32
+    },
+    "validation_result": {
+      "Path": "validation_result.csv",
+      "SHA256": "90b06eaac477fa2c1f6bf4fe7e7f94f6cc3f243a4d5a69ffe0b5a67f7e8b2b63",
+      "Rows": 34
+    }
+  },
+  "Environment": {
+    "Python": "3.10.20",
+    "Pandas": "2.3.3"
+  },
+  "Limitations": [
+    "Demand basis is declared by the source configuration; no forecast model is generated.",
+    "Synthetic workload standards and capacity recipes must be labeled in input assumptions.",
+    "Cross-product ranking retains product priority; backlog is served first within each product.",
+    "Receipt Order_Date is explicitly the week supply is usable.",
+    "No production lead-time configuration or procurement optimization."
+  ],
+  "Data_Mode": "SYNTHETIC_DEMO",
+  "Input_Validation": {
+    "Status": "READY",
+    "Data_Mode": "SYNTHETIC_DEMO",
+    "Sources": [
+      {
+        "Dataset": "products",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/products.csv",
+        "Rows": 2,
+        "Columns": [
+          "Product_ID",
+          "Product_Name",
+          "Quantity_Unit",
+          "Planning_Priority"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "plants",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/plants.csv",
+        "Rows": 1,
+        "Columns": [
+          "Plant_ID"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "product_plant_mapping",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/product_plant_mapping.csv",
+        "Rows": 2,
+        "Columns": [
+          "Product_ID",
+          "Plant_ID"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "demand",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/demand.csv",
+        "Rows": 7,
+        "Columns": [
+          "Order_Line_ID",
+          "Product_ID",
+          "Status",
+          "Date",
+          "Quantity"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "workload_factors",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/workload_factors.csv",
+        "Rows": 2,
+        "Columns": [
+          "Product_ID",
+          "Workload_Factor",
+          "Factor_Version",
+          "Workload_Unit",
+          "Provenance_Type"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "initial_inventory",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/initial_inventory.csv",
+        "Rows": 2,
+        "Columns": [
+          "Plant_ID",
+          "Product_ID",
+          "Beginning_Inventory",
+          "Beginning_Backlog",
+          "Provenance_Type",
+          "Initial_State_Version"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "external_receipts",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/external_receipts.csv",
+        "Rows": 0,
+        "Columns": [
+          "Receipt_ID",
+          "Plant_ID",
+          "Product_ID",
+          "Week",
+          "External_Receipts_Qty",
+          "Provenance_Type",
+          "Receipt_Schedule_Version"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      },
+      {
+        "Dataset": "weekly_capacity",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/synthetic_demo/weekly_capacity.csv",
+        "Rows": 3,
+        "Columns": [
+          "Plant_ID",
+          "Capacity",
+          "Capacity_Version",
+          "Provenance_Type",
+          "Factor_Version",
+          "Workload_Unit",
+          "Week"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_DEMO",
+        "Version": "portable-synthetic-demo-v1"
+      }
+    ],
+    "Assumptions": [
+      {
+        "Name": "complete_order_extract",
+        "Value": true,
+        "Reason": "No-order internal-lifespan weeks treated as covered zero; edge/outside-lifespan weeks remain UNKNOWN",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      }
+    ],
+    "Derived_Values": [
+      {
+        "Name": "Out_Of_Scope_Receipt_Rows",
+        "Rows": 0
+      },
+      {
+        "Name": "Out_Of_Scope_Capacity_Rows",
+        "Rows": 0
+      }
+    ],
+    "Unavailable_Capabilities": [],
+    "Errors": [],
+    "Warnings": [
+      "USER_PROVIDED means supplied by the user, not independently verified historical fact."
+    ],
+    "Capabilities": {
+      "Demand_Qualification": "READY_WITH_ASSUMPTIONS",
+      "Workload_Planning": "READY_WITH_ASSUMPTIONS",
+      "Sequential_Inventory": "READY_WITH_ASSUMPTIONS",
+      "Backlog_Planning": "READY_WITH_ASSUMPTIONS",
+      "Scenario_Comparison": "READY_WITH_ASSUMPTIONS"
+    }
+  },
+  "Scope": {
+    "Product_IDs": [
+      "1",
+      "2"
+    ],
+    "Selected_Products": 2,
+    "Planning_Horizon": [
+      "2017-01-08",
+      "2017-01-22"
+    ],
+    "Historical_Gross_All_Source": 18.0,
+    "Historical_Qualified_All_Source": 13.0,
+    "Historical_Excluded_All_Source": 5.0,
+    "Horizon_Gross_All_Source": 18.0,
+    "Horizon_Qualified_All_Source": 13.0,
+    "Horizon_Gross_Selected_Cohort": 18.0,
+    "Horizon_Qualified_Selected_Cohort": 13.0,
+    "Horizon_Qualified_Outside_Cohort": 0.0,
+    "Coverage_Status_Counts": {
+      "OBSERVED_DEMAND": 5,
+      "OBSERVED_ZERO": 1
+    },
+    "Quantity_Unit": "EA",
+    "Demand_Basis": "RETROSPECTIVE"
+  },
+  "Finished_At": "2026-11-17T12:38:37.960772+00:00"
+}

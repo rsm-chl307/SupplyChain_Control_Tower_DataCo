@@ -29,7 +29,8 @@ APP_PYTHON = os.environ.get('COPILOT_UAT_APP_PYTHON', '/usr/local/bin/python3')
 PORT = 8765
 URL = f'http://127.0.0.1:{PORT}'
 PASSWORD = secrets.token_urlsafe(24)
-CHROMIUM = ROOT / 'tmp/wp2_browser_uat_phase_a/browsers/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell'
+CHROMIUM = Path(os.environ.get('COPILOT_UAT_CHROMIUM', str(
+    ROOT / 'tmp/wp2_browser_uat_phase_a/browsers/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')))
 
 
 def wait_for_local_server(server: subprocess.Popen) -> None:

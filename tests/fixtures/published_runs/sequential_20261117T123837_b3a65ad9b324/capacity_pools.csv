@@ -1,0 +1,13 @@
+Plant_ID,Baseline_Workload_Capacity,Capacity_Version,Provenance_Type,Factor_Version,Workload_Unit,Order_Date,Scenario,Available_Workload_Capacity,Allocated_Workload,Remaining_Workload_Capacity,Unmet_Workload,Workload_Shortage,Run_ID,Schema_Version
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-08,Baseline,4.0,4.0,0.0,10.0,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-15,Baseline,4.0,4.0,0.0,9.0,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-22,Baseline,4.0,4.0,0.0,7.0,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-08,Capacity_Disruption,3.2,3.2,0.0,10.8,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-15,Capacity_Disruption,3.2,3.2,0.0,10.600000000000001,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-22,Capacity_Disruption,3.2,3.2,0.0,9.399999999999999,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-08,Combined_Stress,3.2,3.2,0.0,12.4,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-15,Combined_Stress,3.2,3.2,0.0,12.5,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-22,Combined_Stress,3.2,3.2,0.0,11.5,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-08,Demand_Surge,4.0,4.0,0.0,11.600000000000001,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-15,Demand_Surge,4.0,4.0,0.0,10.900000000000002,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-22,Demand_Surge,4.0,4.0,0.0,9.100000000000001,True,sequential_20261117T123837_b3a65ad9b324,sequential_v1

@@ -1,0 +1,5 @@
+Product Card Id,Workload_Factor,Workload_Unit,Factor_Version,Provenance_Type,Run_ID,Schema_Version
+SKU-A,2.0,EqWU,synthetic-factor-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-B,1.0,EqWU,synthetic-factor-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-C,3.0,EqWU,synthetic-factor-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-D,1.0,EqWU,synthetic-factor-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1

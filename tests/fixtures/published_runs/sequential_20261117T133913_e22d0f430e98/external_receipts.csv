@@ -1,0 +1,3 @@
+Receipt_ID,Plant_ID,Product Card Id,Order_Date,External_Receipts_Qty,Quantity_Unit,Provenance_Type,Receipt_Schedule_Version,Run_ID,Schema_Version
+R-001,PLANT-1,SKU-B,2017-01-15,2.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+R-002,PLANT-2,SKU-D,2017-01-22,2.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1

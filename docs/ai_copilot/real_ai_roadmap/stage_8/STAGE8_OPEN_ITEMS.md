@@ -11,5 +11,5 @@ Created 2026-12-02 from [STAGE8_ACCEPTANCE_ASSESSMENT.md](STAGE8_ACCEPTANCE_ASSE
 | 5 | Post-test Cloud hygiene: remove `AI_PROCESS_DAILY_QUESTION_LIMIT`; rotate to the permanent password (`scripts/make_ai_access_verifier.py`); decide whether AI stays on; Reboot | Owner | OPEN |
 | 6 | Repository cleanup Phase 5: approve the `tmp/` deletion list ([PHASE5_TMP_DELETION_LIST.md](../../../repository_maintenance/PHASE5_TMP_DELETION_LIST.md)), incl. confirming the EV-01 SQLite state is not needed | Owner | OPEN |
 | 7 | Browser-UAT evidence (≈ 1.2 GB in `tmp/`): keep, or zip off-repo with a manifest | Owner | OPEN |
-| 8 | Repository cleanup Phase 4: decouple code/tests from `tmp/` (changes `dashboard/cloud_paths.py`) | Owner approval, then Claude | OPEN |
+| 8 | Repository cleanup Phase 4: decouple code/tests from `tmp/` (changes `dashboard/cloud_paths.py`) | Claude | DONE 2026-12-02: tests pass on a fresh clone without `tmp/` ([details](../../../repository_maintenance/PHASE5_TMP_DELETION_LIST.md#phase-4--decouple-code-and-tests-from-tmp-done-2026-12-02-owner-approved)); `cloud_paths.py` unchanged; 1 pre-existing P5 harness test failure noted |
 | 9 | Stage 8 acceptance decision (final roadmap stage) | Owner | OPEN |

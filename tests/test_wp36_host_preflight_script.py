@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-SCRIPT = (Path(__file__).resolve().parents[1] / "tmp" /
+SCRIPT = (Path(__file__).resolve().parents[1] / "tools" / "windows_acceptance" /
           "WP3_6_WINDOWS_READ_ONLY_PREFLIGHT.ps1")
 
 

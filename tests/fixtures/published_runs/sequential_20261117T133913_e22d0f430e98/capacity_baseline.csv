@@ -1,0 +1,7 @@
+Plant_ID,Order_Date,Baseline_Workload_Capacity,Workload_Unit,Factor_Version,Capacity_Version,Provenance_Type,Run_ID,Schema_Version
+PLANT-1,2017-01-08,5.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,2017-01-15,3.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,2017-01-22,4.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,2017-01-08,5.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,2017-01-15,4.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,2017-01-22,3.0,EqWU,synthetic-factor-v1,synthetic-acceptance-case-v1,SYNTHETIC_EXAMPLE,sequential_20261117T133913_e22d0f430e98,sequential_v1

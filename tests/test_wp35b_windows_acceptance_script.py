@@ -7,7 +7,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tmp" / "WP3_5_B_WINDOWS_SECURITY_ACCEPTANCE.ps1"
+SCRIPT = ROOT / "tools" / "windows_acceptance" / "WP3_5_B_WINDOWS_SECURITY_ACCEPTANCE.ps1"
 
 
 def test_host_security_script_runs_only_selected_fake_tests():

@@ -19,11 +19,28 @@ Total if all approved: **about 0.9 GB** of 2.6 GB.
 | Path | Reason |
 |---|---|
 | `tmp/wp2_browser_uat_phase_a/venv` (190 MB), `…/browsers` (287 MB) | The Stage 8 Cloud evaluation runner and the browser tests use them |
-| Referenced runs in `tmp/planning_source_runs`, `tmp/user_data_acceptance_2026-11-17` | `dashboard/cloud_paths.py`, tests and scripts depend on them (Phase 4) |
-| `tmp/P5_WINDOWS_HOST_FAKE_*` | `tests/test_windows_fake_bootstrap_compat.py` depends on them (Phase 4) |
+| Referenced runs in `tmp/planning_source_runs`, `tmp/user_data_acceptance_2026-11-17` | After Phase 4, tests use tracked copies in `tests/fixtures/published_runs/`; the originals are still cited by the historical `scripts/phase1_*`/`phase2_*` and are not in an approved deletion group |
+| `tmp/P5_WINDOWS_HOST_FAKE_*`, root `tmp/WP3_*` | After Phase 4, tests read the tracked copies in `tools/windows_acceptance/`; the originals are not in an approved deletion group |
 | Browser-UAT evidence (`phase_1_reliability`, `phase_2_t25`, `phase_2_ui`, `wp2_browser_uat_phase_2/2_fix/3`, others; ≈ 1.17 GB) | Cited 300+ times by accepted reports. The Owner decides: keep, or zip off-repo with a SHA-256 manifest |
 | `tmp/general_reviews/PHASE_1_ASSESSMENT_REPORT.md` | An older copy of `docs/phase_1/PHASE_1_ASSESSMENT_REPORT.md`; it goes with group A if approved |
 
-## Phase 4 (separate approval, not started)
+## Phase 4 — decouple code and tests from `tmp/` (DONE 2026-12-02, Owner-approved)
 
-Move the code-referenced runs and `P5_WINDOWS_HOST_FAKE_*` into tracked fixtures, and make the browser path configurable. This changes `dashboard/cloud_paths.py`, which controls which runs the app is allowed to read, plus several tests and scripts. That is why the plan flags it as architecture-adjacent. After Phase 4, `tmp/` could be deleted entirely, and the tests would pass on a fresh clone.
+Verification was a full test run on a fresh clone without `tmp/` (112 modules), before and after the change.
+
+**Baseline (fresh clone, before):** 3 modules failed and 4 modules ran 0 tests.
+
+| Module | Cause | Fix |
+|---|---|---|
+| `test_phase1_coverage` | Read four accepted runs from `tmp/planning_source_runs` and `tmp/user_data_acceptance_2026-11-17` | Byte-identical copies tracked in `tests/fixtures/published_runs/` (≈ 330 KB); the test reads them there |
+| `test_phase1_ui_layers` | Read `P1_EVIDENCE_ROOT` at import time, although only the evidence-report writer (`main()`) uses it | The variable is read inside `main()` only |
+| `test_synthetic_context_lifecycle` | Not `tmp/`-related: the committed test predates the AI password gate | The pending test-only update (unlock with an offline test verifier) is committed |
+| `test_windows_fake_bootstrap_compat`, `test_wp35b_windows_acceptance_script`, `test_wp36_host_preflight_script`, `test_wp3_generation_deployment` | Read Windows harness scripts from `tmp/`; function-style tests, so `unittest` collects 0 tests | Scripts copied to `tools/windows_acceptance/` (see its README; only self-path references changed); tests read them there |
+
+**Not changed, on purpose:**
+- `dashboard/cloud_paths.py`. Its `tmp/` run roots are optional (a missing root is skipped), and no test needs a pre-existing run there: UI tests create disposable runs at run time. The runtime allowlist therefore stays as approved.
+- Runtime output folders created on demand (`tmp/planning_upgrade_runs` CLI default, `tmp/windows_runner_exchange`). They are working folders, not content dependencies.
+- The historical acceptance scripts `scripts/phase1_*.py` and `scripts/phase2_*.py`. They drive the browser against, and write into, the Phase 1/2 evidence folders (group C), so they remain tied to that evidence.
+- `tests/copilot_browser_uat.py` (opt-in browser UAT): the Chromium path can now be set with `COPILOT_UAT_CHROMIUM`; the default is still `tmp/wp2_browser_uat_phase_a/browsers/…`, which is kept.
+
+**Known pre-existing failure:** `test_windows_fake_bootstrap_compat` fails against both the original `tmp/` script and the copy, because the runner manifest later gained `external_issuer.py`, `trial_budget.py` and `preflight_trial.ps1`, which the superseded P5 bootstrap script does not list. It was hidden because `unittest` does not collect function-style tests. Not fixed (historical P5 harness).

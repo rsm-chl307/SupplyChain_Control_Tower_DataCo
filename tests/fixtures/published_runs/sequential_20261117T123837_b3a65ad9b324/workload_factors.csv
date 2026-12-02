@@ -1,0 +1,3 @@
+Product Card Id,Workload_Factor,Factor_Version,Workload_Unit,Provenance_Type,Run_ID,Schema_Version
+1,2.0,fixture,EqWU,SYNTHETIC_DEMO,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+2,1.0,fixture,EqWU,SYNTHETIC_DEMO,sequential_20261117T123837_b3a65ad9b324,sequential_v1

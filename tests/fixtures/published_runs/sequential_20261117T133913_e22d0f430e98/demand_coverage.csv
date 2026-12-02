@@ -1,0 +1,13 @@
+Plant_ID,Product Card Id,Order_Date,Gross_Demand,Qualified_Demand,Excluded_Demand,Coverage_Status,Coverage_Basis,Eligibility_Version,Run_ID,Schema_Version
+PLANT-1,SKU-A,2017-01-08,6.0,5.0,1.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-A,2017-01-15,3.0,3.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-A,2017-01-22,2.0,2.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-B,2017-01-08,4.0,4.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-B,2017-01-15,4.0,4.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-B,2017-01-22,2.0,2.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-C,2017-01-08,3.0,3.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-C,2017-01-15,4.0,3.0,1.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-C,2017-01-22,3.0,3.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-D,2017-01-08,2.0,2.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-D,2017-01-15,4.0,4.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-D,2017-01-22,4.0,4.0,0.0,OBSERVED_DEMAND,EXPLICIT_WEEKLY_ROWS,synthetic-status-map-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1

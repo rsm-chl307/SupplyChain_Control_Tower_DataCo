@@ -1,0 +1,4 @@
+Plant_ID,Baseline_Workload_Capacity,Capacity_Version,Provenance_Type,Factor_Version,Workload_Unit,Order_Date,Run_ID,Schema_Version
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-08,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-15,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+P1,4.0,fixture,SYNTHETIC_DEMO,fixture,EqWU,2017-01-22,sequential_20261117T123837_b3a65ad9b324,sequential_v1

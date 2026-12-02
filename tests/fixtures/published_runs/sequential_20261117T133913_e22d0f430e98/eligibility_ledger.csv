@@ -1,0 +1,15 @@
+Product Card Id,Plant_ID,Order_Date,Demand_Qty,Status,Quantity_Unit,Source_Record_ID,Gross_Demand,Is_Qualified,Qualified_Demand,Excluded_Demand,Exclusion_Reason,Run_ID,Schema_Version
+SKU-A,PLANT-1,2017-01-08,5.0,RELEASED,EA,csv-record-1,5.0,True,5.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-A,PLANT-1,2017-01-15,3.0,RELEASED,EA,csv-record-2,3.0,True,3.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-A,PLANT-1,2017-01-22,2.0,RELEASED,EA,csv-record-3,2.0,True,2.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-B,PLANT-1,2017-01-08,4.0,RELEASED,EA,csv-record-4,4.0,True,4.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-B,PLANT-1,2017-01-15,4.0,RELEASED,EA,csv-record-5,4.0,True,4.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-B,PLANT-1,2017-01-22,2.0,RELEASED,EA,csv-record-6,2.0,True,2.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-C,PLANT-2,2017-01-08,3.0,RELEASED,EA,csv-record-7,3.0,True,3.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-C,PLANT-2,2017-01-15,3.0,RELEASED,EA,csv-record-8,3.0,True,3.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-C,PLANT-2,2017-01-22,3.0,RELEASED,EA,csv-record-9,3.0,True,3.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-D,PLANT-2,2017-01-08,2.0,RELEASED,EA,csv-record-10,2.0,True,2.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-D,PLANT-2,2017-01-15,4.0,RELEASED,EA,csv-record-11,4.0,True,4.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-D,PLANT-2,2017-01-22,4.0,RELEASED,EA,csv-record-12,4.0,True,4.0,0.0,,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-A,PLANT-1,2017-01-08,1.0,HELD,EA,csv-record-13,1.0,False,0.0,1.0,HELD,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SKU-C,PLANT-2,2017-01-15,1.0,HELD,EA,csv-record-14,1.0,False,0.0,1.0,HELD,sequential_20261117T133913_e22d0f430e98,sequential_v1

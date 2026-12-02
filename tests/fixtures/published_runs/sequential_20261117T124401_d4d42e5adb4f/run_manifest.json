@@ -1,0 +1,537 @@
+{
+  "Run_ID": "sequential_20261117T124401_d4d42e5adb4f",
+  "Schema_Version": "sequential_v1",
+  "Execution_Status": "FAILED",
+  "Validation_Status": "FAILED",
+  "Publication_Status": "UNPUBLISHED",
+  "Started_At": "2026-11-17T12:44:01.393248+00:00",
+  "Configuration": {
+    "data_mode": "USER_DATA",
+    "source_profile": "DATACO_REFERENCE",
+    "assumption_version": "dataco-reference-synthetic-planning-v1",
+    "planning_interpretation": "RETROSPECTIVE",
+    "planning_start_week": "2017-01-01",
+    "planning_end_week": "2017-03-26",
+    "product_ids": [
+      "37",
+      "44",
+      "93",
+      "116",
+      "134",
+      "135",
+      "172",
+      "191",
+      "235",
+      "249",
+      "273",
+      "276",
+      "278",
+      "282",
+      "365",
+      "403",
+      "502",
+      "564",
+      "565",
+      "567",
+      "572",
+      "627",
+      "642",
+      "703",
+      "728",
+      "771",
+      "775",
+      "778",
+      "792",
+      "793",
+      "797",
+      "804",
+      "810",
+      "818",
+      "821",
+      "822",
+      "823",
+      "825",
+      "828",
+      "835",
+      "885",
+      "886",
+      "893",
+      "897",
+      "905",
+      "906",
+      "917",
+      "924",
+      "926",
+      "957",
+      "977",
+      "1004",
+      "1014",
+      "1073"
+    ],
+    "demand_format": "ORDER_LINES",
+    "source_is_complete": true,
+    "status_eligibility": {
+      "COMPLETE": true,
+      "CLOSED": true,
+      "PROCESSING": true,
+      "CANCELED": false,
+      "SUSPECTED_FRAUD": false,
+      "ON_HOLD": false,
+      "PAYMENT_REVIEW": false,
+      "PENDING": false,
+      "PENDING_PAYMENT": false
+    },
+    "unknown_status_policy": "EXCLUDE",
+    "forced_excluded_statuses": [
+      "CANCELED",
+      "SUSPECTED_FRAUD"
+    ],
+    "eligibility_version": "dataco-owner-approved-20261117",
+    "priority_value_mapping": {
+      "A": 3,
+      "B": 2,
+      "C": 1
+    },
+    "quantity_step": 0,
+    "allocation_policy": "PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT",
+    "scenarios": [
+      {
+        "Scenario": "Baseline",
+        "Demand_Multiplier": 1.0,
+        "Capacity_Multiplier": 1.0,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Demand_Surge",
+        "Demand_Multiplier": 1.1,
+        "Capacity_Multiplier": 1.0,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Capacity_Disruption",
+        "Demand_Multiplier": 1.0,
+        "Capacity_Multiplier": 0.8,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      },
+      {
+        "Scenario": "Combined_Stress",
+        "Demand_Multiplier": 1.1,
+        "Capacity_Multiplier": 0.8,
+        "Disruption_Plants": [
+          "P1"
+        ],
+        "Disruption_Weeks": null,
+        "Backlog_Policy": "CARRY_FORWARD"
+      }
+    ],
+    "assumptions": {
+      "quantity_unit": "EA",
+      "opening_backlog": "ZERO",
+      "external_receipts": "NONE"
+    },
+    "capacity_calibration": {
+      "start_week": "2017-01-01",
+      "end_week": "2017-03-26",
+      "target_utilization": 0.75,
+      "capacity_version": "dataco-cohort-synthetic-capacity-v1"
+    },
+    "files": {
+      "products": {
+        "path": "../../../data/master/dim_product.csv",
+        "columns": {
+          "Product_ID": "Product Card Id",
+          "Product_Name": "Product Name"
+        },
+        "provenance": "REFERENCE_DATA",
+        "encoding": "utf-8"
+      },
+      "plants": {
+        "path": "../../../data/master/dim_plant.csv",
+        "columns": {
+          "Plant_ID": "Plant_ID",
+          "Plant_Name": "Plant_Name"
+        },
+        "provenance": "SYNTHETIC_REFERENCE_NETWORK",
+        "encoding": "utf-8"
+      },
+      "product_plant_mapping": {
+        "path": "../../../data/master/product_plant_mapping.csv",
+        "columns": {
+          "Product_ID": "Product Card Id",
+          "Plant_ID": "Plant_ID"
+        },
+        "provenance": "SYNTHETIC_REFERENCE_NETWORK",
+        "encoding": "utf-8"
+      },
+      "demand": {
+        "path": "../../../data/raw/DataCoSupplyChainDataset.csv",
+        "columns": {
+          "Product_ID": "Product Card Id",
+          "Order_Line_ID": "Order Item Id",
+          "Status": "Order Status",
+          "Date": "order date (DateOrders)",
+          "Quantity": "Order Item Quantity"
+        },
+        "provenance": "REFERENCE_DATA",
+        "encoding": "latin1"
+      },
+      "priorities": {
+        "path": "../../../data/processed/product_abc_classification.csv",
+        "columns": {
+          "Product_ID": "Product Card Id",
+          "Planning_Priority": "ABC_Class"
+        },
+        "provenance": "DERIVED_FULL_HISTORY_REFERENCE",
+        "encoding": "utf-8"
+      },
+      "workload_factors": {
+        "path": "synthetic_workload_factors.csv",
+        "columns": {},
+        "provenance": "SYNTHETIC_ASSUMPTION",
+        "encoding": "utf-8"
+      },
+      "initial_inventory": {
+        "path": "synthetic_initial_inventory.csv",
+        "columns": {},
+        "provenance": "SYNTHETIC_ASSUMPTION",
+        "encoding": "utf-8"
+      }
+    }
+  },
+  "Source_Hashes": {
+    "/workspace/SupplyChain_Control_Tower_DataCo/data/master/dim_product.csv": "0f9172af3abc1e44ae6fb81e4d4c6fa1a0635b91be6b678b0e40beb3b96a9000",
+    "/workspace/SupplyChain_Control_Tower_DataCo/data/master/dim_plant.csv": "d8eaaf842d93a79c4c124d04ae177acf40ce2f65b013ad716f8e3dc8c3e16c22",
+    "/workspace/SupplyChain_Control_Tower_DataCo/data/master/product_plant_mapping.csv": "e3fefe021007fde09f404fa45f148a748e7ffe27cf2b862b73087aeb86cb2222",
+    "/workspace/SupplyChain_Control_Tower_DataCo/data/processed/product_abc_classification.csv": "06dfdafe9dcd28cb636bd94279696a75767f827895f751b09dafcf03065f512a",
+    "/workspace/SupplyChain_Control_Tower_DataCo/data/raw/DataCoSupplyChainDataset.csv": "fa6d022ed437155e1a2f0378710602848703c8a7f203f7ff5d77805bf8480aa6",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/dataco_reference/synthetic_workload_factors.csv": "2e8ae83edd096926cf105a9af3be62d8ac76387a822091a275c92f881f3da526",
+    "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/dataco_reference/synthetic_initial_inventory.csv": "276bd92ab10cd9d03cbf33fd8e4459c3f89d6eb7a4ac771523101423cf33c2f3"
+  },
+  "Artifacts": {},
+  "Environment": {
+    "Python": "3.10.20",
+    "Pandas": "2.3.3"
+  },
+  "Limitations": [
+    "Demand basis is declared by the source configuration; no forecast model is generated.",
+    "Synthetic workload standards and capacity recipes must be labeled in input assumptions.",
+    "Cross-product ranking retains product priority; backlog is served first within each product.",
+    "Receipt Order_Date is explicitly the week supply is usable.",
+    "No production lead-time configuration or procurement optimization."
+  ],
+  "Data_Mode": "USER_DATA",
+  "Input_Validation": {
+    "Status": "READY",
+    "Data_Mode": "USER_DATA",
+    "Sources": [
+      {
+        "Dataset": "products",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/data/master/dim_product.csv",
+        "Rows": 118,
+        "Columns": [
+          "Product_ID",
+          "Product_Name",
+          "Category Name",
+          "Department Name"
+        ],
+        "Column_Mapping": {
+          "Product_ID": "Product Card Id",
+          "Product_Name": "Product Name"
+        },
+        "Classification": "REFERENCE_DATA",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "plants",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/data/master/dim_plant.csv",
+        "Rows": 3,
+        "Columns": [
+          "Plant_ID",
+          "Plant_Name",
+          "Focus_Department",
+          "Primary_Risk"
+        ],
+        "Column_Mapping": {
+          "Plant_ID": "Plant_ID",
+          "Plant_Name": "Plant_Name"
+        },
+        "Classification": "SYNTHETIC_REFERENCE_NETWORK",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "product_plant_mapping",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/data/master/product_plant_mapping.csv",
+        "Rows": 118,
+        "Columns": [
+          "Product_ID",
+          "Product Name",
+          "Department Name",
+          "Plant_ID"
+        ],
+        "Column_Mapping": {
+          "Product_ID": "Product Card Id",
+          "Plant_ID": "Plant_ID"
+        },
+        "Classification": "SYNTHETIC_REFERENCE_NETWORK",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "priorities",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/data/processed/product_abc_classification.csv",
+        "Rows": 118,
+        "Columns": [
+          "Product_ID",
+          "Product Name",
+          "Total_Demand",
+          "Demand_Share",
+          "Cumulative_Demand_Share",
+          "Planning_Priority"
+        ],
+        "Column_Mapping": {
+          "Product_ID": "Product Card Id",
+          "Planning_Priority": "ABC_Class"
+        },
+        "Classification": "DERIVED_FULL_HISTORY_REFERENCE",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "demand",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/data/raw/DataCoSupplyChainDataset.csv",
+        "Rows": 180519,
+        "Columns": [
+          "Type",
+          "Days for shipping (real)",
+          "Days for shipment (scheduled)",
+          "Benefit per order",
+          "Sales per customer",
+          "Delivery Status",
+          "Late_delivery_risk",
+          "Category Id",
+          "Category Name",
+          "Customer City",
+          "Customer Country",
+          "Customer Email",
+          "Customer Fname",
+          "Customer Id",
+          "Customer Lname",
+          "Customer Password",
+          "Customer Segment",
+          "Customer State",
+          "Customer Street",
+          "Customer Zipcode",
+          "Department Id",
+          "Department Name",
+          "Latitude",
+          "Longitude",
+          "Market",
+          "Order City",
+          "Order Country",
+          "Order Customer Id",
+          "Date",
+          "Order Id",
+          "Order Item Cardprod Id",
+          "Order Item Discount",
+          "Order Item Discount Rate",
+          "Order_Line_ID",
+          "Order Item Product Price",
+          "Order Item Profit Ratio",
+          "Quantity",
+          "Sales",
+          "Order Item Total",
+          "Order Profit Per Order",
+          "Order Region",
+          "Order State",
+          "Status",
+          "Order Zipcode",
+          "Product_ID",
+          "Product Category Id",
+          "Product Description",
+          "Product Image",
+          "Product Name",
+          "Product Price",
+          "Product Status",
+          "shipping date (DateOrders)",
+          "Shipping Mode"
+        ],
+        "Column_Mapping": {
+          "Product_ID": "Product Card Id",
+          "Order_Line_ID": "Order Item Id",
+          "Status": "Order Status",
+          "Date": "order date (DateOrders)",
+          "Quantity": "Order Item Quantity"
+        },
+        "Classification": "REFERENCE_DATA",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "workload_factors",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/dataco_reference/synthetic_workload_factors.csv",
+        "Rows": 118,
+        "Columns": [
+          "Product_ID",
+          "Workload_Factor",
+          "Workload_Unit",
+          "Factor_Version"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_ASSUMPTION",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      },
+      {
+        "Dataset": "initial_inventory",
+        "Path": "/workspace/SupplyChain_Control_Tower_DataCo/examples/planning/dataco_reference/synthetic_initial_inventory.csv",
+        "Rows": 54,
+        "Columns": [
+          "Product_ID",
+          "Plant_ID",
+          "Beginning_Inventory",
+          "Week"
+        ],
+        "Column_Mapping": {},
+        "Classification": "SYNTHETIC_ASSUMPTION",
+        "Version": "dataco-reference-synthetic-planning-v1"
+      }
+    ],
+    "Assumptions": [
+      {
+        "Name": "quantity_unit",
+        "Value": "EA",
+        "Reason": "Product quantity unit absent from supplied master",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      },
+      {
+        "Name": "complete_order_extract",
+        "Value": true,
+        "Reason": "No-order internal-lifespan weeks treated as covered zero; edge/outside-lifespan weeks remain UNKNOWN",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      },
+      {
+        "Name": "opening_backlog",
+        "Value": "ZERO",
+        "Reason": "Opening obligations unknown; explicit zero scenario assumption",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      },
+      {
+        "Name": "external_receipts",
+        "Value": "NONE",
+        "Reason": "No external supply modeled; not a claim about historical procurement",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      },
+      {
+        "Name": "capacity_calibration",
+        "Value": {
+          "start_week": "2017-01-01",
+          "end_week": "2017-03-26",
+          "target_utilization": 0.75,
+          "capacity_version": "dataco-cohort-synthetic-capacity-v1"
+        },
+        "Reason": "Demand-calibrated workload capacity is synthetic, not measured production capacity",
+        "Classification": "SYNTHETIC_ASSUMPTION"
+      }
+    ],
+    "Derived_Values": [],
+    "Unavailable_Capabilities": [],
+    "Errors": [],
+    "Warnings": [
+      "USER_PROVIDED means supplied by the user, not independently verified historical fact."
+    ],
+    "Capabilities": {
+      "Demand_Qualification": "READY_WITH_ASSUMPTIONS",
+      "Workload_Planning": "READY_WITH_ASSUMPTIONS",
+      "Sequential_Inventory": "READY_WITH_ASSUMPTIONS",
+      "Backlog_Planning": "READY_WITH_ASSUMPTIONS",
+      "Scenario_Comparison": "READY_WITH_ASSUMPTIONS"
+    }
+  },
+  "Scope": {
+    "Product_IDs": [
+      "37",
+      "44",
+      "93",
+      "116",
+      "134",
+      "135",
+      "172",
+      "191",
+      "235",
+      "249",
+      "273",
+      "276",
+      "278",
+      "282",
+      "365",
+      "403",
+      "502",
+      "564",
+      "565",
+      "567",
+      "572",
+      "627",
+      "642",
+      "703",
+      "728",
+      "771",
+      "775",
+      "778",
+      "792",
+      "793",
+      "797",
+      "804",
+      "810",
+      "818",
+      "821",
+      "822",
+      "823",
+      "825",
+      "828",
+      "835",
+      "885",
+      "886",
+      "893",
+      "897",
+      "905",
+      "906",
+      "917",
+      "924",
+      "926",
+      "957",
+      "977",
+      "1004",
+      "1014",
+      "1073"
+    ],
+    "Selected_Products": 54,
+    "Planning_Horizon": [
+      "2017-01-01",
+      "2017-03-26"
+    ],
+    "Historical_Gross_All_Source": 384079.0,
+    "Historical_Qualified_All_Source": 214705.0,
+    "Historical_Excluded_All_Source": 169374.0,
+    "Horizon_Gross_All_Source": 34721.0,
+    "Horizon_Qualified_All_Source": 19374.0,
+    "Horizon_Gross_Selected_Cohort": 34721.0,
+    "Horizon_Qualified_Selected_Cohort": 19374.0,
+    "Horizon_Qualified_Outside_Cohort": 0.0,
+    "Coverage_Status_Counts": {
+      "OUT_OF_SCOPE": 6032,
+      "OBSERVED_DEMAND": 543,
+      "OBSERVED_ZERO": 159
+    },
+    "Quantity_Unit": "EA",
+    "Demand_Basis": "RETROSPECTIVE"
+  },
+  "Failure_Detail": "ValueError: Remaining_Workload_Capacity: finite nonnegative values required"
+}

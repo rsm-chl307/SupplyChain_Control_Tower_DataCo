@@ -4,10 +4,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ACCEPTANCE = ROOT / "tmp" / "WP3_WINDOWS_NATIVE_FAKE_ACCEPTANCE.ps1"
+ACCEPTANCE = ROOT / "tools" / "windows_acceptance" / "WP3_WINDOWS_NATIVE_FAKE_ACCEPTANCE.ps1"
 DEPLOY = ROOT / "tools" / "windows_api_runner" / "deploy_generation.ps1"
-HOST = ROOT / "tmp" / "WP3_WINDOWS_NATIVE_FAKE_HOST.py"
-CONTAINER = ROOT / "tmp" / "WP3_WINDOWS_NATIVE_FAKE_CONTAINER.py"
+HOST = ROOT / "tools" / "windows_acceptance" / "WP3_WINDOWS_NATIVE_FAKE_HOST.py"
+CONTAINER = ROOT / "tools" / "windows_acceptance" / "WP3_WINDOWS_NATIVE_FAKE_CONTAINER.py"
 
 
 def test_ready_count_task_is_allowed_without_lifecycle_mutation():

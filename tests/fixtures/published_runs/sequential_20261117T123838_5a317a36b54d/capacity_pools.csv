@@ -1,0 +1,13 @@
+Plant_ID,Order_Date,Baseline_Workload_Capacity,Workload_Unit,Factor_Version,Capacity_Version,Provenance_Type,Scenario,Available_Workload_Capacity,Allocated_Workload,Remaining_Workload_Capacity,Unmet_Workload,Workload_Shortage,Run_ID,Schema_Version
+SITE-1,2017-01-08,4,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Baseline,4.0,4.0,0.0,10.0,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-15,6,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Baseline,6.0,6.0,0.0,7.0,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-22,0,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Baseline,0.0,0.0,0.0,7.0,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-08,4,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Capacity_Disruption,3.2,3.2,0.0,10.8,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-15,6,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Capacity_Disruption,4.800000000000001,4.800000000000001,0.0,9.0,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-22,0,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Capacity_Disruption,0.0,0.0,0.0,9.0,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-08,4,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Combined_Stress,3.2,3.2,0.0,12.4,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-15,6,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Combined_Stress,4.800000000000001,4.800000000000001,0.0,10.899999999999999,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-22,0,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Combined_Stress,0.0,0.0,0.0,11.1,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-08,4,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Demand_Surge,4.0,4.0,0.0,11.600000000000001,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-15,6,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Demand_Surge,6.0,6.0,0.0,8.900000000000002,True,sequential_20261117T123838_5a317a36b54d,sequential_v1
+SITE-1,2017-01-22,0,EqWU,user-example-v1,user-csv-example-v1,SYNTHETIC_EXAMPLE,Demand_Surge,0.0,0.0,0.0,9.100000000000001,True,sequential_20261117T123838_5a317a36b54d,sequential_v1

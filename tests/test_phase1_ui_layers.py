@@ -8,7 +8,6 @@ from unittest.mock import patch
 
 REPO=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(REPO))
-ROOT=Path(os.environ['P1_EVIDENCE_ROOT']).resolve()
 
 
 class NegativePresentationTests(unittest.TestCase):
@@ -91,6 +90,8 @@ with patch('src.comparison_io.load_comparison_input',return_value=ref):
 
 
 def main():
+    # Evidence writer only: the test cases themselves need no evidence folder.
+    ROOT=Path(os.environ['P1_EVIDENCE_ROOT']).resolve()
     records=[]
     class Recorder(unittest.TextTestResult):
         def addSuccess(self,t):super().addSuccess(t);records.append({'id':t.id(),'status':'PASS'})

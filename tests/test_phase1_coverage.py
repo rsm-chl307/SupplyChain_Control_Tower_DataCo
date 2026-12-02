@@ -20,11 +20,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = Path(os.environ.get('PHASE1_EVIDENCE_ROOT', ROOT / 'tmp/phase_1_reliability/20261119T034337Z_f91753'))
+# Tracked, byte-identical copies of the accepted 2026-11-17 runs (originally under tmp/).
+FIXTURE_RUNS = ROOT / 'tests/fixtures/published_runs'
 RUNS = {
-    'user_data': ROOT / 'tmp/user_data_acceptance_2026-11-17/runs/sequential_20261117T133913_e22d0f430e98',
-    'synthetic_demo': ROOT / 'tmp/planning_source_runs/sequential_20261117T123837_b3a65ad9b324',
-    'zero': ROOT / 'tmp/planning_source_runs/sequential_20261117T123838_5a317a36b54d',
-    'reject': ROOT / 'tmp/planning_source_runs/sequential_20261117T124401_d4d42e5adb4f',
+    'user_data': FIXTURE_RUNS / 'sequential_20261117T133913_e22d0f430e98',
+    'synthetic_demo': FIXTURE_RUNS / 'sequential_20261117T123837_b3a65ad9b324',
+    'zero': FIXTURE_RUNS / 'sequential_20261117T123838_5a317a36b54d',
+    'reject': FIXTURE_RUNS / 'sequential_20261117T124401_d4d42e5adb4f',
 }
 
 

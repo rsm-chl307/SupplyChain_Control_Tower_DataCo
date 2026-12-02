@@ -1,0 +1,5 @@
+Plant_ID,Product Card Id,Beginning_Inventory,Quantity_Unit_x,Beginning_Backlog,Quantity_Unit_y,Provenance_Type,Initial_State_Version,Run_ID,Schema_Version
+PLANT-1,SKU-A,1.0,EA,0.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-1,SKU-B,0.0,EA,0.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-C,1.0,EA,0.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1
+PLANT-2,SKU-D,0.0,EA,0.0,EA,SYNTHETIC_EXAMPLE,synthetic-acceptance-case-v1,sequential_20261117T133913_e22d0f430e98,sequential_v1

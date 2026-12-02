@@ -1,0 +1,36 @@
+Check_ID,Message,Passed,Rows_Checked,Run_ID,Schema_Version
+SEQ-ALLOCATION,independent priority and greedy workload allocation,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-CONSERVATION,"independent stock, obligation and cohort fulfillment balances",True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-FACTOR,factor value/unit/version from source,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-IDENTITY,preserve exact source scenario/product/week identity,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-LOSS-MODE,loss mode has no carried obligations,True,12,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-OPENING,opening state continuity,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POLICY,explicit consistent source policy,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL,unique shared workload pool balances,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-IDENTITY,preserve unique pool identities,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Available_Workload_Capacity present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Available_Workload_Capacity preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Baseline_Workload_Capacity present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Baseline_Workload_Capacity preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Capacity_Version present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Capacity_Version preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Factor_Version present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Factor_Version preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Provenance_Type present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Provenance_Type preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Workload_Unit present,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-POOL-SOURCE,pool source column Workload_Unit preserved,True,30,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-RECEIPT,declared available-week receipts only,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-REQUIREMENT,independent uncovered-obligation requirement,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Backlog_Policy,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Coverage_Basis,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Coverage_Status,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Eligibility_Version,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Excluded_Demand,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Gross_Demand,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Incremental_Demand,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Planning_Priority,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Product Name,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Qualified_Demand,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Quantity_Unit,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1
+SEQ-SOURCE,preserve Scenario_Qualified_Demand,True,60,sequential_20261117T133913_e22d0f430e98,sequential_v1

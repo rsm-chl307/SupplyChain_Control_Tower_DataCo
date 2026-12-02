@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_fake_bootstrap_is_compatible_and_isolated():
-    script = (ROOT / "tmp/P5_WINDOWS_HOST_FAKE_E2E_BOOTSTRAP.ps1").read_text()
-    harness = (ROOT / "tmp/P5_WINDOWS_HOST_FAKE_WORKER_E2E.py").read_text()
+    script = (ROOT / "tools/windows_acceptance/P5_WINDOWS_HOST_FAKE_E2E_BOOTSTRAP.ps1").read_text()
+    harness = (ROOT / "tools/windows_acceptance/P5_WINDOWS_HOST_FAKE_WORKER_E2E.py").read_text()
     assert "tools/__init__.py" not in script
     assert "Disabled Auto-Run policy was not initialized" not in script
     assert "if (Test-Path $policyPath)" in script

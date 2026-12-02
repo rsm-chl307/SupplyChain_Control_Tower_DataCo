@@ -1,0 +1,8 @@
+Order Item Id,Product Card Id,Order Status,order date (DateOrders),Order Item Quantity,Source_Order_Date,Order_Date,Plant_ID,Is_Qualified,Exclusion_Reason,Eligibility_Version,Gross_Demand,Qualified_Demand,Excluded_Demand,Run_ID,Schema_Version
+1,1,COMPLETE,2017-01-02,6,2017-01-02,2017-01-08,P1,True,,synthetic-fixture-v1,6,6,0,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+2,2,COMPLETE,2017-01-02,4,2017-01-02,2017-01-08,P1,True,,synthetic-fixture-v1,4,4,0,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+3,1,COMPLETE,2017-01-09,1,2017-01-09,2017-01-15,P1,True,,synthetic-fixture-v1,1,1,0,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+4,2,COMPLETE,2017-01-09,1,2017-01-09,2017-01-15,P1,True,,synthetic-fixture-v1,1,1,0,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+5,1,COMPLETE,2017-01-22,1,2017-01-22,2017-01-22,P1,True,,synthetic-fixture-v1,1,1,0,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+6,2,CANCELED,2017-01-22,2,2017-01-22,2017-01-22,P1,False,CANCELED,synthetic-fixture-v1,2,0,2,sequential_20261117T123837_b3a65ad9b324,sequential_v1
+7,1,SUSPECTED_FRAUD,2017-01-22,3,2017-01-22,2017-01-22,P1,False,SUSPECTED_FRAUD,synthetic-fixture-v1,3,0,3,sequential_20261117T123837_b3a65ad9b324,sequential_v1

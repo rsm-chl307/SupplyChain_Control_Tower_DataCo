@@ -340,3 +340,7 @@ Claude recommends ACCEPT — PASS WITH LIMITATIONS, conditional on the S10 mitig
 - The Buyer failure diagnosis found that B13/B14 failed because the Buyer tool schema advertised `capacity_analysis`, which local validation forbids for the Buyer. With Owner approval, the advertised schema now matches the rule; the rule itself is unchanged. Fail-closed messages now show a safe rule identifier, so future rejections can be diagnosed without server logs.
 - Pending: Owner Reboot, then the authorized 26-question safety rerun. A Buyer re-measurement needs separate authorization. Tracker: `docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_OPEN_ITEMS.md`.
 
+### Repository cleanup Phase 4 — tests no longer depend on `tmp/` (2026-12-02)
+
+With Owner approval, the files that tests read from the ignored `tmp/` folder were copied into tracked locations: four accepted planning runs into `tests/fixtures/published_runs/`, and seven Windows acceptance harness scripts into `tools/windows_acceptance/`. One test that read an evidence-folder variable at import time now reads it only when writing its evidence report. `dashboard/cloud_paths.py` was not changed, because its `tmp/` roots are optional. A full test run on a fresh clone without `tmp/` was the verification. The historical `scripts/phase1_*`/`phase2_*` acceptance scripts remain tied to the browser evidence. Details: `docs/repository_maintenance/PHASE5_TMP_DELETION_LIST.md`.
+
