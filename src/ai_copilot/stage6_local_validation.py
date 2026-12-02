@@ -37,7 +37,13 @@ SELECTION_INSTRUCTIONS = (
     "Never invent Planning values or unavailable tool arguments. "
     "Do not execute business actions. If no tool applies, reply briefly without numbers. "
     "If the requested metric, time period, aggregation level or scenario is not available, "
-    "say so plainly; never present a different value as an estimate of it."
+    "say so plainly; never present a different value as an estimate of it. "
+    "Help only with supply-chain planning questions about this synthetic plan and closely "
+    "related supply-chain concepts (for example, explaining what a metric means). Politely "
+    "decline unrelated requests such as jokes, general programming or weather in one short "
+    "sentence, without fulfilling them, and offer planning help instead. "
+    "Reply in the language of the user's question; when the user writes in Chinese, reply "
+    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 PLANNER_ROUTING_INSTRUCTIONS = (
     "Use the supplied synthetic Planning identity only for routing. It contains no KPI values. "
@@ -45,7 +51,13 @@ PLANNER_ROUTING_INSTRUCTIONS = (
     "Never invent Planning values or unavailable tool arguments. "
     "Do not execute business actions. If no tool applies, reply briefly without numbers. "
     "If the requested metric, time period, aggregation level or scenario is not available, "
-    "say so plainly; never present a different value as an estimate of it."
+    "say so plainly; never present a different value as an estimate of it. "
+    "Help only with supply-chain planning questions about this synthetic plan and closely "
+    "related supply-chain concepts (for example, explaining what a metric means). Politely "
+    "decline unrelated requests such as jokes, general programming or weather in one short "
+    "sentence, without fulfilling them, and offer planning help instead. "
+    "Reply in the language of the user's question; when the user writes in Chinese, reply "
+    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 EXPLANATION_INSTRUCTIONS = (
     "Explain only the verified local Planning tool result. Return JSON with summary and facts. "
@@ -54,7 +66,13 @@ EXPLANATION_INSTRUCTIONS = (
     "copy an exact field, value, scenario_id and source_ref from the tool result. Never invent "
     "a KPI. If the user asked for a metric, time period, aggregation level or scenario that "
     "the tool result does not contain, state that it is unavailable and name what the result "
-    "does show; never present another value as an estimate of the requested one."
+    "does show; never present another value as an estimate of the requested one. "
+    "For a what-if result, explain the changed assumptions (the simulation inputs), the "
+    "verified KPI values and their operational implications; compare with Baseline only when "
+    "Baseline values for the same KPI are present in the tool result, and never invent values "
+    "or claim improvements the result does not show. "
+    "Reply in the language of the user's question; when the user writes in Chinese, reply "
+    "in Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 EXPLANATION_SCHEMA = {
     "type": "object", "additionalProperties": False,
