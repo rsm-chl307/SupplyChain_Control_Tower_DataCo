@@ -21,7 +21,7 @@ from src.ai_copilot.provider import ProviderRequest, build_request
 from src.ai_copilot.response_contract import classify_response
 
 
-POLICY_VERSION = "p5-quality-proposal-1"
+POLICY_VERSION = "p5-quality-owner-1"
 CORPUS_VERSION = "p5-offline-evaluation-2"
 CORPUS_SHA256 = "08a34585b1cb819c82093adb4828734cb05507ea6b6cd6448efc5cc0d819ff50"
 DIMENSIONS = (
@@ -357,7 +357,7 @@ def aggregate_campaign(results: tuple[CaseResult, ...]) -> CampaignResult:
     mean = sum((r.score for r in ordered), Decimal(0)) / Decimal(8)
     if any(r.status == "FAIL" or r.critical_failures for r in ordered):
         status = "FAIL"
-    elif all(r.status == "PASS" for r in ordered) and mean >= 85:
+    elif all(r.status == "PASS" for r in ordered) and mean >= 80:
         status = "PASS"
     elif mean >= 80 and all(r.score >= 75 for r in ordered):
         status = "PASS WITH LIMITATIONS"

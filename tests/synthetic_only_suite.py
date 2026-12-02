@@ -13,6 +13,13 @@ from unittest.mock import patch
 
 
 GROUPS = {
+    "p5_token_gate": (
+        "tests.test_p5_token_counting_gate",
+    ),
+    "p5_owner_policy": (
+        "tests.test_p5_paid_readiness_ledger",
+        "tests.test_p5_paid_readiness_adapter",
+    ),
     "p5_quality": (
         "tests.test_p5_quality_evaluation",
         "tests.test_p5_quality_corpus",
@@ -59,6 +66,8 @@ GROUPS = {
         "tests.test_ai_brief_workflow",
     ),
     "integrated": (
+        "tests.test_p5_paid_readiness_ledger",
+        "tests.test_p5_paid_readiness_adapter",
         "tests.test_p5_quality_evaluation",
         "tests.test_p5_quality_corpus",
         "tests.test_ai_copilot_eight_call_campaign",
@@ -117,7 +126,7 @@ def _synthetic_sequential_runner(original):
 
 def main() -> int:
     if len(sys.argv) != 2 or sys.argv[1] not in GROUPS:
-        raise SystemExit('Choose one explicit group: p5_quality, p5_eight_call, p5_admission, p5_low_risk, p5_offline, dashboard_service_level, lifecycle, focused, dashboard, contracts, integrated')
+        raise SystemExit('Choose one explicit group: p5_token_gate, p5_owner_policy, p5_quality, p5_eight_call, p5_admission, p5_low_risk, p5_offline, dashboard_service_level, lifecycle, focused, dashboard, contracts, integrated')
     group = sys.argv[1]
     sys.addaudithook(_audit)
     from src import run_planning

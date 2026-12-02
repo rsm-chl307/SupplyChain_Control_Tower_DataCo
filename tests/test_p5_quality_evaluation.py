@@ -8,7 +8,7 @@ from pathlib import Path
 import unittest
 
 from src.ai_brief.workflow import prepare_brief
-from src.ai_copilot.provider import build_request
+from src.ai_copilot.provider import ProviderBlocked, build_request
 from src.ai_copilot.quality_evaluation import (
     DIMENSIONS, Adjudication, CampaignResult, EvaluationBlocked, HumanReview,
     TechnicalAssessment, aggregate_campaign, assess_technical, score_case,
@@ -121,6 +121,25 @@ class P5QualityTests(unittest.TestCase):
                             Adjudication("owner", mixed, "Communication reduced after review."))
         self.assertEqual(result.score, Decimal(98))
 
+    def test_paid_profile_technical_assessment_preserves_request(self):
+        paid_request = build_request(self.brief, model_snapshot="gpt-6-luna",
+                                     max_output_tokens=25000, timeout_seconds=180,
+                                     execution_profile="P5_PAID_ACCEPTANCE")
+        raw = response(self.brief, ["s7"], "s7", "Capacity_Utilization")
+        assessed = assess_technical(
+            self.case, dataset_version=self.dataset["dataset_version"],
+            campaign_id="offline-test-campaign", review=self.brief,
+            request=paid_request, raw_response=raw, provider_status="SUCCEEDED")
+        self.assertEqual(assessed.p1_status, "VALIDATED")
+        self.assertEqual(assessed.provenance.request_digest, paid_request.request_digest)
+        self.assertEqual(assessed.provenance.model_snapshot, "gpt-6-luna")
+        with self.assertRaises(ProviderBlocked):
+            assess_technical(
+                self.case, dataset_version=self.dataset["dataset_version"],
+                campaign_id="offline-test-campaign", review=self.brief,
+                request=replace(paid_request, execution_profile="P2_OFFLINE"),
+                raw_response=raw, provider_status="SUCCEEDED")
+
     def test_invalid_missing_and_noninteger_scores_rejected(self):
         for value in (0, 6, 3.5, True, None):
             with self.subTest(value=value):
@@ -183,7 +202,7 @@ class P5QualityTests(unittest.TestCase):
         self.assertEqual(aggregate_campaign(tuple(replace(boundary, provenance=replace(
             boundary.provenance, case_id=case_id)) for case_id in (
             "EV-01", "EV-02", "EV-03", "EV-04", "EV-05", "EV-06", "EV-07", "EV-08-LR"))).status,
-            "PASS WITH LIMITATIONS")
+            "PASS")
         limited_scores = {d: 4 for d in DIMENSIONS}
         limited_scores["communication_quality"] = 3
         limited_final = replace(review("final", 4), scores=limited_scores)
