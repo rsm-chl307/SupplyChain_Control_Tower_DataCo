@@ -113,8 +113,10 @@ def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.Dat
                       initial_state: pd.DataFrame) -> list[dict]:
     """Baseline KPIs, engine deltas, the binding plant-week and the most affected product."""
     alias = _aliases(initial_state)
+    # The record kind (BASELINE_KPI) identifies these as Baseline values. No "Scenario"
+    # value is included: Run 3 showed the model then cited it as the fact's scenario_id
+    # (Owner-approved fix, 2026-12-02).
     baseline = {field: float(base_row[field]) for field in fields}
-    baseline["Scenario"] = "Baseline"
     # *_Change columns are calculated by the KPI engine against Baseline.
     deltas = {field: float(row[field]) for field in DELTA_FIELDS}
     what_if = pools[pools.Scenario.eq("Stage6_WhatIf")].copy()

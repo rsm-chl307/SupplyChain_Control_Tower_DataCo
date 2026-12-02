@@ -51,7 +51,7 @@ class WhatIfExtensionTests(unittest.TestCase):
         for field in ("Scenario_Qualified_Demand", "Demand_Fulfillment_Rate",
                       "Capacity_Utilization", "Ending_Backlog"):
             self.assertAlmostEqual(values[field], float(row[field]), places=9)
-        self.assertEqual(values["Scenario"], "Baseline")
+        self.assertNotIn("Scenario", values)  # Kind identifies Baseline (Run 3 fix)
 
     def test_engine_deltas_equal_simulated_minus_baseline(self):
         records = self.records(whatif(self.gateway, 1.1, 0.8))
@@ -83,7 +83,7 @@ class WhatIfExtensionTests(unittest.TestCase):
         self.assertEqual(set(records["KPI_DELTA"].values()), {0.0})
         self.assertEqual(records["PRODUCT_IMPACT"]["Ending_Backlog_Change"], 0.0)
         self.assertEqual(records["SIMULATED_SCENARIO_KPI"],
-                         {k: v for k, v in records["BASELINE_KPI"].items() if k != "Scenario"})
+                         records["BASELINE_KPI"])
 
     def test_deterministic_and_does_not_modify_the_published_run(self):
         before = dict(self.harness.snapshot(self.context))
@@ -97,6 +97,36 @@ class WhatIfExtensionTests(unittest.TestCase):
         base = self.records(whatif(self.gateway, 1.0, 1.0))["PLANT_WEEK_CONSTRAINT"]
         self.assertLess(cut["Available_Workload_Capacity"], base["Available_Workload_Capacity"])
         self.assertGreater(cut["Unmet_Workload"], base["Unmet_Workload"])
+
+
+class WhatIfFactScenarioTests(WhatIfExtensionTests):
+    """Run 3 fix (Owner-approved 2026-12-02): Baseline facts use the result's scenario_id."""
+
+    def test_baseline_fact_cites_the_result_scenario_id(self):
+        from src.ai_copilot.local_tool_orchestrator import structured_answer_check
+        execution = self.gateway.execute({"type": "function_call", "name": "simulate_synthetic_what_if",
+                                          "call_id": "call_wi2", "arguments": json.dumps(
+                                              {"plant_id": "P1", "demand_multiplier": 1.1,
+                                               "capacity_multiplier": 0.8})})
+        value = self.records(execution.result)["BASELINE_KPI"]["Ending_Backlog"]
+
+        def check(scenario_id):
+            fact = {"id": 1, "tool_name": "simulate_synthetic_what_if", "scenario_id": scenario_id,
+                    "source_ref": "s2", "field": "Ending_Backlog", "value": value}
+            segments = [{"type": "FACT", "text": "Baseline ending backlog is 6.0.", "fact_ids": [1]},
+                        {"type": "INSIGHT", "text": "This suggests capacity is the constraint.", "fact_ids": []},
+                        {"type": "RECOMMENDATION", "text": "Review P-3 capacity.", "fact_ids": []}]
+            return structured_answer_check((execution,), {"answer_status": "ANSWERED", "segments": segments,
+                                                          "facts": [fact]},
+                                           question="Simulate P1 with demand 1.1", depth="DECISION")[0]
+
+        self.assertEqual(check("Stage6_WhatIf"), ())
+        self.assertIn("FACT_SOURCE_NOT_FOUND", check("Baseline"))  # Validation unchanged
+
+    def test_instructions_state_scenario_and_multiplier_rules(self):
+        from src.ai_copilot.stage6_local_validation import EXPLANATION_V2_INSTRUCTIONS as text
+        self.assertIn("Every fact uses the tool result's top-level scenario_id", text)
+        self.assertIn("never '1.1x'", text)
 
 
 if __name__ == "__main__":
