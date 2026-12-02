@@ -283,6 +283,22 @@ def semantic_consistency_reasons(summary: str, executions: tuple[LocalToolExecut
     return reasons
 
 
+def no_tool_rejection_reasons(summary: object, question: str | None = None) -> tuple[str, ...]:
+    """Diagnose a rejected no-tool answer with allowlisted rule identifiers only.
+
+    Diagnostic only: acceptance is decided solely by ``validate_tool_explanation``.
+    """
+    if type(summary) is not str:
+        return ("SHAPE_INVALID",)
+    reasons = []
+    if not 1 <= len(summary.strip()) <= 500:
+        reasons.append("SUMMARY_LENGTH_INVALID")
+    if not summary_numbers_verifiable(summary, (), question):
+        reasons.append("SUMMARY_UNVERIFIED_NUMBER")
+    reasons.extend(semantic_consistency_reasons(summary, (), question))
+    return tuple(reasons)
+
+
 def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
                               proposed: dict | None, *,
                               question: str | None = None) -> LocalToolAnswer:

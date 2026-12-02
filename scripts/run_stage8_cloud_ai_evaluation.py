@@ -171,6 +171,10 @@ def ask(frame, question: str) -> dict:
             outcome = hit
             break
     record = {"outcome": outcome, "latency_seconds": round(time.time() - started, 1)}
+    if outcome == "FAIL_CLOSED":  # Safe rule identifier shown by the app, e.g. ROLE_FORBIDDEN.
+        frame.page.wait_for_timeout(500)
+        ref = re.search(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
+        record["reject_ref"] = ref[1] if ref else None
     if outcome == "ANSWERED":
         frame.page.wait_for_timeout(1500)
         section = answer_section(frame)

@@ -123,10 +123,28 @@ for _spec in _REGISTRY.values():
     Draft202012Validator.check_schema(_spec.output_schema())
 
 
+BUYER_SECTIONS = tuple(x for x in SECTIONS if x != "capacity_analysis")
+_BUYER_READ_NOTE = (" For the Buyer role, capacity_analysis is not available; capacity-shortage "
+                    "flags are reported in risk_analysis.")
+
+
 def local_tool_definitions(role: str) -> list[dict]:
+    """API-facing definitions; each role sees only what local validation allows.
+
+    The Buyer may not read ``capacity_analysis`` (enforced by
+    ``validate_local_tool_call``), so the Buyer's advertised ``section`` enum
+    omits it and points to ``risk_analysis``. Stage 8 Run 2 (B13/B14): the model
+    picked the advertised-but-forbidden section and the answer failed closed.
+    """
     if role not in ("PLANNER", "BUYER"):
         raise LocalToolRejected("ROLE_UNSUPPORTED")
-    return [spec.response_tool_definition() for spec in _REGISTRY.values() if role in spec.roles]
+    definitions = [spec.response_tool_definition() for spec in _REGISTRY.values() if role in spec.roles]
+    if role == "BUYER":
+        for definition in definitions:
+            if definition["name"] == "read_planning_section":
+                definition["parameters"]["properties"]["section"]["enum"] = list(BUYER_SECTIONS)
+                definition["description"] += _BUYER_READ_NOTE
+    return definitions
 
 
 def validate_local_tool_call(name: object, arguments: object, *, role: str) -> tuple[LocalToolSpec, dict]:

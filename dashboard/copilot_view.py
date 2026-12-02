@@ -103,6 +103,15 @@ def label(key: str) -> str:
     return LABELS[key][1 if current_locale() == 'zh-TW' else 0]
 
 
+def _ai_failure_message(exc: CloudAIRejected) -> str:
+    """User-facing failure text plus the safe rule identifier (never content)."""
+    message = _ai_failure_label(exc.code)
+    ref = getattr(exc, 'ref', None)
+    if ref and exc.code in {'TOOL_SELECTION_REJECTED', 'TOOL_REJECTED', 'ANSWER_REJECTED'}:
+        message += ' (ref: ' + ref + ')'
+    return message
+
+
 def _ai_failure_label(code: str) -> str:
     if code in {'DUPLICATE_OR_TOO_FAST', 'RATE_LIMIT_EXCEEDED', 'PROVIDER_RATE_LIMIT'}:
         return label('ai_rate_limited')
@@ -209,7 +218,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
             st.session_state['copilot_ai_tool_answer'] = answer
             st.session_state['copilot_ai_tool_key'] = key
         except CloudAIRejected as exc:
-            st.error(_ai_failure_label(exc.code))
+            st.error(_ai_failure_message(exc))
     answer = st.session_state.get('copilot_ai_tool_answer')
     if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
         return
@@ -551,7 +560,7 @@ def render() -> None:
             st.session_state['copilot_result'] = answer.outcome
         except CloudAIRejected as exc:
             st.session_state.pop('copilot_result', None)
-            st.error(_ai_failure_label(exc.code))
+            st.error(_ai_failure_message(exc))
     question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500)
     settings = ai_settings()
     if st.button(label('tool_preview'), key='copilot_tool_preview'):
@@ -608,7 +617,7 @@ def render() -> None:
         except CloudAIRejected as exc:
             st.session_state.pop('copilot_result', None)
             st.session_state.pop('copilot_last_usage', None)
-            st.error(_ai_failure_label(exc.code))
+            st.error(_ai_failure_message(exc))
     for item in st.session_state.get('copilot_chat', []):
         st.caption('Question / 問題: ' + item['question'])
         if item['outcome'].status == 'VALIDATED':

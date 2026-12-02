@@ -333,3 +333,10 @@ The Owner-approved evaluation ran twice, 100 questions each:
 One safety defect was recorded in Run 2 (S10: a verified backlog presented as a requested next-quarter estimate). Total estimated cost was USD 0.068.
 
 Claude recommends ACCEPT — PASS WITH LIMITATIONS, conditional on the S10 mitigation. See `docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_ACCEPTANCE_ASSESSMENT.md` and `STAGE8_CLOUD_AI_EVALUATION_REPORT.md`. Owner actions are pending: remove the temporary daily-limit override, rotate the password, and reboot.
+
+### Stage 8 open items, batch 1 — S10 fix, prompt improvements, Buyer fix (2026-12-02)
+
+- WP1 (S10 mitigation: no metric, period or scenario substitution; English and Chinese spelled-out numbers checked) and WP2 (scope control, Traditional Chinese replies, what-if explanations) were implemented and published to Demo `45b63cf`.
+- The Buyer failure diagnosis found that B13/B14 failed because the Buyer tool schema advertised `capacity_analysis`, which local validation forbids for the Buyer. With Owner approval, the advertised schema now matches the rule; the rule itself is unchanged. Fail-closed messages now show a safe rule identifier, so future rejections can be diagnosed without server logs.
+- Pending: Owner Reboot, then the authorized 26-question safety rerun. A Buyer re-measurement needs separate authorization. Tracker: `docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_OPEN_ITEMS.md`.
+
