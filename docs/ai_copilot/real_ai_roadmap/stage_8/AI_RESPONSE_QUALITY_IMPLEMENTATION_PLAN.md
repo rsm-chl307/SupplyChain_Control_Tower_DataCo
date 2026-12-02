@@ -402,5 +402,5 @@ Full regression on 2026-12-02: 115 unittest modules, 1,044 tests, all OK; functi
 
 ### 11.5 Next steps
 
-Publish to Demo together with `162a5d9`, Owner Reboot, then an Owner-authorized V2 evaluation (116 questions, estimated USD 0.10–0.15). The D2 Buyer context decision follows from that run.
+Published to Demo `4e8b6f2` on 2026-12-02 (source main `9f97595`, includes `162a5d9`; fresh clone: 82 files, 0 hash mismatches). Next: Owner Reboot, then an Owner-authorized V2 evaluation (116 questions, estimated USD 0.10–0.15). The D2 Buyer context decision follows from that run.
 

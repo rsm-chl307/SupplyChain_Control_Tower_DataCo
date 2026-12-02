@@ -369,6 +369,6 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - Buyer tool routing hints were added.
 - **Unchanged:** the Planning Engine, business rules, role permissions and spend limits. The offline Stage 6 path keeps the v1 format.
 - **Tests:** full regression 115 modules (1,044 tests) OK; the known P5 harness exception is unchanged.
-- **Next:** Demo publish and Owner Reboot; the live V2 evaluation needs Owner authorization.
+- **Next:** published to Demo `4e8b6f2`; Owner Reboot pending; the live V2 evaluation needs Owner authorization.
 - **Plan and record:** `docs/ai_copilot/real_ai_roadmap/stage_8/AI_RESPONSE_QUALITY_IMPLEMENTATION_PLAN.md` §11.
 
