@@ -421,3 +421,4 @@ Published to Demo `4e8b6f2` on 2026-12-02 (source main `9f97595`, includes `162a
 
 Known limit: a tool-backed (v2) answer that writes a formula constant such as "× 100" is still checked as a number and may fail closed. Concept explanations are expected on the no-tool path.
 
+Tests: full regression, 115 unittest modules (1,052 tests), all OK. Function-style Windows tests: 6/7, with the known, Owner-accepted P5 harness exception. Published to Demo `1b62307` (source main `345a0c9`). A fresh clone has 82 files and 0 hash mismatches. Next: Owner Reboot, then the third test.
