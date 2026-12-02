@@ -8,6 +8,9 @@ from pathlib import Path
 from dashboard.copilot_view import create_temporary_context
 from src.synthetic_context import ContextRejected
 from src.ai_brief.workflow import prepare_brief
+from src.ai_copilot.cloud_access import password_verifier
+from dashboard import copilot_view
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,17 +18,23 @@ ROOT = Path(__file__).resolve().parents[1]
 class SyntheticLifecycleTests(unittest.TestCase):
     def test_ui_close_removes_only_owned_temporary_run(self):
         from streamlit.testing.v1 import AppTest
-        app = AppTest.from_file(str(ROOT / 'dashboard/scenario_planning_app.py'), default_timeout=60).run()
-        app.radio(key='ui_workspace').set_value('Decision Copilot').run()
-        app.button(key='copilot_start').click().run()
-        self.assertFalse(app.exception)
-        run_path = app.session_state['copilot_harness']._run_path
-        self.assertTrue(run_path.exists())
-        app.run()
-        app.button(key='copilot_close').click().run()
-        self.assertFalse(app.exception)
-        self.assertFalse(run_path.exists())
-        self.assertNotIn('copilot_context', app.session_state)
+        salt = bytes(range(32))
+        settings = {'AI_ACCESS_SALT_HEX': salt.hex(),
+                    'AI_ACCESS_SCRYPT_HEX': password_verifier('offline-test-password-only', salt).hex()}
+        with patch.object(copilot_view, 'ai_settings', return_value=settings):
+            app = AppTest.from_file(str(ROOT / 'dashboard/scenario_planning_app.py'), default_timeout=60).run()
+            app.radio(key='ui_workspace').set_value('Decision Copilot').run()
+            app.text_input[0].set_value('offline-test-password-only')
+            app.button(key='FormSubmitter:copilot_ai_access-Unlock AI preview').click().run()
+            app.button(key='copilot_start').click().run()
+            self.assertFalse(app.exception)
+            run_path = app.session_state['copilot_harness']._run_path
+            self.assertTrue(run_path.exists())
+            app.run()
+            app.button(key='copilot_close').click().run()
+            self.assertFalse(app.exception)
+            self.assertFalse(run_path.exists())
+            self.assertNotIn('copilot_context', app.session_state)
 
     def test_pinned_private_workspace_and_close(self):
         harness, context, timer = create_temporary_context()
