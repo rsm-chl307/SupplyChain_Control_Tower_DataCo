@@ -31,3 +31,24 @@ Accepted reports may cite evidence under `tmp/`, such as browser-UAT screenshots
 | WP (unqualified) | Reused by several programs. Always qualify it: `IP-WP2` (improvement program), `P5-WP3.6`, `RAI-S6 WP6-R7`, `DT-8 WP8.x` | — |
 
 The root reference docs start at `02_` (there is no `01_`). They stay in place because `02`, `04`, `06` and the English catalog are pinned in the Cloud allowlist.
+
+## Off-repo archive of deleted `tmp/` material (2026-12-02)
+
+Repository cleanup Phase 5 deleted most of the ignored `tmp/` folder with Owner approval (see `../repository_maintenance/PHASE5_TMP_DELETION_LIST.md`). Before deletion, the material that existed nowhere else was archived **outside the repository**:
+
+- **Location:** the Owner's Windows folder `supply chain control tower\supplychain_backups\` (copied from the build location `/root/supplychain_backups/` in the dev container). The Owner confirmed all six SHA-256 checks on Windows.
+- **Verification:** every zip was extracted to a scratch folder and compared file by file with its manifest (all identical). Its contents were scanned for API-key patterns, including members of nested trace zips; there were no matches.
+
+| Zip | Files | Original | Zip | Zip SHA-256 | Per-file manifest (its SHA-256) |
+|---|---|---|---|---|---|
+| `tmp_group_B_unreferenced_runs.zip` | 442 | 36.6 MB | 3.2 MB | `5b9da8068acd6a8d1e7a5009834e429009baeafd6e3ac72e392829c603e9d70c` | `tmp_group_B_unreferenced_runs.manifest.json` (`52105ffdca8924fd73deca4b588e48944a733f9dc730f3f167766713df80eebd`) |
+| `tmp_group_F_p5_run_state.zip` | 26 | 0.2 MB | 0.0 MB | `cab320b707500d2fba1c4da1553f2627fecc913ff2763e1d0b78c5cd0a04b969` | `tmp_group_F_p5_run_state.manifest.json` (`cbe55195674add1d3ddfa4453591c7e9682b7e18a0164b353efd101d07d8ef03`) |
+| `tmp_item7_browser_uat_evidence.zip` | 1096 | 1220.4 MB | 997.0 MB | `4185341b18d6208ed6dcd3b9955a16805adf7ccb7684a6a66419c14d6e8e40d7` | `tmp_item7_browser_uat_evidence.manifest.json` (`20bb5baa0c7cc0a147dd2ad4096b2088fefc377d715020fca15a0c81f4c3cbfa`) |
+
+`SHA256SUMS.txt` in the same folder lists all six hashes. Each manifest records the original `tmp/`-relative path, size and SHA-256 of every file.
+
+**Citations in accepted reports:** paths such as `tmp/phase_1_reliability/…`, `tmp/phase_2_t25/…`, `tmp/phase_2_ui/…`, `tmp/wp2_browser_uat_phase_2/…`, `tmp/windows_runner_exchange/…` or `tmp/wp3_generation_native_fake/…` in accepted reports now refer to this archive. Extract the matching zip into a folder named `tmp/` to resolve them. The accepted reports themselves were not edited. Browser profiles (`…/profiles/`) were deleted without archiving (rebuildable, group D).
+
+**Not archived:** group A (Real AI Stage 1–6 records and reviews; all 71 files already have copies under `docs/`), group D (virtual environments, caches, browser profiles) and group E (release staging reproducible from Git).
+
+**Historical scripts:** `scripts/phase1_*.py` and `scripts/phase2_*.py` drive or verify the Phase 1/2 browser acceptance against these evidence folders. They can no longer run directly; restore the item 7 zip into `tmp/` first.

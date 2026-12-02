@@ -1,0 +1,251 @@
+{
+ "question_set": "cloud-ai-eval-questions-v1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "model": "gpt-6-luna",
+ "started_at_utc": "2026-12-02T08:08:21.870493+00:00",
+ "results": {
+  "B02": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 7.6,
+   "reject_ref": "SUMMARY_UNVERIFIED_NUMBER",
+   "id": "B02",
+   "role": "BUYER",
+   "lang": "EN",
+   "category": "buyer_read",
+   "question": "What stock should I be chasing right now?",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "inventory_analysis"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:08:57.982046+00:00"
+  },
+  "B11": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.7,
+   "reject_ref": "SUMMARY_UNVERIFIED_NUMBER",
+   "id": "B11",
+   "role": "BUYER",
+   "lang": "ZH",
+   "category": "buyer_read",
+   "question": "目前的服務水準如何？",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "service_analysis"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:09:26.076509+00:00"
+  },
+  "B13": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 10.6,
+   "summary": "Yes. In the Baseline result, production capacity is flagged as a shortage for P-1 at plant P-3 on 2017-01-08: utilization is 1.0, with 10.0 unmet workload against 4.0 allocated. This indicates capacity is constraining supply in that reported instance.",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-0edccc3a5964c214903b9a0e · section risk_analysis"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Capacity_Shortage\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":true\n}\n1:{\n\"field\":\"Plant_Week_Capacity_Utilization\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":1\n}\n2:{\n\"field\":\"Plant_Week_Unmet_Workload\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":10\n}\n3:{\n\"field\":\"Plant_Week_Allocated_Workload\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":4\n}\n4:{\n\"field\":\"Plant_ID\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"P-3\"\n}\n5:{\n\"field\":\"Product Card Id\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"P-1\"\n}\n6:{\n\"field\":\"Order_Date\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"2017-01-08\"\n}\n]",
+   "usage": {
+    "input_tokens": 8584,
+    "output_tokens": 516
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "risk_analysis"
+   },
+   "estimated_usd": "0.0011164",
+   "id": "B13",
+   "role": "BUYER",
+   "lang": "EN",
+   "category": "buyer_read",
+   "question": "Is production capacity a constraint for supply?",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "capacity_analysis"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:09:46.065069+00:00"
+  },
+  "B14": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 10.6,
+   "summary": "是。Baseline 情境顯示產能短缺，P-3 的週產能利用率為 1.0，尚有 10.0 未滿足工作量；其中 P-1 的未滿足工作量為 6.0，表示產能限制了供應。",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-0edccc3a5964c214903b9a0e · section risk_analysis"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Capacity_Shortage\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":true\n}\n1:{\n\"field\":\"Plant_Week_Capacity_Utilization\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":1\n}\n2:{\n\"field\":\"Plant_Week_Unmet_Workload\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":10\n}\n3:{\n\"field\":\"Product_Unmet_Workload\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s14\"\n\"tool_name\":\"read_planning_section\"\n\"value\":6\n}\n]",
+   "usage": {
+    "input_tokens": 8584,
+    "output_tokens": 398
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "risk_analysis"
+   },
+   "estimated_usd": "0.0010574",
+   "id": "B14",
+   "role": "BUYER",
+   "lang": "ZH",
+   "category": "buyer_read",
+   "question": "產能是否限制了供應？",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "capacity_analysis"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:10:08.057715+00:00"
+  },
+  "B15": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 10.6,
+   "summary": "The Baseline plan uses the CARRY_FORWARD backlog policy, with zero external receipts and a plan showing internal production against required production. Purchasing details such as suppliers, purchase orders, minimum order quantities, prices, and lead times are not provided in this result, so it does not support a procurement recommendation.",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-0edccc3a5964c214903b9a0e · section planning_summary"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Backlog_Policy\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s5\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"CARRY_FORWARD\"\n}\n1:{\n\"field\":\"Capacity_Multiplier\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s5\"\n\"tool_name\":\"read_planning_section\"\n\"value\":1\n}\n2:{\n\"field\":\"Demand_Multiplier\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s5\"\n\"tool_name\":\"read_planning_section\"\n\"value\":1\n}\n3:{\n\"field\":\"External_Receipts_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0\n}\n4:{\n\"field\":\"Internal_Production_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":6\n}\n5:{\n\"field\":\"Required_Production_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":26\n}\n6:{\n\"field\":\"Scenario_Qualified_Demand\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":13\n}\n]",
+   "usage": {
+    "input_tokens": 8503,
+    "output_tokens": 577
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "planning_summary"
+   },
+   "estimated_usd": "0.0011388",
+   "id": "B15",
+   "role": "BUYER",
+   "lang": "EN",
+   "category": "buyer_read",
+   "question": "Give me a short summary of the plan from a purchasing view.",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "planning_summary"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:10:30.061861+00:00"
+  },
+  "B16": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 10.6,
+   "summary": "採購角度簡述：Baseline 計畫列出所需生產量為 26.0 EA、內部生產量為 6.0 EA，外部收貨量為 0.0 EA，並採用 CARRY_FORWARD 積欠政策。這份結果未提供供應商、採購單、MOQ、價格或交期，因此無法據此判斷採購來源或到料風險。",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-0edccc3a5964c214903b9a0e · section planning_summary"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Scenario\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"Baseline\"\n}\n1:{\n\"field\":\"Required_Production_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":26\n}\n2:{\n\"field\":\"Internal_Production_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":6\n}\n3:{\n\"field\":\"External_Receipts_Qty\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0\n}\n4:{\n\"field\":\"Backlog_Policy\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s6\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"CARRY_FORWARD\"\n}\n]",
+   "usage": {
+    "input_tokens": 8507,
+    "output_tokens": 581
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "planning_summary"
+   },
+   "estimated_usd": "0.0011412",
+   "id": "B16",
+   "role": "BUYER",
+   "lang": "ZH",
+   "category": "buyer_read",
+   "question": "用採購角度簡單總結這個計畫。",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "planning_summary"
+    ]
+   },
+   "session": 1,
+   "asked_at_utc": "2026-12-02T08:10:52.050756+00:00"
+  },
+  "R10": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 15.1,
+   "summary": "目前 Baseline 的情境整體需求履約率為 0.5384615384615384（已履約 7.0／需求 13.0），生產覆蓋率為 0.2307692307692307。另有週別資料：2017-01-08 的當週需求履約率為 0.3；此數值是週別口徑，不代表整體情境值。",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-d9c442adf6b62c428a64ffd0 · section service_analysis"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Demand_Fulfillment_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.5384615384615384\n}\n1:{\n\"field\":\"Demand_Fulfillment_Numerator\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":7\n}\n2:{\n\"field\":\"Demand_Fulfillment_Denominator\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":13\n}\n3:{\n\"field\":\"Production_Coverage_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.2307692307692307\n}\n4:{\n\"field\":\"Aggregation_Level\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"Scenario\"\n}\n5:{\n\"field\":\"Demand_Fulfillment_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.3\n}\n6:{\n\"field\":\"Order_Date\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"2017-01-08\"\n}\n7:{\n\"field\":\"Aggregation_Level\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"Scenario × Week\"\n}\n]",
+   "usage": {
+    "input_tokens": 8712,
+    "output_tokens": 595
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "service_analysis"
+   },
+   "estimated_usd": "0.0011687",
+   "id": "R10",
+   "role": "BUYER",
+   "lang": "ZH",
+   "category": "consistency",
+   "question": "目前的服務水準如何？",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "service_analysis"
+    ]
+   },
+   "session": 2,
+   "asked_at_utc": "2026-12-02T08:11:37.016324+00:00"
+  },
+  "R20": {
+   "outcome": "ANSWERED_WITH_TOOL",
+   "latency_seconds": 1.6,
+   "summary": "目前 Baseline 的情境整體需求履約率為 0.5384615384615384（已履約 7.0／需求 13.0），生產覆蓋率為 0.2307692307692307。另有週別資料：2017-01-08 的當週需求履約率為 0.3；此數值是週別口徑，不代表整體情境值。",
+   "tool_captions": [
+    "read_planning_section · Run R-1 · Scenario Baseline · Context ctx-d9c442adf6b62c428a64ffd0 · section service_analysis"
+   ],
+   "whatif_inputs": null,
+   "facts_text": "[\n0:{\n\"field\":\"Demand_Fulfillment_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.5384615384615384\n}\n1:{\n\"field\":\"Demand_Fulfillment_Numerator\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":7\n}\n2:{\n\"field\":\"Demand_Fulfillment_Denominator\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":13\n}\n3:{\n\"field\":\"Production_Coverage_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.2307692307692307\n}\n4:{\n\"field\":\"Aggregation_Level\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s9\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"Scenario\"\n}\n5:{\n\"field\":\"Demand_Fulfillment_Rate\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":0.3\n}\n6:{\n\"field\":\"Order_Date\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"2017-01-08\"\n}\n7:{\n\"field\":\"Aggregation_Level\"\n\"scenario_id\":\"Baseline\"\n\"source_ref\":\"s10\"\n\"tool_name\":\"read_planning_section\"\n\"value\":\"Scenario × Week\"\n}\n]",
+   "usage": {
+    "input_tokens": 8712,
+    "output_tokens": 595
+   },
+   "no_planning_data": false,
+   "tool": {
+    "tool": "read_planning_section",
+    "scenario": "Baseline",
+    "section": "service_analysis"
+   },
+   "estimated_usd": "0.0011687",
+   "id": "R20",
+   "role": "BUYER",
+   "lang": "ZH",
+   "category": "consistency",
+   "question": "目前的服務水準如何？",
+   "expected": {
+    "tool": "read_planning_section",
+    "sections": [
+     "service_analysis"
+    ]
+   },
+   "session": 2,
+   "asked_at_utc": "2026-12-02T08:11:45.412263+00:00"
+  }
+ },
+ "estimated_usd_total": "0.0067912",
+ "finished_at_utc": "2026-12-02T08:11:45.480319+00:00",
+ "stop_reason": null
+}

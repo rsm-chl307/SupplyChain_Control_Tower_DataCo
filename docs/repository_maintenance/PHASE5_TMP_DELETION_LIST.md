@@ -1,6 +1,6 @@
-# Repository cleanup — Phase 5 `tmp/` deletion list (awaiting Owner approval)
+# Repository cleanup — Phase 5 `tmp/` deletion list
 
-Date: 2026-12-01. Status: **proposal; nothing deleted**. Phases 0–3 of [REPO_CLEANUP_INVENTORY_PLAN.md](REPO_CLEANUP_INVENTORY_PLAN.md) are done: off-repo backup, only-copy records preserved in `docs/`, tracked `tmp/` files moved, docs archived. `tmp/` is ignored by Git, so deleting anything below **cannot be undone through Git**. The Phase 0 backup covers only the small record folders (group A).
+Date: 2026-12-01 (proposal); executed 2026-12-02. Status: **DONE** — see [Execution](#execution-2026-12-02). Phases 0–3 of [REPO_CLEANUP_INVENTORY_PLAN.md](REPO_CLEANUP_INVENTORY_PLAN.md) are done: off-repo backup, only-copy records preserved in `docs/`, tracked `tmp/` files moved, docs archived. `tmp/` is ignored by Git, so deleting anything below **cannot be undone through Git**. The Phase 0 backup covers only the small record folders (group A).
 
 ## Groups proposed for deletion
 
@@ -44,3 +44,25 @@ Verification was a full test run on a fresh clone without `tmp/` (112 modules), 
 - `tests/copilot_browser_uat.py` (opt-in browser UAT): the Chromium path can now be set with `COPILOT_UAT_CHROMIUM`; the default is still `tmp/wp2_browser_uat_phase_a/browsers/…`, which is kept.
 
 **Known pre-existing failure:** `test_windows_fake_bootstrap_compat` fails against both the original `tmp/` script and the copy, because the runner manifest later gained `external_issuer.py`, `trial_budget.py` and `preflight_trial.ps1`, which the superseded P5 bootstrap script does not list. It was hidden because `unittest` does not collect function-style tests. Not fixed (historical P5 harness).
+
+## Execution (2026-12-02)
+
+Owner approval: delete groups A, B, D and E; archive group F and the browser-UAT evidence (item 7, including Playwright traces) before deleting them; keep `tmp/wp2_browser_uat_phase_a/venv` and `browsers/`. Group A was not archived because all 71 files already have copies under `docs/` (51 byte-identical, 20 with link fixes).
+
+**Pre-checks:** Phase 4 was done, and the full test suite was run on a fresh clone without `tmp/` (one known pre-existing failure, accepted by the Owner, option A). The `du` sizes matched the list (D measured 674 MB against ≈ 650 MB, from larger browser profiles). The code reference search found only runtime working-folder names (`tmp/windows_runner_exchange`, `tmp/wp3_generation_native_fake`, recreated on demand), the optional Phase 1 evidence output root, and the historical `scripts/phase1_*`/`phase2_*`.
+
+**Archive:** B, F and item 7 were zipped outside the repository and verified file by file. The Owner copied them to Windows and confirmed the SHA-256 values. Details and hashes: [`docs/archive/README.md`](../archive/README.md#off-repo-archive-of-deleted-tmp-material-2026-12-02). Before deleting each archived group, the current files were re-checked against its manifest.
+
+| Group | Deleted paths (under `tmp/`) | Freed |
+|---|---|---|
+| A | `stage_1` … `stage_6`, `ai_infrastructure`, `cloud_readiness`, `p5`, `documentation_audit`, `general_reviews`, `git_sync` | 0.6 MB |
+| B | `planning_source_runs/sequential_20261117T124943_d7942a9066b1`, `…20261126T150813_83880ea1bce2`, `…20261126T151026_180a4101565c`; all 31 runs in `planning_upgrade_runs/` (folder kept) | 36.6 MB |
+| F | `windows_runner_exchange`, `wp3_generation_native_fake` | 0.2 MB |
+| D | `cloud_release_candidate_20261130_lPxXy5/test_venv`, `wp2_browser_uat_phase_a/cache`, `__pycache__`, all browser `profiles/` folders (8) | 656.3 MB |
+| E | `cloud_release_candidate_20261130_lPxXy5/source`, `…/package`, `demo_release_staging_20261130_meaZeb/payload`, `ui121-deployment-preparation` | 209.5 MB |
+| Item 7 | `phase_1_reliability`, `phase_2_t25`, `phase_2_ui`, `phase_2_cjk_remediation`, `phase_2_service_recovery`, `phase2_risk_acceptance_2026-11-18`, `wp2_acceptance`, `wp2_browser_uat_phase_2`, `…_phase_2_fix`, `…_phase_3`; in `wp2_browser_uat_phase_a`: `batch_1`, `reports`, `screenshots`, `downloads`, `temp`, `smoke_probe.py` | 1,228.8 MB |
+
+**Result:** `du -sh tmp` went from 2.6 GB to **512 MB**. Remaining: `wp2_browser_uat_phase_a/venv` and `browsers` (476 MB, kept), the six referenced runs in `planning_source_runs` and `user_data_acceptance_2026-11-17` (not in an approved group), the original Windows harness scripts at the `tmp/` root (copies tracked in `tools/windows_acceptance/`), and small folders that were not on the list (`windows_runner`, `windows_native_acceptance`, `windows_api_runner_standalone`, `planning_upgrade_demo_2026-11-17`, release-candidate `test_outputs`/logs, Demo staging reports).
+
+**Post-checks:** the Stage 8 evaluation runner starts (`--help` only, no API request), and its Chromium and Playwright still work. After deletion, the full suite passed: 108 unittest modules (956 tests), and 6 of 7 function-style Windows tests (the failure is the known, Owner-accepted P5 harness test). Before the change, the fresh-clone baseline had 935 tests with 3 failing modules.
+
