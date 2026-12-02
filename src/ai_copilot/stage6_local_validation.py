@@ -20,7 +20,8 @@ from src.ai_copilot.http_safety import (
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    LocalToolAnswer, summary_numbers_verifiable, validate_tool_explanation,
+    LocalToolAnswer, semantic_consistency_reasons, summary_numbers_verifiable,
+    validate_tool_explanation,
 )
 
 
@@ -34,18 +35,26 @@ SELECTION_INSTRUCTIONS = (
     "Use only the supplied synthetic Planning context as factual evidence. "
     "Select at most one available read-only Planning function when its result is needed. "
     "Never invent Planning values or unavailable tool arguments. "
-    "Do not execute business actions. If no tool applies, reply briefly without numbers."
+    "Do not execute business actions. If no tool applies, reply briefly without numbers. "
+    "If the requested metric, time period, aggregation level or scenario is not available, "
+    "say so plainly; never present a different value as an estimate of it."
 )
 PLANNER_ROUTING_INSTRUCTIONS = (
     "Use the supplied synthetic Planning identity only for routing. It contains no KPI values. "
     "For authoritative Planning facts, select one approved local function. "
     "Never invent Planning values or unavailable tool arguments. "
-    "Do not execute business actions. If no tool applies, reply briefly without numbers."
+    "Do not execute business actions. If no tool applies, reply briefly without numbers. "
+    "If the requested metric, time period, aggregation level or scenario is not available, "
+    "say so plainly; never present a different value as an estimate of it."
 )
 EXPLANATION_INSTRUCTIONS = (
     "Explain only the verified local Planning tool result. Return JSON with summary and facts. "
-    "Do not put numeric values in summary. Every fact must copy an exact field, value, "
-    "scenario_id and source_ref from the tool result. Never invent a KPI."
+    "A number may appear in the summary only if it is copied exactly from the tool result or "
+    "the user's question; do not round, convert or spell out other numbers. Every fact must "
+    "copy an exact field, value, scenario_id and source_ref from the tool result. Never invent "
+    "a KPI. If the user asked for a metric, time period, aggregation level or scenario that "
+    "the tool result does not contain, state that it is unavailable and name what the result "
+    "does show; never present another value as an estimate of the requested one."
 )
 EXPLANATION_SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -385,6 +394,8 @@ def _request_question(request: PreparedToolRequest) -> str | None:
 EXPLANATION_REJECTION_REASONS = frozenset({
     "JSON_INVALID", "SHAPE_INVALID", "SUMMARY_LENGTH_INVALID", "SUMMARY_UNVERIFIED_NUMBER",
     "FACT_COUNT_INVALID", "FACT_SHAPE_INVALID", "FACT_DUPLICATE",
+    "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
+    "SCENARIO_MISMATCH_UNDISCLOSED",
     "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH", "FACT_SOURCE_NOT_FOUND",
 })
 
@@ -414,6 +425,7 @@ def explanation_rejection_reasons(execution: LocalToolExecution, text: object,
         reasons.add("SUMMARY_LENGTH_INVALID")
     if not summary_numbers_verifiable(proposed["summary"], (execution,), question):
         reasons.add("SUMMARY_UNVERIFIED_NUMBER")
+    reasons.update(semantic_consistency_reasons(proposed["summary"], (execution,), question))
     if not 1 <= len(proposed["facts"]) <= 20:
         reasons.add("FACT_COUNT_INVALID")
     result = execution.result
