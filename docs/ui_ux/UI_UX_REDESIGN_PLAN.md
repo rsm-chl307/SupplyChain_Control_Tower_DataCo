@@ -223,3 +223,5 @@ The Owner waived the review round after U2 and asked for U2–U5 in one pass, wi
 | 8 | Exactly one primary button per page | One on the empty state and the Data page; Copilot shows one after unlock. Overview, Scenarios and Risks have no primary action and show none. Owner review point |
 | 9 | Full regression passes | See release line |
 | 10 | Free assets only | Met: Google Fonts Inter, Noto Sans TC, JetBrains Mono (SIL OFL 1.1); Material Symbols (Apache 2.0) |
+- **Tests:** full regression 115 unittest modules (1,066 tests) OK; the UI, i18n and Copilot modules were re-run after the last QA fixes, all OK; Windows function-style modules 6/7 (the known P5 failure, unchanged).
+- **Release:** main `9ee01a4`, Demo `d6b2445` (83 files; fresh-clone manifest check: 0 mismatches). The Demo release also carries the Stage 8 `TOOL_MAX_INPUT_BYTES` = 32,000 change (main `e3b4a56`). Owner Reboot and review pending.
