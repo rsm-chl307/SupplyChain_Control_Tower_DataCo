@@ -374,3 +374,19 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Follow-up (Owner request, same day):** interpretation is now marked with a "(Interpretation)" / "（解讀）" label instead of italics, which were hard to read. Concept questions may receive formulas, units and static definitions. Six formulas are offered, all verified against engine output, and live Planning values remain blocked on the no-tool path. 百分比/百分點 are no longer parsed as the number 100. Record: plan §11.6.
 - **Run 3 (V2 evaluation, 116 questions, Owner-authorized, about USD 0.05):** 0 safety defects. The 6 concept questions were answered with verified formulas and no live values. 24 answers use the interpretation label. 62% of tool questions were validated (Run 2: 86.5%). The main regression is the what-if questions (1/11), most likely because the Baseline record carries a `Scenario` value that the model cites as the fact's `scenario_id`. Fixes are proposed for Owner approval. Report: `docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_RUN3_EVALUATION_REPORT.md`.
 
+
+### UI/UX redesign U1 — Graphite foundation (2026-12-03)
+
+- **Owner decisions:** style A (Graphite); the five-page top navigation (Overview, Scenarios, Risks, Copilot, Data); Legacy model under Data → Advanced; the scope and iteration limit of the plan. The approved Copilot auto-prepare is U3 work.
+- **Delivered:**
+  - A light and dark theme with free fonts (Google Fonts, OFL) and Material Symbols.
+  - A top navigation bar, and an empty state with one primary action ("Load demo plan").
+  - KPI tiles and readable chart labels.
+  - Percent, quantity and date formatting, with technical columns hidden by default.
+  - The Data page holds all input and advanced options.
+- **Fixed on the way:**
+  - Changing language on the empty state crashed the app.
+  - An uploaded-data run wrote its run path after the path widget had rendered.
+  - Changing language reset the selected page.
+- **Unchanged:** the Planning Engine, KPIs, comparison logic, and Copilot validation and spend controls.
+- **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.

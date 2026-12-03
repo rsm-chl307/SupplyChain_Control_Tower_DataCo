@@ -28,7 +28,7 @@ class Stage5RoleContextUITests(unittest.TestCase):
         setting_patch.start()
         self.addCleanup(setting_patch.stop)
         self.app = AppTest.from_file(APP, default_timeout=60).run()
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("copilot").run()
 
     def authenticate(self):
         self.app.text_input(key="copilot_ai_password").set_value(PASSWORD)

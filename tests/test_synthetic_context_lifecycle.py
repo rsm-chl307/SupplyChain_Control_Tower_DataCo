@@ -23,7 +23,7 @@ class SyntheticLifecycleTests(unittest.TestCase):
                     'AI_ACCESS_SCRYPT_HEX': password_verifier('offline-test-password-only', salt).hex()}
         with patch.object(copilot_view, 'ai_settings', return_value=settings):
             app = AppTest.from_file(str(ROOT / 'dashboard/scenario_planning_app.py'), default_timeout=60).run()
-            app.radio(key='ui_workspace').set_value('Decision Copilot').run()
+            app.button_group(key='ui_workspace').set_value('copilot').run()
             app.text_input[0].set_value('offline-test-password-only')
             app.button(key='FormSubmitter:copilot_ai_access-Unlock AI preview').click().run()
             app.button(key='copilot_start').click().run()

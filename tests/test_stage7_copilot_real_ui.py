@@ -41,7 +41,7 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.app = AppTest.from_file(APP, default_timeout=120).run()
 
     def _ready(self, question="What is the verified service-level risk?"):
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("copilot").run()
         self.app.text_input(key="copilot_ai_password").set_value(TEST_PASSWORD)
         self.app.button(key=SUBMIT).click().run()
         self.app.button(key="copilot_start").click().run()

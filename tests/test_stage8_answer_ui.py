@@ -27,7 +27,7 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         return "\n".join(item.value for item in self.app.info)
 
     def test_notice_is_shown_before_unlock_in_both_languages(self):
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("copilot").run()
         self.assertIn(NOTICE_EN, self._info())
         self.assertIn("copilot_ai_password", {item.key for item in self.app.text_input})
         self.app.session_state["ui_locale"] = "zh-TW"

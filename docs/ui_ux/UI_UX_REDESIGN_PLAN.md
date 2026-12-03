@@ -1,6 +1,6 @@
 # UI/UX Redesign Plan — Scenario Planning Decision Support
 
-**Status:** PROPOSAL. Style A (Graphite) chosen by the Owner on 2026-12-03; Q2–Q5 pending. No UI code is changed until the plan is approved.
+**Status:** APPROVED by the Owner on 2026-12-03: style A (Graphite), with Q2–Q5 at their recommended defaults. Implementation proceeds phase by phase (U1–U5).
 **Date:** 2026-12-03
 **Scope owner:** Owner. **Implementer:** Claude Code.
 **Style options (visual preview):** https://claude.ai/artifact/96FjAnzjgoUTzj58gt36M6 (private to the Owner). Section 5 summarizes it.
@@ -156,7 +156,21 @@ The Owner chooses one style, then one review round after U2 and one polish round
 | ID | Decision | Default if not changed |
 |---|---|---|
 | Q1 | Style: A Graphite / B Night Ops / C Calm Enterprise | **Decided 2026-12-03: A Graphite** |
-| Q2 | Approve the information architecture in §4 (top navigation, 5 pages, merged risk page) | Approve |
-| Q3 | Copilot: prepare the synthetic Baseline Context and Brief automatically after unlock (UI flow change only; validation and spend controls unchanged) | Yes |
-| Q4 | Default planning model in the UI: Sequential only, with Legacy moved under "Advanced" | Yes |
-| Q5 | Scope and iteration limit in §6 | Approve |
+| Q2 | Approve the information architecture in §4 (top navigation, 5 pages, merged risk page) | **Approved 2026-12-03** |
+| Q3 | Copilot: prepare the synthetic Baseline Context and Brief automatically after unlock (UI flow change only; validation and spend controls unchanged) | **Approved 2026-12-03** |
+| Q4 | Default planning model in the UI: Sequential only, with Legacy moved under "Advanced" | **Approved 2026-12-03** |
+| Q5 | Scope and iteration limit in §6 | **Approved 2026-12-03** |
+
+## 10. Implementation record
+
+### U1 Foundation (2026-12-03)
+
+- **Theme:** `.streamlit/config.toml` defines style A (Graphite) for light and dark, with Inter + Noto Sans TC (body) and JetBrains Mono (code) from Google Fonts. Streamlit accepts one font URL per option and drops the whole theme if a URL lists several families, so `font` is a plain font stack and `dashboard/ui_shell.py` loads the two body fonts through its style layer. The toolbar shows viewer options only.
+- **Shell:** new `dashboard/ui_shell.py` (presentation only): brand, top navigation (segmented control, stable page IDs `overview`, `scenarios`, `risks`, `copilot`, `data`), page header, and display formatters (percent, whole or one-decimal quantities, YYYY-MM-DD dates, technical provenance columns hidden unless "Show technical columns" is on).
+- **Navigation state:** the canonical page is `ui_page`. The segmented control stores its translated label, so a language change would otherwise reset the page; the control is re-synchronized from `ui_page` on every run.
+- **Pages:** an empty state with one primary action (load the synthetic demo plan) or a link to the Data page; Overview (scenario switch, five KPI tiles, weekly chart, capacity table in an expander); Scenarios (comparison table without all-empty columns, trade-off analysis); Risks (scenario switch, risk summary tabs, allocation detail); Copilot (unchanged content; U3); Data (Advanced: planning model incl. Legacy, packaged configuration, saved-results path, technical columns; published outputs; upload workflow).
+- **Behavior kept:** Planning Engine, KPIs, comparison logic, Copilot validation and spend controls are unchanged. The "Investigate" handoff from the trade-off view now opens the Risks page, where Root Cause Investigation lives. An uploaded-data run now confirms after a rerun, so the Data page shows the new active run immediately.
+- **Fixes found during U1:** the language change on the empty state crashed (button keys were restored from the locale snapshot), and an uploaded-data run wrote the run path after its widget had rendered. Both are fixed and covered by tests.
+- **Tests:** AppTest suites now navigate with `tests/ui_nav.py` (`go`, `load_run`, `scenario`). Only navigation, selectors and label assertions changed; behavior assertions are kept.
+- **Deployment:** `dashboard/ui_shell.py` added to the reviewed Cloud allowlist (`ALLOWLIST_SHA256` updated).
+- **Deferred to later phases (as planned):** KPI deltas and status pills, Altair charts and a pre-filled trade-off (U2); Copilot chat layout (U3); upload stepper (U4); mobile polish and the screenshot/contrast checks (U5).

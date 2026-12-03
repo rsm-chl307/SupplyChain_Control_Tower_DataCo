@@ -23,24 +23,25 @@ class SyntheticDashboardTests(unittest.TestCase):
         self.assertFalse(self.app.exception)
 
     def test_planning_default_and_pending_values_survive_copilot_navigation(self):
-        self.assertEqual(self.app.radio(key='ui_workspace').value, 'Planning')
+        self.assertEqual(self.app.button_group(key='ui_workspace').value, 'overview')
         self.assertNotIn('copilot_harness', self.app.session_state)
+        self.app.button_group(key='ui_workspace').set_value('data').run()
         self.app.number_input(key='upload_surge_pct').set_value(17.0).run()
-        self.app.radio(key='ui_workspace').set_value('Decision Copilot').run()
+        self.app.button_group(key='ui_workspace').set_value('copilot').run()
         self.assertFalse(self.app.exception)
         self.assertNotIn('copilot_harness', self.app.session_state)
-        self.app.radio(key='ui_workspace').set_value('Planning').run()
+        self.app.button_group(key='ui_workspace').set_value('data').run()
         self.assertFalse(self.app.exception)
         self.assertEqual(self.app.number_input(key='upload_surge_pct').value, 17.0)
 
     def test_locale_navigation_keeps_machine_workspace_and_no_run_selection(self):
-        self.app.radio(key='ui_workspace').set_value('Decision Copilot').run()
+        self.app.button_group(key='ui_workspace').set_value('copilot').run()
         self.app.selectbox(key='ui_language_request').set_value('zh-TW').run()
         self.assertFalse(self.app.exception)
-        self.assertEqual(self.app.radio(key='ui_workspace').value, 'Decision Copilot')
+        self.assertEqual(self.app.button_group(key='ui_workspace').value, 'copilot')
         self.assertTrue(any('決策輔助' in h.value for h in self.app.header))
         self.assertNotIn('copilot_context', self.app.session_state)
-        self.app.radio(key='ui_workspace').set_value('Planning').run()
+        self.app.button_group(key='ui_workspace').set_value('data').run()
         self.assertFalse(self.app.exception)
         self.assertEqual(self.app.selectbox(key='ui_planning_model').value, 'Sequential workload')
 

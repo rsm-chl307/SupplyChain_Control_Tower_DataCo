@@ -5,6 +5,8 @@ import unittest
 
 from streamlit.testing.v1 import AppTest
 
+from tests.ui_nav import go
+
 
 ROOT = Path(__file__).resolve().parents[1]
 USER_EXAMPLE = ROOT / "examples" / "planning" / "user_data"
@@ -14,6 +16,7 @@ APP = ROOT / "dashboard" / "scenario_planning_app.py"
 class DashboardUploadWorkflowTests(unittest.TestCase):
     def app_with_user_example(self):
         app = AppTest.from_file(str(APP), default_timeout=60).run()
+        go(app, "data")   # UI/UX U1: uploads live on the Data page
         filenames = {
             "products": "products.csv",
             "plants": "plants.csv",
@@ -37,8 +40,8 @@ class DashboardUploadWorkflowTests(unittest.TestCase):
         app = self.app_with_user_example()
         app.number_input(key="upload_surge_pct").set_value(17.0).run()
 
-        app.sidebar.selectbox[0].set_value("Legacy independent weeks").run()
-        app.sidebar.selectbox[0].set_value("Sequential workload").run()
+        app.selectbox(key="ui_planning_model").set_value("Legacy independent weeks").run()
+        app.selectbox(key="ui_planning_model").set_value("Sequential workload").run()
 
         self.assertFalse(app.exception)
         self.assertTrue(any("Retained upload: products.csv" in item.value for item in app.caption))
@@ -54,12 +57,14 @@ class DashboardUploadWorkflowTests(unittest.TestCase):
         app.button(key="FormSubmitter:user_csv_planning_form-Validate and run planning").click().run()
 
         self.assertFalse(app.exception)
-        self.assertTrue(any("Data readiness: READY" in item.value for item in app.success))
+        # UI/UX U1: planning runs only when readiness is READY; after the run the page reruns
+        # and shows the one-time completion message with the new active run.
+        self.assertFalse(app.error)
         self.assertTrue(any("completed and published" in item.value for item in app.success))
         self.assertTrue(any("Active results:" in item.value for item in app.caption))
         self.assertIn("Download KPI results", [item.label for item in app.get("download_button")])
         self.assertIn("Download allocation detail", [item.label for item in app.get("download_button")])
-        self.assertIn("Planning Risk Summary", [item.label for item in app.get("tab")])
+        go(app, "risks")   # The published run is active on every page
         self.assertTrue(any("Product Risk" in item.label for item in app.get("tab")))
         self.assertIn("Root Cause Investigation", [item.label for item in app.get("tab")])
         app.button(key="investigate_plant").click().run()

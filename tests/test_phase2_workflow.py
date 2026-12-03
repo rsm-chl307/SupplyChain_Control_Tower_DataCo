@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests.ui_nav import go, load_run, scenario
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT/'dashboard/scenario_planning_app.py'
 
@@ -43,9 +45,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(all(g.call_count==0 for g in self.guards))
 
     def load(self, path=None):
+        """Open a saved Run on the Data page, then show the Scenarios page (trade-off analysis)."""
         path = self.primary if path is None else path
-        self.app.text_input(key='ui_published_run_path').set_value(str(path)).run()
+        load_run(self.app, path, 'scenarios')
         self.assertFalse(self.app.exception)
+
+    def texts(self):
+        return ' '.join(str(item.value) for kind in ('markdown', 'subheader', 'header', 'caption')
+                        for item in self.app.get(kind))
 
     def pair(self):
         self.load()
@@ -59,7 +66,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(self.app.exception)
 
     def test_default_empty_and_guidance(self):
-        self.assertTrue(any('Analyze saved results' in c.value for c in self.app.markdown))
+        # UI/UX U1: the empty state offers the demo plan or the user's own data.
+        keys = {button.key for button in self.app.button}
+        self.assertIn('ui_load_demo', keys)
+        self.assertIn('ui_go_data', keys)
         self.load()
         self.assertIsNone(self.app.selectbox(key='wp2_reference').value)
         self.assertIsNone(self.app.selectbox(key='wp2_candidate').value)
@@ -70,7 +80,7 @@ class WorkflowTests(unittest.TestCase):
         self.form_locale('zh-TW')
         self.assertEqual(self.app.selectbox(key='wp2_candidate').value,'Combined_Stress')
         self.assertEqual(self.app.multiselect(key='wp2_priorities').value,[3])
-        self.assertTrue(any('情境取捨分析' in t.label for t in self.app.get('tab')))
+        self.assertIn('情境取捨分析', self.texts())
         import pandas as pd
         pd.testing.assert_frame_equal(before,next(d.value for d in self.app.dataframe if 'Reference_Value' in d.value))
         self.form_locale('en')
@@ -93,6 +103,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(self.app.multiselect(key='wp2_priorities').value,[])
 
     def test_global_language_change_preserves_pending_settings_without_planning(self):
+        go(self.app, 'data')
         self.app.number_input(key='upload_surge_pct').set_value(17.0)
         self.app.number_input(key='upload_disruption_pct').set_value(31.0)
         self.app.selectbox(key='upload_interpretation').set_value('RETROSPECTIVE')
@@ -116,24 +127,28 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(selector.value, 'en')
         self.form_locale('zh-TW')
         self.assertEqual(self.app.session_state['ui_locale'], 'zh-TW')
-        self.assertTrue(any('情境規劃決策支援' in str(title.value) for title in self.app.title))
+        self.assertIn('計畫總覽', self.texts())
         self.assertEqual(_planning_model_label('Sequential workload', 'zh-TW'), '連續週次規劃')
         self.assertEqual(_planning_model_label('Legacy independent weeks', 'zh-TW'), '單週獨立分析')
         self.assertIn('carrying ending inventory and unfulfilled orders', _planning_model_help('Sequential workload'))
         self.assertIn('each week separately', _planning_model_help('Legacy independent weeks'))
         self.assertEqual(t('model.sequential.label', locale='en'), 'Sequential weekly planning')
+        go(self.app, 'data')
         self.assertEqual(self.app.selectbox(key='ui_planning_model').value, 'Sequential workload')
         self.form_locale('en')
         self.assertEqual(self.app.session_state['ui_locale'], 'en')
-        self.assertTrue(any('Scenario Planning Decision Support' in str(title.value) for title in self.app.title))
+        go(self.app, 'overview')
+        self.assertIn('Plan overview', self.texts())
 
     def test_wp1_side_handoff_retains_comparison(self):
         self.pair()
         self.app.selectbox(key='wp2_product').set_value('SKU-A').run()
         self.app.button(key='wp2_investigate_candidate').click().run()
         self.assertFalse(self.app.exception)
-        self.assertEqual(self.app.selectbox(key='sequential_scenario').value,'Combined_Stress')
+        self.assertEqual(self.app.button_group(key='ui_workspace').value, 'risks')  # Handoff opens Risks
+        self.assertEqual(scenario(self.app),'Combined_Stress')
         self.assertEqual(self.app.selectbox(key='investigation_product').value,'SKU-A')
+        go(self.app, 'scenarios')
         self.assertEqual(self.app.selectbox(key='wp2_reference').value,'Baseline')
 
     def test_unknown_run_rejected_without_stale_exports(self):
@@ -141,21 +156,22 @@ class WorkflowTests(unittest.TestCase):
         self.load(ROOT/'NO_SUCH_RUN_DO_NOT_CREATE')
         self.assertFalse(any(b.label=='Download Comparison CSV' for b in self.app.get('download_button')))
 
-    def test_sidebar_locale_retains_manual_run_and_pair(self):
-        self.app.radio(key='ui_planning_input_method').set_value('Use existing JSON configuration').run()
+    def test_locale_retains_manual_run_and_pair(self):
+        go(self.app, 'data')
         config_path='examples/planning/synthetic_demo/config.json'
         self.app.text_input(key='ui_sequential_config_path').set_value(config_path).run()
         self.pair()
         self.form_locale('zh-TW')
         self.assertFalse(self.app.exception)
+        self.assertEqual(self.app.selectbox(key='wp2_candidate').value,'Combined_Stress')
+        go(self.app, 'data')
         self.assertEqual(self.app.text_input(key='ui_published_run_path').value,str(self.primary))
         self.assertEqual(self.app.text_input(key='ui_sequential_config_path').value,config_path)
-        self.assertEqual(self.app.selectbox(key='wp2_candidate').value,'Combined_Stress')
 
     def test_retained_existing_upload_mapping_survives_language_and_model_round_trip(self):
         folder=ROOT/'examples/planning/user_data'
         self.app.session_state['_user_csv_upload_data']={'products':('products.csv',(folder/'products.csv').read_bytes())}
-        self.app.run()
+        go(self.app, 'data')
         mapping='map_products_Product_ID_products.csv'
         self.assertEqual(self.app.selectbox(key=mapping).value,'sku')
         horizon_key=next(w.key for w in self.app.date_input if w.key.startswith('upload_start_week_'))

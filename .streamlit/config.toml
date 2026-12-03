@@ -1,3 +1,58 @@
 [server]
 maxUploadSize = 2
 maxMessageSize = 10
+
+[client]
+# Hide developer options (Deploy, rerun, clear cache); keep viewer options such as the theme switch.
+toolbarMode = "viewer"
+
+# UI/UX redesign U1 (Owner-approved 2026-12-03): style A "Graphite".
+# Free assets only: Inter, Noto Sans TC and JetBrains Mono from Google Fonts (SIL Open Font License).
+# Streamlit accepts one font URL per option, so Inter and Noto Sans TC are loaded by dashboard/ui_shell.py.
+[theme]
+font = "Inter, 'Noto Sans TC', sans-serif"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+baseFontSize = 15
+headingFontSizes = ["1.6rem", "1.25rem", "1.05rem", "0.95rem"]
+headingFontWeights = [700, 600, 600, 600]
+metricValueFontSize = "1.7rem"
+metricValueFontWeight = 600
+baseRadius = "6px"
+buttonRadius = "6px"
+showWidgetBorder = true
+showSidebarBorder = true
+chartCategoricalColors = ["#2f5bd3", "#8a94a6", "#d08a1c", "#c2362b", "#1a7f4b", "#6b5bd2"]
+
+[theme.light]
+primaryColor = "#2f5bd3"
+backgroundColor = "#f7f8fa"
+secondaryBackgroundColor = "#eef0f3"
+textColor = "#111418"
+borderColor = "#e3e6eb"
+dataframeBorderColor = "#e3e6eb"
+dataframeHeaderBackgroundColor = "#f2f4f7"
+linkColor = "#2f5bd3"
+redColor = "#c2362b"
+greenColor = "#1a7f4b"
+orangeColor = "#9a5b00"
+blueColor = "#2f5bd3"
+
+[theme.light.sidebar]
+backgroundColor = "#ffffff"
+
+[theme.dark]
+primaryColor = "#7f9cf5"
+backgroundColor = "#0f1115"
+secondaryBackgroundColor = "#1b1f27"
+textColor = "#e8eaee"
+borderColor = "#2a2f38"
+dataframeBorderColor = "#2a2f38"
+dataframeHeaderBackgroundColor = "#171a20"
+linkColor = "#9db2f7"
+redColor = "#ff7b70"
+greenColor = "#4fd18b"
+orangeColor = "#f2b04a"
+blueColor = "#7f9cf5"
+
+[theme.dark.sidebar]
+backgroundColor = "#13161c"

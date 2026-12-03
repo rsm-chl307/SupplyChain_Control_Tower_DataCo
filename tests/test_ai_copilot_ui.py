@@ -45,7 +45,7 @@ class CopilotUITests(unittest.TestCase):
         self.assertFalse(self.app.exception)
 
     def enter(self):
-        self.app.radio(key='ui_workspace').set_value('Decision Copilot').run()
+        self.app.button_group(key='ui_workspace').set_value('copilot').run()
         if '_ai_access_until' not in self.app.session_state:
             self.app.text_input[0].set_value('offline-test-password-only')
             self.app.button(key='FormSubmitter:copilot_ai_access-Unlock AI preview').click().run()
@@ -68,7 +68,7 @@ class CopilotUITests(unittest.TestCase):
         self.assertEqual(review.canonical_json.decode('utf-8'),
                          next(code.value for code in self.app.code if 'brief_version' in code.value))
         self.assertFalse(self.app.exception)
-        self.app.radio(key='ui_workspace').set_value('Planning').run()
+        self.app.button_group(key='ui_workspace').set_value('overview').run()
         self.assertFalse(self.app.exception)
 
     def test_fake_only_and_validation(self):

@@ -30,7 +30,7 @@ class Stage4CloudAITests(unittest.TestCase):
         self.app = AppTest.from_file(APP, default_timeout=60).run()
 
     def _enter(self):
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("copilot").run()
         self.assertFalse(self.app.exception)
 
     def _submit(self, password):
@@ -44,7 +44,7 @@ class Stage4CloudAITests(unittest.TestCase):
         self.assertFalse(self.app.exception)
 
     def test_public_dashboard_wrong_password_then_fake_question_and_followup(self):
-        self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
+        self.assertEqual(self.app.button_group(key="ui_workspace").value, "overview")
         self._enter()
         self.assertFalse(any(button.key == "copilot_start" for button in self.app.button))
         with patch.object(FakeProvider, "execute", side_effect=AssertionError("Provider called before auth")):
@@ -75,7 +75,7 @@ class Stage4CloudAITests(unittest.TestCase):
         self.assertNotIn("incorrect", repr(self.app.session_state))
         # A fresh browser session is not authenticated either.
         fresh = AppTest.from_file(APP, default_timeout=60).run()
-        fresh.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        fresh.button_group(key="ui_workspace").set_value("copilot").run()
         self.assertFalse(any(button.key == "copilot_start" for button in fresh.button))
 
     def test_missing_config_and_session_expiration(self):

@@ -27,7 +27,7 @@ with patch.object(copilot_view, "ai_settings", side_effect=AssertionError("Plann
     app = AppTest.from_file(str(root / "dashboard/scenario_planning_app.py"), default_timeout=90).run()
     assert not app.exception, app.exception
 
-app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+app.button_group(key="ui_workspace").set_value("copilot").run()
 assert not app.exception, app.exception
 assert any(item.key == "copilot_ai_password" for item in app.text_input)
 assert not any(item.key == "copilot_start" for item in app.button)
@@ -37,16 +37,16 @@ assert not app.exception, app.exception
 assert not any(item.key == "copilot_start" for item in app.button)
 assert any("not configured" in str(item.value).lower() for item in app.warning)
 
-app.radio(key="ui_workspace").set_value("Planning").run()
+app.button_group(key="ui_workspace").set_value("overview").run()
 assert not app.exception, app.exception
-assert app.radio(key="ui_workspace").value == "Planning"
-app.radio(key="ui_planning_input_method").set_value("Use existing JSON configuration").run()
-assert not app.exception, app.exception
-app.button(key="ui_sequential_views_button_10").click().run()
+assert app.button_group(key="ui_workspace").value == "overview"
+app.button(key="ui_load_demo").click().run()          # Empty state: one-click synthetic demo plan
 assert not app.exception, app.exception
 assert app.session_state["sequential_run_dir"]
+assert app.button_group(key="sequential_scenario").value == "Baseline"
+app.button_group(key="ui_workspace").set_value("scenarios").run()
+assert not app.exception, app.exception
 assert any(item.key == "wp2_reference" for item in app.selectbox)
-assert any(item.key == "sequential_scenario" for item in app.selectbox)
 app.selectbox(key="wp2_reference").set_value("Baseline").run()
 app.selectbox(key="wp2_candidate").set_value("Combined_Stress").run()
 assert not app.exception, app.exception

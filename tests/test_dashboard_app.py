@@ -87,8 +87,10 @@ class InvestigationAppTests(unittest.TestCase):
     def open_run(self, directory):
         from streamlit.testing.v1 import AppTest
 
+        from tests.ui_nav import load_run
+
         app = AppTest.from_file(str(ROOT / "dashboard/scenario_planning_app.py"), default_timeout=60).run()
-        next(item for item in app.sidebar.text_input if item.label == "Published sequential run folder").set_value(str(directory)).run()
+        load_run(app, directory, "risks")   # UI/UX U1: investigation lives on the Risks page
         self.assertFalse(app.exception)
         return app
 
@@ -105,7 +107,7 @@ class InvestigationAppTests(unittest.TestCase):
                     app = self.open_run(directory)
                     tables = load_sequential_outputs(directory)
                     for scenario in ["Baseline", "Combined_Stress"]:
-                        next(item for item in app.selectbox if item.label == "Sequential scenario").set_value(scenario).run()
+                        app.button_group(key="sequential_scenario").set_value(scenario).run()
                         for path in ["Product → Plant → Week", "Plant → Week → Product"]:
                             app.selectbox(key="investigation_path").set_value(path).run()
                             app.selectbox(key="investigation_week").select_index(len(app.selectbox(key="investigation_week").options) - 1).run()
@@ -130,7 +132,8 @@ class InvestigationAppTests(unittest.TestCase):
     def test_switching_runs_resets_invalid_context(self):
         app = self.open_run(self.runs["synthetic_demo"])
         app.selectbox(key="investigation_week").select_index(2).run()
-        next(item for item in app.sidebar.text_input if item.label == "Published sequential run folder").set_value(str(self.runs["user_data"])).run()
+        from tests.ui_nav import load_run
+        load_run(app, self.runs["user_data"], "risks")
         self.assertFalse(app.exception)
         self.assertEqual(app.selectbox(key="investigation_plant").value, "SITE-1")
         self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), pd.Timestamp("2017-01-08"))

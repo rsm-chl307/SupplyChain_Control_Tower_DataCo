@@ -145,3 +145,16 @@ Backend/raw diagnostic details, IDs, machine statuses, filenames and exported va
 
 The Cloud Copilot path (`CloudAIService.ask_with_tools`) requests `answer_format="v2"`. The selection payload then carries the code-derived `answer_depth`, `requested_frame` and `glossary`, which `verify_tool_request` recomputes. The explanation turn uses `EXPLANATION_V2_SCHEMA` (segments, status, facts with ids), validated by `structured_answer_check` in `local_tool_orchestrator.py`. The offline Stage 6 rehearsal and the Fake path keep v1 (`{summary, facts}`). Metric meanings, synonyms and unavailable concepts live only in `src/ai_copilot/metric_catalog.py`. Add a catalog entry for any new numeric tool field; a test fails otherwise. What-if decision records (`local_whatif._decision_records`) read engine outputs only. Copilot modules must be listed in both `docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt` and `CLOUD_COPILOT_MODULES`, with `ALLOWLIST_SHA256` updated. Glossary formulas (`metric_catalog._FORMULAS`) must hold on engine output. `FormulaEngineTests` re-checks them, so add a formula only after verifying it there. The no-tool path may repeat number tokens from `static_number_text` (static glossary text, whose only digit is 100) but never Planning values. Interpretation sentences are rendered with the `ai_interpretation_tag` label, not italics.
 
+
+
+## UI/UX redesign U1 — application shell (2026-12-03)
+
+`dashboard/ui_shell.py` is presentation only: theme style layer, brand, top navigation and display formatters. Keep Planning, KPI and Copilot logic out of it.
+
+- **Pages:** page IDs are stable machine values (`overview`, `scenarios`, `risks`, `copilot`, `data`). The canonical page is `st.session_state["ui_page"]`. Switch pages from callbacks with `ui_shell.set_page()`, never by writing `ui_workspace`: the segmented control stores its translated label and is re-synchronized from `ui_page` on every run.
+- **Hidden widgets:** Streamlit drops the state of widgets that a run does not render. Values that must survive a page switch are re-assigned in `_persist_page_state()` (`_PAGE_STATE_PREFIXES`, `_PAGE_STATE_KEYS`, `ui_shell.PERSISTED_KEYS`).
+- **Active run:** `sequential_run_dir` is the canonical active run. The Data page path field is synced from it before the widget renders.
+- **Locale snapshot:** buttons must be excluded from the `_apply_locale` snapshot.
+- **Theme fonts:** Streamlit accepts one font URL per theme option and drops the whole theme on a multi-family URL. Keep `font` a plain stack; the style layer loads the fonts.
+- **Tests:** AppTest suites navigate with `tests/ui_nav.py`.
+- **Deployment:** new dashboard modules must be added to the Cloud allowlist with `ALLOWLIST_SHA256` updated.

@@ -9,6 +9,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 from src.run_planning import run_csv_planning
+from tests.ui_nav import go, load_run, scenario
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'dashboard/scenario_planning_app.py'
@@ -83,7 +84,7 @@ class ComparisonDashboardTests(unittest.TestCase):
 
     def open_run(self, directory):
         app = AppTest.from_file(str(APP), default_timeout=60).run()
-        next(x for x in app.sidebar.text_input if x.label == 'Published sequential run folder').set_value(str(directory)).run()
+        load_run(app, directory, 'scenarios')   # UI/UX U1: Data page → Scenarios page
         self.assertFalse(app.exception)
         return app
 
@@ -97,7 +98,7 @@ class ComparisonDashboardTests(unittest.TestCase):
         for mode, directory in self.runs.items():
             with self.subTest(mode=mode):
                 app = self.open_run(directory)
-                self.assertIn('Scenario Trade-off Analysis', [x.label for x in app.get('tab')])
+                self.assertIn('Scenario Trade-off Analysis', [x.value for x in app.subheader])
                 self.assertIsNone(app.selectbox(key='wp2_reference').value)
                 self.assertIsNone(app.selectbox(key='wp2_candidate').value)
                 self.assertEqual(app.multiselect(key='wp2_priorities').value, [])
@@ -128,10 +129,12 @@ class ComparisonDashboardTests(unittest.TestCase):
                         self.assertIn(label, [x.label for x in app.get('download_button')])
                     product = str(membership['Product Card Id'].iloc[0])
                     app.selectbox(key='wp2_product').set_value(product).run()
-                    for side, scenario in [('candidate','Combined_Stress'), ('reference','Baseline')]:
+                    for side, expected in [('candidate','Combined_Stress'), ('reference','Baseline')]:
+                        go(app, 'scenarios')
                         app.button(key=f'wp2_investigate_{side}').click().run()
                         self.assertFalse(app.exception)
-                        self.assertEqual(app.selectbox(key='sequential_scenario').value, scenario)
+                        self.assertEqual(app.button_group(key='ui_workspace').value, 'risks')
+                        self.assertEqual(scenario(app), expected)
                         self.assertEqual(app.selectbox(key='investigation_product').value, product)
                         for path in ['Product → Plant → Week','Plant → Week → Product']:
                             app.selectbox(key='investigation_path').set_value(path).run()
@@ -155,7 +158,7 @@ class ComparisonDashboardTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertIsNone(app.selectbox(key='wp2_candidate').value)
         app.multiselect(key='wp2_priorities').set_value([3]).run()
-        next(x for x in app.sidebar.text_input if x.label == 'Published sequential run folder').set_value(str(self.runs['user_data'])).run()
+        load_run(app, self.runs['user_data'], 'scenarios')
         self.assertFalse(app.exception)
         self.assertIsNone(app.selectbox(key='wp2_reference').value)
         self.assertIsNone(app.selectbox(key='wp2_candidate').value)

@@ -286,7 +286,7 @@ class Stage6CloudUITests(unittest.TestCase):
     # Copilot uses the source-verified tool loop (see tests/test_stage7_copilot_real_ui.py).
     # These UI tests now assert that the superseded single-turn path is not used.
     def _unlock_and_prepare(self):
-        self.app.radio(key="ui_workspace").set_value("Decision Copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("copilot").run()
         self.assertFalse(any(button.key.startswith("copilot_ask") for button in self.app.button))
         self.app.text_input(key="copilot_ai_password").set_value("fake-password")
         self.app.button(key="FormSubmitter:copilot_ai_access-Unlock AI preview").click().run()
@@ -294,7 +294,7 @@ class Stage6CloudUITests(unittest.TestCase):
         self.app.button(key="copilot_prepare").click().run()
 
     def test_public_planning_and_password_to_mock_transport(self):
-        self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
+        self.assertEqual(self.app.button_group(key="ui_workspace").value, "overview")
         self._unlock_and_prepare()
         keys = {button.key for button in self.app.button}
         self.assertIn("copilot_ask_live", keys)
@@ -306,7 +306,7 @@ class Stage6CloudUITests(unittest.TestCase):
     def test_missing_key_does_not_break_public_planning(self):
         self.settings.pop("OPENAI_API_KEY")
         self.settings.update({"AI_MODEL_ID": "gpt-6-luna", "AI_PRICE_MODEL_ID": "gpt-6-luna"})
-        self.assertEqual(self.app.radio(key="ui_workspace").value, "Planning")
+        self.assertEqual(self.app.button_group(key="ui_workspace").value, "overview")
         self.assertFalse(self.app.exception)
         self._unlock_and_prepare()
         self.app.text_area(key="copilot_question").set_value("Inspect service risk")

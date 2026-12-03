@@ -8,6 +8,7 @@ dashboard/i18n.py
 dashboard/locales/en.json
 dashboard/locales/zh-TW.json
 dashboard/scenario_planning_app.py
+dashboard/ui_shell.py
 dashboard/user_guide/__init__.py
 dashboard/user_guide/guide_content.py
 dashboard/user_guide/guide_navigation.py

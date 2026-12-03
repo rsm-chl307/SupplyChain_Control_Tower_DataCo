@@ -33,6 +33,7 @@ from dashboard.user_guide.guide_content import GuideContentError, load_sections
 from dashboard.user_guide.guide_navigation import SECTION_IDS, navigation
 from dashboard.cloud_paths import load_packaged_config, resolve_published_run
 from dashboard.copilot_view import render as render_copilot
+from dashboard import ui_shell
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
 from src.planning_risk import (
@@ -862,15 +863,25 @@ def _user_csv_upload_workflow() -> None:
                 _write_upload_inputs(upload_dir, config, uploads)
                 paths = run_csv_planning(config, inputs_dir=upload_dir, output_root=output_root)
             st.session_state["sequential_run_dir"] = str(paths["run_manifest"].parent)
-            st.session_state["ui_published_run_path"] = st.session_state["sequential_run_dir"]
-            st.success(t('ui.user_csv_upload_workflow.126182d571c2'))
-            st.caption(t('ui.user_csv_upload_workflow.5bfc977fc3da' , p0=paths['run_manifest'].parent.name))
-            st.download_button(t('ui.user_csv_upload_workflow.9632aff0f596'), paths["run_manifest"].read_bytes(),
-                               file_name="run_manifest.json", mime="application/json", key="upload_run_manifest_download")
+            # UI/UX U1: confirm on the next run, after the Data page shows the new active run.
+            st.session_state["_upload_run_published"] = str(paths["run_manifest"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
             st.error(t('ui.user_csv_upload_workflow.528c97a07ea8' , p0=exc))
             if hasattr(exc, "report"):
                 _render_readiness_report(exc.report)
+        else:
+            st.rerun()
+
+
+def _upload_run_confirmation() -> None:
+    """One-time confirmation after an uploaded-data planning run was published."""
+    manifest = st.session_state.pop("_upload_run_published", None)
+    if not manifest or not Path(manifest).is_file():
+        return
+    st.success(t('ui.user_csv_upload_workflow.126182d571c2'))
+    st.caption(t('ui.user_csv_upload_workflow.5bfc977fc3da', p0=Path(manifest).parent.name))
+    st.download_button(t('ui.user_csv_upload_workflow.9632aff0f596'), Path(manifest).read_bytes(),
+                       file_name="run_manifest.json", mime="application/json", key="upload_run_manifest_download")
 
 
 # Evidence stays at its published grain; receipts may legitimately have no rows.
@@ -1255,6 +1266,7 @@ def _comparison_investigation_entry(run_id: str, scenario: str, product: str) ->
         st.session_state.pop(key, None)
     st.session_state["investigation_entry"] = ("Product → Plant → Week", product)
     st.session_state["ui_handoff"] = (run_id, scenario, product)
+    ui_shell.set_page("risks")  # Root Cause Investigation lives on the Risks page.
 
 
 def _comparison_display(frame: pd.DataFrame) -> pd.DataFrame:
@@ -1353,91 +1365,219 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
     st.caption(t('ui.scenario_tradeoff_analysis.f6b6bb772951'))
 
 
-def _sequential_views() -> None:
-    """Expose the upgraded prepared outputs without another dashboard redesign."""
-    st.markdown(t('ui.sequential_views.0844b57f1d86'))
-    st.markdown(t("workflow.prepare"))
-    st.markdown(t("workflow.analyze"))
-    st.caption(t("workflow.views"))
-    input_method = st.radio(t('ui.sequential_views.523611cca3e9'), ["Upload CSV data", "Use existing JSON configuration"], horizontal=True, key='ui_planning_input_method', format_func=lambda value, locale=current_locale(): localize(value, locale=locale))
-    if input_method == "Upload CSV data":
-        _restore_user_upload_state()
-        _user_csv_upload_workflow()
-    else:
-        config_text = st.sidebar.text_input(t('ui.sequential_views.8ac82fd8e33c'), value="examples/planning/synthetic_demo/config.json", key='ui_sequential_config_path')
-        if st.sidebar.button(t('ui.sequential_views.674b67e4a20b'), type="primary", key='ui_sequential_views_button_10'):
-            try:
-                path, configuration = load_packaged_config(config_text, REPOSITORY_ROOT)
-                if "data_mode" in configuration:
-                    paths = run_csv_planning(configuration, inputs_dir=path.parent,
-                                             output_root=_session_runtime_root() / "planning_upgrade_runs")
-                else:
-                    paths = run_sequential_planning(DATA_ROOT, configuration, inputs_dir=path.parent,
-                                                   output_root=_session_runtime_root() / "planning_upgrade_runs")
-                st.session_state["sequential_run_dir"] = str(paths["run_manifest"].parent)
-                st.session_state["ui_published_run_path"] = st.session_state["sequential_run_dir"]
-                st.sidebar.success(t('ui.sequential_views.c4663e34ece9'))
-            except (OSError, ValueError, KeyError, TypeError) as exc:
-                st.sidebar.error(diagnostic(str(exc)))
-                if hasattr(exc, "report"):
-                    _render_readiness_report(exc.report)
-    st.sidebar.caption(t("workflow.path"))
-    selected_path = st.sidebar.text_input(t('ui.sequential_views.e1694cb96dd8'), value=st.session_state.get("sequential_run_dir", ""), key='ui_published_run_path')
+DEMO_CONFIG = "examples/planning/synthetic_demo/config.json"
+
+
+def _run_packaged_config(config_text: str) -> bool:
+    """Run a packaged JSON configuration and make its published run active."""
+    try:
+        path, configuration = load_packaged_config(config_text, REPOSITORY_ROOT)
+        if "data_mode" in configuration:
+            paths = run_csv_planning(configuration, inputs_dir=path.parent,
+                                     output_root=_session_runtime_root() / "planning_upgrade_runs")
+        else:
+            paths = run_sequential_planning(DATA_ROOT, configuration, inputs_dir=path.parent,
+                                           output_root=_session_runtime_root() / "planning_upgrade_runs")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        st.error(diagnostic(str(exc)))
+        if hasattr(exc, "report"):
+            _render_readiness_report(exc.report)
+        return False
+    _set_active_run(str(paths["run_manifest"].parent))
+    return True
+
+
+def _set_active_run(path: str) -> None:
+    st.session_state["sequential_run_dir"] = path
+    st.session_state["ui_published_run_path"] = path
+
+
+def _sync_published_path() -> None:
+    st.session_state["sequential_run_dir"] = st.session_state.get("ui_published_run_path", "")
+
+
+def _go_to(page: str) -> None:
+    ui_shell.set_page(page)
+
+
+def _active_run() -> dict | None:
+    """Load the active published run, or None when no run is selected or it is invalid."""
+    selected_path = st.session_state.get("sequential_run_dir", "")
     if not selected_path:
-        st.info(t('ui.sequential_views.65e8612e1a67'))
-        return
+        return None
     try:
         run_dir = resolve_published_run(selected_path, REPOSITORY_ROOT, _session_runtime_root())
         outputs = load_sequential_outputs(run_dir, include_evidence=True)
         manifest = json.loads((run_dir / "run_manifest.json").read_text())
     except (OSError, ValueError, KeyError) as exc:
         st.warning(diagnostic(str(exc)))
-        return
-    st.caption(t('ui.sequential_views.8a560f0492ce' , p0=manifest['Run_ID'], p1=manifest.get('Data_Mode', 'reference input'), p2=manifest['Configuration']['assumption_version'], p3=manifest['Configuration']['planning_interpretation']))
+        return None
+    return {"run_dir": run_dir, "outputs": outputs, "manifest": manifest}
+
+
+def _empty_state() -> None:
+    """No plan loaded: one primary action (load the synthetic demo plan)."""
+    ui_shell.page_header(t("shell.empty.title"), t("shell.empty.subtitle"))
+    with st.container(border=True):
+        st.markdown(t("shell.empty.body"))
+        load, own = st.columns([1, 1], gap="small")
+        if load.button(t("shell.empty.load_demo"), type="primary", key="ui_load_demo",
+                       icon=":material/play_arrow:", width="stretch"):
+            with st.spinner(t("shell.empty.loading")):
+                if _run_packaged_config(DEMO_CONFIG):
+                    st.rerun()
+        own.button(t("shell.empty.own_data"), key="ui_go_data", on_click=_go_to, args=("data",),
+                   icon=":material/upload:", width="stretch")
+
+
+def _scenario_selector(summary: pd.DataFrame) -> str:
+    """Global scenario switch shared by the Overview and Risks pages."""
+    options = summary.Scenario.tolist()
+    if st.session_state.get("sequential_scenario") not in options:
+        st.session_state["sequential_scenario"] = options[0]
+    selected = st.segmented_control(t("shell.scenario.label"), options, key="sequential_scenario",
+                                    format_func=ui_shell.scenario_label)
+    if selected is None:
+        selected = options[0]
+        st.session_state["sequential_scenario"] = selected
+    return selected
+
+
+def _run_caption(manifest: dict) -> str:
+    return t("shell.run.caption", run=manifest["Run_ID"],
+             mode=localize(manifest.get("Data_Mode", "reference input")))
+
+
+def _overview_page(run: dict) -> None:
+    outputs, manifest = run["outputs"], run["manifest"]
+    performance = outputs["performance"]
+    summary = scenario_kpis(performance)
+    ui_shell.page_header(t("shell.overview.title"), _run_caption(manifest))
+    scenario = _scenario_selector(summary)
+    row = summary[summary.Scenario.eq(scenario)].iloc[0]
+    cards = st.columns(5)
+    for card, column in zip(cards, ["Production_Coverage_Rate", "Demand_Fulfillment_Rate", "Capacity_Utilization",
+                                    "Ending_Backlog", "Lost_Sales_Qty"]):
+        value = row[column]
+        ratio = column.endswith("Rate") or column == "Capacity_Utilization"
+        with card.container(border=True):
+            st.metric(display_label(column, current_locale()),
+                      ui_shell.format_ratio(value) if ratio else ui_shell.format_quantity(value),
+                      help=help_text(column, current_locale()))
+    with st.container(border=True):
+        st.markdown(f"**{t('shell.overview.chart_title')}** · {t('shell.unit.units')}")
+        weekly = performance[performance.Aggregation_Level.eq("Scenario × Week") & performance.Scenario.eq(scenario)]
+        _display_line_chart(weekly.set_index("Order_Date")[["Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]])
+    with st.expander(t("shell.overview.capacity_table"), icon=":material/table:"):
+        _display_dataframe(outputs["pools"][outputs["pools"].Scenario.eq(scenario)], hide_index=True,
+                           use_container_width=True)
+    st.caption(t('ui.sequential_views.1414d57755db'))
+
+
+def _scenarios_page(run: dict) -> None:
+    outputs, manifest = run["outputs"], run["manifest"]
+    summary = scenario_kpis(outputs["performance"])
+    ui_shell.page_header(t("shell.scenarios.title"), t("shell.scenarios.subtitle"))
+    with st.container(border=True):
+        st.markdown(f"**{t('nav.scenario_comparison')}**")
+        # Display only: columns that are empty for every scenario (e.g. Plant_ID, Order_Date) add no information.
+        _display_dataframe(summary.loc[:, summary.notna().any()], hide_index=True, use_container_width=True)
+    with st.container(border=True):
+        _scenario_tradeoff_analysis(run["run_dir"], manifest)
+
+
+def _risks_page(run: dict) -> None:
+    outputs, manifest = run["outputs"], run["manifest"]
+    summary = scenario_kpis(outputs["performance"])
+    ui_shell.page_header(t("shell.risks.title"), t("shell.risks.subtitle"))
     handoff = st.session_state.get("ui_handoff")
     if handoff and handoff[0] == manifest["Run_ID"]:
         st.info(t("workflow.handoff", scenario=handoff[1], product=handoff[2]))
-    st.markdown(t('ui.sequential_views.1658927c5cc2'))
+    scenario = _scenario_selector(summary)
+    _planning_risk_summary(outputs, scenario, manifest)
+    with st.expander(t("nav.capacity_allocation_detail"), icon=":material/table:"):
+        frame = outputs["allocation"][outputs["allocation"].Scenario.eq(scenario)]
+        columns = ["Order_Date", "Plant_ID", "Product Card Id", "Planning_Priority", "Allocation_Order",
+                   "Scenario_Qualified_Demand", "Beginning_Inventory", "Beginning_Backlog", "External_Receipts_Qty",
+                   "Required_Production_Qty", "Internal_Production_Qty", "Workload_Factor", "Allocated_Workload",
+                   "Fulfilled_Backlog_Qty", "Fulfilled_Current_Qty", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]
+        _display_dataframe(frame[columns].sort_values(["Order_Date", "Plant_ID", "Allocation_Order"]),
+                           hide_index=True, use_container_width=True)
+
+
+def _published_outputs(run: dict) -> None:
+    """Downloads and the run's assumptions (Data page)."""
+    run_dir, manifest = run["run_dir"], run["manifest"]
+    st.markdown(f"**{t('ui.sequential_views.1658927c5cc2')}**")
+    st.caption(t('ui.sequential_views.8a560f0492ce', p0=manifest['Run_ID'],
+                 p1=manifest.get('Data_Mode', 'reference input'),
+                 p2=manifest['Configuration']['assumption_version'],
+                 p3=manifest['Configuration']['planning_interpretation']))
     downloads = st.columns(3)
     for column, filename, label, mime in [
         (downloads[0], "performance_result.csv", "Download KPI results", "text/csv"),
         (downloads[1], "allocation_result.csv", "Download allocation detail", "text/csv"),
         (downloads[2], "run_manifest.json", "Download run manifest", "application/json"),
     ]:
-        column.download_button(localize(label), (run_dir / filename).read_bytes(), file_name=filename, mime=mime, key=f'ui_published_download_{filename}')
+        column.download_button(localize(label), (run_dir / filename).read_bytes(), file_name=filename, mime=mime,
+                               key=f'ui_published_download_{filename}', icon=":material/download:")
     with st.expander(t('ui.sequential_views.c4f973bed87a')):
-        st.json({"Configuration": manifest["Configuration"], "Scope": manifest.get("Scope", {}), "Input_Validation": manifest.get("Input_Validation", {}), "Limitations": manifest["Limitations"]})
-    performance = outputs["performance"]
-    summary = scenario_kpis(performance)
-    scenario = st.selectbox(t('ui.sequential_views.0f624371985d'), summary.Scenario.tolist(), key="sequential_scenario")
-    st.caption(t("workflow.global", scenario=scenario))
-    row = summary[summary.Scenario.eq(scenario)].iloc[0]
-    cards = st.columns(5)
-    for card, column in zip(cards, ["Production_Coverage_Rate", "Demand_Fulfillment_Rate", "Capacity_Utilization", "Ending_Backlog", "Lost_Sales_Qty"]):
-        value = row[column]
-        card.metric(display_label(column, current_locale()), "N/A" if pd.isna(value) else (f"{value:.1%}" if column.endswith("Rate") or column == "Capacity_Utilization" else f"{value:,.2f}"))
-    st.caption(t('ui.sequential_views.1414d57755db'))
-    overview, comparison, detail, risk, tradeoff = st.tabs(
-        [t('nav.scenario_overview'), t('nav.scenario_comparison'), t('nav.capacity_allocation_detail'), t('nav.planning_risk_summary'), t('nav.scenario_trade_off_analysis')]
-    )
-    with overview:
-        weekly = performance[performance.Aggregation_Level.eq("Scenario × Week") & performance.Scenario.eq(scenario)]
-        _display_line_chart(weekly.set_index("Order_Date")[["Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]])
-        _display_dataframe(outputs["pools"][outputs["pools"].Scenario.eq(scenario)], hide_index=True, use_container_width=True)
-    with comparison:
-        _display_dataframe(summary, hide_index=True, use_container_width=True)
-    with detail:
-        frame = outputs["allocation"][outputs["allocation"].Scenario.eq(scenario)]
-        columns = ["Order_Date", "Plant_ID", "Product Card Id", "Planning_Priority", "Allocation_Order",
-                   "Scenario_Qualified_Demand", "Beginning_Inventory", "Beginning_Backlog", "External_Receipts_Qty",
-                   "Required_Production_Qty", "Internal_Production_Qty", "Workload_Factor", "Allocated_Workload",
-                   "Fulfilled_Backlog_Qty", "Fulfilled_Current_Qty", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]
-        _display_dataframe(frame[columns].sort_values(["Order_Date", "Plant_ID", "Allocation_Order"]), hide_index=True, use_container_width=True)
-    with risk:
-        _planning_risk_summary(outputs, scenario, manifest)
-    with tradeoff:
-        _scenario_tradeoff_analysis(run_dir, manifest)
+        st.json({"Configuration": manifest["Configuration"], "Scope": manifest.get("Scope", {}),
+                 "Input_Validation": manifest.get("Input_Validation", {}), "Limitations": manifest["Limitations"]})
 
+
+def _data_page() -> None:
+    """Bring your own data; advanced options (packaged config, saved results, legacy model)."""
+    ui_shell.page_header(t("shell.data.title"), t("shell.data.subtitle"))
+    _upload_run_confirmation()
+    with st.expander(t("shell.data.advanced"), icon=":material/tune:"):
+        model = st.selectbox(t('ui.main.914d526ec39a'), ["Sequential workload", "Legacy independent weeks"],
+                             key='ui_planning_model',
+                             format_func=lambda value, locale=current_locale(): _planning_model_label(value, locale),
+                             help=_planning_model_help(st.session_state.get('ui_planning_model', 'Sequential workload')))
+        if model == "Sequential workload":
+            st.session_state.setdefault('ui_sequential_config_path', DEMO_CONFIG)
+            # The active run (demo, upload or typed path) is canonical; show it in the path field.
+            if st.session_state.get("sequential_run_dir"):
+                st.session_state["ui_published_run_path"] = st.session_state["sequential_run_dir"]
+            config_text = st.text_input(t("ui.sequential_views.8ac82fd8e33c"),
+                                        key='ui_sequential_config_path')
+            if st.button(t('ui.sequential_views.674b67e4a20b'), key='ui_sequential_views_button_10'):
+                if _run_packaged_config(config_text):
+                    st.success(t('ui.sequential_views.c4663e34ece9'))
+            st.text_input(t('ui.sequential_views.e1694cb96dd8'), key='ui_published_run_path',
+                          on_change=_sync_published_path, help=t("workflow.path"))
+            st.toggle(t("shell.data.show_technical"), key="ui_show_technical")
+    _display_metadata_sidebar()
+    if st.session_state.get("ui_planning_model", "Sequential workload") != "Sequential workload":
+        _legacy_views()
+        return
+    run = _active_run()
+    if run is not None:
+        with st.container(border=True):
+            _published_outputs(run)
+    _restore_user_upload_state()
+    _user_csv_upload_workflow()
+
+
+def _legacy_views() -> None:
+    """Legacy independent-weeks model (kept unchanged, reachable from Advanced)."""
+    _run_controls()
+    output_dir = Path(st.session_state.get("scenario_output_dir", _default_output_dir()))
+    try:
+        outputs = load_dashboard_outputs(output_dir)
+    except (FileNotFoundError, ValueError) as exc:
+        st.warning(t('ui.main.f3794f1bb357', p0=exc))
+        return
+    performance = outputs["performance"]
+    scenario = scenario_kpis(performance)
+    tabs = st.tabs([t('nav.scenario_overview'), t('nav.scenario_comparison'), t('nav.capacity_allocation_detail')])
+    with tabs[0]:
+        _overview(performance, scenario)
+    with tabs[1]:
+        _comparison(performance)
+    with tabs[2]:
+        _allocation_detail(outputs["allocation"])
 
 
 def _plotly_bar(frame, **kwargs):
@@ -1451,25 +1591,50 @@ def _plotly_bar(frame, **kwargs):
             view["Performance_Status"] = view["Performance_Status"].map(localize)
     return px.bar(view, **kwargs)
 
+_RATIO_SUFFIXES = ("_Rate", "Utilization", "Service_Level")
+
+
 def _display_dataframe(frame, **kwargs):
-    """Label columns using Streamlit display configuration, not renamed data."""
+    """Label and format columns through Streamlit display configuration.
+
+    Values are not recalculated: ratios are shown as percentages, quantities as whole
+    numbers or one decimal, midnight timestamps as dates, and technical columns are
+    hidden (column_order) unless "Show technical columns" is on.
+    """
     if hasattr(frame, "columns"):
-        kwargs.setdefault("column_config", {
-            str(column): st.column_config.Column(
-                localize(display_label(str(column), current_locale())),
-                help=help_text(str(column), current_locale()) + " · " + str(column))
-            for column in frame.columns
-        })
+        view = frame
+        dates = [c for c in frame.columns if ui_shell.is_date_column(str(c)) and frame[c].dtype == object]
+        if dates:
+            view = frame.copy(deep=True)
+            for column in dates:
+                view[column] = view[column].map(
+                    lambda v: v[:-9] if isinstance(v, str) and v.endswith(" 00:00:00") else v)
+        config = {}
+        for column in view.columns:
+            name = str(column)
+            title = localize(display_label(name, current_locale()))
+            tip = help_text(name, current_locale()) + " · " + name
+            if pd.api.types.is_numeric_dtype(view[column]) and not pd.api.types.is_bool_dtype(view[column]):
+                metric = METRICS.get(name)
+                ratio = (metric is not None and metric.kind == "ratio") or name.endswith(_RATIO_SUFFIXES)
+                config[name] = st.column_config.NumberColumn(
+                    title, help=tip, format=ui_shell.number_format(view[column], "ratio" if ratio else "quantity"))
+            else:
+                config[name] = st.column_config.Column(title, help=tip)
+        kwargs.setdefault("column_config", config)
+        if not st.session_state.get("ui_show_technical", False):
+            kwargs.setdefault("column_order", [c for c in view.columns if str(c) not in ui_shell.TECHNICAL_COLUMNS])
+        frame = view
     return st.dataframe(frame, **kwargs)
 
 
 def _chart_copy(frame):
+    """Display copy with readable series names in both languages (UI/UX U1)."""
     view = frame.copy(deep=True)
-    if current_locale() == "zh-TW":
-        view = (view.rename(columns={c: display_label(str(c), current_locale()) for c in view.columns})
-                if hasattr(view, "columns") else view.rename(display_label(str(view.name), current_locale())))
-        if view.index.name:
-            view.index.name = display_label(str(view.index.name), current_locale())
+    view = (view.rename(columns={c: display_label(str(c), current_locale()) for c in view.columns})
+            if hasattr(view, "columns") else view.rename(display_label(str(view.name), current_locale())))
+    if view.index.name:
+        view.index.name = display_label(str(view.index.name), current_locale())
     return view
 
 
@@ -1490,7 +1655,7 @@ def _apply_locale(request_key):
                 if key.startswith(prefixes) and not key.startswith("upload_widget_")
                 and key not in {"ui_locale", "ui_locale_restore", "ui_language_request", request_key}
                 and "_button_" not in key
-                and key not in {"ui_user_guide_toggle", "ui_user_guide_close"}
+                and key not in {"ui_user_guide_toggle", "ui_user_guide_close", "ui_load_demo", "ui_go_data"}
                 and not key.startswith("ui_guide_nav_")
                 and "_download_" not in key
                 and not key.startswith("wp2_investigate_")}
@@ -1503,20 +1668,6 @@ def _apply_locale(request_key):
 def _restore_locale_state():
     for key, value in st.session_state.pop("ui_locale_restore", {}).items():
         st.session_state[key] = value
-
-
-def _language_selector():
-    """Render the global locale control and User Guide entry in the header."""
-    st.session_state.setdefault("ui_language_request", current_locale())
-    _, selector_column, guide_column = st.columns([5, 1.45, 1.35], gap="small")
-    with selector_column:
-        st.selectbox(t("locale.label"), ["en", "zh-TW"], key="ui_language_request",
-                     format_func=lambda value: "English" if value == "en" else "繁體中文",
-                     on_change=_apply_locale, args=("ui_language_request",),
-                     label_visibility="collapsed")
-    with guide_column:
-        st.button(t("guide.entry"), key="ui_user_guide_toggle", on_click=_toggle_user_guide,
-                  type="primary" if st.session_state.get("ui_user_guide_open", False) else "secondary")
 
 
 def _toggle_user_guide():
@@ -1591,8 +1742,7 @@ def _planning_model_help(value: str) -> str:
 
 
 def _display_metadata_sidebar():
-    st.caption(t("display.raw"))
-    with st.expander(t("display.technical")):
+    with st.expander(t("display.technical"), icon=":material/info:"):
         _display_dataframe(pd.DataFrame([
             {"Metric_ID": key, "Label": display_label(key, current_locale()),
              "Definition": help_text(key, current_locale())} for key in METRICS
@@ -1602,45 +1752,60 @@ def _display_metadata_sidebar():
         for code, values in COHORTS.items():
             st.caption(code + " · " + values[1 if current_locale() == "zh-TW" else 0])
 
+# Session keys kept when the user switches pages (widget state would otherwise be dropped).
+_PAGE_STATE_PREFIXES = ("wp2_", "investigation_", "risk_", "detail_")
+_PAGE_STATE_KEYS = ("ui_planning_model", "ui_sequential_config_path", "ui_published_run_path")
+
+
+def _persist_page_state() -> None:
+    for key in list(st.session_state.keys()):
+        if ((key.startswith(_PAGE_STATE_PREFIXES) and not key.startswith("wp2_investigate_")
+             and "_download_" not in key) or key in _PAGE_STATE_KEYS):
+            st.session_state[key] = st.session_state[key]
+    ui_shell.persist_widget_state()
+
+
+def _top_bar() -> str:
+    """Brand, page navigation, language and User Guide in one row."""
+    st.session_state.setdefault("ui_language_request", current_locale())
+    brand, nav, language, guide = st.columns([1.5, 5.2, 1.2, 1.5], gap="small",
+                                             vertical_alignment="center")
+    with brand:
+        ui_shell.brand()
+    with nav:
+        page = ui_shell.navigation()
+    with language:
+        st.selectbox(t("locale.label"), ["en", "zh-TW"], key="ui_language_request",
+                     format_func=lambda value: "English" if value == "en" else "繁體中文",
+                     on_change=_apply_locale, args=("ui_language_request",),
+                     label_visibility="collapsed")
+    with guide:
+        st.button(t("guide.entry"), key="ui_user_guide_toggle", on_click=_toggle_user_guide,
+                  icon=":material/menu_book:", width="stretch",
+                  type="primary" if st.session_state.get("ui_user_guide_open", False) else "secondary")
+    ui_shell.rule()
+    return page
+
+
 def main() -> None:
-    st.set_page_config(page_title="Scenario Planning Decision Support", layout="wide")
+    st.set_page_config(page_title=t("shell.brand"), page_icon=":material/hub:", layout="wide")
     _restore_locale_state()
     _capture_user_upload_state()
-    _language_selector()
-    st.title(t('ui.main.cd9e13535d7b'))
-    st.info(t('ui.main.acf52dd61a47'))
+    _persist_page_state()
+    ui_shell.inject_style()
+    page = _top_bar()
     _render_user_guide()
-    workspace = st.sidebar.radio('Workspace / 工作區', ['Planning', 'Decision Copilot'],
-                                 key='ui_workspace', horizontal=True)
-    if workspace == 'Decision Copilot':
+    if page == "copilot":
         render_copilot()
         return
-    with st.sidebar:
-        model = st.selectbox(t('ui.main.914d526ec39a'), ["Sequential workload", "Legacy independent weeks"],
-                             key='ui_planning_model',
-                             format_func=lambda value, locale=current_locale(): _planning_model_label(value, locale),
-                             help=_planning_model_help(st.session_state.get('ui_planning_model', 'Sequential workload')))
-        st.markdown(_planning_model_help(model))
-        _display_metadata_sidebar()
-    if model == "Sequential workload":
-        _sequential_views()
+    if page == "data":
+        _data_page()
         return
-    _run_controls()
-    output_dir = Path(st.session_state.get("scenario_output_dir", _default_output_dir()))
-    try:
-        outputs = load_dashboard_outputs(output_dir)
-    except (FileNotFoundError, ValueError) as exc:
-        st.warning(t('ui.main.f3794f1bb357' , p0=exc))
+    run = _active_run()
+    if run is None:
+        _empty_state()
         return
-    performance = outputs["performance"]
-    scenario = scenario_kpis(performance)
-    tabs = st.tabs([t('nav.scenario_overview'), t('nav.scenario_comparison'), t('nav.capacity_allocation_detail')])
-    with tabs[0]:
-        _overview(performance, scenario)
-    with tabs[1]:
-        _comparison(performance)
-    with tabs[2]:
-        _allocation_detail(outputs["allocation"])
+    {"overview": _overview_page, "scenarios": _scenarios_page, "risks": _risks_page}[page](run)
 
 
 if __name__ == "__main__":

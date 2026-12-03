@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from dashboard.user_guide.guide_content import GuideContentError, load_sections
 from dashboard.user_guide.guide_navigation import SECTION_IDS, navigation
+from tests.ui_nav import go
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +72,7 @@ class UserGuideAppTests(unittest.TestCase):
         }.items():
             uploads[dataset] = (filename, (DEMO / filename).read_bytes())
         self.app.session_state["_user_csv_upload_data"] = uploads
-        self.app.run()
+        go(self.app, "data")   # UI/UX U1: uploads live on the Data page
         self.app.number_input(key="upload_surge_pct").set_value(18.0)
         self.app.date_input(key=next(w.key for w in self.app.date_input if w.key.startswith("upload_start_week_"))).set_value(date(2026, 12, 6))
         self.app.button(key="ui_user_guide_toggle").click().run()
@@ -95,12 +96,13 @@ class UserGuideAppTests(unittest.TestCase):
                 "demand": "demand.csv",
             }.items()
         }
-        self.app.run()
+        go(self.app, "data")
         self.app.radio(key="upload_demand_format").set_value("ORDER_LINES").run()
         self.assertIsNotNone(self.app.checkbox(key="upload_ui_user_csv_upload_workflow_checkbox_45"))
         self.assertTrue(any(widget.key.startswith("eligibility_") for widget in self.app.selectbox))
 
     def test_legacy_run_is_disabled_for_existing_output_folder(self):
+        go(self.app, "data")   # The legacy model is under Data → Advanced
         self.app.selectbox(key="ui_planning_model").set_value("Legacy independent weeks").run()
         run_button = self.app.button(key="ui_run_controls_button_7")
         self.assertTrue(run_button.disabled)
