@@ -35,7 +35,7 @@
   "ui.user_csv_upload_workflow.9cc5634cda5d": "準備規劃資料",
   "ui.user_csv_upload_workflow.7f92cfa151a3": "先下載範本、上傳資料，再逐一確認欄位對應。執行前請先選擇「驗證輸入」，並自行保存重要檔案。",
   "ui.user_csv_upload_workflow.b95a1f51b901": "需求檔案格式",
-  "ui.user_csv_upload_workflow.2098ebab834b": "**固定必填：**產品、工廠、產品工廠對應、需求。期初庫存、工作負荷係數、產能、到貨與期初欠單必須有資料，除非您明確選擇允許的假設。",
+  "ui.user_csv_upload_workflow.2098ebab834b": "**固定必填**：產品、工廠、產品工廠對應、需求。期初庫存、工作負荷係數、產能、到貨與期初欠單必須有資料，除非您明確選擇允許的假設。",
   "ui.user_csv_upload_workflow.02d310afbef5": "下載 CSV 範本",
   "ui.user_csv_upload_workflow.6ef555493380": "#### 欄位對應",
   "ui.user_csv_upload_workflow.7cf9fcf017be": "#### 規劃期間與情境",
@@ -550,5 +550,14 @@
   "shell.data.step_run": "驗證並執行",
   "shell.data.optional_files": "選填檔案（{n}）",
   "shell.data.required_progress": "必填檔案：已上傳 {done}／{total}",
-  "shell.data.checklist": "檔案檢查清單"
+  "shell.data.checklist": "檔案檢查清單",
+  "shell.code.WEEKLY": "每週需求",
+  "shell.code.ORDER_LINES": "訂單明細",
+  "shell.code.USER_PROVIDED_PLAN": "使用者提供的計畫",
+  "shell.code.RETROSPECTIVE": "回溯（歷史訂單）",
+  "shell.code.CARRY_FORWARD": "欠單遞延",
+  "shell.code.LOST_SALES": "流失銷售",
+  "shell.code.SYNTHETIC_DEMO": "合成示範資料",
+  "shell.code.USER_DATA": "上傳資料",
+  "display.download_run_manifest": "下載執行清單"
 }

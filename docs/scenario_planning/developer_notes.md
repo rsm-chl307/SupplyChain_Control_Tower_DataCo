@@ -158,3 +158,13 @@ The Cloud Copilot path (`CloudAIService.ask_with_tools`) requests `answer_format
 - **Theme fonts:** Streamlit accepts one font URL per theme option and drops the whole theme on a multi-family URL. Keep `font` a plain stack; the style layer loads the fonts.
 - **Tests:** AppTest suites navigate with `tests/ui_nav.py`.
 - **Deployment:** new dashboard modules must be added to the Cloud allowlist with `ALLOWLIST_SHA256` updated.
+
+
+## UI/UX redesign U2–U5 (2026-12-03)
+
+- **KPI deltas:** read the engine's `<KPI>_Change` columns; never compute a KPI or delta in the UI.
+- **Translated widget values:** `segmented_control` and `pills` store their formatted label, so a language change returns `None`. Keep a canonical state key, re-sync the widget from it before rendering, record changes in `on_change`, and bind the locale in `format_func` (`lambda v, locale=current_locale(): ...`). Used for navigation (`ui_page`) and the Copilot role (`copilot_role_choice`).
+- **Enum codes:** show config and engine codes with `ui_shell.code_label()` (`shell.code.<CODE>` strings); stored and exported values stay unchanged.
+- **Dark theme:** the light primary color needs dark button text; `ui_shell.inject_style()` adds it when `st.context.theme.type == "dark"`.
+- **zh-TW Markdown:** write bold labels as `**標籤**：`, not `**標籤：**`. A closing `**` after full-width punctuation followed by CJK text is not parsed as bold.
+- **Copilot auto-prepare:** `copilot_view._auto_prepare()` builds the Context and Brief after unlock and on scenario change; "Close" sets `copilot_auto_paused`.

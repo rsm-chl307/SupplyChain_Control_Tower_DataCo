@@ -720,7 +720,7 @@ def _user_csv_upload_workflow() -> None:
     st.subheader(t('ui.user_csv_upload_workflow.9cc5634cda5d'))
     st.caption(t('ui.user_csv_upload_workflow.7f92cfa151a3'))
     ui_shell.step(1, t("shell.data.step_format"))
-    demand_format = st.radio(t('ui.user_csv_upload_workflow.b95a1f51b901'), ["WEEKLY", "ORDER_LINES"], horizontal=True, key="upload_demand_format", format_func=lambda value, locale=current_locale(): localize(value, locale=locale))
+    demand_format = st.radio(t('ui.user_csv_upload_workflow.b95a1f51b901'), ["WEEKLY", "ORDER_LINES"], horizontal=True, label_visibility="collapsed", key="upload_demand_format", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale))
     required_uploads = {"products", "plants", "product_plant_mapping", "demand"}
     ui_shell.step(2, t("shell.data.step_upload"))
     st.caption(t('ui.user_csv_upload_workflow.2098ebab834b'))
@@ -816,7 +816,7 @@ def _user_csv_upload_workflow() -> None:
         with date_cols[1]:
             end_week = st.date_input(t('ui.user_csv_upload_workflow.c2e1866609b6'), value=end_default,
                                      key=f"upload_end_week_{horizon_widget_key}", help=t('planning.help.date_end'))
-        interpretation = st.selectbox(t('ui.user_csv_upload_workflow.f1b413244e48'), ["USER_PROVIDED_PLAN", "RETROSPECTIVE"], key="upload_interpretation", format_func=lambda value, locale=current_locale(): localize(value, locale=locale), help=t('planning.help.demand_basis'))
+        interpretation = st.selectbox(t('ui.user_csv_upload_workflow.f1b413244e48'), ["USER_PROVIDED_PLAN", "RETROSPECTIVE"], key="upload_interpretation", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale), help=t('planning.help.demand_basis'))
         assumption_version = st.text_input(t('ui.user_csv_upload_workflow.838b1873c8ea'), value="streamlit-user-upload-v1", key="upload_assumption_version", help=t('planning.help.assumption_version'))
         quantity_step = st.number_input(t('ui.user_csv_upload_workflow.b0fa4241919e'), min_value=0.0, value=0.0, step=1.0, key="upload_quantity_step", help=t('planning.help.quantity_step'))
         surge_pct = st.number_input(t('ui.user_csv_upload_workflow.363490b8991e'), min_value=0.0, value=10.0, step=1.0, key="upload_surge_pct", help=t('planning.help.surge'))
@@ -824,7 +824,7 @@ def _user_csv_upload_workflow() -> None:
         plants = _preview_identifiers(previews.get("plants"), mappings.get("plants", {}).get("Plant_ID"))
         plants_key = "_".join(plants) or "none"
         disrupted_plants = st.multiselect(t('ui.user_csv_upload_workflow.955fc3a56a5a'), plants, default=plants[:1], key=f"upload_disrupted_plants_{plants_key}", help=t('planning.help.plants'))
-        backlog_policy = st.selectbox(t('ui.user_csv_upload_workflow.3d234b7e424e'), ["CARRY_FORWARD", "LOST_SALES"], key="upload_backlog_policy", format_func=lambda value, locale=current_locale(): localize(value, locale=locale), help=t('planning.help.backlog_policy'))
+        backlog_policy = st.selectbox(t('ui.user_csv_upload_workflow.3d234b7e424e'), ["CARRY_FORWARD", "LOST_SALES"], key="upload_backlog_policy", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale), help=t('planning.help.backlog_policy'))
 
         with st.expander(t('ui.user_csv_upload_workflow.53f5e4818535')):
             st.markdown(t('ui.user_csv_upload_workflow.984844251384'))
@@ -1483,7 +1483,7 @@ def _scenario_selector(summary: pd.DataFrame) -> str:
 
 def _run_caption(manifest: dict) -> str:
     return t("shell.run.caption", run=manifest["Run_ID"],
-             mode=localize(manifest.get("Data_Mode", "reference input")))
+             mode=ui_shell.code_label(manifest.get("Data_Mode", "reference input")))
 
 
 # KPI tiles: (column, which direction is better). Deltas come from the KPI engine's
@@ -1632,9 +1632,9 @@ def _published_outputs(run: dict) -> None:
     run_dir, manifest = run["run_dir"], run["manifest"]
     st.markdown(f"**{t('ui.sequential_views.1658927c5cc2')}**")
     st.caption(t('ui.sequential_views.8a560f0492ce', p0=manifest['Run_ID'],
-                 p1=manifest.get('Data_Mode', 'reference input'),
+                 p1=ui_shell.code_label(manifest.get('Data_Mode', 'reference input')),
                  p2=manifest['Configuration']['assumption_version'],
-                 p3=manifest['Configuration']['planning_interpretation']))
+                 p3=ui_shell.code_label(manifest['Configuration']['planning_interpretation'])))
     downloads = st.columns(3)
     for column, filename, label, mime in [
         (downloads[0], "performance_result.csv", "Download KPI results", "text/csv"),

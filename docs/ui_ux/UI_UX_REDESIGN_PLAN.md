@@ -175,3 +175,51 @@ The Owner chooses one style, then one review round after U2 and one polish round
 - **Deployment:** `dashboard/ui_shell.py` added to the reviewed Cloud allowlist (`ALLOWLIST_SHA256` updated).
 - **Deferred to later phases (as planned):** KPI deltas and status pills, Altair charts and a pre-filled trade-off (U2); Copilot chat layout (U3); upload stepper (U4); mobile polish and the screenshot/contrast checks (U5).
 - **Release:** main `c78b414`, Demo `72c762e` (83 files; fresh-clone manifest check: 0 mismatches). The Demo release also carries the Stage 8 `simulation_inputs` instruction from main `d38fe72`. Owner Reboot and U1 review pending.
+
+### Iteration limit change (2026-12-03)
+
+The Owner waived the review round after U2 and asked for U2–U5 in one pass, with review points listed at the end. The polish round after U5 and the backlog rule are unchanged.
+
+### U2 Overview, Scenarios and Risks (2026-12-03)
+
+- **KPI tiles:** bordered `st.metric` tiles with a delta against Baseline and a weekly sparkline. The deltas are the KPI engine's `<KPI>_Change` columns (scenario − Baseline at the same grain); the UI computes no KPI. Ratios show the delta in percentage points. Production Coverage Rate has no engine change column, so it shows no delta.
+- **Status:** badges for "products at risk" and "bottleneck plant-weeks" come from `planning_risk.product_risk_ranking` and the bottleneck table; the Overview badge links to the Risks page.
+- **Charts:** Altair (bundled with Streamlit): a weekly line chart on Overview and two scenario bar charts on Scenarios, Baseline in grey. Titles and units are localized.
+- **Scenarios:** a compact comparison table with the full KPI table in an expander.
+- **Trade-off:** quick-compare buttons (Baseline vs each scenario) instead of an automatically pre-filled pair. The WP2 rule that the reference and candidate are chosen explicitly is a frozen decision, so it was kept. Owner review point.
+- **Risks:** the merged page shows the status badges, the risk summary tabs (product risk, plant bottlenecks, root cause, scenario risk) and the allocation detail. The product risk table uses a compact column set unless technical columns are on.
+
+### U3 Copilot (2026-12-03)
+
+- **Layout:** role control and scenario side by side; suggested questions as pills (per role, EN and zh-TW); the question box with a primary "Ask" button; answers as chat messages with a "Sources (n)" popover holding the facts and derivations. Run ID, Brief code and the fake/tool-preview controls moved into a "Details" expander.
+- **Auto-prepare (Owner decision Q3):** after unlock the Context and Brief are prepared automatically for the selected scenario and rebuilt when the scenario changes. "Close" pauses auto-prepare until the user starts again. No provider call happens until the user asks.
+- **Tests:** two Copilot UI assertions changed because of auto-prepare (the ask control now exists right after unlock; the scenario-change test asserts the rebuilt Brief). The safety assertions (no provider call before auth, no password or verifier in session state, lockout, expiry, malformed and timeout results discarded) are unchanged. Owner review point.
+- **Not done:** the demo-scope note and the "AI can make mistakes" notice are still two separate texts; Stage 8 tests assert both. Moved to the backlog.
+
+### U4 Data (2026-12-03)
+
+- Upload workflow as four numbered steps (format, upload, settings, run) with a required-files progress bar, required uploaders in two columns, optional files and the checklist in expanders, and one primary run button next to "Validate inputs".
+- Validation behavior and the runner are unchanged; the existing upload tests pass.
+
+### U5 QA and release (2026-12-03)
+
+- **Screenshot set:** 48 screenshots (desktop 1440 px and mobile 390 px × EN/zh-TW × light/dark × empty state and five pages), measured by a browser script.
+- **Fixes from QA:**
+  - Enum codes shown in default views (`SYNTHETIC_DEMO`, `WEEKLY`, `ORDER_LINES`, `USER_PROVIDED_PLAN`, `RETROSPECTIVE`, `CARRY_FORWARD`, `LOST_SALES`, `USER_DATA`) now have readable EN and zh-TW labels through `ui_shell.code_label()`. Display only; stored values are unchanged.
+  - Dark theme: primary buttons used white text on the light primary color (2.6:1). They now use dark text (7.2:1).
+  - zh-TW: a bold "固定必填" label rendered with literal asterisks; "Download run manifest" had no translation.
+  - The duplicated "Demand file format" label under step 1 was removed.
+- **Acceptance (§7):**
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Headline KPIs in ≤ 1 click | Met ("Load demo plan" opens Overview with the KPI tiles) |
+| 2 | Copilot question in ≤ 2 actions after unlock | Met (Context auto-prepared; pick a suggestion, then Ask) |
+| 3 | ≤ 40 words of prose above the fold | Met on mobile except Copilot (57). On desktop not met for Risks (76–82), Data (75–96), Copilot (57) and Scenarios (41–44): the count includes risk reasons, step captions and the two required AI notices. Moved to the polish round |
+| 4 | No snake_case or enum codes in default views | Met, except the Run ID in the run caption (kept for traceability) |
+| 5 | New strings in EN and zh-TW | Met for new strings; engine `Risk_Reason` text stays English (backlog) |
+| 6 | Contrast ≥ 4.5:1 | Met: lowest 5.55:1 (light) and 7.18:1 (dark) |
+| 7 | No horizontal scroll at 390 px; navigation without sidebar | Met |
+| 8 | Exactly one primary button per page | One on the empty state and the Data page; Copilot shows one after unlock. Overview, Scenarios and Risks have no primary action and show none. Owner review point |
+| 9 | Full regression passes | See release line |
+| 10 | Free assets only | Met: Google Fonts Inter, Noto Sans TC, JetBrains Mono (SIL OFL 1.1); Material Symbols (Apache 2.0) |

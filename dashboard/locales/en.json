@@ -550,5 +550,14 @@
   "shell.data.step_run": "Validate and run",
   "shell.data.optional_files": "Optional files ({n})",
   "shell.data.required_progress": "Required files: {done} of {total} uploaded",
-  "shell.data.checklist": "File checklist"
+  "shell.data.checklist": "File checklist",
+  "shell.code.WEEKLY": "Weekly demand",
+  "shell.code.ORDER_LINES": "Order lines",
+  "shell.code.USER_PROVIDED_PLAN": "User-provided plan",
+  "shell.code.RETROSPECTIVE": "Retrospective (historical orders)",
+  "shell.code.CARRY_FORWARD": "Carry forward as backlog",
+  "shell.code.LOST_SALES": "Lost sales",
+  "shell.code.SYNTHETIC_DEMO": "Synthetic demo data",
+  "shell.code.USER_DATA": "Uploaded data",
+  "display.download_run_manifest": "Download run manifest"
 }

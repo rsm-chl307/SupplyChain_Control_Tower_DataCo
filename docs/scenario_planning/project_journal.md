@@ -390,3 +390,19 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - Changing language reset the selected page.
 - **Unchanged:** the Planning Engine, KPIs, comparison logic, and Copilot validation and spend controls.
 - **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.
+
+
+### UI/UX redesign U2–U5 (2026-12-03)
+
+- **Owner decisions:** U2–U5 in one pass with review points at the end (the U2 review round is waived); Copilot auto-prepares Context and Brief after unlock (Q3). Stage 8: `TOOL_MAX_INPUT_BYTES` raised to 32,000 so Buyer explanations fit (option a, commit `e3b4a56`).
+- **Delivered:**
+  - Overview: KPI tiles with deltas from the KPI engine's `_Change` columns, status badges, a weekly chart.
+  - Scenarios: bar charts, a compact comparison table, quick-compare buttons for the trade-off.
+  - Risks: one merged page with status badges.
+  - Copilot: chat layout, role control, suggested questions, sources popover, auto-prepare.
+  - Data: a four-step upload workflow.
+  - QA: 48 screenshots; enum codes replaced by readable labels; dark-theme primary-button contrast fixed.
+- **Kept:** the WP2 rule that trade-off scenarios are chosen explicitly (quick-compare buttons instead of an automatic pair).
+- **Unchanged:** the Planning Engine, KPIs, comparison logic, Copilot validation and spend controls.
+- **Open:** the 40-word prose criterion on desktop pages and other items in `docs/ui_ux/UI_BACKLOG.md`.
+- **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.

@@ -1,0 +1,13 @@
+# UI/UX backlog
+
+Items deferred from the UI/UX redesign (U1–U5, 2026-12-03). Each needs an Owner decision before work starts (plan §6, iteration limit).
+
+| # | Item | Source | Notes |
+|---|---|---|---|
+| 1 | Prose above the fold over 40 words on desktop Risks, Data, Copilot and Scenarios | U5 acceptance §7.3 | Candidate for the polish round: move captions into help text or expanders |
+| 2 | One AI notice on the Copilot page instead of two (demo-scope note and "AI can make mistakes") | U3 | Stage 8 tests assert both texts; merging changes those tests |
+| 3 | Engine `Risk_Reason` text is English in the zh-TW view | U2 | Engine text; translating it needs a display mapping, not an engine change |
+| 4 | Chart colors in dark mode are fixed hex values | U2 | Readable in the U5 screenshots; a theme-aware palette is optional |
+| 5 | Live check that every suggested Copilot question passes validation | U3 | Needs an Owner-authorized live API run |
+| 6 | Run ID shown in the run caption | U5 acceptance §7.4 | Kept for traceability; could move into a help tooltip |
+| 7 | Primary action on Overview, Scenarios and Risks | U5 acceptance §7.8 | These pages have no natural primary action |

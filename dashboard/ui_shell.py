@@ -12,7 +12,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from dashboard.i18n import current_locale, t
+from dashboard.i18n import current_locale, dictionary, localize, t
 
 # Stable page identifiers (tests and session state use these, never labels).
 PAGES = ("overview", "scenarios", "risks", "copilot", "data")
@@ -61,9 +61,21 @@ hr.ui-rule {margin: 0.4rem 0 1rem 0; border: 0; border-top: 1px solid rgba(128, 
 """
 
 
+# Dark theme: the light primary (#7f9cf5) needs dark text for WCAG AA (white text is only 2.6:1).
+_DARK_CSS = """
+<style>
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primaryFormSubmit"] p {color: #0f1115 !important;}
+</style>
+"""
+
+
 def inject_style() -> None:
     """Add the scoped style layer once per run."""
     st.markdown(_CSS, unsafe_allow_html=True)
+    theme = getattr(st.context, "theme", None)
+    if getattr(theme, "type", None) == "dark":
+        st.markdown(_DARK_CSS, unsafe_allow_html=True)
 
 
 def persist_widget_state() -> None:
@@ -175,6 +187,12 @@ def _finite(value: object) -> float | None:
 
 def is_date_column(name: str) -> bool:
     return name.endswith("Date") or name in {"Week", "Order_Week"}
+
+
+def code_label(value, locale: str | None = None) -> str:
+    """Readable label for an engine/config code (display only; stored values are unchanged)."""
+    key = f"shell.code.{value}"
+    return t(key, locale=locale) if key in dictionary("en") else localize(value, locale=locale)
 
 
 def display_copy(frame: pd.DataFrame) -> pd.DataFrame:
