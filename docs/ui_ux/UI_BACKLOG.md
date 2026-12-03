@@ -10,4 +10,6 @@ Items deferred from the UI/UX redesign (U1–U5, 2026-12-03). Each needs an Owne
 | 4 | Chart colors in dark mode are fixed hex values | U2 | Readable in the U5 screenshots; a theme-aware palette is optional |
 | 5 | Live check that every suggested Copilot question passes validation | U3 | Needs an Owner-authorized live API run |
 | 6 | Run ID shown in the run caption | U5 acceptance §7.4 | Kept for traceability; could move into a help tooltip |
-| 7 | Primary action on Overview, Scenarios and Risks | U5 acceptance §7.8 | These pages have no natural primary action |
+| 7 | Primary action on Scenarios and Risks | U5 acceptance §7.8 | Overview now has one (Ask Copilot card); the other two pages have no natural primary action |
+| 8 | Per-KPI status pills on Overview ("Critical", "At limit", …) as in the style preview | Owner review 2026-12-03 | Needs approved thresholds: a new business rule |
+| 9 | Latest Copilot answer shown on Overview (chat card in the style preview) | Owner review 2026-12-03 | The card currently hands questions to the Copilot page |

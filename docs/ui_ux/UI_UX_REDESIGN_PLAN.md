@@ -225,3 +225,15 @@ The Owner waived the review round after U2 and asked for U2–U5 in one pass, wi
 | 10 | Free assets only | Met: Google Fonts Inter, Noto Sans TC, JetBrains Mono (SIL OFL 1.1); Material Symbols (Apache 2.0) |
 - **Tests:** full regression 115 unittest modules (1,066 tests) OK; the UI, i18n and Copilot modules were re-run after the last QA fixes, all OK; Windows function-style modules 6/7 (the known P5 failure, unchanged).
 - **Release:** main `9ee01a4`, Demo `d6b2445` (83 files; fresh-clone manifest check: 0 mismatches). The Demo release also carries the Stage 8 `TOOL_MAX_INPUT_BYTES` = 32,000 change (main `e3b4a56`). Owner Reboot and review pending.
+
+### U5 follow-up: Overview Copilot card and Top risks (2026-12-03)
+
+- **Gap found by the Owner:** the approved style preview and §4 place an "Ask Copilot" card and a "Top risks" list on the Overview page. U2 shipped without them and the release report did not flag the gap.
+- **Ask Copilot card (`copilot_view.overview_card`):**
+  - Locked: a "Locked" badge, three suggested questions and the question box shown disabled, and an "Unlock AI" button that opens the Copilot page. The password form stays only on the Copilot page.
+  - Secrets are not read on the Overview page until a password was accepted in the session.
+  - Unlocked: a suggestion or a typed question is copied into the Copilot question box and the Copilot page opens; the provider is called only when the user presses Ask there.
+- **Top risks:** the first three At Risk or Watch products in the engine's `product_risk_ranking` order, with fulfillment and backlog; no new ranking or threshold.
+- **Primary button:** the Overview page now has one ("Unlock AI", or "Ask in Copilot" after unlock).
+- **Still different from the preview:** per-KPI status pills ("Critical", "At limit", …) need thresholds that are not an approved business rule (backlog); the chart shows inventory, backlog and lost sales instead of backlog only.
+- **Tests:** new `tests/test_ui_overview_copilot.py` (locked card reads no Secrets and opens Copilot; unlocked suggestion handed over without a provider call). UI, i18n and Copilot modules re-run: 29 modules OK.

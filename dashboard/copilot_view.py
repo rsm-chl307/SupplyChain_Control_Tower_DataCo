@@ -30,6 +30,13 @@ LABELS = {
     "role_planner": ("Planner", "規劃員"),
     "role_buyer": ("Buyer", "採購"),
     "ai_sources": ("Sources", "來源"),
+    "overview_title": ("Ask Copilot", "詢問 Copilot"),
+    "overview_locked": ("Locked", "已上鎖"),
+    "overview_locked_hint": ("Unlock the AI preview with the access password to ask about this plan.",
+                             "輸入存取密碼解鎖 AI 預覽後，即可詢問此計畫。"),
+    "overview_unlock": ("Unlock AI", "解鎖 AI"),
+    "overview_placeholder": ("Ask about this plan…", "詢問此計畫…"),
+    "overview_ask": ("Ask in Copilot", "到 Copilot 詢問"),
     "scope": ("Demo note: because this is a portfolio demo, the Copilot is limited to the system's "
               "built-in synthetic dataset. AI advice never executes actions and has no access to "
               "production runs.",
@@ -645,6 +652,56 @@ def _use_suggestion() -> None:
     if choice:
         st.session_state['copilot_question'] = choice
     st.session_state['copilot_suggestion'] = None
+
+
+def _overview_unlocked() -> bool:
+    """Read-only access check for the Overview card. Secrets are read only after a password
+    was accepted in this session (``_ai_access_until`` present), as for the Copilot page."""
+    if '_ai_access_until' not in st.session_state:
+        return False
+    return ai_access_authorized(st.session_state, ai_settings(), now=time.time())
+
+
+def _overview_handoff(open_copilot, source_key: str) -> None:
+    """Copy the chosen question into the Copilot question box and open the Copilot page.
+    Nothing is sent to the provider here; the user still presses Ask on the Copilot page."""
+    question = (st.session_state.get(source_key) or '').strip()
+    if question:
+        st.session_state['copilot_question'] = question
+    st.session_state[source_key] = None if source_key == 'ui_overview_suggestion' else ''
+    open_copilot()
+
+
+def overview_card(open_copilot) -> None:
+    """Compact "Ask Copilot" card for the Overview page (UI/UX plan §4).
+
+    Locked: suggestions and the question box are shown disabled with an "Unlock AI" button
+    that opens the Copilot page, where the only password form lives. Unlocked: a suggestion
+    or typed question is handed to the Copilot page."""
+    unlocked = _overview_unlocked()
+    role = st.session_state.get('copilot_role_choice')
+    role = role if role in ('PLANNER', 'BUYER') else 'PLANNER'
+    suggestions = list(_SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0][:3])
+    with st.container(border=True):
+        header = st.container(horizontal=True, gap='small', vertical_alignment='center')
+        header.markdown(f"**{label('overview_title')}**")
+        if not unlocked:
+            header.badge(label('overview_locked'), icon=':material/lock:', color='gray')
+        st.pills(label('suggested'), suggestions, key='ui_overview_suggestion', label_visibility='collapsed',
+                 disabled=not unlocked, on_change=_overview_handoff,
+                 args=(open_copilot, 'ui_overview_suggestion'))
+        if unlocked:
+            with st.form('ui_overview_ask_form', clear_on_submit=False, border=False):
+                st.text_input(label('overview_title'), key='ui_overview_question', label_visibility='collapsed',
+                              placeholder=label('overview_placeholder'))
+                st.form_submit_button(label('overview_ask'), type='primary', icon=':material/send:',
+                                      on_click=_overview_handoff, args=(open_copilot, 'ui_overview_question'))
+        else:
+            st.text_input(label('overview_title'), key='ui_overview_question_locked', label_visibility='collapsed',
+                          placeholder=label('overview_placeholder'), disabled=True)
+            st.caption(label('overview_locked_hint'))
+            st.button(label('overview_unlock'), key='ui_overview_unlock', type='primary',
+                      icon=':material/lock_open:', on_click=open_copilot)
 
 
 def render() -> None:

@@ -559,5 +559,8 @@
   "shell.code.LOST_SALES": "Lost sales",
   "shell.code.SYNTHETIC_DEMO": "Synthetic demo data",
   "shell.code.USER_DATA": "Uploaded data",
-  "display.download_run_manifest": "Download run manifest"
+  "display.download_run_manifest": "Download run manifest",
+  "shell.overview.top_risks": "Top risks",
+  "shell.overview.no_risks": "No products at risk in this scenario.",
+  "shell.overview.risk_line": "{rate} fulfilled · {backlog} units backlog"
 }

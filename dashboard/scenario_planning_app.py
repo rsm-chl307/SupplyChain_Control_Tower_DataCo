@@ -32,7 +32,7 @@ from dashboard.display_metadata import label as display_label, help_text, METRIC
 from dashboard.user_guide.guide_content import GuideContentError, load_sections
 from dashboard.user_guide.guide_navigation import SECTION_IDS, navigation
 from dashboard.cloud_paths import load_packaged_config, resolve_published_run
-from dashboard.copilot_view import render as render_copilot
+from dashboard.copilot_view import overview_card as copilot_overview_card, render as render_copilot
 from dashboard import ui_shell
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
@@ -1542,6 +1542,34 @@ def _risk_status(outputs: dict, scenario: str, row: pd.Series, *, link: bool = T
                       icon=":material/arrow_forward:", on_click=_go_to, args=("risks",))
 
 
+_RISK_BADGE = {"At Risk": ("red", ":material/error:"), "Watch": ("orange", ":material/visibility:")}
+
+
+def _top_risks(outputs: dict, scenario: str, limit: int = 3) -> None:
+    """The first products in the engine's risk order (no new ranking or threshold)."""
+    with st.container(border=True):
+        st.markdown(f"**{t('shell.overview.top_risks')}**")
+        try:
+            ranking = product_risk_ranking(outputs["allocation"])
+        except (KeyError, ValueError):
+            st.caption(t("shell.overview.no_risks"))
+            return
+        current = ranking[ranking.Scenario.eq(scenario) & ranking.Risk_Category.isin(list(_RISK_BADGE))].head(limit)
+        if current.empty:
+            st.caption(t("shell.overview.no_risks"))
+            return
+        for record in current.itertuples(index=False):
+            color, icon = _RISK_BADGE[record.Risk_Category]
+            line = st.container(horizontal=True, gap="small", vertical_alignment="center")
+            line.badge(localize(record.Risk_Category), icon=icon, color=color)
+            line.markdown(f"**{record.Product_Name}**")
+            st.caption(t("shell.overview.risk_line",
+                         rate=ui_shell.format_ratio(record.Demand_Fulfillment_Rate),
+                         backlog=ui_shell.format_quantity(record.Ending_Backlog)))
+        st.button(t("shell.status.view_risks"), key="ui_top_risks_more", type="tertiary",
+                  icon=":material/arrow_forward:", on_click=_go_to, args=("risks",))
+
+
 def _overview_page(run: dict) -> None:
     outputs, manifest = run["outputs"], run["manifest"]
     performance = outputs["performance"]
@@ -1553,13 +1581,17 @@ def _overview_page(run: dict) -> None:
                          & performance.Scenario.eq(scenario)].sort_values("Order_Date")
     _risk_status(outputs, scenario, row)
     _kpi_tiles(row, weekly, scenario)
-    with st.container(border=True):
+    chart_column, risk_column = st.columns([2, 1], gap="medium")
+    with chart_column, st.container(border=True):
         series = {column: display_label(column, current_locale())
                   for column in ("Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty")}
         st.markdown(f"**{t('shell.overview.chart_title')}**")
         st.altair_chart(ui_shell.weekly_line_chart(weekly, "Order_Date", series,
                                                    y_title=t("shell.unit.units"), x_title=t("shell.unit.week")),
                         width="stretch")
+    with risk_column:
+        _top_risks(outputs, scenario)
+    copilot_overview_card(lambda: _go_to("copilot"))
     with st.expander(t("shell.overview.capacity_table"), icon=":material/table:"):
         _display_dataframe(outputs["pools"][outputs["pools"].Scenario.eq(scenario)], hide_index=True,
                            width="stretch")
@@ -1778,8 +1810,8 @@ def _apply_locale(request_key):
                 and key not in {"ui_locale", "ui_locale_restore", "ui_language_request", request_key}
                 and "_button_" not in key
                 and key not in {"ui_user_guide_toggle", "ui_user_guide_close", "ui_load_demo", "ui_go_data",
-                                "ui_view_risks"}
-                and not key.startswith("ui_quick_pair_")
+                                "ui_view_risks", "ui_top_risks_more"}
+                and not key.startswith(("ui_quick_pair_", "ui_overview_"))
                 and not key.startswith("ui_guide_nav_")
                 and "_download_" not in key
                 and not key.startswith("wp2_investigate_")}

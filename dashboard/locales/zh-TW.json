@@ -559,5 +559,8 @@
   "shell.code.LOST_SALES": "流失銷售",
   "shell.code.SYNTHETIC_DEMO": "合成示範資料",
   "shell.code.USER_DATA": "上傳資料",
-  "display.download_run_manifest": "下載執行清單"
+  "display.download_run_manifest": "下載執行清單",
+  "shell.overview.top_risks": "主要風險",
+  "shell.overview.no_risks": "此情境沒有風險產品。",
+  "shell.overview.risk_line": "滿足率 {rate} · 欠單 {backlog} 件"
 }

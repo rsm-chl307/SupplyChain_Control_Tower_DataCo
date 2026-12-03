@@ -406,3 +406,4 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Unchanged:** the Planning Engine, KPIs, comparison logic, Copilot validation and spend controls.
 - **Open:** the 40-word prose criterion on desktop pages and other items in `docs/ui_ux/UI_BACKLOG.md`.
 - **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.
+- **Follow-up (Owner review, same day):** the Overview page gained the "Ask Copilot" card (shown locked until the AI preview is unlocked; questions are handed to the Copilot page) and the "Top risks" list from the approved preview. Both had been missed in U2.
