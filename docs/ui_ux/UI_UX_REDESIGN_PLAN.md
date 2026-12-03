@@ -237,3 +237,4 @@ The Owner waived the review round after U2 and asked for U2–U5 in one pass, wi
 - **Primary button:** the Overview page now has one ("Unlock AI", or "Ask in Copilot" after unlock).
 - **Still different from the preview:** per-KPI status pills ("Critical", "At limit", …) need thresholds that are not an approved business rule (backlog); the chart shows inventory, backlog and lost sales instead of backlog only.
 - **Tests:** new `tests/test_ui_overview_copilot.py` (locked card reads no Secrets and opens Copilot; unlocked suggestion handed over without a provider call). UI, i18n and Copilot modules re-run: 29 modules OK.
+- **Release:** main `0cf0f22`, Demo `9c55e0a` (83 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
