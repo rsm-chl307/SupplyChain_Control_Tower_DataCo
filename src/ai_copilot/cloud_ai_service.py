@@ -61,7 +61,11 @@ WINDOW_REQUEST_LIMIT = 3
 
 # Stage 7 WP7.2 tool-calling path (Owner decision A). Two model turns per question.
 TOOL_TURNS = 2
-TOOL_MAX_INPUT_BYTES = 24_000  # Measured 2026-12-01: Buyer 17.1 KB, Planner auto <= 3.7 KB.
+# Owner decision 2026-12-03 (Stage 8 INPUT_LIMIT option a): 24,000 -> 32,000. Measured offline:
+# Buyer selection 17.5 KB; Buyer explanation up to 21.4 KB before the model's carried-over
+# selection output (capped at MAX_OUTPUT_TOKENS = 2,500, about 10 KB). Planner auto <= 3.7 KB.
+# Per-question cost reservations and the per-session input cap scale with this value.
+TOOL_MAX_INPUT_BYTES = 32_000
 TOOL_TIMEOUT_SECONDS = 60.0
 SPEND_LIMIT_ERROR_CODES = frozenset({
     "project_spend_limit_exceeded", "organization_spend_limit_exceeded",

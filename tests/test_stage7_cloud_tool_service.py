@@ -299,6 +299,26 @@ class CloudToolServiceTests(unittest.TestCase):
             self.rejected("INPUT_LIMIT_EXCEEDED", transport, role="BUYER")
         self.assertEqual(transport.payloads, [])
 
+    def test_buyer_explanation_fits_with_full_selection_output(self):
+        """Owner decision 2026-12-03 (INPUT_LIMIT option a): every Buyer section's explanation
+        request leaves room for the largest carried-over selection output (2,500 tokens)."""
+        from src.ai_copilot.local_tool_contracts import BUYER_SECTIONS
+        from src.ai_copilot.stage6_local_validation import MAX_OUTPUT_TOKENS
+        allowance = 4 * MAX_OUTPUT_TOKENS  # About 4 UTF-8 bytes per output token.
+        for n, section in enumerate(BUYER_SECTIONS):
+            with self.subTest(section=section):
+                transport = FakeTransport(("read_planning_section", {"section": section}))
+                # Raise the limit only enough to measure; a huge value would exceed the session USD cap.
+                with patch.object(service_module, "TOOL_MAX_INPUT_BYTES", 64_000):
+                    try:
+                        self.ask(transport, role="BUYER", now=101.0 + 61 * n)
+                    except CloudAIRejected:
+                        pass  # Only the request sizes matter here.
+                self.assertEqual(len(transport.payloads), 2)
+                sizes = [len(json.dumps(p, ensure_ascii=False, separators=(",", ":")).encode())
+                         for p in transport.payloads]
+                self.assertLess(sizes[1] + allowance, service_module.TOOL_MAX_INPUT_BYTES, sizes)
+
 
 if __name__ == "__main__":
     unittest.main()
