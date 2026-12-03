@@ -174,3 +174,4 @@ The Owner chooses one style, then one review round after U2 and one polish round
 - **Tests:** AppTest suites now navigate with `tests/ui_nav.py` (`go`, `load_run`, `scenario`). Only navigation, selectors and label assertions changed; behavior assertions are kept.
 - **Deployment:** `dashboard/ui_shell.py` added to the reviewed Cloud allowlist (`ALLOWLIST_SHA256` updated).
 - **Deferred to later phases (as planned):** KPI deltas and status pills, Altair charts and a pre-filled trade-off (U2); Copilot chat layout (U3); upload stepper (U4); mobile polish and the screenshot/contrast checks (U5).
+- **Release:** main `c78b414`, Demo `72c762e` (83 files; fresh-clone manifest check: 0 mismatches). The Demo release also carries the Stage 8 `simulation_inputs` instruction from main `d38fe72`. Owner Reboot and U1 review pending.
