@@ -108,7 +108,7 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self._ready()
         self.app.button(key="copilot_ask_live").click().run()
         self.assertIn("copilot_ai_tool_answer", self.app.session_state)
-        self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
+        self.app.button_group(key="copilot_tool_role").set_value("BUYER").run()
         self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
         self.assertNotIn("AI answer — numbers source-verified", self._texts())
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -52,6 +53,9 @@ div[data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
 .ui-brand-mark {width: 22px; height: 22px; border-radius: 6px; background: var(--primary-color, #2f5bd3);
   display: inline-block; flex: none;}
 .ui-page-title {margin: 0.25rem 0 0.1rem 0;}
+.ui-step {display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 1.1rem 0 0.35rem 0;}
+.ui-step-n {width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; font-size: 0.8rem; color: #fff; background: var(--primary-color, #2f5bd3); flex: none;}
 hr.ui-rule {margin: 0.4rem 0 1rem 0; border: 0; border-top: 1px solid rgba(128, 128, 128, 0.22);}
 </style>
 """
@@ -116,6 +120,12 @@ def page_header(title: str, subtitle: str | None = None) -> None:
         st.caption(subtitle)
 
 
+def step(number: int, title: str) -> None:
+    """Numbered step heading for multi-step flows (Data page)."""
+    st.markdown(f'<div class="ui-step"><span class="ui-step-n">{number}</span>{title}</div>',
+                unsafe_allow_html=True)
+
+
 def rule() -> None:
     st.markdown('<hr class="ui-rule">', unsafe_allow_html=True)
 
@@ -145,6 +155,14 @@ def format_points(value: object) -> str:
     """Percentage-point difference of two ratios, signed."""
     number = _finite(value)
     return "—" if number is None else f"{number * 100:+.1f} pp"
+
+
+def format_signed_quantity(value: object) -> str:
+    """Signed change of a quantity: whole numbers without decimals, otherwise one decimal."""
+    number = _finite(value)
+    if number is None:
+        return "—"
+    return f"{number:+,.0f}" if float(number).is_integer() else f"{number:+,.1f}"
 
 
 def _finite(value: object) -> float | None:
@@ -184,3 +202,43 @@ def number_format(series: pd.Series, kind: str) -> str | None:
 
 def locale_is_chinese() -> bool:
     return current_locale() == "zh-TW"
+
+
+# ---------------------------------------------------------------------------
+# Charts (Altair, bundled with Streamlit; colors come from the theme)
+# ---------------------------------------------------------------------------
+def weekly_line_chart(frame: pd.DataFrame, date_column: str, series: dict[str, str], *,
+                      y_title: str, x_title: str, height: int = 260) -> alt.Chart:
+    """Weekly lines for several measures. ``series`` maps canonical column -> display label."""
+    data = frame[[date_column, *series]].copy()
+    data[date_column] = pd.to_datetime(data[date_column], errors="coerce")
+    long = data.melt(id_vars=date_column, var_name="_measure", value_name="_value")
+    long["_series"] = long["_measure"].map(series)
+    order = list(series.values())
+    return (alt.Chart(long).mark_line(point=alt.OverlayMarkDef(size=28), strokeWidth=2)
+            .encode(x=alt.X(f"{date_column}:T", title=x_title, axis=alt.Axis(format="%b %d", grid=False)),
+                    y=alt.Y("_value:Q", title=y_title),
+                    color=alt.Color("_series:N", title=None, sort=order,
+                                    legend=alt.Legend(orient="bottom")),
+                    tooltip=[alt.Tooltip(f"{date_column}:T", title=x_title, format="%Y-%m-%d"),
+                             alt.Tooltip("_series:N", title=" "),
+                             alt.Tooltip("_value:Q", title=y_title, format=",.1f")])
+            .properties(height=height))
+
+
+def scenario_bar_chart(frame: pd.DataFrame, value: str, *, title: str, ratio: bool,
+                       muted: str | None = "Baseline", height: int = 200) -> alt.Chart:
+    """One measure per scenario; the reference scenario (Baseline) is drawn in gray."""
+    data = frame[["Scenario", value]].copy()
+    data["_label"] = data["Scenario"].map(scenario_label)
+    data["_is_muted"] = data["Scenario"].eq(muted)
+    axis_format = ".0%" if ratio else ",.0f"
+    return (alt.Chart(data, title=alt.TitleParams(title, anchor="start", fontSize=13, fontWeight=600))
+            .mark_bar(cornerRadiusEnd=3, height=18)
+            .encode(y=alt.Y("_label:N", title=None, sort=None),
+                    x=alt.X(f"{value}:Q", title=None, axis=alt.Axis(format=axis_format)),
+                    color=alt.condition("datum._is_muted", alt.value("#9aa3b2"), alt.value("#2f5bd3")),
+                    tooltip=[alt.Tooltip("_label:N", title=" "),
+                             alt.Tooltip(f"{value}:Q", title=title, format=".1%" if ratio else ",.1f")])
+            .properties(height=height))
+

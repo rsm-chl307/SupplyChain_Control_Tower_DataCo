@@ -718,11 +718,13 @@ def _write_upload_inputs(upload_dir: Path, config: dict, uploads: dict) -> None:
 def _user_csv_upload_workflow() -> None:
     """Upload, map, validate, and execute user CSVs through the existing runner."""
     st.subheader(t('ui.user_csv_upload_workflow.9cc5634cda5d'))
-    st.markdown(t('ui.user_csv_upload_workflow.7f92cfa151a3'))
+    st.caption(t('ui.user_csv_upload_workflow.7f92cfa151a3'))
+    ui_shell.step(1, t("shell.data.step_format"))
     demand_format = st.radio(t('ui.user_csv_upload_workflow.b95a1f51b901'), ["WEEKLY", "ORDER_LINES"], horizontal=True, key="upload_demand_format", format_func=lambda value, locale=current_locale(): localize(value, locale=locale))
     required_uploads = {"products", "plants", "product_plant_mapping", "demand"}
-    st.markdown(t('ui.user_csv_upload_workflow.2098ebab834b'))
-    with st.expander(t('ui.user_csv_upload_workflow.02d310afbef5')):
+    ui_shell.step(2, t("shell.data.step_upload"))
+    st.caption(t('ui.user_csv_upload_workflow.2098ebab834b'))
+    with st.expander(t('ui.user_csv_upload_workflow.02d310afbef5'), icon=":material/download:"):
         template_columns = st.columns(3)
         template_names = ["products", "plants", "product_plant_mapping", "demand", "weekly_capacity",
                           "initial_inventory", "workload_factors", "external_receipts", "opening_backlog"]
@@ -734,24 +736,35 @@ def _user_csv_upload_workflow() -> None:
     uploads: dict[str, object] = {}
     previews: dict[str, pd.DataFrame | None] = {}
     parse_errors: list[str] = []
-    upload_columns = st.columns(2)
-    for index, (dataset, (label, _, _)) in enumerate(CSV_INPUT_SCHEMAS.items()):
-        with upload_columns[index % 2]:
+    progress = st.empty()
+    required_columns = st.columns(2)
+    optional_count = sum(1 for dataset in CSV_INPUT_SCHEMAS if dataset not in required_uploads)
+    optional_columns = st.expander(t("shell.data.optional_files", n=optional_count),
+                                   icon=":material/add_circle:").columns(2)
+    positions = {"required": 0, "optional": 0}
+    for dataset, (label, _, _) in CSV_INPUT_SCHEMAS.items():
+        group = "required" if dataset in required_uploads else "optional"
+        columns = required_columns if group == "required" else optional_columns
+        with columns[positions[group] % 2]:
+            positions[group] += 1
             st.file_uploader(t('ui.user_csv_upload_workflow.8cbaa55a52ef' , p0=localize(label), p1=t('upload.required') if dataset in required_uploads else t('upload.optional')),
                              type=["csv"], accept_multiple_files=False, key=f"upload_widget_{dataset}")
-        uploaded = st.session_state.get(f"upload_widget_{dataset}")
-        if uploaded is not None:
-            st.session_state.setdefault(_USER_UPLOAD_DATA_KEY, {})[dataset] = (uploaded.name, uploaded.getvalue())
-        else:
-            retained = st.session_state.get(_USER_UPLOAD_DATA_KEY, {}).get(dataset)
-            if retained is not None:
-                uploaded = _StoredCSVUpload(*retained)
-                st.caption(t('ui.user_csv_upload_workflow.3de7154cc847' , p0=uploaded.name))
+            uploaded = st.session_state.get(f"upload_widget_{dataset}")
+            if uploaded is not None:
+                st.session_state.setdefault(_USER_UPLOAD_DATA_KEY, {})[dataset] = (uploaded.name, uploaded.getvalue())
+            else:
+                retained = st.session_state.get(_USER_UPLOAD_DATA_KEY, {}).get(dataset)
+                if retained is not None:
+                    uploaded = _StoredCSVUpload(*retained)
+                    st.caption(t('ui.user_csv_upload_workflow.3de7154cc847' , p0=uploaded.name))
         uploads[dataset] = uploaded
         if uploaded is not None:
             previews[dataset], error = _csv_preview(uploaded)
             if error:
                 parse_errors.append(error)
+    done = sum(1 for dataset in required_uploads if uploads[dataset] is not None)
+    progress.progress(done / len(required_uploads),
+                      text=t("shell.data.required_progress", done=done, total=len(required_uploads)))
 
     status_rows = [
         {"Dataset": localize(label), "Requirement": localize("Required" if dataset in required_uploads else "Optional / assumption may replace"),
@@ -760,12 +773,14 @@ def _user_csv_upload_workflow() -> None:
                                     "upload.next.required" if dataset in required_uploads else "upload.next.optional")}
         for dataset, (label, _, _) in CSV_INPUT_SCHEMAS.items()
     ]
-    _display_dataframe(pd.DataFrame(status_rows), hide_index=True, use_container_width=True)
+    with st.expander(t("shell.data.checklist"), icon=":material/checklist:"):
+        _display_dataframe(pd.DataFrame(status_rows), hide_index=True, width="stretch")
     for error in parse_errors:
         st.error(diagnostic(error))
 
     already_qualified = False
     source_is_complete = False
+    ui_shell.step(3, t("shell.data.step_settings"))
     with st.form("user_csv_planning_form"):
         st.markdown(t('ui.user_csv_upload_workflow.6ef555493380'))
         mappings = {
@@ -825,8 +840,13 @@ def _user_csv_upload_workflow() -> None:
             calibrate_capacity = st.checkbox(t('ui.user_csv_upload_workflow.e10917b8fa24'), value=False, key="upload_calibrate_capacity", help=t('planning.help.capacity_calibration'))
             target_utilization = st.number_input(t('ui.user_csv_upload_workflow.a73f263428d9'), min_value=0.01, max_value=1.0, value=0.75, step=0.05, key="upload_target_utilization", help=t('planning.help.capacity_target'))
 
-        validate_clicked = st.form_submit_button(t('ui.user_csv_upload_workflow.9e85075f0c01'))
-        run_clicked = st.form_submit_button(t('ui.user_csv_upload_workflow.6e3fe7846156'), type="primary")
+        ui_shell.step(4, t("shell.data.step_run"))
+        actions = st.container(horizontal=True, gap="small")
+        with actions:
+            run_clicked = st.form_submit_button(t('ui.user_csv_upload_workflow.6e3fe7846156'), type="primary",
+                                                icon=":material/play_arrow:")
+            validate_clicked = st.form_submit_button(t('ui.user_csv_upload_workflow.9e85075f0c01'),
+                                                     icon=":material/rule:")
 
     if not (validate_clicked or run_clicked):
         return
@@ -1181,7 +1201,12 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
                    "Qualified_Demand", "Demand_Fulfillment_Rate", "Current_Demand_Unfulfilled_Qty",
                    "Production_Coverage_Rate", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty",
                    "Unmet_Workload", "Backlog_Policy", "Risk_Reason"]
-        _display_dataframe(current_products[columns], hide_index=True, use_container_width=True)
+        # Default view: the decision columns; "Show technical columns" (Data → Advanced) shows all.
+        compact = ["Risk_Category", "Product_Name", "Product Card Id", "Planning_Priority", "Plants",
+                   "Demand_Fulfillment_Rate", "Current_Demand_Unfulfilled_Qty", "Ending_Backlog",
+                   "Lost_Sales_Qty", "Risk_Reason"]
+        order = {} if st.session_state.get("ui_show_technical", False) else {"column_order": compact}
+        _display_dataframe(current_products[columns], hide_index=True, width="stretch", **order)
         product_ids = current_products["Product Card Id"].astype(str).tolist()
         if product_ids:
             selected_product = st.selectbox(t('ui.planning_risk_summary.fc629b4f441b'), product_ids, key=f"risk_product_{selected_scenario}")
@@ -1189,8 +1214,9 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
             metrics = st.columns(5)
             for card, column in zip(metrics, ["Demand_Fulfillment_Rate", "Production_Coverage_Rate", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]):
                 value = detail[column]
-                rendered = "N/A" if pd.isna(value) else (f"{value:.1%}" if column.endswith("Rate") else f"{value:,.2f}")
-                card.metric(display_label(column, current_locale()), rendered)
+                rendered = "N/A" if pd.isna(value) else (ui_shell.format_ratio(value) if column.endswith("Rate")
+                                                         else ui_shell.format_quantity(value))
+                card.metric(display_label(column, current_locale()), rendered, border=True)
             st.caption(diagnostic(detail.Risk_Reason))
             if st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product"):
                 st.session_state["investigation_entry"] = ("Product → Plant → Week", selected_product)
@@ -1279,6 +1305,11 @@ def _comparison_display(frame: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+def _choose_pair(reference: str, candidate: str) -> None:
+    st.session_state["wp2_reference"] = reference
+    st.session_state["wp2_candidate"] = candidate
+
+
 def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
     """Render WP2 from the pure comparison API; no planning is executed here."""
     from src.comparison_io import comparison_csv_exports, load_comparison_input
@@ -1295,6 +1326,13 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
         st.session_state["wp2_priorities"] = []
     if st.session_state.get("wp2_reference") not in scenarios:
         st.session_state["wp2_reference"] = None
+    if "Baseline" in scenarios:
+        # One-click pairs. The pair is still an explicit user choice; nothing is preselected.
+        presets = st.container(horizontal=True, gap="small", vertical_alignment="center")
+        presets.caption(t("shell.tradeoff.quick"))
+        for other in [s for s in scenarios if s != "Baseline"]:
+            presets.button(ui_shell.scenario_label(other), key=f"ui_quick_pair_{other}", type="secondary",
+                           icon=":material/compare_arrows:", on_click=_choose_pair, args=("Baseline", other))
     reference = st.selectbox(t('ui.scenario_tradeoff_analysis.d085d703e7f0'), scenarios, index=None,
                              placeholder=t('ui.scenario_tradeoff_analysis.45aceec1ed9a'), key="wp2_reference")
     candidates = [s for s in scenarios if s != reference]
@@ -1448,6 +1486,62 @@ def _run_caption(manifest: dict) -> str:
              mode=localize(manifest.get("Data_Mode", "reference input")))
 
 
+# KPI tiles: (column, which direction is better). Deltas come from the KPI engine's
+# "<KPI>_Change" columns (scenario minus Baseline at the same grain); none are computed here.
+_KPI_TILES = (("Demand_Fulfillment_Rate", "higher"), ("Production_Coverage_Rate", "higher"),
+              ("Capacity_Utilization", "neutral"), ("Ending_Backlog", "lower"), ("Lost_Sales_Qty", "lower"))
+_DELTA_COLOR = {"higher": "normal", "lower": "inverse", "neutral": "off"}
+
+
+def _is_ratio(column: str) -> bool:
+    metric = METRICS.get(column)
+    return (metric is not None and metric.kind == "ratio") or column.endswith(_RATIO_SUFFIXES)
+
+
+def _kpi_tiles(row: pd.Series, weekly: pd.DataFrame, scenario: str) -> None:
+    """Five KPI tiles with the engine's Baseline change and a weekly trend line."""
+    for card, (column, better) in zip(st.columns(len(_KPI_TILES)), _KPI_TILES):
+        ratio = _is_ratio(column)
+        change = row.get(column + "_Change") if scenario != "Baseline" else None
+        delta, color = None, _DELTA_COLOR[better]
+        if change is not None and pd.notna(change):
+            delta = ui_shell.format_points(change) if ratio else ui_shell.format_signed_quantity(change)
+            if float(change) == 0:
+                color = "off"
+        trend = pd.to_numeric(weekly[column], errors="coerce").dropna().tolist() if column in weekly else []
+        with card:
+            st.metric(display_label(column, current_locale()),
+                      ui_shell.format_ratio(row[column]) if ratio else ui_shell.format_quantity(row[column]),
+                      delta=delta, delta_color=color,
+                      delta_description=t("shell.kpi.vs_baseline") if delta is not None else None,
+                      help=help_text(column, current_locale()), border=True,
+                      chart_data=trend if len(trend) > 1 else None, chart_type="line")
+
+
+def _risk_status(outputs: dict, scenario: str, row: pd.Series, *, link: bool = True) -> None:
+    """Status badges from the engine's product risk categories and bottleneck count."""
+    try:
+        categories = product_risk_ranking(outputs["allocation"])
+    except (KeyError, ValueError):
+        return
+    current = categories[categories.Scenario.eq(scenario)].Risk_Category.value_counts()
+    at_risk, watch = int(current.get("At Risk", 0)), int(current.get("Watch", 0))
+    badges = st.container(horizontal=True, gap="small", vertical_alignment="center")
+    with badges:
+        if at_risk:
+            st.badge(t("shell.status.at_risk", n=at_risk), icon=":material/error:", color="red")
+        if watch:
+            st.badge(t("shell.status.watch", n=watch), icon=":material/visibility:", color="orange")
+        if not at_risk and not watch:
+            st.badge(t("shell.status.healthy"), icon=":material/check_circle:", color="green")
+        bottlenecks = row.get("Bottleneck_Plant_Weeks")
+        if bottlenecks is not None and pd.notna(bottlenecks) and bottlenecks > 0:
+            st.badge(t("shell.status.bottlenecks", n=int(bottlenecks)), icon=":material/factory:", color="gray")
+        if link:
+            st.button(t("shell.status.view_risks"), key="ui_view_risks", type="tertiary",
+                      icon=":material/arrow_forward:", on_click=_go_to, args=("risks",))
+
+
 def _overview_page(run: dict) -> None:
     outputs, manifest = run["outputs"], run["manifest"]
     performance = outputs["performance"]
@@ -1455,23 +1549,38 @@ def _overview_page(run: dict) -> None:
     ui_shell.page_header(t("shell.overview.title"), _run_caption(manifest))
     scenario = _scenario_selector(summary)
     row = summary[summary.Scenario.eq(scenario)].iloc[0]
-    cards = st.columns(5)
-    for card, column in zip(cards, ["Production_Coverage_Rate", "Demand_Fulfillment_Rate", "Capacity_Utilization",
-                                    "Ending_Backlog", "Lost_Sales_Qty"]):
-        value = row[column]
-        ratio = column.endswith("Rate") or column == "Capacity_Utilization"
-        with card.container(border=True):
-            st.metric(display_label(column, current_locale()),
-                      ui_shell.format_ratio(value) if ratio else ui_shell.format_quantity(value),
-                      help=help_text(column, current_locale()))
+    weekly = performance[performance.Aggregation_Level.eq("Scenario × Week")
+                         & performance.Scenario.eq(scenario)].sort_values("Order_Date")
+    _risk_status(outputs, scenario, row)
+    _kpi_tiles(row, weekly, scenario)
     with st.container(border=True):
-        st.markdown(f"**{t('shell.overview.chart_title')}** · {t('shell.unit.units')}")
-        weekly = performance[performance.Aggregation_Level.eq("Scenario × Week") & performance.Scenario.eq(scenario)]
-        _display_line_chart(weekly.set_index("Order_Date")[["Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]])
+        series = {column: display_label(column, current_locale())
+                  for column in ("Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty")}
+        st.markdown(f"**{t('shell.overview.chart_title')}**")
+        st.altair_chart(ui_shell.weekly_line_chart(weekly, "Order_Date", series,
+                                                   y_title=t("shell.unit.units"), x_title=t("shell.unit.week")),
+                        width="stretch")
     with st.expander(t("shell.overview.capacity_table"), icon=":material/table:"):
         _display_dataframe(outputs["pools"][outputs["pools"].Scenario.eq(scenario)], hide_index=True,
-                           use_container_width=True)
+                           width="stretch")
     st.caption(t('ui.sequential_views.1414d57755db'))
+
+
+_COMPARISON_COLUMNS = ("Demand_Fulfillment_Rate", "Demand_Fulfillment_Rate_Change", "Production_Coverage_Rate",
+                       "Capacity_Utilization", "Ending_Backlog", "Ending_Backlog_Change", "Lost_Sales_Qty",
+                       "Lost_Sales_Qty_Change", "Bottleneck_Plant_Weeks")
+
+
+def _comparison_view(summary: pd.DataFrame) -> pd.DataFrame:
+    """Display copy of the key scenario KPIs; ratio changes are written in percentage points."""
+    view = summary[["Scenario", *[c for c in _COMPARISON_COLUMNS if c in summary]]].copy()
+    view["Scenario"] = view["Scenario"].map(ui_shell.scenario_label)
+    for column in view.columns:
+        if column.endswith("_Change"):
+            base = column[:-len("_Change")]
+            view[column] = view[column].map(ui_shell.format_points if _is_ratio(base)
+                                            else ui_shell.format_signed_quantity)
+    return view
 
 
 def _scenarios_page(run: dict) -> None:
@@ -1479,9 +1588,21 @@ def _scenarios_page(run: dict) -> None:
     summary = scenario_kpis(outputs["performance"])
     ui_shell.page_header(t("shell.scenarios.title"), t("shell.scenarios.subtitle"))
     with st.container(border=True):
+        left, right = st.columns(2, gap="large")
+        with left:
+            st.altair_chart(ui_shell.scenario_bar_chart(
+                summary, "Demand_Fulfillment_Rate", ratio=True,
+                title=display_label("Demand_Fulfillment_Rate", current_locale())), width="stretch")
+        with right:
+            st.altair_chart(ui_shell.scenario_bar_chart(
+                summary, "Ending_Backlog", ratio=False,
+                title=display_label("Ending_Backlog", current_locale()) + " · " + t("shell.unit.units")),
+                width="stretch")
         st.markdown(f"**{t('nav.scenario_comparison')}**")
-        # Display only: columns that are empty for every scenario (e.g. Plant_ID, Order_Date) add no information.
-        _display_dataframe(summary.loc[:, summary.notna().any()], hide_index=True, use_container_width=True)
+        _display_dataframe(_comparison_view(summary), hide_index=True, width="stretch")
+        with st.expander(t("shell.scenarios.all_columns"), icon=":material/table:"):
+            # Display only: columns that are empty for every scenario (e.g. Plant_ID, Order_Date) add no information.
+            _display_dataframe(summary.loc[:, summary.notna().any()], hide_index=True, width="stretch")
     with st.container(border=True):
         _scenario_tradeoff_analysis(run["run_dir"], manifest)
 
@@ -1494,6 +1615,7 @@ def _risks_page(run: dict) -> None:
     if handoff and handoff[0] == manifest["Run_ID"]:
         st.info(t("workflow.handoff", scenario=handoff[1], product=handoff[2]))
     scenario = _scenario_selector(summary)
+    _risk_status(outputs, scenario, summary[summary.Scenario.eq(scenario)].iloc[0], link=False)
     _planning_risk_summary(outputs, scenario, manifest)
     with st.expander(t("nav.capacity_allocation_detail"), icon=":material/table:"):
         frame = outputs["allocation"][outputs["allocation"].Scenario.eq(scenario)]
@@ -1655,7 +1777,9 @@ def _apply_locale(request_key):
                 if key.startswith(prefixes) and not key.startswith("upload_widget_")
                 and key not in {"ui_locale", "ui_locale_restore", "ui_language_request", request_key}
                 and "_button_" not in key
-                and key not in {"ui_user_guide_toggle", "ui_user_guide_close", "ui_load_demo", "ui_go_data"}
+                and key not in {"ui_user_guide_toggle", "ui_user_guide_close", "ui_load_demo", "ui_go_data",
+                                "ui_view_risks"}
+                and not key.startswith("ui_quick_pair_")
                 and not key.startswith("ui_guide_nav_")
                 and "_download_" not in key
                 and not key.startswith("wp2_investigate_")}

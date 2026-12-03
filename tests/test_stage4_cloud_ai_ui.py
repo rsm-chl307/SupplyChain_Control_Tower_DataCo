@@ -53,7 +53,10 @@ class Stage4CloudAITests(unittest.TestCase):
         self._submit(TEST_PASSWORD)
         self.assertNotIn(TEST_PASSWORD, repr(self.app.session_state))
         self.assertNotIn(self.fake_verifier, repr(self.app.session_state))
-        self.assertFalse(any(button.key == "copilot_ask" for button in self.app.button))
+        # Owner decision Q3 (UI/UX U3): unlocking prepares Context and Brief automatically, so the
+        # question can be asked at once; still no provider call until the user asks.
+        self.assertTrue(any(button.key == "copilot_ask" for button in self.app.button))
+        self.assertNotIn("copilot_result", self.app.session_state)
         self._prepare()
         self.app.text_area(key="copilot_question").set_value("Why has service level declined?")
         self.app.button(key="copilot_ask").click().run()

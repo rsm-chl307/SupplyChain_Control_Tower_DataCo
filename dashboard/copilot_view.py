@@ -24,6 +24,12 @@ from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
 
 LABELS = {
     "title": ("Decision Copilot", "決策輔助"),
+    "details": ("Context and verification details", "Context 與驗證細節"),
+    "suggested": ("Suggested questions", "建議問題"),
+    "ai_question_hint": ("Ask about this plan, or pick a suggestion above.", "詢問此計畫，或選擇上方的建議問題。"),
+    "role_planner": ("Planner", "規劃員"),
+    "role_buyer": ("Buyer", "採購"),
+    "ai_sources": ("Sources", "來源"),
     "scope": ("Demo note: because this is a portfolio demo, the Copilot is limited to the system's "
               "built-in synthetic dataset. AI advice never executes actions and has no access to "
               "production runs.",
@@ -120,6 +126,31 @@ LABELS = {
 
 def label(key: str) -> str:
     return LABELS[key][1 if current_locale() == 'zh-TW' else 0]
+
+
+def label_for(key: str, locale: str) -> str:
+    """Label in an explicit locale (for widget format functions bound at render time)."""
+    return LABELS[key][1 if locale == 'zh-TW' else 0]
+
+
+# UI/UX U3: suggested questions per role (EN, zh-TW). Each is answerable by an approved
+# Planning tool in its role; the answer still goes through the full validation path.
+_SUGGESTIONS = {
+    'PLANNER': (("Which products are at risk in this scenario?",
+                 "What is the demand fulfillment rate?",
+                 "Which plant-weeks are capacity bottlenecks?",
+                 "Simulate P1 with demand 1.1 and capacity 0.9."),
+                ("此情境中哪些產品有風險？",
+                 "需求滿足率是多少？",
+                 "哪些工廠週是產能瓶頸？",
+                 "模擬 P1：需求 1.1、產能 0.9。")),
+    'BUYER': (("Which products have ending backlog?",
+               "What is the ending inventory by product?",
+               "Which products have lost sales?"),
+              ("哪些產品有期末欠單？",
+               "各產品的期末庫存是多少？",
+               "哪些產品有流失銷售？")),
+}
 
 
 # C5 (Stage 8, 2026-12-02): fixed, code-written explanations per rejection rule. The
@@ -276,7 +307,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
     """Real-model tool loop (Stage 7 WP7.2/7.5); only shown when the real provider is enabled."""
     st.caption(label('ai_real_scope'))
     key = (context.signature, role, question.strip())
-    if st.button(label('ai_ask_live'), key='copilot_ask_live'):
+    if st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:'):
         st.session_state.pop('copilot_ai_tool_answer', None)
         st.session_state.pop('copilot_ai_tool_key', None)
         try:
@@ -290,37 +321,41 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
     answer = st.session_state.get('copilot_ai_tool_answer')
     if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
         return
-    st.subheader(label('ai_tool_answer'))
-    if answer.answer.segments:
-        _render_structured_answer(answer.answer)
-    else:
-        st.text(answer.answer.summary)
-    if answer.answer.executions:
-        for execution in answer.answer.executions:
-            result = execution.result
-            st.caption(execution.tool_name + ' · Run ' + result['run_id']
-                       + ' · Scenario ' + result['scenario_id']
-                       + ' · Context ' + result['context_id']
-                       + ' · section ' + result['section'])
-            inputs = result.get('simulation_inputs')
-            if isinstance(inputs, dict):
-                # Show the exact verified parameters so a substituted value is visible.
-                st.caption(f"{label('ai_whatif_inputs')}: plant {inputs['plant_id']}"
-                           f" · demand ×{inputs['demand_multiplier']}"
-                           f" · capacity ×{inputs['capacity_multiplier']}")
-        with st.expander(label('ai_tool_facts'), expanded=False):
-            st.json(list(answer.answer.facts))
-            if answer.answer.derivations:
-                st.caption(label('ai_checked_calcs'))
-                for note in answer.answer.derivations:
-                    st.text(note)
-    else:
-        st.info(label('ai_tool_no_data'))
-    st.caption(label('ai_tool_labels'))
-    st.caption(label('ai_may_err'))
-    usage = answer.provider_usage
-    st.caption(f"{label('ai_usage')}: input={usage['input_tokens']}, output={usage['output_tokens']}"
-               f" · {label('ai_estimate')}: {answer.estimated_usd_reserved}")
+    with st.chat_message('user'):
+        st.markdown(_md(question.strip()))
+    with st.chat_message('assistant'):
+        st.subheader(label('ai_tool_answer'))
+        if answer.answer.segments:
+            _render_structured_answer(answer.answer)
+        else:
+            st.text(answer.answer.summary)
+        if answer.answer.executions:
+            for execution in answer.answer.executions:
+                result = execution.result
+                st.caption(execution.tool_name + ' · Run ' + result['run_id']
+                           + ' · Scenario ' + result['scenario_id']
+                           + ' · Context ' + result['context_id']
+                           + ' · section ' + result['section'])
+                inputs = result.get('simulation_inputs')
+                if isinstance(inputs, dict):
+                    # Show the exact verified parameters so a substituted value is visible.
+                    st.caption(f"{label('ai_whatif_inputs')}: plant {inputs['plant_id']}"
+                               f" · demand ×{inputs['demand_multiplier']}"
+                               f" · capacity ×{inputs['capacity_multiplier']}")
+            with st.popover(f"{label('ai_sources')} ({len(answer.answer.facts)})", icon=':material/source:'):
+                st.caption(label('ai_tool_facts'))
+                st.json(list(answer.answer.facts))
+                if answer.answer.derivations:
+                    st.caption(label('ai_checked_calcs'))
+                    for note in answer.answer.derivations:
+                        st.text(note)
+        else:
+            st.info(label('ai_tool_no_data'))
+        st.caption(label('ai_tool_labels'))
+        st.caption(label('ai_may_err'))
+        usage = answer.provider_usage
+        st.caption(f"{label('ai_usage')}: input={usage['input_tokens']}, output={usage['output_tokens']}"
+                   f" · {label('ai_estimate')}: {answer.estimated_usd_reserved}")
 
 
 _MARKDOWN_SPECIAL = set('\\`*_{}[]()#+-.!|$<>~')
@@ -549,47 +584,107 @@ def render_validated(response: dict) -> None:
     st.text(limits['confidence_rationale'])
 
 
+_CONTEXT_KEYS = ('copilot_outcome', 'copilot_request', 'copilot_approval_ref', 'copilot_result',
+                 'copilot_chat', 'copilot_last_usage')
+
+
+def _start_context(scenario: str) -> bool:
+    """Create a fresh trusted synthetic Context for ``scenario`` (replaces any previous one)."""
+    previous = st.session_state.get('copilot_harness')
+    if previous is not None:
+        old_timer = st.session_state.get('copilot_cleanup_timer')
+        if old_timer is not None:
+            old_timer.cancel()
+        previous.close()
+    try:
+        harness, context, timer = create_temporary_context(scenario=scenario)
+    except (OSError, ValueError, KeyError, TypeError):
+        st.error(label('blocked'))
+        return False
+    st.session_state['copilot_harness'] = harness
+    st.session_state['copilot_context'] = context
+    st.session_state['copilot_cleanup_timer'] = timer
+    st.session_state.pop('copilot_auto_paused', None)
+    for key in _CONTEXT_KEYS:
+        st.session_state.pop(key, None)
+    st.session_state.pop('copilot_brief_context_signature', None)
+    _clear_tool_state()
+    return True
+
+
+def _prepare_brief(harness, context) -> None:
+    st.session_state['copilot_outcome'] = prepare_brief(harness, context)
+    st.session_state['copilot_brief_context_signature'] = context.signature
+    for key in _CONTEXT_KEYS[1:]:
+        st.session_state.pop(key, None)
+    _clear_tool_state()
+
+
+def _auto_prepare(scenario: str) -> None:
+    """Owner decision Q3 (2026-12-03): after unlock, prepare the synthetic Context and Brief
+    automatically. Same functions and validation as the manual buttons; no model call."""
+    if st.session_state.get('copilot_auto_paused'):
+        return
+    context = st.session_state.get('copilot_context')
+    if (context is not None and context.scenario == scenario
+            and st.session_state.get('copilot_outcome') is not None):
+        return
+    if context is None or context.scenario != scenario:
+        if not _start_context(scenario):
+            return
+    _prepare_brief(st.session_state['copilot_harness'], st.session_state['copilot_context'])
+
+
+def _choose_role() -> None:
+    if st.session_state.get('copilot_tool_role') in ('PLANNER', 'BUYER'):
+        st.session_state['copilot_role_choice'] = st.session_state['copilot_tool_role']
+
+
+def _use_suggestion() -> None:
+    choice = st.session_state.get('copilot_suggestion')
+    if choice:
+        st.session_state['copilot_question'] = choice
+    st.session_state['copilot_suggestion'] = None
+
+
 def render() -> None:
     st.header(label('title'))
     st.caption(label('scope'))
     st.info(label('ai_may_err'))
     if not _ai_access():
         return
-    role = st.selectbox(label('tool_role'), ['PLANNER', 'BUYER'], key='copilot_tool_role')
+    role_column, scenario_column = st.columns([1, 1], gap="medium")
+    # The segmented control stores its translated label; keep the canonical role in
+    # 'copilot_role_choice' and re-sync the control each run so a language change keeps it.
+    if st.session_state.get('copilot_role_choice') not in ('PLANNER', 'BUYER'):
+        st.session_state['copilot_role_choice'] = 'PLANNER'
+    st.session_state['copilot_tool_role'] = st.session_state['copilot_role_choice']
+    with role_column:
+        st.segmented_control(label('tool_role'), ['PLANNER', 'BUYER'], key='copilot_tool_role',
+                             on_change=_choose_role,
+                             format_func=lambda value, locale=current_locale(): label_for(
+                                 'role_' + value.lower(), locale))
+    role = st.session_state['copilot_role_choice']
     if st.session_state.get('_copilot_tool_role') != role:
         _clear_tool_state()
         st.session_state['_copilot_tool_role'] = role
-    scenario = st.selectbox(label('scenario'),
-                            ['Baseline', 'Demand_Surge', 'Capacity_Disruption', 'Combined_Stress'],
-                            key='copilot_synthetic_scenario')
-    if st.button(label('start'), key='copilot_start'):
-        previous = st.session_state.get('copilot_harness')
-        if previous is not None:
-            old_timer = st.session_state.get('copilot_cleanup_timer')
-            if old_timer is not None:
-                old_timer.cancel()
-            previous.close()
-        try:
-            harness, context, timer = create_temporary_context(scenario=scenario)
-            st.session_state['copilot_harness'] = harness
-            st.session_state['copilot_context'] = context
-            st.session_state['copilot_cleanup_timer'] = timer
-            for key in ('copilot_outcome', 'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
-                st.session_state.pop(key, None)
-            st.session_state.pop('copilot_brief_context_signature', None)
-            _clear_tool_state()
-        except (OSError, ValueError, KeyError, TypeError):
-            st.error(label('blocked'))
+    with scenario_column:
+        scenario = st.selectbox(label('scenario'),
+                                ['Baseline', 'Demand_Surge', 'Capacity_Disruption', 'Combined_Stress'],
+                                key='copilot_synthetic_scenario', format_func=lambda v: v.replace('_', ' '))
+    _auto_prepare(scenario)
+    details = st.expander(label('details'), icon=':material/fact_check:')
+    if details.button(label('start'), key='copilot_start'):
+        if not _start_context(scenario):
             return
-    if st.session_state.get('copilot_harness') is not None and st.button(label('close'), key='copilot_close'):
+    if st.session_state.get('copilot_harness') is not None and details.button(label('close'), key='copilot_close'):
         timer = st.session_state.pop('copilot_cleanup_timer', None)
         if timer is not None:
             timer.cancel()
         st.session_state['copilot_harness'].close()
-        for key in ('copilot_harness', 'copilot_context', 'copilot_outcome',
-                    'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
-                    'copilot_brief_context_signature'):
+        for key in ('copilot_harness', 'copilot_context', *_CONTEXT_KEYS, 'copilot_brief_context_signature'):
             st.session_state.pop(key, None)
+        st.session_state['copilot_auto_paused'] = True  # Closed by the user: do not rebuild automatically.
         _clear_tool_state()
         return
     harness = st.session_state.get('copilot_harness')
@@ -597,7 +692,7 @@ def render() -> None:
     if harness is None or context is None:
         return
     if context.scenario != scenario:
-        for key in ('copilot_outcome', 'copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
+        for key in _CONTEXT_KEYS:
             st.session_state.pop(key, None)
         st.session_state.pop('copilot_brief_context_signature', None)
         _clear_tool_state()
@@ -613,13 +708,9 @@ def render() -> None:
         _clear_tool_state()
         st.error(label('blocked'))
         return
-    st.caption('Run ID: ' + context.run_id + ' · Scenario: ' + context.scenario)
-    if st.button(label('prepare'), key='copilot_prepare'):
-        st.session_state['copilot_outcome'] = prepare_brief(harness, context)
-        st.session_state['copilot_brief_context_signature'] = context.signature
-        for key in ('copilot_request', 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage'):
-            st.session_state.pop(key, None)
-        _clear_tool_state()
+    details.caption('Run ID: ' + context.run_id + ' · Scenario: ' + context.scenario)
+    if details.button(label('prepare'), key='copilot_prepare'):
+        _prepare_brief(harness, context)
     outcome = st.session_state.get('copilot_outcome')
     if outcome is None:
         return
@@ -637,13 +728,14 @@ def render() -> None:
         _clear_tool_state()
         st.error(label('blocked'))
         return
-    st.subheader(label('review'))
-    st.code(outcome.review.canonical_json.decode('utf-8'), language='json')
-    st.caption('Brief SHA-256: ' + outcome.review.content_digest)
-    st.json({key: {'availability': brief[key]['availability'],
-                   'source_refs': [r['source_ref'] for r in brief[key]['records']],
-                   'selection': brief[key]['selection']}
-             for key in ('risk_analysis', 'capacity_analysis', 'scenario_comparison')})
+    with details:
+        st.subheader(label('review'))
+        st.code(outcome.review.canonical_json.decode('utf-8'), language='json')
+        st.caption('Brief SHA-256: ' + outcome.review.content_digest)
+        st.json({key: {'availability': brief[key]['availability'],
+                       'source_refs': [r['source_ref'] for r in brief[key]['records']],
+                       'selection': brief[key]['selection']}
+                 for key in ('risk_analysis', 'capacity_analysis', 'scenario_comparison')}, expanded=False)
     gate = local_owner_gate()
     # An explicitly configured test snapshot permits offline digest review only.
     model = os.environ.get('COPILOT_OFFLINE_TEST_SNAPSHOT')
@@ -659,11 +751,11 @@ def render() -> None:
         except (ProviderBlocked, ValueError, TypeError):
             request = None
     if gate is None or request is None:
-        st.info(label('unavailable'))
+        details.info(label('unavailable'))
     else:
         from dashboard.copilot_local_gate import render_local_owner
         render_local_owner(st, gate, outcome.review, request, label)
-    if st.button(label('fake'), key='copilot_fake'):
+    if details.button(label('fake'), key='copilot_fake'):
         st.session_state.pop('copilot_last_usage', None)
         try:
             answer = cloud_ai_service().ask(
@@ -673,9 +765,12 @@ def render() -> None:
         except CloudAIRejected as exc:
             st.session_state.pop('copilot_result', None)
             st.error(_ai_failure_message(exc))
-    question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500)
+    st.pills(label('suggested'), _SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0],
+             key='copilot_suggestion', on_change=_use_suggestion, selection_mode='single')
+    question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500,
+                            placeholder=label('ai_question_hint'))
     settings = ai_settings()
-    if st.button(label('tool_preview'), key='copilot_tool_preview'):
+    if details.button(label('tool_preview'), key='copilot_tool_preview'):
         _clear_tool_state()
         try:
             with st.spinner(label('tool_preview')):

@@ -44,15 +44,15 @@ class Stage5RoleContextUITests(unittest.TestCase):
     def test_role_selection_is_behind_existing_access_gate(self):
         self.assertFalse(any(box.key == "copilot_tool_role" for box in self.app.selectbox))
         self.authenticate()
-        self.assertEqual(self.app.selectbox(key="copilot_tool_role").value, "PLANNER")
-        self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
+        self.assertEqual(self.app.button_group(key="copilot_tool_role").value, "PLANNER")
+        self.app.button_group(key="copilot_tool_role").set_value("BUYER").run()
         self.assertEqual(self.app.session_state["_copilot_tool_role"], "BUYER")
 
     def test_role_context_and_access_expiry_clear_tool_state(self):
         self.prepare()
         self.app.session_state["copilot_tool_result"] = "old-result"
         self.app.session_state["copilot_tool_context_id"] = "old-context"
-        self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
+        self.app.button_group(key="copilot_tool_role").set_value("BUYER").run()
         self.assertNotIn("copilot_tool_result", self.app.session_state)
         self.app.session_state["copilot_tool_result"] = "old-result"
         self.app.selectbox(key="copilot_synthetic_scenario").set_value("Demand_Surge").run()
@@ -91,7 +91,7 @@ class Stage5RoleContextUITests(unittest.TestCase):
 
     def test_buyer_tool_access_and_no_lookup(self):
         self.prepare()
-        self.app.selectbox(key="copilot_tool_role").set_value("BUYER").run()
+        self.app.button_group(key="copilot_tool_role").set_value("BUYER").run()
         self.app.text_area(key="copilot_question").set_value("Inventory shortage")
         self.app.button(key="copilot_tool_preview").click().run()
         self.assertEqual(self.app.session_state["copilot_tool_result"].executions[0]

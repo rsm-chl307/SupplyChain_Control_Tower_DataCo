@@ -58,9 +58,12 @@ class CopilotUITests(unittest.TestCase):
         self.app.button(key='copilot_prepare').click().run()
         self.assertFalse(self.app.exception)
 
-    def test_explicit_context_and_exact_brief(self):
+    def test_auto_prepared_context_and_exact_brief(self):
+        # Owner decision Q3 (UI/UX U3, 2026-12-03): unlocking prepares the synthetic Context
+        # and Brief automatically; the manual buttons rebuild them.
         self.enter()
-        self.assertNotIn('copilot_harness', self.app.session_state)
+        self.assertIn('copilot_harness', self.app.session_state)
+        self.assertEqual(self.app.session_state['copilot_outcome'].status, 'VALIDATED')
         self.app.button(key='copilot_start').click().run()
         self.assertNotIn('copilot_outcome', self.app.session_state)
         self.app.button(key='copilot_prepare').click().run()
@@ -105,12 +108,15 @@ class CopilotUITests(unittest.TestCase):
     def test_synthetic_scenario_change_clears_brief_and_approval(self):
         self.prepare()
         self.app.session_state['copilot_approval_ref'] = 'stale-reference'
+        old_brief = self.app.session_state['copilot_outcome']
         self.app.selectbox(key='copilot_synthetic_scenario').set_value('Demand_Surge').run()
         self.assertFalse(self.app.exception)
-        self.assertNotIn('copilot_outcome', self.app.session_state)
+        # Auto-prepare (Q3) rebuilds Context and Brief for the new scenario; nothing stale survives.
+        self.assertIsNot(self.app.session_state['copilot_outcome'], old_brief)
         self.assertNotIn('copilot_approval_ref', self.app.session_state)
-        self.app.button(key='copilot_start').click().run()
         self.assertEqual(self.app.session_state['copilot_context'].scenario, 'Demand_Surge')
+        self.assertEqual(self.app.session_state['copilot_outcome'].review.verify()['run_context']['Scenario'],
+                         'Demand_Surge')
 
     def test_cloud_default_preview_only(self):
         self.prepare()
