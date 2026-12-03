@@ -1,0 +1,255 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Tower UI Styles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: page chrome (theme-aware) + one framed product mockup per style; mockups keep their own fixed palettes on purpose. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#14171c; --muted:#5b6472; --line:#dde1e7; --accent:#2f5bd3;
+  --font:"Inter","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1115;--surface:#171a20;--fg:#e8eaee;--muted:#9aa3b2;--line:#2a2f38;--accent:#7f9cf5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--surface:#171a20;--fg:#e8eaee;--muted:#9aa3b2;--line:#2a2f38;--accent:#7f9cf5;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--muted);margin:6px 0 0;max-width:68ch}
+.switch{display:flex;gap:6px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:10px;width:max-content;max-width:100%}
+.switch button{font:inherit;font-size:.92rem;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:7px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.switch button:focus-visible,.cmp button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+@media (max-width:900px){.panel{grid-template-columns:minmax(0,1fr)}}
+.spec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;font-size:.9rem}
+.spec h2{font-size:1.15rem;margin:0}
+.spec .tag{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.spec dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.spec dt{color:var(--muted)} .spec dd{margin:0}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw span{width:26px;height:26px;border-radius:6px;border:1px solid var(--line)}
+.spec ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.spec .lbl{font-weight:600;font-size:.82rem;color:var(--muted)}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
+.cmp{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.cmp table{border-collapse:collapse;width:100%;min-width:640px;font-size:.88rem}
+.cmp th,.cmp td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp th{color:var(--muted);font-weight:600;font-size:.8rem}
+.cmp tr:last-child td{border-bottom:0}
+
+/* ---------- Mockup (shared structure, per-style tokens) ---------- */
+.mock{--r:6px;border-radius:12px;overflow:hidden;border:1px solid var(--m-line);background:var(--m-bg);color:var(--m-fg);font-family:var(--m-font);box-shadow:0 1px 2px rgba(0,0,0,.06);min-width:0}
+.m-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--m-line);background:var(--m-nav);flex-wrap:wrap}
+.m-brand{font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.m-dot{width:18px;height:18px;border-radius:5px;background:var(--m-accent);display:inline-grid;place-items:center;color:var(--m-on);font-size:11px}
+.m-nav{display:flex;gap:2px;flex-wrap:wrap}
+.m-nav span{font-size:.82rem;padding:6px 10px;border-radius:var(--r);color:var(--m-muted)}
+.m-nav span.on{background:var(--m-chip);color:var(--m-fg);font-weight:600}
+.m-tools{margin-left:auto;display:flex;gap:8px;font-size:.78rem;color:var(--m-muted)}
+.m-tools span{border:1px solid var(--m-line);border-radius:var(--r);padding:4px 8px}
+.m-body{padding:18px;display:grid;gap:16px}
+.m-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.m-title{font-size:1.15rem;font-weight:650;margin:0}
+.m-sub{font-size:.8rem;color:var(--m-muted)}
+.seg{display:flex;background:var(--m-chip);border-radius:calc(var(--r) + 2px);padding:3px;gap:2px;flex-wrap:wrap}
+.seg span{font-size:.78rem;padding:5px 10px;border-radius:var(--r);color:var(--m-muted)}
+.seg span.on{background:var(--m-surface);color:var(--m-fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--r);padding:12px;display:grid;gap:4px;min-width:0}
+.kpi .k{font-size:.74rem;color:var(--m-muted)}
+.kpi .v{font-family:var(--m-num);font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .d{font-size:.72rem;font-family:var(--m-num);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;width:max-content}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ok{color:var(--m-ok);background:var(--m-ok-bg)} .warn{color:var(--m-warn);background:var(--m-warn-bg)} .bad{color:var(--m-bad);background:var(--m-bad-bg)}
+.neg{color:var(--m-bad)} .pos{color:var(--m-ok)} .flat{color:var(--m-muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--m-surface);border:1px solid var(--m-line);border-radius:var(--r);padding:14px;display:grid;gap:10px;min-width:0}
+.card h3{font-size:.86rem;margin:0;font-weight:600}
+.card .unit{font-weight:400;color:var(--m-muted);font-size:.76rem}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--m-muted)}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.risk{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:.8rem;padding:8px 0;border-top:1px solid var(--m-line)}
+.risk:first-of-type{border-top:0}
+.risk b{font-weight:600}.risk small{display:block;color:var(--m-muted);font-size:.72rem}
+.ask{display:grid;gap:8px}
+.ask .q{display:flex;gap:6px;flex-wrap:wrap}
+.ask .q span{font-size:.74rem;border:1px solid var(--m-line);border-radius:999px;padding:4px 10px;color:var(--m-fg);background:var(--m-bg)}
+.ask .in{display:flex;align-items:center;gap:8px;border:1px solid var(--m-line);border-radius:var(--r);padding:8px 10px;font-size:.78rem;color:var(--m-muted);background:var(--m-bg)}
+.ask .in em{margin-left:auto;font-style:normal;background:var(--m-accent);color:var(--m-on);border-radius:var(--r);padding:3px 9px;font-weight:600}
+.chat{display:grid;gap:8px;font-size:.8rem}
+.bub{padding:10px 12px;border-radius:var(--r);max-width:92%}
+.bub.u{justify-self:end;background:var(--m-accent);color:var(--m-on)}
+.bub.a{background:var(--m-bg);border:1px solid var(--m-line)}
+.bub .tagi{color:var(--m-muted);font-weight:600}
+.bub sup{color:var(--m-accent);font-weight:600}
+.src{font-size:.7rem;color:var(--m-muted);display:flex;gap:8px;flex-wrap:wrap}
+.src span{border:1px solid var(--m-line);border-radius:var(--r);padding:2px 7px}
+
+/* Style A — Graphite */
+.s-a{--m-bg:#f7f8fa;--m-surface:#ffffff;--m-nav:#ffffff;--m-fg:#111418;--m-muted:#5f6876;--m-line:#e3e6eb;--m-chip:#eef0f3;
+  --m-accent:#2f5bd3;--m-on:#ffffff;--m-ok:#1a7f4b;--m-ok-bg:#e6f4ec;--m-warn:#9a5b00;--m-warn-bg:#fdf1dc;--m-bad:#c2362b;--m-bad-bg:#fbe9e7;
+  --m-font:"Inter","Noto Sans TC",system-ui,sans-serif;--m-num:"JetBrains Mono",ui-monospace,monospace;--r:6px;
+  --c1:#2f5bd3;--c2:#8a94a6;--c3:#d08a1c;--c4:#c2362b}
+/* Style B — Night Ops */
+.s-b{--m-bg:#0b1118;--m-surface:#111a24;--m-nav:#0d151e;--m-fg:#e4ebf2;--m-muted:#8a9bb0;--m-line:#1f2c3a;--m-chip:#162231;
+  --m-accent:#22c3d6;--m-on:#04212a;--m-ok:#3ddc97;--m-ok-bg:#0f2a22;--m-warn:#f5b84a;--m-warn-bg:#2d2412;--m-bad:#ff6b5e;--m-bad-bg:#331816;
+  --m-font:"IBM Plex Sans","Noto Sans TC",system-ui,sans-serif;--m-num:"IBM Plex Mono",ui-monospace,monospace;--r:4px;
+  --c1:#22c3d6;--c2:#6b7f96;--c3:#f5b84a;--c4:#ff6b5e}
+/* Style C — Calm Enterprise */
+.s-c{--m-bg:#f4f8f7;--m-surface:#ffffff;--m-nav:#ffffff;--m-fg:#16302b;--m-muted:#5d726d;--m-line:#dfe9e6;--m-chip:#e8f1ee;
+  --m-accent:#0f7b6c;--m-on:#ffffff;--m-ok:#16794c;--m-ok-bg:#e3f3ea;--m-warn:#94600a;--m-warn-bg:#fbf0d9;--m-bad:#b7412f;--m-bad-bg:#f9e7e3;
+  --m-font:"Manrope","Noto Sans TC",system-ui,sans-serif;--m-num:"Manrope","Noto Sans TC",system-ui,sans-serif;--r:12px;
+  --c1:#0f7b6c;--c2:#9aaaa6;--c3:#c98a1e;--c4:#b7412f}
+.s-c .m-body{padding:24px;gap:20px}.s-c .kpi{padding:16px}.s-c .card{padding:18px}
+.s-b .m-title{letter-spacing:.02em}.s-b .kpi .k{text-transform:uppercase;letter-spacing:.06em;font-size:.68rem}
+@media (prefers-reduced-motion:no-preference){.mock{transition:opacity .2s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Control Tower 介面風格選項</h1>
+    <p class="lede">三種風格套用在同一個改版後的「總覽」頁與 Copilot 對話上。數字是 Demo 內建合成資料的真實結果（Baseline 與三個壓力情境）。全部只用免費素材：Google Fonts（OFL 授權）與 Streamlit 內建的 Material 圖示。</p>
+  </header>
+
+  <div class="switch" role="group" aria-label="選擇風格">
+    <button type="button" id="btn-a" data-s="a" aria-pressed="true">A · Graphite（建議）</button>
+    <button type="button" id="btn-b" data-s="b" aria-pressed="false">B · Night Ops</button>
+    <button type="button" id="btn-c" data-s="c" aria-pressed="false">C · Calm Enterprise</button>
+  </div>
+
+  <section class="panel">
+    <div id="mock" class="mock s-a" aria-label="改版後總覽頁示意"></div>
+    <aside class="spec" id="spec"></aside>
+  </section>
+
+  <section class="cmp" aria-label="風格比較">
+    <table>
+      <thead><tr><th></th><th>A · Graphite</th><th>B · Night Ops</th><th>C · Calm Enterprise</th></tr></thead>
+      <tbody>
+        <tr><td>給人的感覺</td><td>現代 SaaS／開發者工具，精準、中性</td><td>營運控制室，深色、狀態一眼可見</td><td>友善的商務工具，寬鬆、柔和</td></tr>
+        <tr><td>適合的觀眾</td><td>科技業工程師、PM、分析師</td><td>Demo 展示、截圖分享</td><td>非技術背景的主管</td></tr>
+        <tr><td>資訊密度</td><td>中高</td><td>高</td><td>中低</td></tr>
+        <tr><td>長時間看表格</td><td>舒適</td><td>較吃力</td><td>舒適</td></tr>
+        <tr><td>深色模式</td><td>有（主題切換）</td><td>本身就是深色，另有淺色版</td><td>只有淺色</td></tr>
+        <tr><td>主要風險</td><td>間距不精準時會顯得平淡</td><td>狀態色須顧及色盲使用者</td><td>科技感較弱</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="foot">示意圖呈現的是規劃中的版面：上方導覽、一個主要動作、摘要優先，細節收在需要時才展開。實作以 Streamlit 1.56 的主題設定加上少量 CSS 完成，不新增任何套件。</p>
+</div>
+
+<script>
+(function(){
+  const SC = [
+    {id:"Baseline", dfr:.538462, cov:.230769, util:1, bl:6.0, lost:0, w:[7.0,7.0,6.0]},
+    {id:"Demand_Surge", dfr:.489510, cov:.203390, util:1, bl:7.3, lost:0, w:[8.0,8.2,7.3]},
+    {id:"Capacity_Disruption", dfr:.446154, cov:.176471, util:1, bl:7.2, lost:0, w:[7.4,7.8,7.2]},
+    {id:"Combined_Stress", dfr:.405594, cov:.156352, util:1, bl:8.5, lost:0, w:[8.4,9.0,8.5]}
+  ];
+  const SPECS = {
+    a:{name:"A · Graphite",tag:"建議",colors:["#f7f8fa","#ffffff","#111418","#2f5bd3","#1a7f4b","#c2362b"],
+       type:"Inter + Noto Sans TC；數字用 JetBrains Mono",radius:"6 px，偏緊湊",
+       pros:["最像真正的科技產品，科技業觀眾一看就懂","長表格好讀，也有深色版"],cons:["間距要做得精準，否則顯得平淡"]},
+    b:{name:"B · Night Ops",tag:"展示感最強",colors:["#0b1118","#111a24","#e4ebf2","#22c3d6","#3ddc97","#ff6b5e"],
+       type:"IBM Plex Sans + Noto Sans TC；數字用 IBM Plex Mono",radius:"4 px，緊湊",
+       pros:["控制塔主題感強，截圖效果好","風險狀態一眼可見"],cons:["深色背景下長表格較吃力","紅綠狀態色須另做色盲輔助"]},
+    c:{name:"C · Calm Enterprise",tag:"最親切",colors:["#f4f8f7","#ffffff","#16302b","#0f7b6c","#16794c","#b7412f"],
+       type:"Manrope + Noto Sans TC",radius:"12 px，寬鬆",
+       pros:["對非技術使用者最友善","留白多，畫面最簡約"],cons:["資訊密度較低","科技業的「產品感」較弱"]}
+  };
+  const pct = v => (v*100).toFixed(1)+"%";
+  const qty = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const base = SC[0];
+
+  function chart(){
+    const W=520,H=210,L=34,R=12,T=12,B=30, max=10;
+    const x=i=>L+i*((W-L-R)/2), y=v=>T+(H-T-B)*(1-v/max);
+    let g="";
+    for(let t=0;t<=10;t+=2){g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--m-line)"/><text x="${L-8}" y="${y(t)+4}" font-size="10" text-anchor="end" fill="var(--m-muted)">${t}</text>`;}
+    ["2017-01-08","2017-01-15","2017-01-22"].forEach((d,i)=>{g+=`<text x="${x(i)}" y="${H-10}" font-size="10" text-anchor="middle" fill="var(--m-muted)">${d}</text>`;});
+    const cols=["var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
+    SC.forEach((s,k)=>{
+      const pts=s.w.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+      const wgt=k===0?2.5:1.6;
+      g+=`<polyline points="${pts}" fill="none" stroke="${cols[k]}" stroke-width="${wgt}" stroke-linejoin="round"/>`;
+      s.w.forEach((v,i)=>{ if(i===2) g+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="${cols[k]}"/>`; });
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各情境每週期末積壓（件）">${g}</svg>
+      <div class="legend">${SC.map((s,k)=>`<span><i style="background:${cols[k]}"></i>${s.id.replace("_"," ")}</span>`).join("")}</div>`;
+  }
+
+  function kpi(label,val,delta,cls,status){
+    return `<div class="kpi"><span class="k">${label}</span><span class="v">${val}</span>
+      <span class="d ${cls}">${delta}</span>${status||""}</div>`;
+  }
+
+  function render(style){
+    const s=SC[3]; // Combined_Stress selected, compared with Baseline
+    const dpp=((s.dfr-base.dfr)*100).toFixed(1);
+    const dcov=((s.cov-base.cov)*100).toFixed(1);
+    const m=document.getElementById("mock");
+    m.className="mock s-"+style;
+    m.innerHTML=`
+      <div class="m-bar">
+        <span class="m-brand"><span class="m-dot">◆</span>Control Tower</span>
+        <nav class="m-nav"><span class="on">Overview</span><span>Scenarios</span><span>Risks</span><span>Copilot</span><span>Data</span></nav>
+        <div class="m-tools"><span>EN · 中文</span><span>◐</span></div>
+      </div>
+      <div class="m-body">
+        <div class="m-head">
+          <div><p class="m-title">Plan overview</p><span class="m-sub">Synthetic demo · 3 weeks · compared with Baseline</span></div>
+          <div class="seg">${SC.map((x,i)=>`<span class="${i===3?"on":""}">${x.id.replace("_"," ")}</span>`).join("")}</div>
+        </div>
+        <div class="kpis">
+          ${kpi("Demand fulfillment",pct(s.dfr),`${dpp} pp vs Baseline`,"neg",'<span class="pill bad">Critical</span>')}
+          ${kpi("Capacity utilization",pct(s.util),"0.0 pp vs Baseline","flat",'<span class="pill warn">At limit</span>')}
+          ${kpi("Production coverage",pct(s.cov),`${dcov} pp vs Baseline`,"neg",'<span class="pill bad">Low</span>')}
+          ${kpi("Ending backlog",qty(s.bl)+" units",`+${qty(+(s.bl-base.bl).toFixed(1))} vs Baseline`,"neg",'<span class="pill warn">Rising</span>')}
+          ${kpi("Lost sales",qty(s.lost)+" units","no change","flat",'<span class="pill ok">On track</span>')}
+        </div>
+        <div class="grid2">
+          <div class="card chart"><h3>Ending backlog by week <span class="unit">· units</span></h3>${chart()}</div>
+          <div class="card">
+            <h3>Top risks</h3>
+            <div class="risk"><span class="pill bad">Critical</span><div><b>Product P-2</b><small>0% fulfilled · 5 units backlog</small></div><span class="m-sub">›</span></div>
+            <div class="risk"><span class="pill warn">At risk</span><div><b>Plant P-3</b><small>Full capacity in 3 of 3 weeks</small></div><span class="m-sub">›</span></div>
+            <div class="risk"><span class="pill ok">Watch</span><div><b>Product P-1</b><small>87.5% fulfilled</small></div><span class="m-sub">›</span></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card ask"><h3>Ask Copilot</h3>
+            <div class="q"><span>Why is P-3 a bottleneck?</span><span>Compare with Baseline</span><span>What if capacity drops 20%?</span></div>
+            <div class="in">Ask about this plan…<em>Ask</em></div>
+          </div>
+          <div class="card chat"><h3>Copilot</h3>
+            <div class="bub u">Why is fulfillment low?</div>
+            <div class="bub a">Demand fulfillment is 53.8% in Baseline<sup>[1]</sup> and capacity utilization is 100%<sup>[2]</sup>. <span class="tagi">(Interpretation)</span> Capacity is the binding constraint, not inventory.
+              <div class="src"><span>Sources 2</span><span>AI can make mistakes</span></div></div>
+          </div>
+        </div>
+      </div>`;
+    const sp=SPECS[style];
+    document.getElementById("spec").innerHTML=`
+      <div><span class="tag">${sp.tag}</span><h2>${sp.name}</h2></div>
+      <div><div class="lbl">色票</div><div class="sw">${sp.colors.map(c=>`<span style="background:${c}" title="${c}"></span>`).join("")}</div></div>
+      <dl><dt>字型</dt><dd>${sp.type}</dd><dt>圓角</dt><dd>${sp.radius}</dd></dl>
+      <div><div class="lbl">優點</div><ul>${sp.pros.map(p=>`<li>${p}</li>`).join("")}</ul></div>
+      <div><div class="lbl">風險</div><ul>${sp.cons.map(p=>`<li>${p}</li>`).join("")}</ul></div>`;
+    document.querySelectorAll(".switch button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===style)));
+  }
+
+  const fromHash=()=>({"#graphite":"a","#night-ops":"b","#calm":"c"})[location.hash]||"a";
+  const toHash={a:"#graphite",b:"#night-ops",c:"#calm"};
+  document.querySelectorAll(".switch button").forEach(b=>b.addEventListener("click",()=>{
+    history.replaceState(null,"",toHash[b.dataset.s]); render(b.dataset.s);
+  }));
+  window.addEventListener("hashchange",()=>render(fromHash()));
+  render(fromHash());
+})();
+</script>
+</html>
