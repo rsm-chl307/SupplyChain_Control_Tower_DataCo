@@ -127,6 +127,26 @@ class WhatIfFactScenarioTests(WhatIfExtensionTests):
         from src.ai_copilot.stage6_local_validation import EXPLANATION_V2_INSTRUCTIONS as text
         self.assertIn("Every fact uses the tool result's top-level scenario_id", text)
         self.assertIn("never '1.1x'", text)
+        self.assertIn("simulation_inputs are not records: never list them in facts", text)
+
+    def test_simulation_inputs_may_be_quoted_without_a_fact(self):
+        from src.ai_copilot.local_tool_orchestrator import structured_answer_check
+        execution = self.gateway.execute({"type": "function_call", "name": "simulate_synthetic_what_if",
+                                          "call_id": "call_wi3", "arguments": json.dumps(
+                                              {"plant_id": "P1", "demand_multiplier": 1.2,
+                                               "capacity_multiplier": 0.8})})
+        value = self.records(execution.result)["SIMULATED_SCENARIO_KPI"]["Ending_Backlog"]
+        fact = {"id": 1, "tool_name": "simulate_synthetic_what_if", "scenario_id": "Stage6_WhatIf",
+                "source_ref": "s1", "field": "Ending_Backlog", "value": value}
+        segments = [{"type": "FACT", "text": f"With demand multiplier 1.2 and capacity multiplier 0.8 at P1, "
+                                             f"ending backlog is {value}.", "fact_ids": [1]},
+                    {"type": "INSIGHT", "text": "This suggests capacity is the constraint.", "fact_ids": []},
+                    {"type": "RECOMMENDATION", "text": "Review P-3 capacity.", "fact_ids": []}]
+        reasons = structured_answer_check((execution,), {"answer_status": "ANSWERED", "segments": segments,
+                                                         "facts": [fact]},
+                                          question="What if demand rises 20% and capacity drops 20% at P1?",
+                                          depth="DECISION")[0]
+        self.assertEqual(reasons, ())
 
 
 if __name__ == "__main__":

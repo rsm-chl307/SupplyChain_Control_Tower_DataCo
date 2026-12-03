@@ -1,6 +1,6 @@
 # UI/UX Redesign Plan — Scenario Planning Decision Support
 
-**Status:** PROPOSAL, awaiting Owner approval. No UI code is changed until this plan is approved.
+**Status:** PROPOSAL. Style A (Graphite) chosen by the Owner on 2026-12-03; Q2–Q5 pending. No UI code is changed until the plan is approved.
 **Date:** 2026-12-03
 **Scope owner:** Owner. **Implementer:** Claude Code.
 **Style options (visual preview):** https://claude.ai/artifact/96FjAnzjgoUTzj58gt36M6 (private to the Owner). Section 5 summarizes it.
@@ -155,7 +155,7 @@ The Owner chooses one style, then one review round after U2 and one polish round
 
 | ID | Decision | Default if not changed |
 |---|---|---|
-| Q1 | Style: A Graphite / B Night Ops / C Calm Enterprise | A |
+| Q1 | Style: A Graphite / B Night Ops / C Calm Enterprise | **Decided 2026-12-03: A Graphite** |
 | Q2 | Approve the information architecture in §4 (top navigation, 5 pages, merged risk page) | Approve |
 | Q3 | Copilot: prepare the synthetic Baseline Context and Brief automatically after unlock (UI flow change only; validation and spend controls unchanged) | Yes |
 | Q4 | Default planning model in the UI: Sequential only, with Legacy moved under "Advanced" | Yes |

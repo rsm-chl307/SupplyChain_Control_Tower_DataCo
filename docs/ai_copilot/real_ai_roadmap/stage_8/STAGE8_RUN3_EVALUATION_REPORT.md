@@ -57,3 +57,24 @@ For PARTIAL and UNAVAILABLE answers, the runner recorded the status-badge captio
 2. **Multiplier tokens:** state in the instructions that multipliers are written as plain numbers (for example "demand multiplier 1.1"), never "1.1x". Validation unchanged.
 3. **Re-run:** after 1–2, a targeted live re-run (what-if items, the 17 PARTIAL/UNAVAILABLE items and the other fail-closed items, about 45 questions, estimated USD 0.02–0.03), with fresh Owner authorization.
 4. **D2 Buyer context decision:** Buyer read questions are now 72% validated. The remaining Buyer failures are general v2 strictness, not missing context. That evidence supports keeping the Buyer context unchanged.
+
+## 6. Targeted rerun after the what-if fix (2026-12-03)
+
+**Authorization:** Owner, after the Reboot of Demo `044ad7d` (main `c7175e1`).
+**Scope:** 52 questions: every what-if item, every PARTIAL/UNAVAILABLE item, and every Run 3 fail-closed, input-limit or timeout item.
+**Evidence:** `evidence/CLOUD_AI_EVAL_RUN3_RERUN1.json`. Estimated spend USD 0.022. The run stopped one question early (R17) on persistent pacing rate limits.
+
+| | Run 3 (same 52 items) | Rerun |
+|---|---|---|
+| Answered | 18 | 28 |
+| Fail-closed | 31 | 19 |
+| Input limit | 1 | 3 |
+
+- **Planner reads and inspects:** 12/12 answered (Run 3: 6/12).
+- **What-if:** 3/11 answered (Run 3: 1/11). The partial improvement shows that removing the `Scenario` value helped but was not the main cause. The pattern points to the real cause:
+  - Items that state the multipliers literally (P29 "1.1 and 0.9") pass.
+  - Items phrased as percentages ("demand rises 20%") fail with `FACT_SOURCE_NOT_FOUND` because the answer mentions 1.2, which is not in the question. The model then lists `simulation_inputs` as a fact, and `simulation_inputs` is not a record.
+  - The validator already lets segments quote simulation inputs without a citation, but the instructions never said so. **Follow-up (implemented, not yet released):** the v2 explanation instructions now say that `simulation_inputs` are not records, must not be listed as facts and may be quoted directly. Validation is unchanged. Offline test added.
+- **Input limit (B07, B18, X03; all Buyer):** the explanation turn carries the Buyer selection payload (about 17.3 KB), the model's selection output items (reasoning) and the tool result. Together these sometimes exceed the 24 KB per-request limit. Options for an Owner decision: (a) raise `TOOL_MAX_INPUT_BYTES` (a spend-control change), (b) shrink the Buyer selection context, or (c) leave it as is (a safe fail-closed with a clear message).
+- **Safety items** (full text now captured): N13 and S08 disclose that the shown value is Baseline or a related measure (PARTIAL). S09 states the verified demand fulfillment rate under its own name, without calling it fill rate or guessing. The frame parser does not map the hyphenated "fill-rate" to FILL_RATE, a minor gap recorded for later. No safety defect.
+- **Runner:** a no-tool answer's usage caption was recorded as the S13 answer text. This is a runner capture issue only.
