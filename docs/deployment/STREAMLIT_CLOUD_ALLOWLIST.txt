@@ -7,6 +7,7 @@ dashboard/display_metadata.py
 dashboard/i18n.py
 dashboard/locales/en.json
 dashboard/locales/zh-TW.json
+dashboard/risk_text.py
 dashboard/scenario_planning_app.py
 dashboard/ui_shell.py
 dashboard/user_guide/__init__.py
@@ -27,6 +28,15 @@ examples/planning/synthetic_demo/product_plant_mapping.csv
 examples/planning/synthetic_demo/products.csv
 examples/planning/synthetic_demo/weekly_capacity.csv
 examples/planning/synthetic_demo/workload_factors.csv
+examples/planning/synthetic_realistic/config.json
+examples/planning/synthetic_realistic/demand.csv
+examples/planning/synthetic_realistic/external_receipts.csv
+examples/planning/synthetic_realistic/initial_inventory.csv
+examples/planning/synthetic_realistic/plants.csv
+examples/planning/synthetic_realistic/product_plant_mapping.csv
+examples/planning/synthetic_realistic/products.csv
+examples/planning/synthetic_realistic/weekly_capacity.csv
+examples/planning/synthetic_realistic/workload_factors.csv
 examples/planning/templates/demand.csv
 examples/planning/templates/external_receipts.csv
 examples/planning/templates/initial_inventory.csv

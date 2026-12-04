@@ -407,3 +407,19 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Open:** the 40-word prose criterion on desktop pages and other items in `docs/ui_ux/UI_BACKLOG.md`.
 - **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.
 - **Follow-up (Owner review, same day):** the Overview page gained the "Ask Copilot" card (shown locked until the AI preview is unlocked; questions are handed to the Copilot page) and the "Top risks" list from the approved preview. Both had been missed in U2.
+
+## 2026-12-04 — Owner iteration round: Overview control tower and localization
+
+- **Done:**
+  - Copilot merged into Overview
+  - zh default language and language menu
+  - zh scenario and risk-text display translation
+  - upload format help
+  - extended synthetic demo
+  - adjustable risk criteria (defaults unchanged)
+  - demand decrease down to -100%
+  - Overview control tower: alert, clickable heat map, stress strip with Baseline changes, automatic demo loading
+  - "Investigate product/plant" opens Root Cause Investigation at the first problem week
+- **Unchanged:** Planning Engine, allocation rules, KPI definitions, scenario definitions (only the demand percentage range of the existing Demand Surge scenario was widened, approved by the Owner).
+- **Checks:** preliminary only, at the Owner's request. Several UI tests still assume English as the default or the removed Copilot page; they are listed in `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x for full acceptance.
+- **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x; demo guide `docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md`.

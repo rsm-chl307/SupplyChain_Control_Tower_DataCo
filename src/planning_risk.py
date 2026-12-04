@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+from dataclasses import dataclass, fields
+
 import numpy as np
 import pandas as pd
 
@@ -24,13 +27,53 @@ def _require_finite_values(frame: pd.DataFrame, columns: list[str], label: str) 
     return result
 
 
-def product_risk_ranking(allocation: pd.DataFrame) -> pd.DataFrame:
+_EPS = 1e-9
+_RATE_THRESHOLDS = frozenset({"at_risk_fulfillment_below", "watch_coverage_below"})
+
+
+@dataclass(frozen=True)
+class RiskThresholds:
+    """User-adjustable product risk criteria (Owner request, 2026-12-04).
+
+    The defaults reproduce the original fixed rules exactly: any unfulfilled demand-week
+    quantity, ending backlog, lost sales, or horizon fulfillment below 100% is At Risk;
+    otherwise production coverage below 100% or no ending inventory is Watch.
+    Rates are fractions (1.0 = 100%); quantities are product units.
+    """
+
+    at_risk_fulfillment_below: float = 1.0
+    at_risk_unfulfilled_above: float = 0.0
+    at_risk_ending_backlog_above: float = 0.0
+    at_risk_lost_sales_above: float = 0.0
+    watch_coverage_below: float = 1.0
+    watch_ending_inventory_at_or_below: float = 0.0
+
+    def __post_init__(self) -> None:
+        for item in fields(self):
+            value = getattr(self, item.name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"risk threshold {item.name} must be a finite number")
+            if value < 0 or (item.name in _RATE_THRESHOLDS and value > 1):
+                raise ValueError(f"risk threshold {item.name} is out of range")
+
+    @property
+    def is_default(self) -> bool:
+        return self == RiskThresholds()
+
+
+DEFAULT_RISK_THRESHOLDS = RiskThresholds()
+
+
+def product_risk_ranking(allocation: pd.DataFrame,
+                         thresholds: RiskThresholds | None = None) -> pd.DataFrame:
     """Rank products by explicit service, backlog, loss, and production signals.
 
     Flows are summed across weeks. Ending stock/backlog is taken only from each
     Plant × Product's final week, then summed across plants. Rates use the same
-    horizon-origin definitions as ``src.kpi_engine``.
+    horizon-origin definitions as ``src.kpi_engine``. ``thresholds`` sets the risk
+    criteria; ``None`` uses the default (original) rules.
     """
+    limits = DEFAULT_RISK_THRESHOLDS if thresholds is None else thresholds
     required = [
         "Scenario", "Plant_ID", "Product Card Id", "Product Name", "Order_Date",
         "Planning_Priority", "Scenario_Qualified_Demand", "Required_Production_Qty",
@@ -98,17 +141,17 @@ def product_risk_ranking(allocation: pd.DataFrame) -> pd.DataFrame:
     )
 
     at_risk = (
-        result.Current_Demand_Unfulfilled_Qty.gt(1e-9)
-        | result.Ending_Backlog.gt(1e-9)
-        | result.Lost_Sales_Qty.gt(1e-9)
-        | result.Demand_Fulfillment_Rate.lt(1 - 1e-9)
+        result.Current_Demand_Unfulfilled_Qty.gt(limits.at_risk_unfulfilled_above + _EPS)
+        | result.Ending_Backlog.gt(limits.at_risk_ending_backlog_above + _EPS)
+        | result.Lost_Sales_Qty.gt(limits.at_risk_lost_sales_above + _EPS)
+        | result.Demand_Fulfillment_Rate.lt(limits.at_risk_fulfillment_below - _EPS)
     )
     watch = ~at_risk & (
-        result.Production_Coverage_Rate.lt(1 - 1e-9)
-        | ((result.Qualified_Demand.gt(0)) & result.Ending_Inventory.le(1e-9))
+        result.Production_Coverage_Rate.lt(limits.watch_coverage_below - _EPS)
+        | ((result.Qualified_Demand.gt(0)) & result.Ending_Inventory.le(limits.watch_ending_inventory_at_or_below + _EPS))
     )
     result["Risk_Category"] = np.select([at_risk, watch], ["At Risk", "Watch"], default="Healthy")
-    result["Risk_Reason"] = result.apply(_product_risk_reason, axis=1)
+    result["Risk_Reason"] = result.apply(_product_risk_reason, axis=1, limits=limits)
     result["_Risk_Order"] = result.Risk_Category.map({"At Risk": 0, "Watch": 1, "Healthy": 2})
     return result.sort_values(
         ["_Risk_Order", "Current_Demand_Unfulfilled_Qty", "Ending_Backlog", "Lost_Sales_Qty",
@@ -117,7 +160,7 @@ def product_risk_ranking(allocation: pd.DataFrame) -> pd.DataFrame:
     ).drop(columns="_Risk_Order").reset_index(drop=True)
 
 
-def _product_risk_reason(row: pd.Series) -> str:
+def _product_risk_reason(row: pd.Series, limits: RiskThresholds = DEFAULT_RISK_THRESHOLDS) -> str:
     reasons: list[str] = []
     if row.Current_Demand_Unfulfilled_Qty > 1e-9:
         reasons.append(f"{row.Current_Demand_Unfulfilled_Qty:g} units were not fulfilled in their demand week")
@@ -129,10 +172,12 @@ def _product_risk_reason(row: pd.Series) -> str:
         reasons.append(f"horizon demand fulfillment is {row.Demand_Fulfillment_Rate:.1%}")
     if row.Unmet_Workload > 1e-9:
         reasons.append(f"{row.Unmet_Workload:g} {row.Workload_Unit} of production requirement was unmet")
-    if row.Risk_Category == "Watch" and row.Production_Coverage_Rate < 1 - 1e-9:
+    if row.Risk_Category == "Watch" and row.Production_Coverage_Rate < limits.watch_coverage_below - _EPS:
         reasons.append("internal production covered less than the calculated requirement; inventory/receipts may have covered demand")
-    if row.Risk_Category == "Watch" and row.Qualified_Demand > 0 and row.Ending_Inventory <= 1e-9:
-        reasons.append("no inventory remains at horizon end")
+    if (row.Risk_Category == "Watch" and row.Qualified_Demand > 0
+            and row.Ending_Inventory <= limits.watch_ending_inventory_at_or_below + _EPS):
+        reasons.append("no inventory remains at horizon end" if limits.watch_ending_inventory_at_or_below <= 0
+                       else f"ending inventory of {row.Ending_Inventory:g} units is at or below the watch level")
     return "; ".join(reasons) if reasons else "No modeled service, backlog, loss, or production-coverage risk signal"
 
 

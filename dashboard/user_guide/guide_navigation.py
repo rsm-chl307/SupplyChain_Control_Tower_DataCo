@@ -20,6 +20,7 @@ SECTIONS = (
     GuideNavigationItem("planning", "Planning", "規劃作業"),
     GuideNavigationItem("wp1", "Operational Risk Investigation", "根因與營運風險分析"),
     GuideNavigationItem("wp2", "Scenario Comparison", "情境比較與決策分析"),
+    GuideNavigationItem("ai_copilot", "AI Decision Copilot", "AI 決策輔助（Copilot）"),
     GuideNavigationItem("data_reports", "Data Management and Reports", "資料與報表"),
     GuideNavigationItem("kpi_glossary", "KPI and Terminology Glossary", "KPI 與專業詞彙"),
     GuideNavigationItem("troubleshooting", "Troubleshooting and FAQ", "常見問題與排除方式"),

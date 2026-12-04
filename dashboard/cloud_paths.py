@@ -8,6 +8,10 @@ from pathlib import Path
 MAX_CONFIG_BYTES = 64 * 1024
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
 PACKAGED_CONFIG = Path("examples/planning/synthetic_demo/config.json")
+# Owner decision 2026-12-03: a second, larger synthetic demo may be loaded. The accepted set is
+# fixed here; a caller-supplied path is never added to it.
+EXTENDED_CONFIG = Path("examples/planning/synthetic_realistic/config.json")
+PACKAGED_CONFIGS = (PACKAGED_CONFIG, EXTENDED_CONFIG)
 
 
 def load_packaged_config(value: str, repository_root: Path) -> tuple[Path, dict]:
@@ -15,8 +19,9 @@ def load_packaged_config(value: str, repository_root: Path) -> tuple[Path, dict]
     if not isinstance(value, str) or not value or len(value) > 240:
         raise ValueError("Select the packaged synthetic configuration")
     root = repository_root.resolve()
-    expected = root / PACKAGED_CONFIG
-    if value not in {PACKAGED_CONFIG.as_posix(), str(expected)}:
+    expected = next((root / config for config in PACKAGED_CONFIGS
+                     if value in {config.as_posix(), str(root / config)}), None)
+    if expected is None:
         raise ValueError("Only the packaged synthetic configuration is allowed")
     requested = Path(value)
     requested = requested if requested.is_absolute() else root / requested

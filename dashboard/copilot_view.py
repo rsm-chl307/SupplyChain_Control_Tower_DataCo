@@ -8,6 +8,7 @@ from threading import Timer
 import time
 import streamlit as st
 
+from dashboard import ui_shell
 from dashboard.i18n import current_locale
 from src.synthetic_context import SyntheticHarness
 from src.ai_brief.workflow import prepare_brief
@@ -23,111 +24,142 @@ from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
 
 
 LABELS = {
-    "title": ("Decision Copilot", "決策輔助"),
-    "details": ("Context and verification details", "Context 與驗證細節"),
-    "suggested": ("Suggested questions", "建議問題"),
-    "ai_question_hint": ("Ask about this plan, or pick a suggestion above.", "詢問此計畫，或選擇上方的建議問題。"),
-    "role_planner": ("Planner", "規劃員"),
-    "role_buyer": ("Buyer", "採購"),
-    "ai_sources": ("Sources", "來源"),
-    "overview_title": ("Ask Copilot", "詢問 Copilot"),
-    "overview_locked": ("Locked", "已上鎖"),
-    "overview_locked_hint": ("Unlock the AI preview with the access password to ask about this plan.",
-                             "輸入存取密碼解鎖 AI 預覽後，即可詢問此計畫。"),
-    "overview_unlock": ("Unlock AI", "解鎖 AI"),
-    "overview_placeholder": ("Ask about this plan…", "詢問此計畫…"),
-    "overview_ask": ("Ask in Copilot", "到 Copilot 詢問"),
-    "scope": ("Demo note: because this is a portfolio demo, the Copilot is limited to the system's "
-              "built-in synthetic dataset. AI advice never executes actions and has no access to "
-              "production runs.",
-              "Demo 說明：由於這是作品集展示版本，Copilot 僅限使用系統預設的合成資料集。"
-              "AI 建議不會自行執行任何動作，也不存取正式 Run。"),
-    "start": ("Create trusted synthetic Context", "建立受信任的合成 Context"),
-    "scenario": ("Synthetic scenario", "合成情境"),
-    "close": ("Close and remove synthetic Context", "關閉並移除合成 Context"),
-    "prepare": ("Prepare Brief", "準備分析摘要"),
-    "review": ("Exact validated Brief", "經驗證的完整分析摘要"),
-    "request": ("Outbound request digest", "對外請求摘要值"),
-    "owner": ("Separate local Owner approval", "獨立本機擁有者核准"),
-    "password": ("Owner password", "擁有者密碼"),
-    "approve": ("Approve exact request", "核准此筆精確請求"),
-    "fake": ("Preview Fake Provider response", "預覽模擬供應商回應"),
-    "status": ("Approval status", "核准狀態"),
-    "ledger": ("Durable ledger status", "持久帳本狀態"),
-    "unavailable": ("Local Owner configuration is unavailable; preview only.",
-                    "本機擁有者設定不可用；僅能預覽。"),
-    "blocked": ("Brief or context validation failed. Create a fresh trusted synthetic Context.",
-                "分析摘要或 Context 驗證失敗。請重新建立受信任的合成 Context。"),
-    "validated": ("Validated advisory preview — qualitative only", "經驗證的建議預覽 — 僅定性"),
-    "invalid": ("Fake response failed validation; no advisory is displayed.",
-                "模擬回應未通過驗證；不顯示建議。"),
-    "ai_password": ("AI Access Password", "AI 存取密碼"),
-    "ai_unlock": ("Unlock AI preview", "解鎖 AI 預覽"),
-    "ai_denied": ("AI access denied.", "AI 存取遭拒。"),
-    "ai_locked": ("Too many attempts; this session is temporarily locked.", "嘗試次數過多；此工作階段暫時鎖定。"),
-    "ai_unconfigured": ("AI access is not configured; planning remains available.", "尚未設定 AI 存取；規劃功能仍可使用。"),
-    "ai_question": ("Supply chain question", "供應鏈問題"),
-    "ai_ask": ("Ask Fake Provider", "詢問模擬供應商"),
-    "ai_ask_live": ("Ask AI", "詢問 AI"),
-    "ai_usage": ("Provider-reported usage", "供應商回報用量"),
-    "ai_estimate": ("Estimated reservation (USD; not billed charge)", "預估保留成本（美元；非實際帳單）"),
-    "ai_query_invalid": ("Question or context is invalid.", "問題或分析內容無效。"),
-    "ai_input_limit": ("The AI request is too large; shorten the question or context.",
-                       "AI 請求過大；請縮短問題或分析內容。"),
-    "ai_output_limit": ("The AI response exceeded its output limit; no answer was accepted.",
-                        "AI 回應超出輸出上限；系統未採納答案。"),
-    "ai_config_error": ("AI configuration is unavailable; planning remains available.",
-                        "AI 設定不可用；規劃功能仍可使用。"),
-    "ai_rate_limited": ("AI request limit reached. Please wait before trying again.",
-                        "已達 AI 請求限制，請稍後再試。"),
-    "ai_budget_limited": ("AI usage limit reached for this session.", "此工作階段已達 AI 使用量上限。"),
-    "ai_provider_failed": ("AI response was unavailable or uncertain; it was not retried.",
-                           "AI 回應不可用或結果不明；系統未重試。"),
-    "review_required": ("Unstructured quantity requires human review; no advisory is displayed.",
-                        "未結構化數量主張須由人工審核；不顯示建議。"),
-    "tool_role": ("Planning role", "規劃角色"),
-    "tool_preview": ("Inspect with offline Planning tools", "使用離線規劃工具查詢"),
-    "tool_verified": ("Verified Planning results", "經驗證的規劃結果"),
-    "tool_summary": ("Offline summary, not a real AI explanation", "離線摘要，非真實 AI 解讀"),
-    "tool_none": ("No supported Planning lookup matched this question.",
-                  "此問題未對應目前支援的規劃查詢。"),
-    "tool_unavailable": ("Planning tool preview is unavailable for this question or Context.",
-                         "此問題或 Context 無法使用規劃工具預覽。"),
-    "ai_real_scope": ("Real AI (gpt-6-luna) selects an approved Planning tool; every number shown is "
-                      "checked against the verified tool result. Synthetic data only.",
-                      "真實 AI（gpt-6-luna）會選擇核准的規劃工具；畫面上的每個數字都已與經驗證的工具結果核對。"
-                      "僅使用合成資料。"),
+    'title': ('Decision Copilot',
+        '決策輔助'),
+    'details': ('Data and verification (advanced)',
+        '資料來源與驗證（進階）'),
+    'suggested': ('Suggested questions',
+        '建議問題'),
+    'ai_question_hint': ('Ask about this plan, or pick a suggestion above.',
+        '詢問此計畫，或選擇上方的建議問題。'),
+    'role_planner': ('Planner',
+        '規劃員'),
+    'role_buyer': ('Buyer',
+        '採購'),
+    'whatif_plant': ('plant',
+        '工廠'),
+    'whatif_demand': ('demand',
+        '需求'),
+    'whatif_capacity': ('capacity',
+        '產能'),
+    'question_prefix': ('Question: ',
+        '問題：'),
+    'ai_sources': ('Sources',
+        '來源'),
+    'scope': ('Demo note: this is a portfolio demo, so the Copilot only uses the built-in demo data. The AI never takes actions on its own and cannot see real planning data.',
+        '示範說明：這是作品集展示版，Copilot 只使用內建的示範資料。AI 不會自行執行任何動作，也看不到正式的規劃資料。'),
+    'start': ('Load demo data for the AI',
+        '載入 AI 使用的示範資料'),
+    'scenario': ('Scenario (demo data)',
+        '情境（示範資料）'),
+    'close': ("Remove the AI's demo data",
+        '移除 AI 使用的示範資料'),
+    'prepare': ('Rebuild the analysis summary',
+        '重新整理分析摘要'),
+    'review': ('Full summary the AI can see',
+        'AI 可看到的完整摘要'),
+    'request': ('Request fingerprint',
+        '送出請求的指紋碼'),
+    'owner': ('Owner approval (this computer)',
+        '擁有者核准（本機）'),
+    'password': ('Owner password',
+        '擁有者密碼'),
+    'approve': ('Approve this request',
+        '核准這筆請求'),
+    'fake': ('Test with a simulated AI answer (free)',
+        '用模擬 AI 回答測試（不計費）'),
+    'status': ('Approval status',
+        '核准狀態'),
+    'ledger': ('Usage record status',
+        '使用紀錄狀態'),
+    'unavailable': ('Owner settings are not set up on this computer; preview only.',
+        '這台電腦沒有擁有者設定；只能預覽。'),
+    'blocked': ('The data check failed. Load the demo data again under "Data and verification".',
+        '資料檢查未通過。請在「資料來源與驗證」重新載入示範資料。'),
+    'validated': ('Checked suggestion preview (no numbers)',
+        '已檢查的建議預覽（不含數字）'),
+    'invalid': ('The simulated answer did not pass the checks, so it is not shown.',
+        '模擬回答未通過檢查，因此不顯示。'),
+    'ai_password': ('AI Access Password',
+        'AI 存取密碼'),
+    'ai_unlock': ('Unlock AI preview',
+        '解鎖 AI 預覽'),
+    'ai_denied': ('AI access denied.',
+        'AI 存取遭拒。'),
+    'ai_locked': ('Too many attempts; AI access is locked for a while.',
+        '嘗試次數過多；AI 存取暫時鎖定。'),
+    'ai_unconfigured': ('AI access is not set up; planning is still available.',
+        'AI 存取尚未設定；規劃功能仍可使用。'),
+    'ai_question': ('Supply chain question',
+        '供應鏈問題'),
+    'ai_ask': ('Ask (simulated AI)',
+        '詢問（模擬 AI）'),
+    'ai_ask_live': ('Ask AI',
+        '詢問 AI'),
+    'ai_usage': ('AI usage',
+        'AI 用量'),
+    'ai_estimate': ('Estimated cost set aside (USD, not the final bill)',
+        '預估保留費用（美元，非實際帳單）'),
+    'ai_query_invalid': ('The question or the data is not valid.',
+        '問題或資料無效。'),
+    'ai_input_limit': ('The question and data are too long; shorten the question.',
+        '問題和資料太長；請縮短問題。'),
+    'ai_output_limit': ('The AI answer was too long, so it was not used.',
+        'AI 回答太長，因此未採用。'),
+    'ai_config_error': ('AI is not set up; planning is still available.',
+        'AI 尚未設定；規劃功能仍可使用。'),
+    'ai_rate_limited': ('AI request limit reached. Please wait before trying again.',
+        '已達 AI 請求限制，請稍後再試。'),
+    'ai_budget_limited': ('This session has reached its AI usage limit.',
+        '這次使用已達 AI 用量上限。'),
+    'ai_provider_failed': ('The AI did not answer or the result was unclear; it was not retried.',
+        'AI 沒有回應或結果不明確；系統未自動重試。'),
+    'review_required': ('The answer has numbers that could not be checked automatically, so it is not shown.',
+        '回答中有無法自動核對的數字，因此不顯示。'),
+    'tool_role': ('Role',
+        '角色'),
+    'tool_preview': ('Look up the data directly (without AI)',
+        '不經 AI，直接查詢規劃資料'),
+    'tool_verified': ('Verified Planning results',
+        '經驗證的規劃結果'),
+    'tool_summary': ('Direct lookup summary (not written by AI)',
+        '直接查詢的摘要（非 AI 撰寫）'),
+    'tool_none': ('No direct lookup matches this question.',
+        '這個問題沒有對應的直接查詢。'),
+    'tool_unavailable': ('Direct lookup is not available for this question.',
+        '這個問題無法直接查詢。'),
+    'ai_real_scope': ('The AI (gpt-6-luna) reads the plan through approved lookups; every number shown is checked against the plan results. Demo data only.',
+        'AI（gpt-6-luna）透過核准的查詢讀取計畫；畫面上每個數字都已與規劃結果核對。僅使用示範資料。'),
     # Owner request 2026-12-02: always tell users that the AI can be wrong.
-    "ai_may_err": ("AI can make mistakes. Numbers are checked against the Planning results, but "
-                   "interpretations and suggestions may be wrong or incomplete. Confirm important "
-                   "decisions in the Planning dashboards.",
-                   "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。"
-                   "重要決策請以規劃儀表板的資料確認。"),
-    "ai_tool_answer": ("AI answer — numbers source-verified", "AI 回答 — 數字已核對來源"),
+    'ai_may_err': ('AI can make mistakes. Numbers are checked against the Planning results, but interpretations and suggestions may be wrong or incomplete. Confirm important decisions in the Planning dashboards.',
+        'AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。'),
+    'ai_tool_answer': ('AI answer (numbers checked)',
+        'AI 回答（數字已核對）'),
+    'ai_legend': ("[n] shows where each number comes from in the plan; calculations are double-checked. Sentences marked (Interpretation) are the AI's reading, not checked facts.",
+        '[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。'),
     # Owner request 2026-12-02: interpretation is marked with a text label, not italics.
-    "ai_legend": ("[n]: source of each verified Planning number; calculations are checked by code. "
-                  "Sentences marked (Interpretation) are AI interpretation, not verified facts.",
-                  "[n]：已核對規劃數字的來源；計算已由程式驗算。標示（解讀）的句子為 AI 的解讀，"
-                  "並非已驗證的事實。"),
-    "ai_interpretation_tag": ("(Interpretation)", "（解讀）"),
-    "ai_recommendations": ("Suggested next steps (not verified results)", "建議（非已驗證結果）"),
-    "ai_checked_calcs": ("Checked calculations", "已驗算的計算"),
-    "ai_status_partial": ("Partial answer: the exact metric, level or scenario asked for is not in "
-                          "the results; the closest available data is shown.",
-                          "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。"),
-    "ai_status_unavailable": ("Requested information is not available in this plan.",
-                              "此計畫沒有您詢問的資訊。"),
-    "ai_whatif_inputs": ("What-if inputs used", "模擬使用的參數"),
-    "ai_tool_facts": ("Verified Planning facts used", "採用的已驗證規劃事實"),
-    "ai_tool_no_data": ("No Planning data was used for this answer.", "此回答未使用規劃資料。"),
-    "ai_tool_labels": ("AI-generated explanation of synthetic Planning results; not a business decision.",
-                       "AI 產生的合成規劃結果說明；並非業務決策。"),
-    "ai_rephrase": ("Could not produce a source-verified answer. Please rephrase the question; "
-                    "nothing was retried.",
-                    "無法產生經來源核對的回答。請換個問法；系統未自動重試。"),
-    "ai_monthly_budget": ("The monthly AI budget has been reached; AI is unavailable until next month. "
-                          "Planning remains available.",
-                          "本月 AI 額度已用完；下個月前無法使用 AI。規劃功能仍可使用。"),
+    'ai_interpretation_tag': ('(Interpretation)',
+        '（解讀）'),
+    'ai_recommendations': ('Suggested next steps (not verified results)',
+        '建議（非已驗證結果）'),
+    'ai_checked_calcs': ('Checked calculations',
+        '已驗算的計算'),
+    'ai_status_partial': ('Partial answer: the exact metric, level or scenario asked for is not in the results; the closest available data is shown.',
+        '部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。'),
+    'ai_status_unavailable': ('Requested information is not available in this plan.',
+        '此計畫沒有您詢問的資訊。'),
+    'ai_whatif_inputs': ('What-if inputs used',
+        '模擬使用的參數'),
+    'ai_tool_facts': ('Plan numbers used',
+        '使用的計畫數字'),
+    'ai_tool_no_data': ('No plan data was used for this answer.',
+        '這個回答沒有使用計畫資料。'),
+    'ai_tool_labels': ('AI explanation of demo planning results; not a business decision.',
+        'AI 對示範規劃結果的說明；並非業務決策。'),
+    'ai_rephrase': ('Could not give an answer with checked sources. Please rephrase the question; nothing was retried.',
+        '無法產生來源已核對的回答。請換個問法；系統未自動重試。'),
+    'ai_monthly_budget': ('The monthly AI budget has been reached; AI is unavailable until next month. Planning remains available.',
+        '本月 AI 額度已用完；下個月前無法使用 AI。規劃功能仍可使用。'),
 }
 
 
@@ -338,18 +370,20 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
             st.text(answer.answer.summary)
         if answer.answer.executions:
             for execution in answer.answer.executions:
-                result = execution.result
-                st.caption(execution.tool_name + ' · Run ' + result['run_id']
-                           + ' · Scenario ' + result['scenario_id']
-                           + ' · Context ' + result['context_id']
-                           + ' · section ' + result['section'])
-                inputs = result.get('simulation_inputs')
+                inputs = execution.result.get('simulation_inputs')
                 if isinstance(inputs, dict):
                     # Show the exact verified parameters so a substituted value is visible.
-                    st.caption(f"{label('ai_whatif_inputs')}: plant {inputs['plant_id']}"
-                               f" · demand ×{inputs['demand_multiplier']}"
-                               f" · capacity ×{inputs['capacity_multiplier']}")
+                    st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {inputs['plant_id']}"
+                               f" · {label('whatif_demand')} ×{inputs['demand_multiplier']}"
+                               f" · {label('whatif_capacity')} ×{inputs['capacity_multiplier']}")
             with st.popover(f"{label('ai_sources')} ({len(answer.answer.facts)})", icon=':material/source:'):
+                # Technical provenance (lookup, Run, Context) is kept here for audit, not in the answer.
+                for execution in answer.answer.executions:
+                    result = execution.result
+                    st.caption(execution.tool_name + ' · Run ' + result['run_id']
+                               + ' · Scenario ' + result['scenario_id']
+                               + ' · Context ' + result['context_id']
+                               + ' · section ' + result['section'])
                 st.caption(label('ai_tool_facts'))
                 st.json(list(answer.answer.facts))
                 if answer.answer.derivations:
@@ -654,58 +688,8 @@ def _use_suggestion() -> None:
     st.session_state['copilot_suggestion'] = None
 
 
-def _overview_unlocked() -> bool:
-    """Read-only access check for the Overview card. Secrets are read only after a password
-    was accepted in this session (``_ai_access_until`` present), as for the Copilot page."""
-    if '_ai_access_until' not in st.session_state:
-        return False
-    return ai_access_authorized(st.session_state, ai_settings(), now=time.time())
-
-
-def _overview_handoff(open_copilot, source_key: str) -> None:
-    """Copy the chosen question into the Copilot question box and open the Copilot page.
-    Nothing is sent to the provider here; the user still presses Ask on the Copilot page."""
-    question = (st.session_state.get(source_key) or '').strip()
-    if question:
-        st.session_state['copilot_question'] = question
-    st.session_state[source_key] = None if source_key == 'ui_overview_suggestion' else ''
-    open_copilot()
-
-
-def overview_card(open_copilot) -> None:
-    """Compact "Ask Copilot" card for the Overview page (UI/UX plan §4).
-
-    Locked: suggestions and the question box are shown disabled with an "Unlock AI" button
-    that opens the Copilot page, where the only password form lives. Unlocked: a suggestion
-    or typed question is handed to the Copilot page."""
-    unlocked = _overview_unlocked()
-    role = st.session_state.get('copilot_role_choice')
-    role = role if role in ('PLANNER', 'BUYER') else 'PLANNER'
-    suggestions = list(_SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0][:3])
-    with st.container(border=True):
-        header = st.container(horizontal=True, gap='small', vertical_alignment='center')
-        header.markdown(f"**{label('overview_title')}**")
-        if not unlocked:
-            header.badge(label('overview_locked'), icon=':material/lock:', color='gray')
-        st.pills(label('suggested'), suggestions, key='ui_overview_suggestion', label_visibility='collapsed',
-                 disabled=not unlocked, on_change=_overview_handoff,
-                 args=(open_copilot, 'ui_overview_suggestion'))
-        if unlocked:
-            with st.form('ui_overview_ask_form', clear_on_submit=False, border=False):
-                st.text_input(label('overview_title'), key='ui_overview_question', label_visibility='collapsed',
-                              placeholder=label('overview_placeholder'))
-                st.form_submit_button(label('overview_ask'), type='primary', icon=':material/send:',
-                                      on_click=_overview_handoff, args=(open_copilot, 'ui_overview_question'))
-        else:
-            st.text_input(label('overview_title'), key='ui_overview_question_locked', label_visibility='collapsed',
-                          placeholder=label('overview_placeholder'), disabled=True)
-            st.caption(label('overview_locked_hint'))
-            st.button(label('overview_unlock'), key='ui_overview_unlock', type='primary',
-                      icon=':material/lock_open:', on_click=open_copilot)
-
-
 def render() -> None:
-    st.header(label('title'))
+    st.subheader(label('title'))
     st.caption(label('scope'))
     st.info(label('ai_may_err'))
     if not _ai_access():
@@ -728,176 +712,182 @@ def render() -> None:
     with scenario_column:
         scenario = st.selectbox(label('scenario'),
                                 ['Baseline', 'Demand_Surge', 'Capacity_Disruption', 'Combined_Stress'],
-                                key='copilot_synthetic_scenario', format_func=lambda v: v.replace('_', ' '))
+                                key='copilot_synthetic_scenario',
+                                format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     _auto_prepare(scenario)
+    # Owner request 2026-12-03: the question and answers come first; the rarely used
+    # verification details are rendered below them. The main area is created before the
+    # details expander so it appears above it, while the code below still runs in order.
+    main = st.container()
     details = st.expander(label('details'), icon=':material/fact_check:')
-    if details.button(label('start'), key='copilot_start'):
-        if not _start_context(scenario):
+    with main:
+        if details.button(label('start'), key='copilot_start'):
+            if not _start_context(scenario):
+                return
+        if st.session_state.get('copilot_harness') is not None and details.button(label('close'), key='copilot_close'):
+            timer = st.session_state.pop('copilot_cleanup_timer', None)
+            if timer is not None:
+                timer.cancel()
+            st.session_state['copilot_harness'].close()
+            for key in ('copilot_harness', 'copilot_context', *_CONTEXT_KEYS, 'copilot_brief_context_signature'):
+                st.session_state.pop(key, None)
+            st.session_state['copilot_auto_paused'] = True  # Closed by the user: do not rebuild automatically.
+            _clear_tool_state()
             return
-    if st.session_state.get('copilot_harness') is not None and details.button(label('close'), key='copilot_close'):
-        timer = st.session_state.pop('copilot_cleanup_timer', None)
-        if timer is not None:
-            timer.cancel()
-        st.session_state['copilot_harness'].close()
-        for key in ('copilot_harness', 'copilot_context', *_CONTEXT_KEYS, 'copilot_brief_context_signature'):
-            st.session_state.pop(key, None)
-        st.session_state['copilot_auto_paused'] = True  # Closed by the user: do not rebuild automatically.
-        _clear_tool_state()
-        return
-    harness = st.session_state.get('copilot_harness')
-    context = st.session_state.get('copilot_context')
-    if harness is None or context is None:
-        return
-    if context.scenario != scenario:
-        for key in _CONTEXT_KEYS:
-            st.session_state.pop(key, None)
-        st.session_state.pop('copilot_brief_context_signature', None)
-        _clear_tool_state()
-        st.info(label('start'))
-        return
-    try:
-        harness.verify(context)
-    except (OSError, ValueError, KeyError, TypeError):
-        st.session_state.pop('copilot_outcome', None)
-        st.session_state.pop('copilot_request', None)
-        st.session_state.pop('copilot_approval_ref', None)
-        st.session_state.pop('copilot_brief_context_signature', None)
-        _clear_tool_state()
-        st.error(label('blocked'))
-        return
-    details.caption('Run ID: ' + context.run_id + ' · Scenario: ' + context.scenario)
-    if details.button(label('prepare'), key='copilot_prepare'):
-        _prepare_brief(harness, context)
-    outcome = st.session_state.get('copilot_outcome')
-    if outcome is None:
-        return
-    if outcome.status != 'VALIDATED' or outcome.review is None:
-        st.error(label('blocked'))
-        return
-    try:
-        brief = outcome.review.verify()
-    except (ValueError, TypeError):
-        _clear_tool_state()
-        st.error(label('blocked'))
-        return
-    if (st.session_state.get('copilot_brief_context_signature') != context.signature
-            or brief['run_context']['Scenario'] != context.scenario):
-        _clear_tool_state()
-        st.error(label('blocked'))
-        return
-    with details:
-        st.subheader(label('review'))
-        st.code(outcome.review.canonical_json.decode('utf-8'), language='json')
-        st.caption('Brief SHA-256: ' + outcome.review.content_digest)
-        st.json({key: {'availability': brief[key]['availability'],
-                       'source_refs': [r['source_ref'] for r in brief[key]['records']],
-                       'selection': brief[key]['selection']}
-                 for key in ('risk_analysis', 'capacity_analysis', 'scenario_comparison')}, expanded=False)
-    gate = local_owner_gate()
-    # An explicitly configured test snapshot permits offline digest review only.
-    model = os.environ.get('COPILOT_OFFLINE_TEST_SNAPSHOT')
-    request = None
-    if model:
+        harness = st.session_state.get('copilot_harness')
+        context = st.session_state.get('copilot_context')
+        if harness is None or context is None:
+            return
+        if context.scenario != scenario:
+            for key in _CONTEXT_KEYS:
+                st.session_state.pop(key, None)
+            st.session_state.pop('copilot_brief_context_signature', None)
+            _clear_tool_state()
+            st.info(label('start'))
+            return
         try:
-            request = build_request(outcome.review, model_snapshot=model,
-                                    max_output_tokens=500, timeout_seconds=10)
-            st.subheader(label('request'))
-            st.code(request.request_digest)
-            st.caption('Model snapshot: ' + request.model_snapshot + ' · output limit: 500 · timeout: 10 s')
-            st.caption('Production cost ceiling and pricing basis: UNSET. Paid reservation blocked.')
-        except (ProviderBlocked, ValueError, TypeError):
-            request = None
-    if gate is None or request is None:
-        details.info(label('unavailable'))
-    else:
-        from dashboard.copilot_local_gate import render_local_owner
-        render_local_owner(st, gate, outcome.review, request, label)
-    if details.button(label('fake'), key='copilot_fake'):
-        st.session_state.pop('copilot_last_usage', None)
+            harness.verify(context)
+        except (OSError, ValueError, KeyError, TypeError):
+            st.session_state.pop('copilot_outcome', None)
+            st.session_state.pop('copilot_request', None)
+            st.session_state.pop('copilot_approval_ref', None)
+            st.session_state.pop('copilot_brief_context_signature', None)
+            _clear_tool_state()
+            st.error(label('blocked'))
+            return
+        details.caption('Run ID: ' + context.run_id + ' · Scenario: ' + context.scenario)
+        if details.button(label('prepare'), key='copilot_prepare'):
+            _prepare_brief(harness, context)
+        outcome = st.session_state.get('copilot_outcome')
+        if outcome is None:
+            return
+        if outcome.status != 'VALIDATED' or outcome.review is None:
+            st.error(label('blocked'))
+            return
         try:
-            answer = cloud_ai_service().ask(
-                st.session_state, ai_settings(), outcome.review, 'Review synthetic evidence.',
-                lambda bound: FakeProvider(fake_result(outcome.review)).execute(bound.provider_request))
-            st.session_state['copilot_result'] = answer.outcome
-        except CloudAIRejected as exc:
-            st.session_state.pop('copilot_result', None)
-            st.error(_ai_failure_message(exc))
-    st.pills(label('suggested'), _SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0],
-             key='copilot_suggestion', on_change=_use_suggestion, selection_mode='single')
-    question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500,
-                            placeholder=label('ai_question_hint'))
-    settings = ai_settings()
-    if details.button(label('tool_preview'), key='copilot_tool_preview'):
-        _clear_tool_state()
-        try:
-            with st.spinner(label('tool_preview')):
-                tool_answer = run_offline_product_question(
-                    harness, context, outcome.review, question, role=role)
-            st.session_state['copilot_tool_result'] = tool_answer
-            st.session_state['copilot_tool_context_id'] = context.signature
-            st.session_state['copilot_tool_question'] = question.strip()
-        except LocalToolRejected as exc:
-            st.error(label('tool_unavailable') + ' (' + exc.code + ')')
-    tool_answer = st.session_state.get('copilot_tool_result')
-    if (tool_answer is not None
-            and st.session_state.get('copilot_tool_context_id') == context.signature
-            and st.session_state.get('copilot_tool_question') == question.strip()):
-        if tool_answer.executions:
-            st.subheader(label('tool_verified'))
-            for execution in tool_answer.executions:
-                result = execution.result
-                st.caption(execution.tool_name + ' · Run ' + result['run_id']
-                           + ' · Scenario ' + result['scenario_id']
-                           + ' · Context ' + result['context_id']
-                           + ' · section ' + result['section'])
-            st.json(list(tool_answer.facts))
+            brief = outcome.review.verify()
+        except (ValueError, TypeError):
+            _clear_tool_state()
+            st.error(label('blocked'))
+            return
+        if (st.session_state.get('copilot_brief_context_signature') != context.signature
+                or brief['run_context']['Scenario'] != context.scenario):
+            _clear_tool_state()
+            st.error(label('blocked'))
+            return
+        with details:
+            st.subheader(label('review'))
+            st.code(outcome.review.canonical_json.decode('utf-8'), language='json')
+            st.caption('Brief SHA-256: ' + outcome.review.content_digest)
+            st.json({key: {'availability': brief[key]['availability'],
+                           'source_refs': [r['source_ref'] for r in brief[key]['records']],
+                           'selection': brief[key]['selection']}
+                     for key in ('risk_analysis', 'capacity_analysis', 'scenario_comparison')}, expanded=False)
+        gate = local_owner_gate()
+        # An explicitly configured test snapshot permits offline digest review only.
+        model = os.environ.get('COPILOT_OFFLINE_TEST_SNAPSHOT')
+        request = None
+        if model:
+            try:
+                request = build_request(outcome.review, model_snapshot=model,
+                                        max_output_tokens=500, timeout_seconds=10)
+                st.subheader(label('request'))
+                st.code(request.request_digest)
+                st.caption('Model snapshot: ' + request.model_snapshot + ' · output limit: 500 · timeout: 10 s')
+                st.caption('Production cost ceiling and pricing basis: UNSET. Paid reservation blocked.')
+            except (ProviderBlocked, ValueError, TypeError):
+                request = None
+        if gate is None or request is None:
+            details.info(label('unavailable'))
         else:
-            st.info(label('tool_none'))
-        st.caption(label('tool_summary'))
-        st.text(tool_answer.summary)
-    elif tool_answer is not None:
-        _clear_tool_state()
-    if settings.get('AI_REAL_PROVIDER_ENABLED', False) is True:
-        _real_tool_section(harness, context, outcome.review, role, question)
-    elif st.button(label('ai_ask'), key='copilot_ask'):
-        previous = st.session_state.get('copilot_chat', [])
-        turns = tuple((item['question'], item['outcome'].response['executive_assessment']['summary'])
-                      for item in previous[-3:] if item['outcome'].status == 'VALIDATED')
-        try:
-            answer = cloud_ai_service().ask(
-                st.session_state, settings, outcome.review, question,
-                cloud_question_execute(outcome.review, settings), prior_turns=turns)
-            st.session_state['copilot_result'] = answer.outcome
-            st.session_state['copilot_last_usage'] = {
-                'model_id': answer.model_id,
-                'provider_request_id': answer.provider_request_id,
-                'provider_usage': answer.provider_usage,
-                'estimated_usd_reserved': str(answer.estimated_usd_reserved)
-                if answer.estimated_usd_reserved is not None else None,
-            }
-            st.session_state['copilot_chat'] = previous[-2:] + [
-                {'question': question.strip(), 'digest': answer.request_digest, 'outcome': answer.outcome}
-            ]
-        except CloudAIRejected as exc:
-            st.session_state.pop('copilot_result', None)
+            from dashboard.copilot_local_gate import render_local_owner
+            render_local_owner(st, gate, outcome.review, request, label)
+        if details.button(label('fake'), key='copilot_fake'):
             st.session_state.pop('copilot_last_usage', None)
-            st.error(_ai_failure_message(exc))
-    for item in st.session_state.get('copilot_chat', []):
-        st.caption('Question / 問題: ' + item['question'])
-        if item['outcome'].status == 'VALIDATED':
-            st.text(item['outcome'].response['executive_assessment']['summary'])
-    result = st.session_state.get('copilot_result')
-    accounting = st.session_state.get('copilot_last_usage')
-    if result is not None and isinstance(accounting, dict):
-        reported = accounting.get('provider_usage')
-        if isinstance(reported, dict):
-            st.caption(f"{label('ai_usage')}: input={reported['input_tokens']}, output={reported['output_tokens']}")
-        if accounting.get('estimated_usd_reserved') is not None:
-            st.caption(f"{label('ai_estimate')}: {accounting['estimated_usd_reserved']}")
-    if result is not None:
-        if result.status == 'VALIDATED' and result.response is not None:
-            render_validated(result.response)
-        elif result.status == 'HUMAN_REVIEW_REQUIRED':
-            st.warning(label('review_required'))
-        else:
-            st.error(label('invalid'))
+            try:
+                answer = cloud_ai_service().ask(
+                    st.session_state, ai_settings(), outcome.review, 'Review synthetic evidence.',
+                    lambda bound: FakeProvider(fake_result(outcome.review)).execute(bound.provider_request))
+                st.session_state['copilot_result'] = answer.outcome
+            except CloudAIRejected as exc:
+                st.session_state.pop('copilot_result', None)
+                st.error(_ai_failure_message(exc))
+        st.pills(label('suggested'), _SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0],
+                 key='copilot_suggestion', on_change=_use_suggestion, selection_mode='single')
+        question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500,
+                                placeholder=label('ai_question_hint'))
+        settings = ai_settings()
+        if details.button(label('tool_preview'), key='copilot_tool_preview'):
+            _clear_tool_state()
+            try:
+                with st.spinner(label('tool_preview')):
+                    tool_answer = run_offline_product_question(
+                        harness, context, outcome.review, question, role=role)
+                st.session_state['copilot_tool_result'] = tool_answer
+                st.session_state['copilot_tool_context_id'] = context.signature
+                st.session_state['copilot_tool_question'] = question.strip()
+            except LocalToolRejected as exc:
+                st.error(label('tool_unavailable') + ' (' + exc.code + ')')
+        tool_answer = st.session_state.get('copilot_tool_result')
+        if (tool_answer is not None
+                and st.session_state.get('copilot_tool_context_id') == context.signature
+                and st.session_state.get('copilot_tool_question') == question.strip()):
+            if tool_answer.executions:
+                st.subheader(label('tool_verified'))
+                for execution in tool_answer.executions:
+                    result = execution.result
+                    st.caption(execution.tool_name + ' · Run ' + result['run_id']
+                               + ' · Scenario ' + result['scenario_id']
+                               + ' · Context ' + result['context_id']
+                               + ' · section ' + result['section'])
+                st.json(list(tool_answer.facts))
+            else:
+                st.info(label('tool_none'))
+            st.caption(label('tool_summary'))
+            st.text(tool_answer.summary)
+        elif tool_answer is not None:
+            _clear_tool_state()
+        if settings.get('AI_REAL_PROVIDER_ENABLED', False) is True:
+            _real_tool_section(harness, context, outcome.review, role, question)
+        elif st.button(label('ai_ask'), key='copilot_ask'):
+            previous = st.session_state.get('copilot_chat', [])
+            turns = tuple((item['question'], item['outcome'].response['executive_assessment']['summary'])
+                          for item in previous[-3:] if item['outcome'].status == 'VALIDATED')
+            try:
+                answer = cloud_ai_service().ask(
+                    st.session_state, settings, outcome.review, question,
+                    cloud_question_execute(outcome.review, settings), prior_turns=turns)
+                st.session_state['copilot_result'] = answer.outcome
+                st.session_state['copilot_last_usage'] = {
+                    'model_id': answer.model_id,
+                    'provider_request_id': answer.provider_request_id,
+                    'provider_usage': answer.provider_usage,
+                    'estimated_usd_reserved': str(answer.estimated_usd_reserved)
+                    if answer.estimated_usd_reserved is not None else None,
+                }
+                st.session_state['copilot_chat'] = previous[-2:] + [
+                    {'question': question.strip(), 'digest': answer.request_digest, 'outcome': answer.outcome}
+                ]
+            except CloudAIRejected as exc:
+                st.session_state.pop('copilot_result', None)
+                st.session_state.pop('copilot_last_usage', None)
+                st.error(_ai_failure_message(exc))
+        for item in st.session_state.get('copilot_chat', []):
+            st.caption(label('question_prefix') + item['question'])
+            if item['outcome'].status == 'VALIDATED':
+                st.text(item['outcome'].response['executive_assessment']['summary'])
+        result = st.session_state.get('copilot_result')
+        accounting = st.session_state.get('copilot_last_usage')
+        if result is not None and isinstance(accounting, dict):
+            reported = accounting.get('provider_usage')
+            if isinstance(reported, dict):
+                st.caption(f"{label('ai_usage')}: input={reported['input_tokens']}, output={reported['output_tokens']}")
+            if accounting.get('estimated_usd_reserved') is not None:
+                st.caption(f"{label('ai_estimate')}: {accounting['estimated_usd_reserved']}")
+        if result is not None:
+            if result.status == 'VALIDATED' and result.response is not None:
+                render_validated(result.response)
+            elif result.status == 'HUMAN_REVIEW_REQUIRED':
+                st.warning(label('review_required'))
+            else:
+                st.error(label('invalid'))

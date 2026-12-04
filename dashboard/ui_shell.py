@@ -15,12 +15,11 @@ import streamlit as st
 from dashboard.i18n import current_locale, dictionary, localize, t
 
 # Stable page identifiers (tests and session state use these, never labels).
-PAGES = ("overview", "scenarios", "risks", "copilot", "data")
+PAGES = ("overview", "scenarios", "risks", "data")  # Copilot is part of Overview (Owner decision 2026-12-03)
 PAGE_ICONS = {
     "overview": ":material/space_dashboard:",
     "scenarios": ":material/compare_arrows:",
     "risks": ":material/report:",
-    "copilot": ":material/forum:",
     "data": ":material/database:",
 }
 NAV_KEY = "ui_workspace"
@@ -48,9 +47,9 @@ _CSS = """
 div[data-testid="stMetric"] {padding: 2px 0;}
 div[data-testid="stMetricLabel"] p {font-size: 0.8rem; opacity: 0.75;}
 div[data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
-.ui-brand {display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1rem;
-  white-space: nowrap; padding-top: 6px;}
-.ui-brand-mark {width: 22px; height: 22px; border-radius: 6px; background: var(--primary-color, #2f5bd3);
+.ui-brand {display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem;
+  white-space: nowrap; padding-top: 4px;}
+.ui-brand-mark {width: 26px; height: 26px; border-radius: 6px; background: var(--primary-color, #2f5bd3);
   display: inline-block; flex: none;}
 .ui-page-title {margin: 0.25rem 0 0.1rem 0;}
 .ui-step {display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 1.1rem 0 0.35rem 0;}
@@ -145,9 +144,11 @@ def rule() -> None:
 # ---------------------------------------------------------------------------
 # Display formatting (copies only; canonical values unchanged)
 # ---------------------------------------------------------------------------
-def scenario_label(scenario: object) -> str:
-    """Readable scenario name: canonical identifier with spaces."""
-    return str(scenario).replace("_", " ")
+def scenario_label(scenario: object, locale: str | None = None) -> str:
+    """Display name of a scenario (translated for the four standard scenarios, Owner request
+    2026-12-03); other identifiers are shown with spaces. Stored values are unchanged."""
+    key = f"scenario.{scenario}"
+    return t(key, locale=locale) if key in dictionary("en") else str(scenario).replace("_", " ")
 
 
 def format_quantity(value: object) -> str:
@@ -259,4 +260,40 @@ def scenario_bar_chart(frame: pd.DataFrame, value: str, *, title: str, ratio: bo
                     tooltip=[alt.Tooltip("_label:N", title=" "),
                              alt.Tooltip(f"{value}:Q", title=title, format=".1%" if ratio else ",.1f")])
             .properties(height=height))
+
+
+def capacity_heatmap(frame: pd.DataFrame, *, labels: dict[str, str], height_per_plant: int = 34) -> alt.Chart:
+    """Plant × week grid colored by the engine's Capacity_Utilization; "!" marks bottleneck weeks.
+
+    ``frame`` holds the engine's Scenario × Plant × Week rows. ``labels`` maps the plant, week and
+    measure columns to display titles. No value is recalculated here.
+    """
+    columns = ["Plant_ID", "Order_Date", "Capacity_Utilization", "Bottleneck_Plant_Weeks",
+               "Demand_Fulfillment_Rate", "Ending_Backlog"]
+    data = frame[columns].copy()
+    data["Order_Date"] = pd.to_datetime(data["Order_Date"], errors="coerce")
+    data["_week"] = data["Order_Date"].dt.strftime("%m/%d")
+    data["_short"] = pd.to_numeric(data["Bottleneck_Plant_Weeks"], errors="coerce").fillna(0).gt(0)
+    data["_date"] = data["Order_Date"].dt.strftime("%Y-%m-%d")
+    week_order = data.sort_values("Order_Date")["_week"].drop_duplicates().tolist()
+    base = alt.Chart(data).encode(
+        x=alt.X("_week:O", title=None, sort=week_order, axis=alt.Axis(labelAngle=0, ticks=False, domain=False)),
+        y=alt.Y("Plant_ID:N", title=None, sort="ascending", axis=alt.Axis(ticks=False, domain=False)))
+    # Clicking a cell selects that plant-week (read by the page through st.altair_chart on_select).
+    cell = alt.selection_point(name="cell", fields=["Plant_ID", "_date"], on="click", clear=False)
+    cells = base.mark_rect(cornerRadius=3, stroke="#ffffff", strokeWidth=2, cursor="pointer").add_params(cell).encode(
+        color=alt.Color("Capacity_Utilization:Q", title=labels["Capacity_Utilization"],
+                        scale=alt.Scale(domain=[0, 0.7, 0.9, 1.0],
+                                        range=["#eceff4", "#f6dfa0", "#ee9a3a", "#c2362b"], clamp=True,
+                                        interpolate="rgb"),
+                        legend=alt.Legend(orient="bottom", format=".0%", gradientLength=220)),
+        tooltip=[alt.Tooltip("Plant_ID:N", title=labels["Plant_ID"]),
+                 alt.Tooltip("Order_Date:T", title=labels["Order_Date"], format="%Y-%m-%d"),
+                 alt.Tooltip("Capacity_Utilization:Q", title=labels["Capacity_Utilization"], format=".1%"),
+                 alt.Tooltip("Demand_Fulfillment_Rate:Q", title=labels["Demand_Fulfillment_Rate"], format=".1%"),
+                 alt.Tooltip("Ending_Backlog:Q", title=labels["Ending_Backlog"], format=",.1f")])
+    marks = base.transform_filter("datum._short").mark_text(fontWeight="bold", fontSize=13, color="#ffffff").encode(
+        text=alt.value("!"))
+    # A fixed step per plant row: a numeric height collapses discrete rows in Streamlit's renderer.
+    return alt.layer(cells, marks).properties(height=alt.Step(height_per_plant))
 

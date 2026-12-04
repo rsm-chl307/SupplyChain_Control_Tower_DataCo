@@ -7,6 +7,7 @@ from pathlib import Path
 from string import Formatter
 
 SUPPORTED = ('en', 'zh-TW')
+DEFAULT_LOCALE = 'zh-TW'
 
 
 @lru_cache(maxsize=4)
@@ -23,8 +24,9 @@ def dictionary(locale: str) -> dict[str, str]:
 def current_locale() -> str:
     # Keep pure helpers usable without a running Streamlit session.
     import streamlit as st
-    value = st.session_state.get('ui_locale', 'en')
-    return value if value in SUPPORTED else 'en'
+    # Owner request 2026-12-03: Traditional Chinese is the default interface language.
+    value = st.session_state.get('ui_locale', DEFAULT_LOCALE)
+    return value if value in SUPPORTED else DEFAULT_LOCALE
 
 
 def t(key: str, *, locale: str | None = None, **params) -> str:
@@ -37,7 +39,9 @@ def t(key: str, *, locale: str | None = None, **params) -> str:
 
 
 def _source_keys() -> dict[str, str]:
-    return {source: key for key, source in dictionary('en').items()}
+    # Scenario names are raw data values: they are translated for display only through
+    # ui_shell.scenario_label, never by localize() (exports and IDs stay unchanged).
+    return {source: key for key, source in dictionary('en').items() if not key.startswith('scenario.')}
 
 
 def localize(source, *, locale: str | None = None) -> str:

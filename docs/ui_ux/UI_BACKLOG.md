@@ -6,7 +6,7 @@ Items deferred from the UI/UX redesign (U1–U5, 2026-12-03). Each needs an Owne
 |---|---|---|---|
 | 1 | Prose above the fold over 40 words on desktop Risks, Data, Copilot and Scenarios | U5 acceptance §7.3 | Candidate for the polish round: move captions into help text or expanders |
 | 2 | One AI notice on the Copilot page instead of two (demo-scope note and "AI can make mistakes") | U3 | Stage 8 tests assert both texts; merging changes those tests |
-| 3 | Engine `Risk_Reason` text is English in the zh-TW view | U2 | Engine text; translating it needs a display mapping, not an engine change |
+| 3 | Engine `Risk_Reason` text is English in the zh-TW view | U2 | **Done 2026-12-04:** `dashboard/risk_text.py` translates Risk_Reason and Risk_Signals phrase by phrase for display (443 distinct texts from both demos checked, none left untranslated); engine values, exports and the AI brief keep the English text |
 | 4 | Chart colors in dark mode are fixed hex values | U2 | Readable in the U5 screenshots; a theme-aware palette is optional |
 | 5 | Live check that every suggested Copilot question passes validation | U3 | Needs an Owner-authorized live API run |
 | 6 | Run ID shown in the run caption | U5 acceptance §7.4 | Kept for traceability; could move into a help tooltip |

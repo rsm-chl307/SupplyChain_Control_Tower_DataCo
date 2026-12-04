@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from io import BytesIO
+import math
+import os
 import json
 from pathlib import Path
 import sys
@@ -28,15 +30,18 @@ if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from dashboard.i18n import t, localize, diagnostic, current_locale
+from dashboard import risk_text
 from dashboard.display_metadata import label as display_label, help_text, METRICS, STATUS, COHORTS
 from dashboard.user_guide.guide_content import GuideContentError, load_sections
 from dashboard.user_guide.guide_navigation import SECTION_IDS, navigation
 from dashboard.cloud_paths import load_packaged_config, resolve_published_run
-from dashboard.copilot_view import overview_card as copilot_overview_card, render as render_copilot
+from dashboard.copilot_view import render as render_copilot
 from dashboard import ui_shell
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
 from src.planning_risk import (
+    DEFAULT_RISK_THRESHOLDS,
+    RiskThresholds,
     filter_investigation_evidence,
     investigation_evidence_csv,
     investigation_views,
@@ -327,7 +332,8 @@ def _run_controls() -> None:
 
 def _overview(performance: pd.DataFrame, scenario: pd.DataFrame) -> None:
     st.subheader(t('nav.scenario_overview'))
-    selected = st.selectbox(t('ui.overview.2fcb5d374697'), scenario["Scenario"].tolist(), key='ui_overview_selectbox_2')
+    selected = st.selectbox(t('ui.overview.2fcb5d374697'), scenario["Scenario"].tolist(), key='ui_overview_selectbox_2',
+                            format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     row = scenario.loc[scenario["Scenario"].eq(selected)].iloc[0]
     _render_kpi_cards(row)
     st.caption(t('ui.overview.44e116cb23c9'))
@@ -415,7 +421,8 @@ def _comparison(performance: pd.DataFrame) -> None:
 def _allocation_detail(allocation: pd.DataFrame) -> None:
     st.subheader(t('nav.capacity_allocation_detail'))
     scenarios = sorted(allocation["Scenario"].unique())
-    scenario = st.selectbox(t('ui.allocation_detail.96f7a6b3a027'), scenarios, key="detail_scenario")
+    scenario = st.selectbox(t('ui.allocation_detail.96f7a6b3a027'), scenarios, key="detail_scenario",
+                            format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     frame = allocation[allocation["Scenario"].eq(scenario)]
     plants = sorted(frame["Plant_ID"].unique())
     plant = st.selectbox(t('ui.allocation_detail.0bd287f6ce17'), plants, key="detail_plant")
@@ -569,6 +576,8 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
             errors.append(f"Upload the required {CSV_INPUT_SCHEMAS[dataset][0]} CSV.")
     if start_week > end_week:
         errors.append("Planning start week must be on or before end week.")
+    if not math.isfinite(float(surge_pct)) or float(surge_pct) < -100:
+        errors.append("Demand change must be -100% or higher.")
     if start_week.weekday() != 6 or end_week.weekday() != 6:
         errors.append("Planning horizon dates must be Sundays (week-ending dates).")
     files = {}
@@ -715,6 +724,35 @@ def _write_upload_inputs(upload_dir: Path, config: dict, uploads: dict) -> None:
     (upload_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
 
 
+def _upload_columns(dataset: str, demand_format: str) -> tuple[list[str], list[str]]:
+    """Required and optional columns of one upload (demand depends on the chosen format)."""
+    if dataset == "demand":
+        if demand_format == "WEEKLY":
+            return ["Product_ID", "Week", "Demand_Qty"], ["Plant_ID", "Status", "Quantity_Unit", "Coverage_Status"]
+        return ["Order_Line_ID", "Product_ID", "Date", "Quantity", "Status"], ["Plant_ID", "Quantity_Unit"]
+    _, required, optional = CSV_INPUT_SCHEMAS[dataset]
+    return list(required), list(optional)
+
+
+def _upload_format_help(dataset: str, demand_format: str) -> str:
+    """Help text for an uploader: columns in the template order, required or optional, what to fill in."""
+    required, optional = _upload_columns(dataset, demand_format)
+    template = REPOSITORY_ROOT / "examples" / "planning" / "templates" / f"{dataset}.csv"
+    header: list[str] = []
+    if template.exists() and not (dataset == "demand" and demand_format != "WEEKLY"):
+        header = template.read_text(encoding="utf-8").splitlines()[0].split(",")
+    columns = [c for c in header if c in required + optional]
+    columns += [c for c in required + optional if c not in columns]
+    lines = [t("upload.format.intro" if header else "upload.format.intro_no_template"), ""]
+    if dataset == "demand":
+        lines[0:0] = [t("upload.format.demand_weekly" if demand_format == "WEEKLY" else "upload.format.demand_orders"), ""]
+    for number, column in enumerate(columns, 1):
+        tag = t("upload.required") if column in required else t("upload.optional")
+        lines.append(t("upload.format.line", n=number, column=column, tag=tag, text=t("upload.col." + column)))
+    lines += ["", t("upload.format.order_note")]
+    return "\n".join(lines)
+
+
 def _user_csv_upload_workflow() -> None:
     """Upload, map, validate, and execute user CSVs through the existing runner."""
     st.subheader(t('ui.user_csv_upload_workflow.9cc5634cda5d'))
@@ -748,7 +786,8 @@ def _user_csv_upload_workflow() -> None:
         with columns[positions[group] % 2]:
             positions[group] += 1
             st.file_uploader(t('ui.user_csv_upload_workflow.8cbaa55a52ef' , p0=localize(label), p1=t('upload.required') if dataset in required_uploads else t('upload.optional')),
-                             type=["csv"], accept_multiple_files=False, key=f"upload_widget_{dataset}")
+                             type=["csv"], accept_multiple_files=False, key=f"upload_widget_{dataset}",
+                             help=_upload_format_help(dataset, demand_format))
             uploaded = st.session_state.get(f"upload_widget_{dataset}")
             if uploaded is not None:
                 st.session_state.setdefault(_USER_UPLOAD_DATA_KEY, {})[dataset] = (uploaded.name, uploaded.getvalue())
@@ -819,7 +858,9 @@ def _user_csv_upload_workflow() -> None:
         interpretation = st.selectbox(t('ui.user_csv_upload_workflow.f1b413244e48'), ["USER_PROVIDED_PLAN", "RETROSPECTIVE"], key="upload_interpretation", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale), help=t('planning.help.demand_basis'))
         assumption_version = st.text_input(t('ui.user_csv_upload_workflow.838b1873c8ea'), value="streamlit-user-upload-v1", key="upload_assumption_version", help=t('planning.help.assumption_version'))
         quantity_step = st.number_input(t('ui.user_csv_upload_workflow.b0fa4241919e'), min_value=0.0, value=0.0, step=1.0, key="upload_quantity_step", help=t('planning.help.quantity_step'))
-        surge_pct = st.number_input(t('ui.user_csv_upload_workflow.363490b8991e'), min_value=0.0, value=10.0, step=1.0, key="upload_surge_pct", help=t('planning.help.surge'))
+        # Owner request (2026-12-04): demand may also decrease, down to -100% (zero demand),
+        # so lower-demand / excess-inventory cases can be explored. Default stays +10%.
+        surge_pct = st.number_input(t('ui.user_csv_upload_workflow.363490b8991e'), min_value=-100.0, value=10.0, step=1.0, key="upload_surge_pct", help=t('planning.help.surge'))
         disruption_pct = st.number_input(t('ui.user_csv_upload_workflow.8571395c8005'), min_value=0.0, max_value=100.0, value=20.0, step=1.0, key="upload_disruption_pct", help=t('planning.help.disruption'))
         plants = _preview_identifiers(previews.get("plants"), mappings.get("plants", {}).get("Plant_ID"))
         plants_key = "_".join(plants) or "none"
@@ -1066,7 +1107,13 @@ def _investigation_select(label: str, values: list, key: str):
     """Reset stale dependent selections after changing run/scenario/parent."""
     if st.session_state.get(key) not in values:
         st.session_state[key] = values[0]
-    return st.selectbox(localize(label), values, key=key, format_func=(lambda value, locale=current_locale(): localize(value, locale=locale)) if key == "investigation_path" else str)
+    if key == "investigation_path":
+        format_func = lambda value, locale=current_locale(): localize(value, locale=locale)
+    elif key == "investigation_week":  # Display only: the week-ending date without a time of day.
+        format_func = lambda value: pd.Timestamp(value).strftime("%Y-%m-%d")
+    else:
+        format_func = str
+    return st.selectbox(localize(label), values, key=key, format_func=format_func)
 
 
 def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
@@ -1087,9 +1134,14 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
             st.session_state.pop(key, None)
     entry = st.session_state.pop("investigation_entry", None)
     if entry:
-        path, identifier = entry
+        path, identifier, *week = entry
         st.session_state["investigation_path"] = path
         st.session_state["investigation_product" if path.startswith("Product") else "investigation_plant"] = identifier
+        if week:  # Heat map entry: also preselect the clicked week (matched on its date).
+            matches = [value for value in source.Order_Date.unique()
+                       if pd.Timestamp(value).strftime("%Y-%m-%d") == week[0]]
+            if matches:
+                st.session_state["investigation_week"] = matches[0]
     path = _investigation_select("Investigation path", ["Product → Plant → Week", "Plant → Week → Product"],
                                  "investigation_path")
     if path.startswith("Product"):
@@ -1121,7 +1173,7 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
     st.caption(t('ui.root_cause_investigation.cb672d4fb462'))
     _display_dataframe(views["shared_capacity"], hide_index=True, use_container_width=True)
     st.markdown(t('ui.root_cause_investigation.bc6f98c71a62'))
-    st.write(localize(views["observed_signals"].iloc[0].Risk_Signals))
+    st.write(risk_text.translate(views["observed_signals"].iloc[0].Risk_Signals))
     st.markdown(t('ui.root_cause_investigation.4991f413c316'))
     st.caption(t('ui.root_cause_investigation.0bae0c0202b7'))
     _display_dataframe(views["adjacent_weeks"], hide_index=True, use_container_width=True)
@@ -1145,7 +1197,7 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
         "validation_result": "Run-level independent validation checks, not product-specific checks.",
     }
     if manifest:
-        st.caption(t('ui.root_cause_investigation.f80d05b3c651' , p0=manifest.get('Data_Mode', 'Unavailable'), p1=manifest['Configuration'].get('planning_interpretation', 'Unavailable')))
+        st.caption(t('ui.root_cause_investigation.f80d05b3c651' , p0=ui_shell.code_label(manifest.get('Data_Mode', 'Unavailable')), p1=ui_shell.code_label(manifest['Configuration'].get('planning_interpretation', 'Unavailable'))))
         evidence["source_status"] = investigation_source_status(manifest)
         statuses = evidence["source_status"]
         if not statuses.empty:
@@ -1177,11 +1229,31 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
                                file_name=f"investigation_{name}.csv", mime="text/csv", key=f"evidence_download_{name}")
 
 
+_RISK_TABS_KEY = "risk_tabs"
+
+
+def _open_investigation(path: str, identifier: str, *week: str) -> None:
+    """Seed Root Cause Investigation and switch the Risks page to that tab."""
+    st.session_state["investigation_entry"] = (path, identifier, *week)
+    st.session_state[_RISK_TABS_KEY] = t("nav.root_cause_investigation")
+
+
+def _first_problem_week(allocation: pd.DataFrame, scenario: str, product: str) -> tuple[str, ...]:
+    """First week where this product had demand not met in its own week (engine field
+    Current_Unfulfilled_Qty); empty when there is none, so the investigation opens on week one."""
+    rows = allocation[allocation.Scenario.eq(scenario)
+                      & allocation["Product Card Id"].astype(str).eq(str(product))
+                      & pd.to_numeric(allocation.Current_Unfulfilled_Qty, errors="coerce").gt(1e-9)]
+    if rows.empty:
+        return ()
+    return (pd.to_datetime(rows.Order_Date).min().strftime("%Y-%m-%d"),)
+
+
 def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: str,
                            manifest: dict | None = None) -> None:
     """Render risk views from the already-published result artifacts."""
     try:
-        product_risks = product_risk_ranking(outputs["allocation"])
+        product_risks = product_risk_ranking(outputs["allocation"], _risk_thresholds())
         plants = plant_bottleneck_summary(outputs["pools"])
         scenario_comparison = scenario_risk_comparison(outputs["performance"])
     except (KeyError, ValueError) as exc:
@@ -1191,9 +1263,11 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
         st.info(t('ui.planning_risk_summary.91c42de7a28e'))
         return
 
-    product_tab, plant_tab, driver_tab, scenario_tab = st.tabs(
-        [t('nav.product_risk'), t('nav.plant_bottlenecks'), t('nav.root_cause_investigation'), t('nav.scenario_risk')]
-    )
+    labels = [t('nav.product_risk'), t('nav.plant_bottlenecks'), t('nav.root_cause_investigation'), t('nav.scenario_risk')]
+    if st.session_state.get(_RISK_TABS_KEY) not in labels:  # e.g. after a language change
+        st.session_state.pop(_RISK_TABS_KEY, None)
+    # Keyed tabs so "Investigate product/plant" and hand-offs can open Root Cause Investigation.
+    product_tab, plant_tab, driver_tab, scenario_tab = st.tabs(labels, key=_RISK_TABS_KEY, on_change="rerun")
     current_products = product_risks[product_risks.Scenario.eq(selected_scenario)].copy()
     with product_tab:
         st.caption(t('ui.planning_risk_summary.0d67cc257fa2'))
@@ -1217,9 +1291,11 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
                 rendered = "N/A" if pd.isna(value) else (ui_shell.format_ratio(value) if column.endswith("Rate")
                                                          else ui_shell.format_quantity(value))
                 card.metric(display_label(column, current_locale()), rendered, border=True)
-            st.caption(diagnostic(detail.Risk_Reason))
-            if st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product"):
-                st.session_state["investigation_entry"] = ("Product → Plant → Week", selected_product)
+            st.caption(risk_text.translate(detail.Risk_Reason))
+            st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product",
+                      help=t("risk.investigate_product_help"), on_click=_open_investigation,
+                      args=("Product → Plant → Week", selected_product,
+                            *_first_problem_week(outputs["allocation"], selected_scenario, selected_product)))
 
     current_plants = plants[plants.Scenario.eq(selected_scenario)].copy()
     with plant_tab:
@@ -1227,8 +1303,9 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
         plant_ids = current_plants.Plant_ID.astype(str).tolist()
         if plant_ids:
             selected_plant = st.selectbox(t('ui.planning_risk_summary.5b95e6edfd45'), plant_ids, key=f"risk_plant_{selected_scenario}")
-            if st.button(t('ui.planning_risk_summary.f3de97961801'), key="investigate_plant"):
-                st.session_state["investigation_entry"] = ("Plant → Week → Product", selected_plant)
+            st.button(t('ui.planning_risk_summary.f3de97961801'), key="investigate_plant",
+                      help=t("risk.investigate_plant_help"), on_click=_open_investigation,
+                      args=("Plant → Week → Product", selected_plant))
             weekly = outputs["pools"].loc[
                 outputs["pools"].Scenario.eq(selected_scenario)
                 & outputs["pools"].Plant_ID.astype(str).eq(selected_plant)
@@ -1290,7 +1367,7 @@ def _comparison_investigation_entry(run_id: str, scenario: str, product: str) ->
     st.session_state["investigation_scope"] = (run_id, scenario)
     for key in ["investigation_path", "investigation_product", "investigation_plant", "investigation_week"]:
         st.session_state.pop(key, None)
-    st.session_state["investigation_entry"] = ("Product → Plant → Week", product)
+    _open_investigation("Product → Plant → Week", product)
     st.session_state["ui_handoff"] = (run_id, scenario, product)
     ui_shell.set_page("risks")  # Root Cause Investigation lives on the Risks page.
 
@@ -1334,13 +1411,15 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
             presets.button(ui_shell.scenario_label(other), key=f"ui_quick_pair_{other}", type="secondary",
                            icon=":material/compare_arrows:", on_click=_choose_pair, args=("Baseline", other))
     reference = st.selectbox(t('ui.scenario_tradeoff_analysis.d085d703e7f0'), scenarios, index=None,
-                             placeholder=t('ui.scenario_tradeoff_analysis.45aceec1ed9a'), key="wp2_reference")
+                             placeholder=t('ui.scenario_tradeoff_analysis.45aceec1ed9a'), key="wp2_reference",
+                             format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     candidates = [s for s in scenarios if s != reference]
     if st.session_state.get("wp2_candidate") not in candidates:
         # Explicit state assignment also clears the browser's displayed value.
         st.session_state["wp2_candidate"] = None
     candidate = st.selectbox(t('ui.scenario_tradeoff_analysis.be83d15cbcbd'), candidates, index=None,
-                             placeholder=t('ui.scenario_tradeoff_analysis.0d9aedfe4240'), key="wp2_candidate")
+                             placeholder=t('ui.scenario_tradeoff_analysis.0d9aedfe4240'), key="wp2_candidate",
+                             format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     priorities = st.multiselect(t('ui.scenario_tradeoff_analysis.ce18aa647d9e'), [1, 2, 3],
                                format_func=lambda p, locale=current_locale(): t("priority.label", locale=locale, value=p), key="wp2_priorities")
     st.caption(localize("Selected reference priorities: ") + (", ".join(map(str, sorted(priorities))) if priorities else
@@ -1404,6 +1483,7 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
 
 
 DEMO_CONFIG = "examples/planning/synthetic_demo/config.json"
+EXTENDED_DEMO_CONFIG = "examples/planning/synthetic_realistic/config.json"  # Owner decision 2026-12-03
 
 
 def _run_packaged_config(config_text: str) -> bool:
@@ -1458,11 +1538,16 @@ def _empty_state() -> None:
     ui_shell.page_header(t("shell.empty.title"), t("shell.empty.subtitle"))
     with st.container(border=True):
         st.markdown(t("shell.empty.body"))
-        load, own = st.columns([1, 1], gap="small")
+        load, extended, own = st.columns([1, 1, 1], gap="small")
         if load.button(t("shell.empty.load_demo"), type="primary", key="ui_load_demo",
-                       icon=":material/play_arrow:", width="stretch"):
+                       icon=":material/play_arrow:", width="stretch", help=t("shell.demo.small_help")):
             with st.spinner(t("shell.empty.loading")):
                 if _run_packaged_config(DEMO_CONFIG):
+                    st.rerun()
+        if extended.button(t("shell.empty.load_extended"), key="ui_load_extended",
+                           icon=":material/dataset:", width="stretch", help=t("shell.demo.extended_help")):
+            with st.spinner(t("shell.empty.loading")):
+                if _run_packaged_config(EXTENDED_DEMO_CONFIG):
                     st.rerun()
         own.button(t("shell.empty.own_data"), key="ui_go_data", on_click=_go_to, args=("data",),
                    icon=":material/upload:", width="stretch")
@@ -1474,7 +1559,7 @@ def _scenario_selector(summary: pd.DataFrame) -> str:
     if st.session_state.get("sequential_scenario") not in options:
         st.session_state["sequential_scenario"] = options[0]
     selected = st.segmented_control(t("shell.scenario.label"), options, key="sequential_scenario",
-                                    format_func=ui_shell.scenario_label)
+                                    format_func=lambda v, locale=current_locale(): ui_shell.scenario_label(v, locale))
     if selected is None:
         selected = options[0]
         st.session_state["sequential_scenario"] = selected
@@ -1518,25 +1603,29 @@ def _kpi_tiles(row: pd.Series, weekly: pd.DataFrame, scenario: str) -> None:
                       chart_data=trend if len(trend) > 1 else None, chart_type="line")
 
 
-def _risk_status(outputs: dict, scenario: str, row: pd.Series, *, link: bool = True) -> None:
+def _risk_status(outputs: dict, scenario: str, row: pd.Series, *, link: bool = True,
+                 counts: bool = True) -> None:
     """Status badges from the engine's product risk categories and bottleneck count."""
     try:
-        categories = product_risk_ranking(outputs["allocation"])
+        categories = product_risk_ranking(outputs["allocation"], _risk_thresholds())
     except (KeyError, ValueError):
         return
     current = categories[categories.Scenario.eq(scenario)].Risk_Category.value_counts()
     at_risk, watch = int(current.get("At Risk", 0)), int(current.get("Watch", 0))
     badges = st.container(horizontal=True, gap="small", vertical_alignment="center")
     with badges:
-        if at_risk:
+        # On Overview (counts=False) the risk alert above already states the at-risk count.
+        if counts and at_risk:
             st.badge(t("shell.status.at_risk", n=at_risk), icon=":material/error:", color="red")
-        if watch:
+        if watch and (counts or at_risk):
             st.badge(t("shell.status.watch", n=watch), icon=":material/visibility:", color="orange")
-        if not at_risk and not watch:
+        if counts and not at_risk and not watch:
             st.badge(t("shell.status.healthy"), icon=":material/check_circle:", color="green")
         bottlenecks = row.get("Bottleneck_Plant_Weeks")
         if bottlenecks is not None and pd.notna(bottlenecks) and bottlenecks > 0:
             st.badge(t("shell.status.bottlenecks", n=int(bottlenecks)), icon=":material/factory:", color="gray")
+        if not _risk_thresholds().is_default:
+            st.badge(t("risk.cfg.custom_badge"), icon=":material/tune:", color="blue")
         if link:
             st.button(t("shell.status.view_risks"), key="ui_view_risks", type="tertiary",
                       icon=":material/arrow_forward:", on_click=_go_to, args=("risks",))
@@ -1550,7 +1639,7 @@ def _top_risks(outputs: dict, scenario: str, limit: int = 3) -> None:
     with st.container(border=True):
         st.markdown(f"**{t('shell.overview.top_risks')}**")
         try:
-            ranking = product_risk_ranking(outputs["allocation"])
+            ranking = product_risk_ranking(outputs["allocation"], _risk_thresholds())
         except (KeyError, ValueError):
             st.caption(t("shell.overview.no_risks"))
             return
@@ -1570,6 +1659,135 @@ def _top_risks(outputs: dict, scenario: str, limit: int = 3) -> None:
                   icon=":material/arrow_forward:", on_click=_go_to, args=("risks",))
 
 
+_STRESS_ORDER = ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress")
+
+
+def _product_risks(outputs: dict) -> pd.DataFrame | None:
+    try:
+        return product_risk_ranking(outputs["allocation"], _risk_thresholds())
+    except (KeyError, ValueError):
+        return None
+
+
+def _risk_alert(outputs: dict, scenario: str) -> None:
+    """One-sentence headline built from the engine's risk ranking and plant bottleneck summary."""
+    ranking = _product_risks(outputs)
+    if ranking is None:
+        return
+    current = ranking[ranking.Scenario.eq(scenario)]
+    at_risk = current[current.Risk_Category.eq("At Risk")]
+    watch = int(current.Risk_Category.eq("Watch").sum())
+    name = ui_shell.scenario_label(scenario)
+    plant_text = ""
+    try:
+        plants = plant_bottleneck_summary(outputs["pools"])
+        plants = plants[plants.Scenario.eq(scenario)]
+        if not plants.empty and plants.iloc[0].Bottleneck_Weeks > 0:
+            top = plants.iloc[0]
+            plant_text = ("" if ui_shell.locale_is_chinese() else " ") + t("shell.alert.plant", plant=top.Plant_ID, weeks=int(top.Bottleneck_Weeks),
+                                 total=int(top.Plant_Weeks))
+    except (KeyError, ValueError):
+        pass
+    if not at_risk.empty:
+        st.error(t("shell.alert.at_risk", scenario=name, n=len(at_risk),
+                   units=ui_shell.format_quantity(at_risk.Current_Demand_Unfulfilled_Qty.sum())) + plant_text,
+                 icon=":material/warning:")
+    elif watch:
+        st.warning(t("shell.alert.watch", scenario=name, n=watch) + plant_text, icon=":material/visibility:")
+    else:
+        st.success(t("shell.alert.healthy", scenario=name) + plant_text, icon=":material/check_circle:")
+
+
+def _plant_week_investigation_entry(run_id: str, scenario: str, plant: str, week: str) -> None:
+    """Seed the Risks page Root Cause Investigation with one plant-week (heat map click)."""
+    st.session_state["sequential_scenario"] = scenario
+    st.session_state["investigation_scope"] = (run_id, scenario)
+    for key in ["investigation_path", "investigation_product", "investigation_plant", "investigation_week"]:
+        st.session_state.pop(key, None)
+    _open_investigation("Plant → Week → Product", plant, week)
+    st.session_state["ui_handoff"] = (run_id, scenario, f"{plant} · {week}")
+    ui_shell.set_page("risks")
+
+
+def _heatmap_clicked(run_id: str, scenario: str) -> None:
+    state = st.session_state.get("ui_overview_heatmap") or {}
+    selection = state.get("selection", {}) if hasattr(state, "get") else {}
+    points = selection.get("cell") or []
+    if points and points[0].get("Plant_ID") and points[0].get("_date"):
+        _plant_week_investigation_entry(run_id, scenario, str(points[0]["Plant_ID"]), str(points[0]["_date"]))
+
+
+def _capacity_hotspots(performance: pd.DataFrame, pools: pd.DataFrame, scenario: str, run_id: str) -> None:
+    """Plant × week utilization heat map from the engine's Scenario × Plant × Week rows."""
+    rows = performance[performance.Aggregation_Level.eq("Scenario × Plant × Week") & performance.Scenario.eq(scenario)]
+    with st.container(border=True):
+        st.markdown(f"**{t('shell.overview.heatmap_title')}**")
+        if rows.empty:
+            st.caption(t("shell.overview.no_risks"))
+            return
+        labels = {column: display_label(column, current_locale())
+                  for column in ("Capacity_Utilization", "Demand_Fulfillment_Rate", "Ending_Backlog")}
+        labels.update({"Plant_ID": t("shell.overview.heatmap.plant"), "Order_Date": t("shell.unit.week")})
+        st.altair_chart(ui_shell.capacity_heatmap(rows, labels=labels, height_per_plant=40), width="stretch",
+                        key="ui_overview_heatmap", selection_mode="cell",
+                        on_select=lambda: _heatmap_clicked(run_id, scenario))
+        st.caption(t("shell.overview.heatmap_caption"))
+        try:
+            plants = plant_bottleneck_summary(pools)
+        except (KeyError, ValueError):
+            return
+        plants = plants[plants.Scenario.eq(scenario)].sort_values("Plant_ID")
+        line = st.container(horizontal=True, gap="small")
+        for record in plants.itertuples(index=False):
+            short = int(record.Bottleneck_Weeks)
+            line.badge(t("shell.overview.plant_line", plant=record.Plant_ID,
+                         util=ui_shell.format_ratio(record.Capacity_Utilization),
+                         weeks=short, total=int(record.Plant_Weeks)),
+                       icon=":material/factory:", color="red" if short else "gray")
+
+
+def _select_scenario(scenario: str) -> None:
+    st.session_state["sequential_scenario"] = scenario
+
+
+def _scenario_risk_strip(outputs: dict, summary: pd.DataFrame, scenario: str) -> None:
+    """Every scenario side by side: at-risk products and the engine's scenario KPIs."""
+    ranking = _product_risks(outputs)
+    if ranking is None:
+        return
+    counts = ranking[ranking.Risk_Category.eq("At Risk")].groupby("Scenario").size()
+    order = [s for s in _STRESS_ORDER if s in set(summary.Scenario)] + \
+        [s for s in summary.Scenario if s not in _STRESS_ORDER]
+    with st.container(border=True):
+        st.markdown(f"**{t('shell.overview.strip_title')}**")
+        st.caption(t("shell.overview.strip_caption"))
+        for column, name in zip(st.columns(len(order)), order):
+            record = summary[summary.Scenario.eq(name)].iloc[0]
+            n = int(counts.get(name, 0))
+            with column, st.container(border=True):
+                st.markdown(f"**{ui_shell.scenario_label(name)}**")
+                if n:
+                    st.badge(t("shell.status.at_risk", n=n), icon=":material/error:", color="red")
+                else:
+                    st.badge(t("shell.status.healthy"), icon=":material/check_circle:", color="green")
+                bottlenecks = record.get("Bottleneck_Plant_Weeks")
+                st.caption(t("shell.overview.strip_line",
+                             rate=ui_shell.format_ratio(record.Demand_Fulfillment_Rate),
+                             backlog=ui_shell.format_quantity(record.Ending_Backlog),
+                             weeks=int(bottlenecks) if pd.notna(bottlenecks) else 0))
+                if name == "Baseline":
+                    st.caption(t("shell.overview.strip_reference"))
+                else:
+                    rate_change = record.get("Demand_Fulfillment_Rate_Change")
+                    color = "red" if pd.notna(rate_change) and rate_change < 0 else "green" if pd.notna(rate_change) and rate_change > 0 else "gray"
+                    st.markdown(f":{color}[{t('shell.overview.strip_delta', rate=ui_shell.format_points(rate_change), backlog=ui_shell.format_signed_quantity(record.get('Ending_Backlog_Change')))}]")
+                if name == scenario:
+                    st.caption(t("shell.overview.strip_current"))
+                else:
+                    st.button(t("shell.overview.strip_view"), key=f"ui_overview_strip_{name}", type="tertiary",
+                              icon=":material/arrow_forward:", on_click=_select_scenario, args=(name,))
+
+
 def _overview_page(run: dict) -> None:
     outputs, manifest = run["outputs"], run["manifest"]
     performance = outputs["performance"]
@@ -1579,19 +1797,23 @@ def _overview_page(run: dict) -> None:
     row = summary[summary.Scenario.eq(scenario)].iloc[0]
     weekly = performance[performance.Aggregation_Level.eq("Scenario × Week")
                          & performance.Scenario.eq(scenario)].sort_values("Order_Date")
-    _risk_status(outputs, scenario, row)
+    # Control-tower layout (Owner request 2026-12-04): the problems first, then the detail.
+    _risk_alert(outputs, scenario)
+    _risk_status(outputs, scenario, row, counts=False)
     _kpi_tiles(row, weekly, scenario)
-    chart_column, risk_column = st.columns([2, 1], gap="medium")
-    with chart_column, st.container(border=True):
+    heat_column, risk_column = st.columns([2, 1], gap="medium")
+    with heat_column:
+        _capacity_hotspots(performance, outputs["pools"], scenario, manifest["Run_ID"])
+    with risk_column:
+        _top_risks(outputs, scenario, limit=5)
+    _scenario_risk_strip(outputs, summary, scenario)
+    with st.container(border=True):
         series = {column: display_label(column, current_locale())
                   for column in ("Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty")}
         st.markdown(f"**{t('shell.overview.chart_title')}**")
         st.altair_chart(ui_shell.weekly_line_chart(weekly, "Order_Date", series,
                                                    y_title=t("shell.unit.units"), x_title=t("shell.unit.week")),
                         width="stretch")
-    with risk_column:
-        _top_risks(outputs, scenario)
-    copilot_overview_card(lambda: _go_to("copilot"))
     with st.expander(t("shell.overview.capacity_table"), icon=":material/table:"):
         _display_dataframe(outputs["pools"][outputs["pools"].Scenario.eq(scenario)], hide_index=True,
                            width="stretch")
@@ -1639,15 +1861,67 @@ def _scenarios_page(run: dict) -> None:
         _scenario_tradeoff_analysis(run["run_dir"], manifest)
 
 
+_RISK_FIELDS = (("at_risk_fulfillment_below", "rate"), ("at_risk_unfulfilled_above", "qty"),
+                ("at_risk_ending_backlog_above", "qty"), ("at_risk_lost_sales_above", "qty"),
+                ("watch_coverage_below", "rate"), ("watch_ending_inventory_at_or_below", "qty"))
+
+
+def _risk_thresholds() -> RiskThresholds:
+    """The user's product risk criteria for this session; defaults equal the original rules."""
+    stored = st.session_state.get("risk_thresholds")
+    return stored if isinstance(stored, RiskThresholds) else DEFAULT_RISK_THRESHOLDS
+
+
+def _update_risk_thresholds() -> None:
+    values = {}
+    for field, kind in _RISK_FIELDS:
+        value = float(st.session_state.get(f"risk_cfg_{field}", 0.0))
+        values[field] = value / 100 if kind == "rate" else value
+    try:
+        st.session_state["risk_thresholds"] = RiskThresholds(**values)
+    except ValueError:
+        pass  # The number inputs already enforce the ranges; keep the last valid criteria.
+
+
+def _reset_risk_thresholds() -> None:
+    st.session_state["risk_thresholds"] = DEFAULT_RISK_THRESHOLDS
+    for field, _ in _RISK_FIELDS:
+        st.session_state.pop(f"risk_cfg_{field}", None)
+
+
+def _risk_threshold_settings() -> None:
+    """Let the user adjust the At Risk / Watch criteria (display analysis only; no re-planning)."""
+    limits = _risk_thresholds()
+    title = t("risk.cfg.title") + ("" if limits.is_default else t("risk.cfg.custom_suffix"))
+    with st.expander(title, icon=":material/tune:"):
+        st.caption(t("risk.cfg.intro"))
+        columns = dict(zip(("at_risk", "watch"), st.columns(2)))
+        for group, column in columns.items():
+            column.markdown(f"**{t(f'risk.cfg.{group}')}**")
+        for field, kind in _RISK_FIELDS:
+            key = f"risk_cfg_{field}"
+            if key not in st.session_state:
+                current = getattr(limits, field)
+                st.session_state[key] = round(current * 100, 4) if kind == "rate" else float(current)
+            column = columns["at_risk" if field.startswith("at_risk") else "watch"]
+            column.number_input(t(f"risk.cfg.{field}"), min_value=0.0,
+                                max_value=100.0 if kind == "rate" else None, step=1.0, key=key,
+                                on_change=_update_risk_thresholds)
+        st.button(t("risk.cfg.reset"), key="risk_cfg_button_reset", on_click=_reset_risk_thresholds,
+                  icon=":material/restart_alt:", disabled=limits.is_default)
+
+
 def _risks_page(run: dict) -> None:
     outputs, manifest = run["outputs"], run["manifest"]
     summary = scenario_kpis(outputs["performance"])
     ui_shell.page_header(t("shell.risks.title"), t("shell.risks.subtitle"))
     handoff = st.session_state.get("ui_handoff")
-    if handoff and handoff[0] == manifest["Run_ID"]:
-        st.info(t("workflow.handoff", scenario=handoff[1], product=handoff[2]))
+    handoff_active = bool(handoff and handoff[0] == manifest["Run_ID"])
+    if handoff_active:
+        st.info(t("workflow.handoff", scenario=ui_shell.scenario_label(handoff[1]), product=handoff[2]))
     scenario = _scenario_selector(summary)
     _risk_status(outputs, scenario, summary[summary.Scenario.eq(scenario)].iloc[0], link=False)
+    _risk_threshold_settings()
     _planning_risk_summary(outputs, scenario, manifest)
     with st.expander(t("nav.capacity_allocation_detail"), icon=":material/table:"):
         frame = outputs["allocation"][outputs["allocation"].Scenario.eq(scenario)]
@@ -1684,6 +1958,15 @@ def _data_page() -> None:
     """Bring your own data; advanced options (packaged config, saved results, legacy model)."""
     ui_shell.page_header(t("shell.data.title"), t("shell.data.subtitle"))
     _upload_run_confirmation()
+    demos = st.container(horizontal=True, gap="small", vertical_alignment="center")
+    demos.markdown(f"**{t('shell.data.demo_plans')}**")
+    for key, label, config, help_key in (("ui_data_load_demo", "shell.empty.load_demo", DEMO_CONFIG, "shell.demo.small_help"),
+                                         ("ui_data_load_extended", "shell.empty.load_extended", EXTENDED_DEMO_CONFIG,
+                                          "shell.demo.extended_help")):
+        if demos.button(t(label), key=key, icon=":material/play_arrow:", help=t(help_key)):
+            with st.spinner(t("shell.empty.loading")):
+                if _run_packaged_config(config):
+                    st.success(t('ui.sequential_views.c4663e34ece9'))
     with st.expander(t("shell.data.advanced"), icon=":material/tune:"):
         model = st.selectbox(t('ui.main.914d526ec39a'), ["Sequential workload", "Legacy independent weeks"],
                              key='ui_planning_model',
@@ -1763,6 +2046,24 @@ def _display_dataframe(frame, **kwargs):
             for column in dates:
                 view[column] = view[column].map(
                     lambda v: v[:-9] if isinstance(v, str) and v.endswith(" 00:00:00") else v)
+        scenario_columns = [c for c in view.columns if str(c) == "Scenario" or str(c).endswith("_Scenario")]
+        if scenario_columns:
+            # Display only: translated scenario names (the frame's stored values are unchanged).
+            view = view.copy(deep=True) if view is frame else view
+            for column in scenario_columns:
+                view[column] = view[column].map(lambda v: v if pd.isna(v) else ui_shell.scenario_label(v))
+        text_columns = [c for c in view.columns if str(c) in ("Risk_Reason", "Risk_Signals")]
+        if text_columns:
+            # Display only: engine explanations in the interface language (stored text unchanged).
+            view = view.copy(deep=True) if view is frame else view
+            for column in text_columns:
+                view[column] = view[column].map(risk_text.translate)
+        risk_columns = [c for c in view.columns if str(c).startswith("Risk_Category")]
+        if risk_columns:
+            # Display only: At Risk / Watch / Healthy in the interface language.
+            view = view.copy(deep=True) if view is frame else view
+            for column in risk_columns:
+                view[column] = view[column].map(lambda v: v if pd.isna(v) else localize(v))
         config = {}
         for column in view.columns:
             name = str(column)
@@ -1810,15 +2111,17 @@ def _apply_locale(request_key):
                 and key not in {"ui_locale", "ui_locale_restore", "ui_language_request", request_key}
                 and "_button_" not in key
                 and key not in {"ui_user_guide_toggle", "ui_user_guide_close", "ui_load_demo", "ui_go_data",
-                                "ui_view_risks", "ui_top_risks_more"}
+                                "ui_view_risks", "ui_top_risks_more", "ui_load_extended",
+                                "ui_data_load_demo", "ui_data_load_extended"}
                 and not key.startswith(("ui_quick_pair_", "ui_overview_"))
                 and not key.startswith("ui_guide_nav_")
                 and "_download_" not in key
                 and not key.startswith("wp2_investigate_")}
     st.session_state["ui_locale_restore"] = snapshot
-    requested = st.session_state.get(request_key, "en")
-    st.session_state["ui_locale"] = requested if requested in ("en", "zh-TW") else "en"
-    st.session_state["ui_language_request"] = st.session_state["ui_locale"]
+    requested = st.session_state.get(request_key)
+    st.session_state["ui_locale"] = requested if requested in ("en", "zh-TW") else current_locale()
+    # The menu always shows its "語言選單/Select Language" placeholder; the choice is applied above.
+    st.session_state["ui_language_request"] = None
 
 
 def _restore_locale_state():
@@ -1916,23 +2219,25 @@ _PAGE_STATE_KEYS = ("ui_planning_model", "ui_sequential_config_path", "ui_publis
 def _persist_page_state() -> None:
     for key in list(st.session_state.keys()):
         if ((key.startswith(_PAGE_STATE_PREFIXES) and not key.startswith("wp2_investigate_")
-             and "_download_" not in key) or key in _PAGE_STATE_KEYS):
+             and "_download_" not in key and "_button_" not in key) or key in _PAGE_STATE_KEYS):
             st.session_state[key] = st.session_state[key]
     ui_shell.persist_widget_state()
 
 
 def _top_bar() -> str:
     """Brand, page navigation, language and User Guide in one row."""
-    st.session_state.setdefault("ui_language_request", current_locale())
-    brand, nav, language, guide = st.columns([1.5, 5.2, 1.2, 1.5], gap="small",
+    st.session_state.setdefault("ui_language_request", None)
+    brand, nav, language, guide = st.columns([1.8, 4.0, 2.2, 1.4], gap="small",
                                              vertical_alignment="center")
     with brand:
         ui_shell.brand()
     with nav:
         page = ui_shell.navigation()
     with language:
-        st.selectbox(t("locale.label"), ["en", "zh-TW"], key="ui_language_request",
-                     format_func=lambda value: "English" if value == "en" else "繁體中文",
+        st.selectbox(t("locale.label"), ["zh-TW", "en"], key="ui_language_request", index=None,
+                     placeholder=t("locale.menu"),
+                     format_func=lambda value, current=current_locale(): (
+                         ("English" if value == "en" else "繁體中文") + ("  ✓" if value == current else "")),
                      on_change=_apply_locale, args=("ui_language_request",),
                      label_visibility="collapsed")
     with guide:
@@ -1943,6 +2248,11 @@ def _top_bar() -> str:
     return page
 
 
+def _autoload_enabled() -> bool:
+    """Automatic demo loading; CONTROL_TOWER_AUTOLOAD_DEMO=0 turns it off (used by the test suite)."""
+    return os.environ.get("CONTROL_TOWER_AUTOLOAD_DEMO", "1") != "0"
+
+
 def main() -> None:
     st.set_page_config(page_title=t("shell.brand"), page_icon=":material/hub:", layout="wide")
     _restore_locale_state()
@@ -1951,17 +2261,32 @@ def main() -> None:
     ui_shell.inject_style()
     page = _top_bar()
     _render_user_guide()
-    if page == "copilot":
-        render_copilot()
-        return
     if page == "data":
         _data_page()
         return
     run = _active_run()
+    if run is None and _autoload_enabled() and not st.session_state.get("ui_demo_autoloaded"):
+        # Owner request (2026-12-04): open straight into the control tower with the extended demo.
+        # Once per session; the Data page still offers the small demo and the user's own data.
+        st.session_state["ui_demo_autoloaded"] = True
+        with st.spinner(t("shell.demo.autoloading")):
+            if _run_packaged_config(EXTENDED_DEMO_CONFIG):
+                run = _active_run()
+                st.toast(t("shell.demo.autoloaded"), icon=":material/info:")
+    if page == "overview":
+        # Owner decision (2026-12-03): the Copilot is part of the Overview page, below the plan.
+        # It keeps its own synthetic Context, so it is available before a plan is loaded.
+        if run is None:
+            _empty_state()
+        else:
+            _overview_page(run)
+        with st.container(border=True):
+            render_copilot()
+        return
     if run is None:
         _empty_state()
         return
-    {"overview": _overview_page, "scenarios": _scenarios_page, "risks": _risks_page}[page](run)
+    {"scenarios": _scenarios_page, "risks": _risks_page}[page](run)
 
 
 if __name__ == "__main__":

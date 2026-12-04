@@ -17,7 +17,7 @@ Use the app to prepare and check your data, run planning scenarios, inspect risk
 
 ### Navigation and language
 
-Select English or 繁體中文 from the menu in the top-right corner. The interface and guide update together. Open or close the guide without leaving your planning work. Choose the planning model in the sidebar and use the result tabs to explore your results. Changing the display language does not change your data or planning results.
+The app opens in Traditional Chinese by default. Open **語言選單/Select Language** in the top-right corner and pick English or 繁體中文 from the list; a check mark shows the current language. The interface and guide update together. Use the page bar at the top to move between **Overview**, **Scenarios**, **Risks**, and **Data**. Open or close the guide without leaving your planning work. Changing the display language does not change your data, the selected scenario, or planning results.
 
 ### Important concepts
 
@@ -91,7 +91,7 @@ The following defaults and entry ranges are provided by the current form. Input 
 | Demand interpretation | USER_PROVIDED_PLAN by default, or RETROSPECTIVE | Use supplied planning demand or replay historical demand; neither creates a forecast |
 | Planning settings name | Required text; default `streamlit-user-upload-v1` | Names the settings saved with results, e.g. `FY27-weekly-plan-v1` |
 | Product quantity step | Quantity units; default 0, minimum 0, no form maximum | 0 allows continuous quantities; 5 uses 5-unit production increments |
-| Demand surge | Percent; default 10%, minimum 0, no form maximum | Increases demand in Demand Surge and Combined Stress; 10% means multiplying by 1.10 |
+| Demand change | Percent; default +10%, minimum -100%, no form maximum; negative values decrease demand | Applies to Demand Change and Combined Stress; +10% multiplies demand by 1.10 and -30% by 0.70, which helps explore falling demand or excess inventory |
 | Capacity reduction | Percent; default 20%, 0–100% | Reduces selected plants’ capacity in Capacity Disruption and Combined Stress |
 | Affected plants | Multiple selections; first available plant selected by default | Limits the capacity reduction to selected plants |
 | Shortage policy | CARRY_FORWARD by default, or LOST_SALES | Carry unfulfilled obligations forward, or discard current-week unserved demand; Lost Sales requires zero opening backlog |
@@ -111,7 +111,7 @@ The following defaults and entry ranges are provided by the current form. Input 
 4. Select Validate inputs. READY means required checks passed; review warnings and assumptions too. BLOCKED lists issues to correct. Checking inputs does not create results.
 5. Select Validate and run planning only after reviewing READY. The app checks again and saves completed results if planning succeeds. A failed attempt is not a completed result.
 
-CSV planning prepares Baseline, Demand Surge, Capacity Disruption, and Combined Stress. Review the Run ID and folder shown after success. Download `performance_result.csv`, `allocation_result.csv`, and `run_manifest.json` to keep your own copy.
+CSV planning prepares Baseline, Demand Change, Capacity Disruption, and Combined Stress. Review the Run ID and folder shown after success. Download `performance_result.csv`, `allocation_result.csv`, and `run_manifest.json` to keep your own copy.
 
 ### Interpret and save results
 
@@ -137,6 +137,18 @@ Choose a product, plant, and Sunday-ending week as requested. You need saved res
 Inspect the selected product/week, shared plant-week capacity, related observations, adjacent weeks, and other products using the same capacity. Each table keeps the level of detail recorded in its source: a plant-week total must not be treated as a product-specific quantity. Download the relevant supporting records to inspect detail.
 
 Export fields beginning with `Investigation_` describe your selected filters. They do not change the detail of original records. Weekly row identifiers are not necessarily customer order numbers; extra scenario demand does not represent newly identified source orders.
+
+### Risk categories and custom criteria
+
+Each product is labeled At Risk, Watch, or Healthy. At Risk is checked first and applies when any one of its conditions is met. If a product is not At Risk, Watch is checked the same way. Otherwise the product is Healthy.
+
+| Category | Default conditions (any one) |
+| --- | --- |
+| At Risk | Demand fulfillment below 100%, any quantity unfulfilled in its demand week, ending backlog above 0, or lost sales above 0 |
+| Watch | Production coverage below 100%, or demand with no ending inventory |
+| Healthy | None of the above |
+
+Open **Risk criteria** on the **Risks** page to adjust these values, for example to treat fulfillment below 95% as At Risk. Changes affect only the risk labels; they do not re-run planning or change KPIs. Select **Reset to defaults** to return to the original rules. While custom criteria are active, Overview and Risks show a "Custom risk criteria" label. Settings last for this session only, and the AI Decision Copilot always uses the default criteria.
 
 ### Interpret findings carefully
 
@@ -168,6 +180,42 @@ Select a product and choose Reference or Candidate for further investigation. Th
 ### Common mistakes
 
 Do not assume Baseline is selected automatically, redefine membership using Candidate priorities, confuse percentage points with percent changes, or read a blocked measure without its reason. Check the unit, product group, and meaning of each measure before interpreting the sign of Delta.
+
+<!-- section:ai_copilot -->
+## AI Decision Copilot
+
+The AI Decision Copilot lets you ask about planning results in plain language, for example "Which products are at risk?". The AI only organizes and explains results. Every number comes from the planning results and is checked; the AI does not calculate KPIs and does not make decisions for you.
+
+### Where it is and what data it uses
+
+The Copilot is at the bottom of the **Overview** page. It currently uses only the small built-in demo data, not your uploaded data or the extended demo plan. The Copilot scenario menu is separate from the scenario menu at the top of Overview.
+
+### Unlocking and usage limits
+
+1. Enter the AI access password and select **Unlock AI preview**.
+2. After 5 wrong attempts, access is locked for about 15 minutes.
+3. Access lasts at most 30 minutes; after that, enter the password again.
+4. Usage and budget limits also apply; when a limit is reached, AI answers stop.
+
+### Roles and what you can ask
+
+| Role | You can ask about | Not available |
+| --- | --- | --- |
+| Planner | At-risk products, fulfillment, capacity bottlenecks, scenario comparison, and what-if checks for plant P1 (demand ×1.0–1.2, capacity ×0.8–1.0) | — |
+| Buyer | Backlog, inventory, lost sales | What-if checks and scenario comparison |
+
+Pick a **suggested question** or type your own, then ask. When the button reads **Ask (simulated AI)**, a simulated AI answers; this tests the flow at no cost.
+
+### Reading an answer
+
+- **Numbers**: numbers in the answer are checked against the planning results; markers such as `[1]` point to entries in the **Sources** list.
+- **(Interpretation)**: marks the AI's reading or advice, which is not number-checked. Use your own judgment.
+- **Suggested steps**: for reference only; they are not verified results.
+- **Partial or withheld answers**: the exact measure or scenario you asked for was not found. Rephrase the question; nothing is retried automatically.
+
+### Limits
+
+The Copilot does not provide costs, prices, lead times, supplier data, or demand forecasts. The AI can make mistakes; confirm important decisions on the planning result pages. The **Data and verification (advanced)** section below the answer reloads the demo data, refreshes the analysis summary, or runs a simulated test answer; you rarely need it.
 
 <!-- section:data_reports -->
 ## Data Management and Reports

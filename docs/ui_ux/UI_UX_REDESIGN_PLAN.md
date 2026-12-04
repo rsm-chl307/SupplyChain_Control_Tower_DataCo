@@ -238,3 +238,31 @@ The Owner waived the review round after U2 and asked for U2–U5 in one pass, wi
 - **Still different from the preview:** per-KPI status pills ("Critical", "At limit", …) need thresholds that are not an approved business rule (backlog); the chart shows inventory, backlog and lost sales instead of backlog only.
 - **Tests:** new `tests/test_ui_overview_copilot.py` (locked card reads no Secrets and opens Copilot; unlocked suggestion handed over without a provider call). UI, i18n and Copilot modules re-run: 29 modules OK.
 - **Release:** main `0cf0f22`, Demo `9c55e0a` (83 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+
+### 10.x Owner iteration round, 2026-12-03 to 2026-12-04 (preliminary checks only)
+
+The Owner asked for quick iterations with preliminary checks and a single release at the end. Everything below is display, navigation or documentation, plus two Owner-approved changes to analysis inputs. The Planning Engine, allocation rules, KPI definitions and Copilot validation are unchanged.
+
+- **Copilot merged into Overview:** the separate Copilot page and the Overview card were removed. The Copilot is rendered at the bottom of Overview, and its details expander sits below the answer. Labels were rewritten in plain language.
+- **Language:** the default is Traditional Chinese. The top-right menu shows "語言選單/Select Language" and lists both languages, with a check mark on the current one.
+- **Display names:** zh scenario names are 基準情境 / 需求變動 / 產能中斷 / 複合壓力; English "Demand Surge" became "Demand Change". Risk categories and engine risk explanations (`dashboard/risk_text.py`) are translated for display only; stored values and exports keep the original text.
+- **Upload help:** a "?" on each upload lists the dataset's columns in template order (required/optional).
+- **Extended demo:** `examples/planning/synthetic_realistic/` (generator `scripts/generate_synthetic_realistic.py`): 3 plants, 24 products and 16 weeks. Allowlisted for the Cloud app.
+- **Risk criteria (Owner-approved input):** `RiskThresholds` in `src/planning_risk.py`. The defaults equal the original rules. They are editable on the Risks page and apply for the session only.
+- **Demand change (Owner-approved input):** the CSV form accepts -100% and above. The engine already accepted demand multipliers ≥ 0. The independent-week mode is unchanged.
+- **Overview control tower:**
+  - risk alert sentence
+  - plant × week utilization heat map from the engine's Scenario × Plant × Week rows, where clicking a cell opens that plant-week in Root Cause Investigation
+  - top 5 risks
+  - scenario stress strip with the engine's Baseline changes
+  - the extended demo is loaded automatically once per session (`CONTROL_TOWER_AUTOLOAD_DEMO=0` turns this off; `tests/__init__.py` turns it off for the existing tests)
+- **Risks page:** "Investigate product/plant" now switches to the Root Cause Investigation tab (keyed tabs). For a product, the investigation opens at the product's first week with demand not met in its week.
+- **Typography:** larger headings and brand.
+- **User guide:** new AI Copilot section, risk criteria section, updated navigation/language text.
+- **Docs:** `docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md` (feature inventory, role use cases, 3–5 minute demo script; Chinese at the Owner's request).
+- **Tests added:** `test_risk_thresholds`, `test_risk_text`, `test_ui_overview_control_tower`.
+- **Known test updates pending full acceptance:**
+  - tests that assume English as the default language or a persistent language selector
+  - Copilot tests that navigate to the removed Copilot page
+  - `test_ui_overview_copilot` (removed card)
+  - `test_dashboard_app`, which compares displayed tables with raw scenario codes
