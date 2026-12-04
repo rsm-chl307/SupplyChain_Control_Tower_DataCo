@@ -266,3 +266,4 @@ The Owner asked for quick iterations with preliminary checks and a single releas
   - Copilot tests that navigate to the removed Copilot page
   - `test_ui_overview_copilot` (removed card)
   - `test_dashboard_app`, which compares displayed tables with raw scenario codes
+- **Release:** main `875150a`, Demo `2394668` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
