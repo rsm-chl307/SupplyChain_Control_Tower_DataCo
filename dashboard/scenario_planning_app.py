@@ -1249,6 +1249,110 @@ def _first_problem_week(allocation: pd.DataFrame, scenario: str, product: str) -
     return (pd.to_datetime(rows.Order_Date).min().strftime("%Y-%m-%d"),)
 
 
+_PRODUCT_CARDS = (("Demand_Fulfillment_Rate", "Demand_Fulfillment_Change", "higher"),
+                  ("Production_Coverage_Rate", None, "higher"),
+                  ("Ending_Inventory", None, "higher"),
+                  ("Ending_Backlog", "Ending_Backlog_Change", "lower"),
+                  ("Lost_Sales_Qty", "Lost_Sales_Change", "lower"))
+_PRODUCT_SERIES = (("Scenario_Qualified_Demand", "risk.product.series.demand"),
+                   ("Internal_Production_Qty", "risk.product.series.production"),
+                   ("Ending_Inventory", "risk.product.series.inventory"),
+                   ("Ending_Backlog", "risk.product.series.backlog"))
+
+
+def _product_weekly(outputs: dict[str, pd.DataFrame], scenario: str, product: str) -> pd.DataFrame:
+    """One product's engine rows per week, with its plant's utilization for the same week.
+
+    Display only: quantities are the engine's Scenario × Plant × Product × Week values summed
+    over plants (each product is single-sourced, so this is normally one row per week).
+    """
+    allocation = outputs["allocation"]
+    rows = allocation[allocation.Scenario.eq(scenario)
+                      & allocation["Product Card Id"].astype(str).eq(str(product))].copy()
+    if rows.empty:
+        return pd.DataFrame()
+    quantities = ["Scenario_Qualified_Demand", "Internal_Production_Qty", "External_Receipts_Qty",
+                  "Fulfilled_Current_Qty", "Current_Unfulfilled_Qty", "Ending_Inventory", "Ending_Backlog",
+                  "Lost_Sales_Qty"]
+    rows["Order_Date"] = pd.to_datetime(rows.Order_Date, errors="coerce")
+    weekly = rows.groupby(["Order_Date", "Plant_ID"], as_index=False, sort=True)[quantities].sum()
+    performance = outputs["performance"]
+    plant_weeks = performance[performance.Aggregation_Level.eq("Scenario × Plant × Week")
+                              & performance.Scenario.eq(scenario)][
+        ["Plant_ID", "Order_Date", "Capacity_Utilization", "Bottleneck_Plant_Weeks"]].copy()
+    plant_weeks["Order_Date"] = pd.to_datetime(plant_weeks.Order_Date, errors="coerce")
+    plant_weeks["Plant_ID"] = plant_weeks.Plant_ID.astype(str)
+    weekly["Plant_ID"] = weekly.Plant_ID.astype(str)
+    return weekly.merge(plant_weeks, on=["Plant_ID", "Order_Date"], how="left", validate="many_to_one")
+
+
+def _product_dashboard(outputs: dict[str, pd.DataFrame], product_risks: pd.DataFrame,
+                       scenario: str, product: str) -> None:
+    """Single-product view (Owner request, 2026-12-05) built from published engine results only."""
+    mine = product_risks[product_risks["Product Card Id"].astype(str).eq(str(product))]
+    current = mine[mine.Scenario.eq(scenario)]
+    if current.empty:
+        return
+    detail = current.iloc[0]
+    changes = scenario_product_deterioration(product_risks, scenario)
+    change = (changes[changes["Product Card Id"].astype(str).eq(str(product))].iloc[0]
+              if not changes.empty and changes["Product Card Id"].astype(str).eq(str(product)).any() else None)
+
+    st.markdown(f"#### {t('risk.product.title', name=detail.Product_Name, id=product)}")
+    for card, (column, change_column, better) in zip(st.columns(len(_PRODUCT_CARDS)), _PRODUCT_CARDS):
+        value = detail[column]
+        ratio = column.endswith("Rate")
+        rendered = "N/A" if pd.isna(value) else (ui_shell.format_ratio(value) if ratio else ui_shell.format_quantity(value))
+        delta, color = None, _DELTA_COLOR[better]
+        if change is not None and change_column and pd.notna(change[change_column]):
+            delta = (ui_shell.format_points(change[change_column]) if ratio
+                     else ui_shell.format_signed_quantity(change[change_column]))
+            if float(change[change_column]) == 0:
+                color = "off"
+        card.metric(display_label(column, current_locale()), rendered, delta=delta, delta_color=color,
+                    delta_description=t("shell.kpi.vs_baseline") if delta is not None else None,
+                    help=help_text(column, current_locale()), border=True)
+    st.caption(risk_text.translate(detail.Risk_Reason))
+
+    weekly = _product_weekly(outputs, scenario, product)
+    if not weekly.empty:
+        with st.container(border=True):
+            st.markdown(f"**{t('risk.product.weekly_title')}**")
+            by_week = weekly.groupby("Order_Date", as_index=False)[[c for c, _ in _PRODUCT_SERIES]].sum()
+            series = {column: t(key) for column, key in _PRODUCT_SERIES}
+            st.altair_chart(ui_shell.weekly_line_chart(by_week, "Order_Date", series, y_title=t("risk.product.units"),
+                                                       x_title=t("shell.unit.week")), width="stretch")
+            problem = weekly[pd.to_numeric(weekly.Current_Unfulfilled_Qty, errors="coerce").gt(1e-9)]
+            short = problem[pd.to_numeric(problem.Bottleneck_Plant_Weeks, errors="coerce").fillna(0).gt(0)]
+            if problem.empty:
+                st.caption(t("risk.product.no_problem_weeks"))
+            else:
+                st.caption(t("risk.product.problem_weeks", n=problem.Order_Date.nunique(), total=weekly.Order_Date.nunique(),
+                             first=problem.Order_Date.min().strftime("%Y-%m-%d"), short=short.Order_Date.nunique()))
+            with st.expander(t("risk.product.weekly_table")):
+                table = weekly.copy()
+                table["Order_Date"] = table.Order_Date.dt.strftime("%Y-%m-%d")
+                flag = t("risk.product.plant_short")
+                table[flag] = pd.to_numeric(table.Bottleneck_Plant_Weeks, errors="coerce").fillna(0).gt(0)
+                table = table.drop(columns=["Bottleneck_Plant_Weeks"])
+                _display_dataframe(table, hide_index=True, width="stretch")
+
+    if mine.Scenario.nunique() > 1:
+        with st.container(border=True):
+            st.markdown(f"**{t('risk.product.scenarios_title')}**")
+            order = {name: index for index, name in enumerate(_STRESS_ORDER)}
+            compare = mine.assign(_order=mine.Scenario.map(order).fillna(len(order))).sort_values(
+                ["_order", "Scenario"], kind="mergesort")
+            _display_dataframe(compare[["Scenario", "Risk_Category", "Demand_Fulfillment_Rate",
+                                        "Current_Demand_Unfulfilled_Qty", "Ending_Inventory", "Ending_Backlog",
+                                        "Lost_Sales_Qty", "Risk_Reason"]], hide_index=True, width="stretch")
+
+    st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product",
+              help=t("risk.investigate_product_help"), on_click=_open_investigation,
+              args=("Product → Plant → Week", product,
+                    *_first_problem_week(outputs["allocation"], scenario, product)))
+
+
 def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: str,
                            manifest: dict | None = None) -> None:
     """Render risk views from the already-published result artifacts."""
@@ -1284,18 +1388,7 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
         product_ids = current_products["Product Card Id"].astype(str).tolist()
         if product_ids:
             selected_product = st.selectbox(t('ui.planning_risk_summary.fc629b4f441b'), product_ids, key=f"risk_product_{selected_scenario}")
-            detail = current_products[current_products["Product Card Id"].astype(str).eq(selected_product)].iloc[0]
-            metrics = st.columns(5)
-            for card, column in zip(metrics, ["Demand_Fulfillment_Rate", "Production_Coverage_Rate", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty"]):
-                value = detail[column]
-                rendered = "N/A" if pd.isna(value) else (ui_shell.format_ratio(value) if column.endswith("Rate")
-                                                         else ui_shell.format_quantity(value))
-                card.metric(display_label(column, current_locale()), rendered, border=True)
-            st.caption(risk_text.translate(detail.Risk_Reason))
-            st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product",
-                      help=t("risk.investigate_product_help"), on_click=_open_investigation,
-                      args=("Product → Plant → Week", selected_product,
-                            *_first_problem_week(outputs["allocation"], selected_scenario, selected_product)))
+            _product_dashboard(outputs, product_risks, selected_scenario, selected_product)
 
     current_plants = plants[plants.Scenario.eq(selected_scenario)].copy()
     with plant_tab:

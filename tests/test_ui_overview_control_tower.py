@@ -75,6 +75,28 @@ class OverviewControlTowerTests(unittest.TestCase):
         # 1006 first misses demand in its own week on 2017-02-05 (engine Current_Unfulfilled_Qty).
         self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), pd.Timestamp("2017-02-05"))
 
+    def test_product_dashboard_shows_weekly_trend_and_scenarios(self):
+        app = self.app
+        ui_nav.go(app, "risks")
+        app.selectbox(key="risk_product_Baseline").set_value("1006").run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("1006" in str(item.value) and "產品儀表板" in str(item.value) for item in app.markdown))
+        captions = [str(item.value) for item in app.caption]
+        self.assertTrue(any("2017-02-05" in text for text in captions), captions)  # first problem week
+        tables = [frame.value for frame in app.dataframe]
+        scenario_table = [frame for frame in tables if "Risk_Reason" in frame and "Scenario" in frame
+                          and len(frame) == 4]
+        self.assertEqual(len(scenario_table), 1)  # this product in each of the four scenarios
+        weekly = [frame for frame in tables if "Current_Unfulfilled_Qty" in frame and "Capacity_Utilization" in frame]
+        self.assertEqual(len(weekly), 1)
+        self.assertEqual(len(weekly[0]), 16)
+        # Under a stress scenario the cards show the engine's change against Baseline.
+        app.session_state["sequential_scenario"] = "Combined_Stress"
+        app.run()
+        app.selectbox(key="risk_product_Combined_Stress").set_value("1006").run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any(metric.delta for metric in app.metric))
+
 
 if __name__ == "__main__":
     unittest.main()

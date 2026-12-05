@@ -659,5 +659,17 @@
   "risk.text.no_opening_inventory": "No inventory was available at the start of this week",
   "risk.text.workload_factor": "Workload factor: {n} workload units per product unit",
   "risk.investigate_product_help": "Opens the Root Cause Investigation tab at the first week where this product had demand not met in its week.",
-  "risk.investigate_plant_help": "Opens the Root Cause Investigation tab for this plant: weekly capacity use and the products sharing it."
+  "risk.investigate_plant_help": "Opens the Root Cause Investigation tab for this plant: weekly capacity use and the products sharing it.",
+  "risk.product.title": "Product dashboard: {name} ({id})",
+  "risk.product.weekly_title": "Weekly demand, production, inventory and backlog",
+  "risk.product.units": "Units",
+  "risk.product.series.demand": "Demand",
+  "risk.product.series.production": "Production",
+  "risk.product.series.inventory": "Ending inventory",
+  "risk.product.series.backlog": "Ending backlog",
+  "risk.product.problem_weeks": "Demand was not fully met in its own week in {n} of {total} weeks, first in the week ending {first}. In {short} of those weeks the product's plant was short of capacity.",
+  "risk.product.no_problem_weeks": "Demand was met in its own week in every week.",
+  "risk.product.weekly_table": "Weekly details (with plant utilization)",
+  "risk.product.plant_short": "Plant short of capacity",
+  "risk.product.scenarios_title": "This product in each scenario"
 }

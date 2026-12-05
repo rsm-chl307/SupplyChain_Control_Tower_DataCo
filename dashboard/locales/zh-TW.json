@@ -659,5 +659,17 @@
   "risk.text.no_opening_inventory": "本週開始時沒有可用庫存",
   "risk.text.workload_factor": "工作負荷係數：每件產品需 {n} 個工作負荷單位",
   "risk.investigate_product_help": "切換到「根因調查」分頁，並直接跳到這項產品第一次出現需求未在當週滿足的那一週。",
-  "risk.investigate_plant_help": "切換到「根因調查」分頁，查看這座工廠各週的產能使用與共用產能的產品。"
+  "risk.investigate_plant_help": "切換到「根因調查」分頁，查看這座工廠各週的產能使用與共用產能的產品。",
+  "risk.product.title": "產品儀表板：{name}（{id}）",
+  "risk.product.weekly_title": "每週需求、生產、庫存與欠單",
+  "risk.product.units": "數量",
+  "risk.product.series.demand": "需求",
+  "risk.product.series.production": "生產",
+  "risk.product.series.inventory": "期末庫存",
+  "risk.product.series.backlog": "期末欠單",
+  "risk.product.problem_weeks": "{total} 週中有 {n} 週的需求沒在當週完全滿足，最早是 {first} 這一週；其中 {short} 週所屬工廠產能不足。",
+  "risk.product.no_problem_weeks": "每一週的需求都在當週滿足。",
+  "risk.product.weekly_table": "每週明細（含所屬工廠產能利用率）",
+  "risk.product.plant_short": "工廠產能不足",
+  "risk.product.scenarios_title": "這項產品在各情境的結果"
 }

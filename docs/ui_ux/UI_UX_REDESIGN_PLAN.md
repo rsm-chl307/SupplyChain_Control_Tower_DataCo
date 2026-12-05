@@ -267,3 +267,7 @@ The Owner asked for quick iterations with preliminary checks and a single releas
   - `test_ui_overview_copilot` (removed card)
   - `test_dashboard_app`, which compares displayed tables with raw scenario codes
 - **Release:** main `875150a`, Demo `2394668` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+
+### 10.y Product dashboard, 2026-12-05 (Owner choice A)
+
+On Risks → Product risk, choosing a product now opens a single-product dashboard below the table: KPI cards with the engine's Baseline change (`scenario_product_deterioration`), a weekly demand / production / ending inventory / ending backlog chart, a weekly table with the product's plant utilization and capacity-short flag (engine Scenario × Plant × Week rows), the product in each scenario, and the existing Investigate product button. Display only; no business rule or KPI definition changed. Test: `test_product_dashboard_shows_weekly_trend_and_scenarios`. Not yet released.
