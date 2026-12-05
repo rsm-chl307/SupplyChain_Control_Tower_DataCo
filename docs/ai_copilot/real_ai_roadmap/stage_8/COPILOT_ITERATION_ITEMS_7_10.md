@@ -270,3 +270,8 @@ Offline validator tests with fixed cases.
   - Known limit: demand ×0.0 is inside the bounds but makes every rate 0/0; the tool fails closed with a typed
     `LocalToolRejected` (`SCENARIO_RESULT_INVALID`) instead of answering. Capacity ×0.0 works.
   - Tests: `CopilotWhatIfBoundsTests` (3) in `tests/test_copilot_record_profile.py`; file 10/10 pass.
+- 2026-12-05 — **Released:** main `6a9f738`, Demo `602e436` (93 files; fresh-clone manifest check: 0 mismatches;
+  candidate scanned for key patterns and the test password: clean). Regression before release: AI group (29 files)
+  identical to the baseline; Brief/Copilot/UI group only the known pre-existing failures. Live evaluation runner:
+  `scripts/run_copilot_accuracy_evaluation.py` (zh UI, request-count cap, `score_answer`). Next: Owner Reboot,
+  then evaluation rounds 1 and 2.
