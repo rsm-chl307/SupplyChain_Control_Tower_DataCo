@@ -119,3 +119,17 @@ Offline validator tests with fixed cases.
   from both the tool answer and the brief view (labels kept in the dictionary, unused). Tests: copilot UI tests
   `test_stage7_copilot_real_ui`, `test_stage6_cloud_provider`, `test_ai_copilot_locale` give the same result
   before and after (1 failure + 9 errors, all pre-existing from the removed Copilot page). Next: B.
+- 2026-12-05 — **B root cause found (no code yet).** The Planning Brief builder (`src/ai_brief/builder.py` ~line 56)
+  gives products **and** plants private aliases from one shared `P-` sequence, sorted by raw ID. In the small demo
+  `{"1","2","P1"}` becomes product 1 → `P-1`, product 2 → `P-2`, plant P1 → `P-3`. `src/ai_copilot/local_whatif.py`
+  `_aliases` copies the same rule. So the AI's "P-2" was product 2, and readers take it for a plant.
+  Options for B:
+  1. *Display only (no privacy change):* resolve aliases back to "Product Name (ID)" / "Plant P1" when the answer
+     is shown, using the private resolver rebuilt from the run bundle.
+  2. *With item C:* the Owner approved sending engine summaries including product names to the AI
+     (upload notice text), so the brief can use distinct prefixes (e.g. `PRD-n`, `PLT-n`) or real IDs plus names.
+     This changes the Stage 8 privacy-alias design; it is covered by the Owner's 9c approval, but record it as a design
+     change in the Stage 8 docs when implemented.
+  Recommended: do 2 as part of C (one change to the brief), and add 1 only if aliases remain. Also add `Risk_Category`
+  and `Risk_Reason` per product to `risk_analysis`, so "which products are at risk" answers list every At Risk product
+  with its reason and explain unmet workload vs At Risk.
