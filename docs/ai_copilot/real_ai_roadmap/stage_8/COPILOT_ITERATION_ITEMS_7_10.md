@@ -25,7 +25,7 @@ The Owner approved the recommendations with these changes. These are the binding
 | Tool turns per question (`TOOL_TURNS`) | 2 → **3** |
 | Tool input per turn (`TOOL_MAX_INPUT_BYTES`) | 32,000 → **64,000 bytes**; `MAX_INPUT_BYTES` and session byte limits scaled to match |
 | Output per turn | Proposed "unchanged 2,500 tokens", but 6,000 Chinese characters need about 6,000+ tokens. **Open point:** raise the explanation-turn output cap so a DECISION answer fits; this raises the per-question reserve above US$0.03 (see questions below). |
-| Per-question reserve cap | US$0.03 approved (to revisit with the output point above) |
+| Per-question reserve cap | **US$0.04** (Owner approved 2026-12-05, together with raising the explanation-turn output cap to about **8,000 tokens** so a 6,000-character DECISION answer fits) |
 | Daily question limit | unchanged (30) |
 | Copilot data source | **Approved:** the active run shown on screen (auto-loaded extended demo or an uploaded/planned run); engine summaries only, no raw CSV; password gate unchanged |
 | Upload-page notice (zh) | 使用 AI 決策輔助（Copilot）時，系統會把這份資料的規劃結果摘要（例如產品名稱、需求與欠單數量、工廠產能）傳送給外部 AI 服務處理。原始 CSV 檔不會被傳送。請勿上傳機密或含個人資料的檔案。 |
@@ -133,3 +133,24 @@ Offline validator tests with fixed cases.
   Recommended: do 2 as part of C (one change to the brief), and add 1 only if aliases remain. Also add `Risk_Category`
   and `Risk_Reason` per product to `risk_analysis`, so "which products are at risk" answers list every At Risk product
   with its reason and explain unmet workload vs At Risk.
+- 2026-12-05 — **C1 limits done, not committed.**
+  - `metric_catalog.DEPTH_BUDGETS` = 1,400 / 3,600 / 6,000 (per-segment cap stays 600 × 12 segments = 7,200, so
+    6,000 is reachable).
+  - `stage6_local_validation`: `MAX_OUTPUT_TOKENS` 8,000; prompt states the new caps and now asks for complete lists
+    ("list every matching item with its category and reason") and "call a product a product and a plant a plant".
+  - `cloud_ai_service`: `TOOL_MAX_INPUT_BYTES` 64,000, `MAX_INPUT_BYTES` 60,000, `SESSION_INPUT_BYTES_LIMIT` 480,000,
+    new `TOOL_QUESTION_RESERVE_USD_CAP` = US$0.04 (rejects with CONFIGURATION_UNAVAILABLE above it).
+  - Reserve per tool question at US$0.10 / 0.50 per million: 2 × 64,000 × 0.10e-6 + 2 × 8,000 × 0.50e-6 = **US$0.0208**
+    (3 turns would be US$0.0312).
+  - Tests updated to the new approved numbers (not relaxed): `test_stage8_metric_catalog`, `test_stage8_structured_answer`
+    (budget checks now use several 550-character segments), `test_stage6_local_validation`, `test_cloud_ai_service`,
+    `test_stage7_cloud_tool_service` fixture session limit 0.10 → 0.35. AI test group (29 files): only the 16
+    pre-existing failures/errors remain.
+  - **Owner action needed before release:** Cloud Secret `AI_SESSION_ESTIMATED_USD_LIMIT` (not readable by the agent).
+    If it is about 0.10, a session will stop after about 4 questions instead of 8. Recommend **0.35** (8 × 0.04 rounded up).
+  - Not done yet: `TOOL_TURNS` 3 (a second tool call before the explanation). The loop in `ask_with_tools` supports
+    only selection → one tool → explanation; this needs a loop change plus validation over two tool results. Planned as C1b.
+- Next: C2a — `SyntheticHarness(fixture_id='extended_v1')` pinned to `examples/planning/synthetic_realistic` hashes, the
+  Copilot uses it when the active run is the extended demo; what-if plant enum from the run (P1/P2/P3); brief
+  carries product names, distinct product/plant aliases, `Risk_Reason`; check brief/tool result sizes for 24 products
+  against 64,000 bytes. Then C2b uploaded runs (harness from in-memory upload payloads, `USER_PROVIDED`), then C3 notices.
