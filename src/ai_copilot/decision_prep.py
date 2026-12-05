@@ -12,7 +12,7 @@ from typing import Mapping
 
 from jsonschema import Draft202012Validator
 
-from src.ai_brief.contract import canonical_bytes
+from src.ai_brief.contract import PROFILE_LIMITS, canonical_bytes
 from src.ai_brief.validation import ValidatedBrief
 
 
@@ -138,7 +138,11 @@ def build_context(review: ValidatedBrief, *, role: str, now: datetime,
         "data_limitations": list(BUYER_MISSING_DATA) if role == "BUYER" else [],
     }
     raw = canonical_bytes(context)
-    if len(raw) > MAX_CONTEXT_BYTES or not any(section["records"] for section in sections.values()):
+    # The Copilot record profile (Owner decision 2026-12-05) is read section by section through the tool
+    # gateway, so its context may be as large as its Brief; the compact profile keeps the 32 KiB bound.
+    profile = review._draft.profile
+    limit = MAX_CONTEXT_BYTES if profile == "compact" else PROFILE_LIMITS[profile][0]
+    if len(raw) > limit or not any(section["records"] for section in sections.values()):
         raise PreparationRejected("Context is empty or exceeds bound")
     return context
 

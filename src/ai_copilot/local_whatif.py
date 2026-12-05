@@ -8,8 +8,11 @@ import math
 
 import pandas as pd
 
+from src.ai_brief.builder import identifier_aliases
 from src.ai_brief.contract import canonical_bytes
-from src.ai_copilot.local_tool_contracts import LocalToolRejected
+from src.ai_copilot.local_tool_contracts import (
+    LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS,
+)
 from src.kpi_engine import calculate_sequential_kpis
 from src.scenario_generator import generate_sequential_scenarios
 from src.sequential_planner import simulate_sequential
@@ -18,27 +21,45 @@ from src.synthetic_context import SyntheticContext, SyntheticHarness
 
 
 def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
-                          arguments: dict, *, context_id: str, planning_run_id: str) -> dict:
-    """Return verified scenario KPIs without modifying a published Run or its inputs."""
+                          arguments: dict, *, context_id: str, planning_run_id: str,
+                          profile: str = "compact") -> dict:
+    """Return verified scenario KPIs without modifying a published Run or its inputs.
+
+    Compact profile: Stage 6 bounds (plant P1, demand 1.0-1.2, capacity 0.8-1.0, synthetic data only).
+    Copilot profile (Owner decision 2026-12-05): any plant of the plan as a PLT-n alias, demand 0.0-1.5,
+    capacity 0.0-1.0, packaged demos and published user uploads.
+    """
+    copilot = profile == "copilot"
+    demand_bounds, capacity_bounds = ((WHATIF_DEMAND_BOUNDS, WHATIF_CAPACITY_BOUNDS) if copilot
+                                      else ((1.0, 1.2), (0.8, 1.0)))
     if (type(harness) is not SyntheticHarness or type(context) is not SyntheticContext
             or type(arguments) is not dict or set(arguments) != {
                 "plant_id", "demand_multiplier", "capacity_multiplier"}
-            or arguments["plant_id"] != "P1"
+            or type(arguments["plant_id"]) is not str
+            or (not copilot and arguments["plant_id"] != "P1")
             or any(type(arguments[key]) not in (int, float) or not math.isfinite(arguments[key])
                    for key in ("demand_multiplier", "capacity_multiplier"))
-            or not 1 <= arguments["demand_multiplier"] <= 1.2
-            or not 0.8 <= arguments["capacity_multiplier"] <= 1):
+            or not demand_bounds[0] <= arguments["demand_multiplier"] <= demand_bounds[1]
+            or not capacity_bounds[0] <= arguments["capacity_multiplier"] <= capacity_bounds[1]):
         raise LocalToolRejected("SCENARIO_ARGUMENTS_INVALID")
     try:
         snapshot = dict(harness.snapshot(context))
         manifest = json.loads(snapshot["run_manifest"])
         config = manifest["Configuration"]
         if (manifest["Run_ID"] != context.run_id or context.scenario != "Baseline"
-                or config["data_mode"] != "SYNTHETIC_DEMO"):
+                or config["data_mode"] not in (("SYNTHETIC_DEMO", "USER_DATA") if copilot else ("SYNTHETIC_DEMO",))):
             raise LocalToolRejected("SCENARIO_SOURCE_INVALID")
         def table(name: str) -> pd.DataFrame:
             return pd.read_csv(BytesIO(snapshot[name]), parse_dates=["Order_Date"] if name in {
                 "demand_coverage", "scenario_snapshot", "capacity_pools", "external_receipts"} else None)
+        if copilot:
+            raw_plants = {alias: raw for raw, alias in _aliases(table("initial_state"), profile).items()
+                          if alias.startswith("PLT-")}
+            if arguments["plant_id"] not in raw_plants:
+                raise LocalToolRejected("SCENARIO_ARGUMENTS_INVALID")
+            plant = raw_plants[arguments["plant_id"]]
+        else:
+            plant = arguments["plant_id"]
         demand = table("demand_coverage")
         published = table("scenario_snapshot")
         baseline_priority = published[published.Scenario.eq("Baseline")][
@@ -52,7 +73,7 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         definition = {"Scenario": "Stage6_WhatIf",
                       "Demand_Multiplier": float(arguments["demand_multiplier"]),
                       "Capacity_Multiplier": float(arguments["capacity_multiplier"]),
-                      "Disruption_Plants": [arguments["plant_id"]],
+                      "Disruption_Plants": [plant],
                       "Disruption_Weeks": None, "Backlog_Policy": "CARRY_FORWARD"}
         baseline = next(d for d in config["scenarios"] if d["Scenario"] == "Baseline")
         scenario_demand, scenario_pools = generate_sequential_scenarios(
@@ -77,7 +98,7 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         values = {field: float(row[field]) for field in fields}
         records = [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]
         records += _decision_records(row, base_row, fields, states, pool_results,
-                                     table("initial_state"))
+                                     table("initial_state"), profile)
         if not all(math.isfinite(value) for record in records
                    for value in record["values"].values() if type(value) is float):
             raise LocalToolRejected("SCENARIO_RESULT_INVALID")
@@ -102,17 +123,15 @@ DELTA_FIELDS = ("Demand_Fulfillment_Rate_Change", "Capacity_Utilization_Change",
                 "Ending_Backlog_Change", "Lost_Sales_Qty_Change")
 
 
-def _aliases(initial_state: pd.DataFrame) -> dict[str, str]:
-    """Same private identifier aliases as the Planning Brief builder (P-1, P-2, ...)."""
-    values = sorted({str(v) for v in initial_state["Plant_ID"]}
-                    | {str(v) for v in initial_state["Product Card Id"]})
-    return {value: f"P-{index}" for index, value in enumerate(values, 1)}
+def _aliases(initial_state: pd.DataFrame, profile: str = "compact") -> dict[str, str]:
+    """Same private identifier aliases as the Planning Brief builder for the Brief's record profile."""
+    return identifier_aliases(initial_state, profile)
 
 
 def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.DataFrame,
-                      initial_state: pd.DataFrame) -> list[dict]:
+                      initial_state: pd.DataFrame, profile: str = "compact") -> list[dict]:
     """Baseline KPIs, engine deltas, the binding plant-week and the most affected product."""
-    alias = _aliases(initial_state)
+    alias = _aliases(initial_state, profile)
     # The record kind (BASELINE_KPI) identifies these as Baseline values. No "Scenario"
     # value is included: Run 3 showed the model then cited it as the fact's scenario_id
     # (Owner-approved fix, 2026-12-02).

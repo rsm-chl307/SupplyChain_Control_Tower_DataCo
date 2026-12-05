@@ -34,6 +34,28 @@ _APPROVED = {
     'workload_factors.csv': '1d801e1491eb3ccae4623c4ba9790abade79a10b149eee174271fdbdbe177dbb',
 }
 
+# Extended demo (Owner decision 2026-12-05, Copilot item 9c/10): 3 plants, 24 products, 16 weeks.
+# Same pinned-bytes admission as v1_1; the Copilot uses it when the active run is the extended demo.
+_EXTENDED_ID = 'extended_v1'
+_EXTENDED_FIXTURE = Path(__file__).resolve().parents[1] / 'examples/planning/synthetic_realistic'
+_EXTENDED_APPROVED = {
+    'config.json': '0a1976a09f873ecbdb7b818a942159971d7e00f9e554c8714afa8e2f6c9c7605',
+    'demand.csv': '39f1a33a381cca773d12be7be624887b08f600668586f3d3b2d5797acd89ec09',
+    'external_receipts.csv': 'a1457e4c76d76da97cc52578a23e38285f6ad8a76f67ad1809f7e48f4631a2e7',
+    'initial_inventory.csv': 'f53bbe624462ce6ff089bd78fe5f3de16989ee4eaf347c75443430ebc2ebe2fb',
+    'plants.csv': '38d04b3bec39d752cf2b636be4e91ebc77bf8fcf99b4d06baa41949d6a4c67c9',
+    'product_plant_mapping.csv': '355af912b9dea252f89e88907df55e9a982a902be9412c52cc8fffd651869aad',
+    'products.csv': '56178b3ce0e3dc03a5070cd271e2e3f42c7a81046f83ac49b6a88f629897c633',
+    'weekly_capacity.csv': '25efba45c4d36006e47eb96e628b633b83ff4be4e302e7f7f0955568ba3a21d2',
+    'workload_factors.csv': '01febc8269c2b41758c24b8e64594f5983adfcff9fbfffd857bc80e92aac7fba',
+}
+
+# Published-run admission (Owner decision 2026-12-05, Copilot item 9c): the Copilot may read a plan the user
+# uploaded and planned. Its raw CSVs are gone after planning, so the harness copies the already published Run
+# (manifest and artifacts), re-checks every artifact digest and the lifecycle, and never re-runs or edits it.
+_PUBLISHED_RUN_ID = 'published_run'
+_PUBLISHED_DATA_MODES = ('SYNTHETIC_DEMO', 'USER_DATA')
+
 # Separate P5 admission. The manifest itself is pinned in trusted code; a
 # caller-supplied manifest or path is never an authority to add fixture bytes.
 _P5_LOW_RISK_ID = 'p5_low_risk_v1'
@@ -136,9 +158,11 @@ class SyntheticHarness:
     Keep the instance in trusted local code. Use as a context manager. Construction
     executes the existing deterministic runner only in a fresh temporary folder.
     """
-    def __init__(self, *, fixture_id: str = 'v1_1') -> None:
-        if type(fixture_id) is not str or fixture_id not in {'v1_1', _P5_LOW_RISK_ID}:
+    def __init__(self, *, fixture_id: str = 'v1_1', run_dir: Path | None = None) -> None:
+        if type(fixture_id) is not str or fixture_id not in {'v1_1', _EXTENDED_ID, _P5_LOW_RISK_ID, _PUBLISHED_RUN_ID}:
             raise ContextRejected('Unknown synthetic fixture identity')
+        if (fixture_id == _PUBLISHED_RUN_ID) != (run_dir is not None):
+            raise ContextRejected('A published Run folder is required only for the published-run admission')
         self._fixture_id = fixture_id
         self._temp = tempfile.TemporaryDirectory(prefix='sct-synthetic-context-')
         self._closed = False
@@ -146,15 +170,20 @@ class SyntheticHarness:
         self._secret = secrets.token_bytes(32)
         self._issuer = secrets.token_hex(16)
         try:
-            if fixture_id == 'v1_1':
-                fixture_fd = _directory(_FIXTURE)
+            if fixture_id == _PUBLISHED_RUN_ID:
+                self._admit_published_run(Path(run_dir))
+                return
+            if fixture_id in ('v1_1', _EXTENDED_ID):
+                folder, approved = ((_FIXTURE, _APPROVED) if fixture_id == 'v1_1'
+                                    else (_EXTENDED_FIXTURE, _EXTENDED_APPROVED))
+                fixture_fd = _directory(folder)
                 try:
-                    payloads = {name: _read_at(fixture_fd, name) for name in _APPROVED}
+                    payloads = {name: _read_at(fixture_fd, name) for name in approved}
                 finally:
                     os.close(fixture_fd)
-                if any(hashlib.sha256(payloads[n]).hexdigest() != h for n, h in _APPROVED.items()):
+                if any(hashlib.sha256(payloads[n]).hexdigest() != h for n, h in approved.items()):
                     raise ContextRejected('Synthetic fixture provenance mismatch')
-                self._approved = _APPROVED
+                self._approved = approved
             else:
                 self._approved, payloads = _read_p5_low_risk_fixture()
             self._config = json.loads(payloads['config.json'])
@@ -182,6 +211,33 @@ class SyntheticHarness:
             self.close()
             raise
 
+    def _admit_published_run(self, run_dir: Path) -> None:
+        """Copy one published Run into the owned workspace and verify it as the harness Run."""
+        if run_dir.is_symlink() or not run_dir.is_dir():
+            raise ContextRejected('Published Run folder required')
+        source_fd = _directory(run_dir)
+        try:
+            raw = _read_at(source_fd, 'run_manifest.json')
+            manifest = json.loads(raw)
+            names = ['run_manifest.json'] + [manifest['Artifacts'][n]['Path'] for n in ARTIFACT_TABLES]
+            if any('/' in n or n.startswith('.') for n in names):
+                raise ContextRejected('Unapproved artifact path')
+            payloads = {n: raw if n == 'run_manifest.json' else _read_at(source_fd, n) for n in names}
+        finally:
+            os.close(source_fd)
+        if (manifest.get('Data_Mode') not in _PUBLISHED_DATA_MODES
+                or not isinstance(manifest.get('Run_ID'), str) or manifest['Run_ID'] != run_dir.name):
+            raise ContextRejected('Unapproved Run provenance')
+        target = Path(self._temp.name) / 'runs' / manifest['Run_ID']
+        target.mkdir(parents=True)
+        for name, value in payloads.items():
+            (target / name).write_bytes(value)
+        self._config = manifest['Configuration']
+        self._approved = {}
+        self._run_path = target
+        self._source_hashes = manifest.get('Source_Hashes')
+        self._binding, self._scenarios = self._inspect()
+
     def __enter__(self) -> SyntheticHarness:
         return self
 
@@ -207,8 +263,9 @@ class SyntheticHarness:
                 if capture is not None:
                     capture['run_manifest'] = raw
                 m = json.loads(raw)
+                modes = _PUBLISHED_DATA_MODES if self._fixture_id == _PUBLISHED_RUN_ID else ('SYNTHETIC_DEMO',)
                 if (m.get('Run_ID') != self._run_path.name
-                        or m.get('Data_Mode') != 'SYNTHETIC_DEMO'
+                        or m.get('Data_Mode') not in modes
                         or m.get('Configuration') != self._config
                         or m.get('Source_Hashes') != self._source_hashes
                         or set(m.get('Artifacts', {})) != set(ARTIFACT_TABLES)):

@@ -258,3 +258,15 @@ Offline validator tests with fixed cases.
     (round 1 accuracy, round 2 repeat for stability), 60 requests, ceiling US$1.50 (authorized earlier).
   - Owner changed Cloud Secret `AI_SESSION_ESTIMATED_USD_LIMIT` to **0.35** (reported by the Owner, not read).
   - Owner allows releasing the new version after the change; tell the Owner when a Reboot is needed.
+- 2026-12-05 — **What-if relaxation implemented:**
+  - `local_tool_contracts`: `WHATIF_DEMAND_BOUNDS=(0.0,1.5)`, `WHATIF_CAPACITY_BOUNDS=(0.0,1.0)`; the copilot tool
+    definition is generated per plan (`_whatif_spec(plants)`), with `plant_id` enum `PLT-n` and the description
+    ending " Plant codes: PLT-1 is plant P1; ...". `plants_from_tools` recovers the pairs from a request, and
+    `verify_tool_request` regenerates the definitions and compares them exactly (no free-form plant).
+  - `local_whatif`: copilot profile maps `PLT-n` to the raw plant through the same alias table as the brief,
+    accepts USER_DATA for a published run (`published_run` admission), output plant shown as the alias.
+    The compact profile (offline stages) is unchanged: plant `P1`, old bounds, demo only.
+  - Display resolves `PLT-n` to the plant code in the what-if caption.
+  - Known limit: demand ×0.0 is inside the bounds but makes every rate 0/0; the tool fails closed with a typed
+    `LocalToolRejected` (`SCENARIO_RESULT_INVALID`) instead of answering. Capacity ×0.0 works.
+  - Tests: `CopilotWhatIfBoundsTests` (3) in `tests/test_copilot_record_profile.py`; file 10/10 pass.

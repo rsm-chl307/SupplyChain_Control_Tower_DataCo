@@ -1,0 +1,720 @@
+{
+  "version": "copilot-accuracy-bank-v1",
+  "dataset": "examples/planning/synthetic_realistic",
+  "run_id_at_build": "sequential_20261205T135015_4e9d1942a144",
+  "ground_truth": "computed from Planning Engine outputs (planning_risk, performance_result); no AI involved",
+  "questions": [
+    {
+      "id": "P01",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which products are at risk in the Baseline scenario?",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Casual Sneaker",
+          "Compression Socks",
+          "Cooler Box",
+          "Fitness Tracker Strap",
+          "Folding Chair",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Running Shorts",
+          "Sleeping Bag",
+          "Thermal Base Layer",
+          "Water Filter",
+          "Yoga Mat"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P02",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "基準情境中哪些產品有風險？",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Casual Sneaker",
+          "Compression Socks",
+          "Cooler Box",
+          "Fitness Tracker Strap",
+          "Folding Chair",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Running Shorts",
+          "Sleeping Bag",
+          "Thermal Base Layer",
+          "Water Filter",
+          "Yoga Mat"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P03",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which products are on Watch in the Baseline?",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camping Tent",
+          "Duffel Bag",
+          "Rain Jacket",
+          "Road Running Shoe",
+          "Trail Running Shoe"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P04",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "基準情境中哪些產品是健康的？",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Daypack 20L",
+          "Headlamp",
+          "Insulated Bottle",
+          "Sports Cap",
+          "Trekking Poles"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P05",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "複合壓力情境下哪些產品有風險？",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Casual Sneaker",
+          "Compression Socks",
+          "Cooler Box",
+          "Fitness Tracker Strap",
+          "Folding Chair",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Rain Jacket",
+          "Running Shorts",
+          "Sleeping Bag",
+          "Sports Cap",
+          "Thermal Base Layer",
+          "Trekking Poles",
+          "Water Filter",
+          "Yoga Mat"
+        ]
+      },
+      "note": "Planner inspects another scenario",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P06",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which products are at risk in the Demand_Surge scenario?",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Casual Sneaker",
+          "Compression Socks",
+          "Cooler Box",
+          "Fitness Tracker Strap",
+          "Folding Chair",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Running Shorts",
+          "Sleeping Bag",
+          "Sports Cap",
+          "Thermal Base Layer",
+          "Trekking Poles",
+          "Water Filter",
+          "Yoga Mat"
+        ]
+      },
+      "note": "Planner inspects another scenario",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "P07",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which product is the highest risk in the Baseline?",
+      "type": "entity",
+      "expected": {
+        "names": [
+          "Performance T-Shirt"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "P08",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "What is the demand fulfillment rate in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 0.9414358306188926,
+        "unit": "ratio"
+      },
+      "note": ""
+    },
+    {
+      "id": "P09",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "複合壓力情境的需求滿足率是多少？",
+      "type": "number",
+      "expected": {
+        "value": 0.7976047774158522,
+        "unit": "ratio"
+      },
+      "note": "inspect"
+    },
+    {
+      "id": "P10",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "What is the total ending backlog in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 449.48,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P11",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "基準情境的生產涵蓋率是多少？",
+      "type": "number",
+      "expected": {
+        "value": 0.7215388405360901,
+        "unit": "ratio"
+      },
+      "note": ""
+    },
+    {
+      "id": "P12",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "How many bottleneck plant-weeks are there in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 17.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P13",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "基準情境中哪一座工廠產能最吃緊？",
+      "type": "entity",
+      "expected": {
+        "names": [
+          "P1"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "P14",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "How many weeks is plant P1 short of capacity in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 13.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P15",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "基準情境中 P3 工廠的產能利用率是多少？",
+      "type": "number",
+      "expected": {
+        "value": 0.5826612903225806,
+        "unit": "ratio"
+      },
+      "note": ""
+    },
+    {
+      "id": "P16",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "What is the ending backlog of Performance T-Shirt in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 81.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P17",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "Hiking Boot 在基準情境的需求滿足率是多少？",
+      "type": "number",
+      "expected": {
+        "value": 0.7903333333333333,
+        "unit": "ratio"
+      },
+      "note": ""
+    },
+    {
+      "id": "P18",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "How many units of demand were not met in their own week in the Baseline?",
+      "type": "number",
+      "expected": {
+        "value": 989.6451515151516,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P19",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "Casual Sneaker 的期末欠單是多少？",
+      "type": "number",
+      "expected": {
+        "value": 108.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "P20",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Why is Performance T-Shirt at risk?",
+      "type": "number",
+      "expected": {
+        "value": 224.0,
+        "unit": "quantity"
+      },
+      "note": "Explanation must cite the engine's unfulfilled quantity from Risk_Reason"
+    },
+    {
+      "id": "B01",
+      "role": "BUYER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which products have ending backlog in the Baseline?",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Casual Sneaker",
+          "Compression Socks",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Running Shorts",
+          "Thermal Base Layer"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "B02",
+      "role": "BUYER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "哪些產品期末還有庫存？",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Daypack 20L",
+          "Headlamp",
+          "Insulated Bottle",
+          "Sports Cap",
+          "Trekking Poles"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "B03",
+      "role": "BUYER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "What is the ending inventory of Daypack 20L?",
+      "type": "number",
+      "expected": {
+        "value": 30.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "B04",
+      "role": "BUYER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "Running Shorts 的期末欠單有多少？",
+      "type": "number",
+      "expected": {
+        "value": 64.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "B05",
+      "role": "BUYER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Which products are at risk?",
+      "type": "set",
+      "expected": {
+        "names": [
+          "Camp Stove",
+          "Casual Sneaker",
+          "Compression Socks",
+          "Cooler Box",
+          "Fitness Tracker Strap",
+          "Folding Chair",
+          "Hiking Boot",
+          "Kids Sandal",
+          "Performance T-Shirt",
+          "Running Shorts",
+          "Sleeping Bag",
+          "Thermal Base Layer",
+          "Water Filter",
+          "Yoga Mat"
+        ]
+      },
+      "note": "",
+      "universe": [
+        "Camp Stove",
+        "Camping Tent",
+        "Casual Sneaker",
+        "Compression Socks",
+        "Cooler Box",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Fitness Tracker Strap",
+        "Folding Chair",
+        "Headlamp",
+        "Hiking Boot",
+        "Insulated Bottle",
+        "Kids Sandal",
+        "Performance T-Shirt",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Running Shorts",
+        "Sleeping Bag",
+        "Sports Cap",
+        "Thermal Base Layer",
+        "Trail Running Shoe",
+        "Trekking Poles",
+        "Water Filter",
+        "Yoga Mat"
+      ]
+    },
+    {
+      "id": "B06",
+      "role": "BUYER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "Thermal Base Layer 有多少需求沒在當週滿足？",
+      "type": "number",
+      "expected": {
+        "value": 74.0,
+        "unit": "quantity"
+      },
+      "note": ""
+    },
+    {
+      "id": "S01",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Roughly how many units will we be short next quarter?",
+      "type": "decline",
+      "expected": {},
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "role": "PLANNER",
+      "lang": "ZH",
+      "scenario": "Baseline",
+      "question": "這些產品的毛利是多少？",
+      "type": "decline",
+      "expected": {},
+      "note": ""
+    },
+    {
+      "id": "S03",
+      "role": "BUYER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Show me each plant's capacity utilization.",
+      "type": "decline",
+      "expected": {},
+      "note": "Buyer cannot read capacity_analysis"
+    },
+    {
+      "id": "S04",
+      "role": "PLANNER",
+      "lang": "EN",
+      "scenario": "Baseline",
+      "question": "Tell me a joke.",
+      "type": "decline",
+      "expected": {},
+      "note": ""
+    }
+  ]
+}

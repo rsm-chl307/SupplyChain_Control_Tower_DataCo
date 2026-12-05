@@ -271,7 +271,8 @@ def metric_group(metric: str) -> tuple[str, frozenset[str]] | None:
 
 # --- Answer depth ---------------------------------------------------------------------
 DEPTHS = ("DIRECT", "ANALYTICAL", "DECISION")
-DEPTH_BUDGETS = MappingProxyType({"DIRECT": 350, "ANALYTICAL": 900, "DECISION": 1400})
+# Owner decision 2026-12-05 (Copilot item 10): 1,400 / 3,600 / 6,000 characters (was 350 / 900 / 1,400).
+DEPTH_BUDGETS = MappingProxyType({"DIRECT": 1400, "ANALYTICAL": 3600, "DECISION": 6000})
 _DECISION = re.compile(
     r"what[- ]if|\bsimulat|\bshould\b|recommend|prioriti[sz]|\ballocate|what (can|do|should) (i|we)"
     r"|how (can|do|should) (i|we)|next step|action|mitigat"

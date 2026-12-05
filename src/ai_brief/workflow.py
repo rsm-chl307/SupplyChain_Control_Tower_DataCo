@@ -23,13 +23,14 @@ class BriefOutcome:
 
 def prepare_brief(harness: SyntheticHarness,context: SyntheticContext | None, *,
                   investigation: InvestigationSelection | None=None,
-                  comparison: ComparisonResult | None=None,max_records: int=2) -> BriefOutcome:
+                  comparison: ComparisonResult | None=None,max_records: int=2,
+                  profile: str='compact') -> BriefOutcome:
     """Consume an already issued context. Never runs Planning or writes files."""
     if context is None:
         return BriefOutcome('UNAVAILABLE','No selected synthetic Run. Obtain an approved harness Context first.')
     try:
         source=load_context(harness,context,investigation=investigation,comparison=comparison)
-        draft=build_draft(source,max_records=max_records)
+        draft=build_draft(source,max_records=max_records,profile=profile)
         review=validate_draft(draft)
         return BriefOutcome('VALIDATED','Offline evidence checks passed. No AI interpretation was generated.',review,preview(review))
     except (SourceBlocked,BriefRejected,ValueError,KeyError,TypeError) as exc:

@@ -37,10 +37,10 @@ def validate_draft(draft: DraftBrief) -> ValidatedBrief:
     if type(draft) is not DraftBrief:raise BriefRejected('Offline DraftBrief required')
     b=draft.as_dict()
     if b.get('brief_status')!='DRAFT':raise BriefRejected('Only an unvalidated DRAFT can enter validation')
-    validate_structure(b)
+    validate_structure(b,draft.profile)
     _privacy(b)
     draft._bundle.revalidate()
-    expected=build_draft(draft._bundle,max_records=draft.max_records).as_dict()
+    expected=build_draft(draft._bundle,max_records=draft.max_records,profile=draft.profile).as_dict()
     # Comparison to a freshly source-backed projection detects changed values,
     # identities, grains, stock selections, units, reasons and privacy aliases.
     # No KPI is recalculated here; only existing deterministic views are reused.
@@ -59,7 +59,7 @@ def validate_draft(draft: DraftBrief) -> ValidatedBrief:
             ref=refs.get(r['source_ref'])
             if ref is None or set(ref['field_names'])!=set(r['values']):raise BriefRejected('Business field provenance missing')
     b['brief_status']='VALIDATED'
-    validate_structure(b)
+    validate_structure(b,draft.profile)
     raw=canonical_bytes(b)
     result=ValidatedBrief(raw,hashlib.sha256(raw).hexdigest(),draft)
     _REVIEWS[id(result)]=(weakref.ref(result,lambda _,key=id(result):_REVIEWS.pop(key,None)),(raw,result.content_digest),draft)

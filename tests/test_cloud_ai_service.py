@@ -103,7 +103,7 @@ class CloudAIServiceTests(unittest.TestCase):
         from src.ai_copilot import cloud_ai_service
         from src.ai_copilot.cloud_question import cloud_response_arguments
         with patch.object(cloud_ai_service, "cloud_response_arguments",
-                          side_effect=lambda bound: dict(cloud_response_arguments(bound), input="x" * 31000)):
+                          side_effect=lambda bound: dict(cloud_response_arguments(bound), input="x" * 61000)):
             self.rejected("INPUT_LIMIT_EXCEEDED")
         self.assertEqual(self.provider.calls, [])
 

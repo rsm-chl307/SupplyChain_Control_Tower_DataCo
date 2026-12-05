@@ -61,7 +61,7 @@ class Stage6LocalRequestTests(unittest.TestCase):
             verify_tool_request(item)
             body = json.loads(item.wire)
             self.assertEqual(body["model"], "gpt-6-luna")
-            self.assertEqual(body["max_output_tokens"], 2500)
+            self.assertEqual(body["max_output_tokens"], 8000)  # Owner decision 2026-12-05
             self.assertFalse(body["parallel_tool_calls"])
             self.assertFalse(body["store"])
             self.assertEqual(body["tool_choice"], "auto")
@@ -194,8 +194,8 @@ class Stage6LocalRequestTests(unittest.TestCase):
             (response([function(), function()]), planner, "OUTPUT_AMBIGUOUS"),
             (response([function()], role_model="wrong-model"), planner, "RESPONSE_INVALID"),
             (response([function()], status="incomplete"), planner, "RESPONSE_INVALID"),
-            (response([function()], usage={"input_tokens": 100, "output_tokens": 2501,
-                                          "total_tokens": 2601}), planner, "USAGE_INVALID"),
+            (response([function()], usage={"input_tokens": 100, "output_tokens": 8001,
+                                          "total_tokens": 8101}), planner, "USAGE_INVALID"),
         ]
         for item, req, code in bad:
             with self.subTest(code=code):

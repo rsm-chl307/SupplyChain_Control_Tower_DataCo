@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import re
 from types import MappingProxyType
 
 from jsonschema import Draft202012Validator
@@ -61,7 +62,7 @@ _OUTPUT = canonical_bytes({
         "tool_name": {"type": "string"}, "run_id": {"type": "string"},
         "scenario_id": {"type": "string"}, "context_id": {"type": "string"},
         "section": {"type": "string", "enum": list(SECTIONS)},
-        "records": {"type": "array", "maxItems": 4, "items": {
+        "records": {"type": "array", "maxItems": 64, "items": {  # profile bound enforced by the gateway
             "type": "object", "properties": {
                 "kind": {"type": "string"},
                 "source_ref": {"type": "string", "pattern": "^s[1-9][0-9]*$"},
@@ -81,7 +82,7 @@ _SIM_OUTPUT = canonical_bytes({
         "context_id": {"type": "string"}, "section": {"const": "simulated_scenario"},
         "data_status": {"const": "SIMULATED_NOT_PUBLISHED"},
         "simulation_inputs": {"type": "object", "additionalProperties": False,
-            "properties": {"plant_id": {"const": "P1"},
+            "properties": {"plant_id": {"type": "string", "pattern": "^(P1|PLT-[1-9][0-9]*)$"},
                 "demand_multiplier": {"type": "number"},
                 "capacity_multiplier": {"type": "number"}},
             "required": ["plant_id", "demand_multiplier", "capacity_multiplier"]},
@@ -139,7 +140,49 @@ _BUYER_READ_NOTE = (" For the Buyer role, capacity_analysis is not available; ca
                     "for an overall summary read planning_summary.")
 
 
-def local_tool_definitions(role: str) -> list[dict]:
+# Owner decision 2026-12-05: for the Copilot record profile the what-if may use any plant of the current plan
+# (PLT-n aliases, mapped to the raw plant in the tool description) and wider bounds. The compact profile keeps
+# the Stage 6 definition (P1, demand 1.0-1.2, capacity 0.8-1.0).
+WHATIF_DEMAND_BOUNDS = (0.0, 1.5)
+WHATIF_CAPACITY_BOUNDS = (0.0, 1.0)
+_PLANT_MAP = re.compile(r" Plant codes: ((?:PLT-[1-9][0-9]* is plant [^;.]{1,64}; )*PLT-[1-9][0-9]* is plant [^;.]{1,64})\.$")
+
+
+def _whatif_spec(plants: tuple[tuple[str, str], ...]) -> LocalToolSpec:
+    """What-if spec for one plan: ``plants`` are (alias, raw plant ID) pairs in alias order."""
+    if (not plants or len({a for a, _ in plants}) != len(plants)
+            or any(not re.fullmatch(r"PLT-[1-9][0-9]*", a) or not re.fullmatch(r"[^;.]{1,64}", r)
+                   for a, r in plants)):
+        raise LocalToolRejected("PLANTS_INVALID")
+    base = _REGISTRY["simulate_synthetic_what_if"]
+    mapping = "; ".join(f"{alias} is plant {raw}" for alias, raw in plants)
+    description = (base.description + " demand_multiplier 0.0 to 1.5 (1.0 = unchanged, 0.8 = demand down 20 %); "
+                   "capacity_multiplier 0.0 to 1.0 for the chosen plant." + " Plant codes: " + mapping + ".")
+    schema = _input({"plant_id": {"type": "string", "enum": [alias for alias, _ in plants]},
+                     "demand_multiplier": {"type": "number", "minimum": WHATIF_DEMAND_BOUNDS[0],
+                                           "maximum": WHATIF_DEMAND_BOUNDS[1]},
+                     "capacity_multiplier": {"type": "number", "minimum": WHATIF_CAPACITY_BOUNDS[0],
+                                             "maximum": WHATIF_CAPACITY_BOUNDS[1]}})
+    return LocalToolSpec(base.name, description, schema, base.output_schema_bytes, base.roles)
+
+
+def plants_from_tools(tools: object) -> tuple[tuple[str, str], ...] | None:
+    """Recover the plan's what-if plants from a request's own tool list (None = Stage 6 definition)."""
+    for tool in tools if isinstance(tools, list) else []:
+        if isinstance(tool, dict) and tool.get("name") == "simulate_synthetic_what_if":
+            match = _PLANT_MAP.search(str(tool.get("description", "")))
+            if match is None:
+                return None
+            return tuple(tuple(part.split(" is plant ", 1)) for part in match.group(1).split("; "))
+    return None
+
+
+def _spec_for(name: str, plants) -> LocalToolSpec:
+    spec = _REGISTRY[name]
+    return _whatif_spec(plants) if plants is not None and name == "simulate_synthetic_what_if" else spec
+
+
+def local_tool_definitions(role: str, plants: tuple[tuple[str, str], ...] | None = None) -> list[dict]:
     """API-facing definitions; each role sees only what local validation allows.
 
     The Buyer may not read ``capacity_analysis`` (enforced by
@@ -149,7 +192,8 @@ def local_tool_definitions(role: str) -> list[dict]:
     """
     if role not in ("PLANNER", "BUYER"):
         raise LocalToolRejected("ROLE_UNSUPPORTED")
-    definitions = [spec.response_tool_definition() for spec in _REGISTRY.values() if role in spec.roles]
+    definitions = [_spec_for(spec.name, plants).response_tool_definition()
+                   for spec in _REGISTRY.values() if role in spec.roles]
     if role == "BUYER":
         for definition in definitions:
             if definition["name"] == "read_planning_section":
@@ -158,8 +202,13 @@ def local_tool_definitions(role: str) -> list[dict]:
     return definitions
 
 
-def validate_local_tool_call(name: object, arguments: object, *, role: str) -> tuple[LocalToolSpec, dict]:
-    """Validate untrusted model arguments before any gateway lookup or execution."""
+def validate_local_tool_call(name: object, arguments: object, *, role: str,
+                             plants: tuple[tuple[str, str], ...] | None = None) -> tuple[LocalToolSpec, dict]:
+    """Validate untrusted model arguments before any gateway lookup or execution.
+
+    A what-if call naming a PLT-n plant is checked against the Copilot bounds; with ``plants`` the alias must
+    also belong to the plan. A P1 call keeps the Stage 6 definition.
+    """
     if role not in ("PLANNER", "BUYER"):
         raise LocalToolRejected("ROLE_UNSUPPORTED")
     if type(name) is not str or name not in _REGISTRY:
@@ -180,11 +229,19 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str) -> t
         parsed = json.loads(arguments, object_pairs_hook=unique)
     except (ValueError, UnicodeDecodeError):
         raise LocalToolRejected("ARGUMENTS_INVALID") from None
+    if (spec.name == "simulate_synthetic_what_if" and isinstance(parsed, dict)
+            and isinstance(parsed.get("plant_id"), str) and re.fullmatch(r"PLT-[1-9][0-9]*", parsed["plant_id"])):
+        spec = _whatif_spec(plants if plants is not None else ((parsed["plant_id"], "plan plant"),))
     if not Draft202012Validator(spec.input_schema()).is_valid(parsed):
         raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
     if role == "BUYER" and parsed.get("section") == "capacity_analysis":
         raise LocalToolRejected("ROLE_FORBIDDEN")
     return spec, parsed
+
+
+# Owner decision 2026-12-05: one Copilot-profile section (largest about 27 KB on the extended demo) must fit;
+# the explanation request (about 5 KB selection + result) stays below the 64,000-byte tool input. Was 16,384.
+TOOL_RESULT_MAX_BYTES = 40_960
 
 
 def validate_local_tool_result(spec: LocalToolSpec, result: object) -> dict:
@@ -193,6 +250,6 @@ def validate_local_tool_result(spec: LocalToolSpec, result: object) -> dict:
     if (not Draft202012Validator(spec.output_schema()).is_valid(result)
             or result.get("tool_name") != spec.name
             or not result.get("records")
-            or len(canonical_bytes(result)) > 16_384):
+            or len(canonical_bytes(result)) > TOOL_RESULT_MAX_BYTES):
         raise LocalToolRejected("RESULT_INVALID")
     return result

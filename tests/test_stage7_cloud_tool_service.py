@@ -112,7 +112,7 @@ class CloudToolServiceTests(unittest.TestCase):
             "AI_ACCESS_SCRYPT_HEX": password_verifier("test-only-password", salt).hex(),
             "AI_REAL_PROVIDER_ENABLED": True, "AI_MODEL_ID": "gpt-6-luna",
             "AI_PRICE_MODEL_ID": "gpt-6-luna", "AI_PRICE_INPUT_USD_PER_MILLION": "0.10",
-            "AI_PRICE_OUTPUT_USD_PER_MILLION": "0.50", "AI_SESSION_ESTIMATED_USD_LIMIT": "0.10",
+            "AI_PRICE_OUTPUT_USD_PER_MILLION": "0.50", "AI_SESSION_ESTIMATED_USD_LIMIT": "0.35",
             "OPENAI_API_KEY": FAKE_KEY,
         }
         self.session = {}

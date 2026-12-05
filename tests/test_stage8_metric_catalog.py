@@ -163,7 +163,7 @@ class DepthTests(unittest.TestCase):
         self.assertEqual(effective_depth("DIRECT", "inspect_synthetic_scenario", "service_analysis"), "ANALYTICAL")
         self.assertEqual(effective_depth("DECISION", "read_planning_section", "service_analysis"), "DECISION")
         self.assertEqual(effective_depth("DIRECT", "read_planning_section", "service_analysis"), "DIRECT")
-        self.assertEqual(dict(DEPTH_BUDGETS), {"DIRECT": 350, "ANALYTICAL": 900, "DECISION": 1400})
+        self.assertEqual(dict(DEPTH_BUDGETS), {"DIRECT": 1400, "ANALYTICAL": 3600, "DECISION": 6000})
 
     def test_simplified_characters(self):
         self.assertEqual(simplified_characters("服務水準為 53.8%，產能已滿。"), ())

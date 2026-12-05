@@ -4,6 +4,8 @@ from src.ai_brief.contract import BriefRejected,SECTIONS
 from src.ai_brief.validation import ValidatedBrief
 
 MAX_PREVIEW_BYTES=65536
+# Copilot record profile (Owner decision 2026-12-05): the exact content is larger (brief limit 256 KiB).
+PROFILE_PREVIEW_BYTES={'compact':MAX_PREVIEW_BYTES,'copilot':786432}
 
 def preview(review: ValidatedBrief) -> str:
     if type(review) is not ValidatedBrief:raise BriefRejected('Validator-issued Brief required')
@@ -21,5 +23,6 @@ def preview(review: ValidatedBrief) -> str:
     # string newlines and backslashes; privacy validation rejects HTML/links/fences.
     parts += ['## Exact validated content','', '```json',json.dumps(b,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False),'```','']
     text='\n'.join(parts)
-    if len(text.encode())>MAX_PREVIEW_BYTES:raise BriefRejected('Preview exceeds 64 KiB; choose a smaller bounded selection')
+    if len(text.encode())>PROFILE_PREVIEW_BYTES[review._draft.profile]:
+        raise BriefRejected('Preview exceeds its size limit; choose a smaller bounded selection')
     return text

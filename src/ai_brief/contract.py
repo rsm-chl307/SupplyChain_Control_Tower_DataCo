@@ -10,6 +10,11 @@ VERSION='1.0'
 DEFINITIONS='sequential_v1.kpi1.risk1.comparison1'
 PRIVACY='synthetic-minimized-1'
 MAX_BYTES=32768
+# Owner decision 2026-12-05 (Copilot items 9a/10): the Copilot record profile carries every product's risk row
+# and more rows per section. Its brief may be larger; each tool call still returns one section only.
+PROFILE_LIMITS={'compact':(MAX_BYTES,100),'copilot':(262144,256)}  # profile -> (max bytes, max source entries)
+# Data modes per profile: the Copilot may also read a published user upload (Owner decision 2026-12-05, item 9c).
+PROFILE_DATA_MODES={'compact':('SYNTHETIC_DEMO',),'copilot':('SYNTHETIC_DEMO','USER_DATA')}
 SECTIONS=('data_quality','planning_summary','capacity_analysis','service_analysis',
           'inventory_analysis','risk_analysis','root_cause_evidence','scenario_comparison','system_limitations')
 AVAILABILITY=('AVAILABLE','DERIVABLE','CONDITIONAL','NOT_AVAILABLE','REQUIRES_OWNER_DECISION')
@@ -27,7 +32,7 @@ NUMBER={'type':['number','null']}
 INTEGER={'type':'integer','minimum':0,'maximum':1000000}
 DATE={'type':'string','format':'date'}
 DATETIME={'type':'string','format':'date-time'}
-ALIAS={'type':'string','pattern':r'^[RPC]-[1-9][0-9]*$'}
+ALIAS={'type':'string','pattern':r'^(?:[RPC]|PRD|PLT)-[1-9][0-9]*$'}
 SCENARIO=enum('Baseline','Demand_Surge','Capacity_Disruption','Combined_Stress')
 POLICY=enum('CARRY_FORWARD','LOST_SALES')
 LEVEL=enum(*GRAINS)
@@ -38,10 +43,10 @@ KINDS={
  'assumption_reason':{'Reason':TEXT},
  'warning':{'Warnings':TEXT},
  'limitation':{'Limitations':TEXT},
- 'quality':{'Status':enum('READY'),'Data_Mode':enum('SYNTHETIC_DEMO')},
+ 'quality':{'Status':enum('READY'),'Data_Mode':enum('SYNTHETIC_DEMO','USER_DATA')},
  'check':{'Check_ID':TEXT,'Passed':{'type':'boolean'},'Rows_Checked':INTEGER},
  'source':{'Dataset':enum('products','plants','product_plant_mapping','demand','workload_factors','initial_inventory','external_receipts','weekly_capacity'),
-           'Rows':INTEGER,'Classification':enum('SYNTHETIC_DEMO')},
+           'Rows':INTEGER,'Classification':enum('SYNTHETIC_DEMO','USER_PROVIDED')},
  'config':{'assumption_version':TEXT,'planning_interpretation':enum('RETROSPECTIVE','USER_PROVIDED_PLAN'),
            'planning_start_week':DATE,'planning_end_week':DATE,'quantity_step':NUMBER,'allocation_policy':TEXT},
  'scenario_config':{'Scenario':SCENARIO,'Demand_Multiplier':NUMBER,'Capacity_Multiplier':NUMBER,'Backlog_Policy':POLICY},
@@ -60,6 +65,12 @@ KINDS={
  'terminal':{'Aggregation_Level':enum('Scenario'),'Scenario':SCENARIO,**{k:NUMBER for k in ['Ending_Inventory','Ending_Backlog','Ending_Opening_Backlog','Ending_Horizon_Backlog']}},
  'risk':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Planning_Priority':enum(1,2,3),'Risk_Category':enum('At Risk','Watch','Healthy'),
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload']}},
+ # Copilot record profile only (Owner decision 2026-12-05, items 9a/9c): the product risk row with the product
+ # name, the engine's risk reason and the quantities the reason cites.
+ 'risk_detail':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Product_Name':TEXT,'Planning_Priority':enum(1,2,3),
+         'Risk_Category':enum('At Risk','Watch','Healthy'),'Risk_Reason':TEXT,
+         **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Current_Demand_Unfulfilled_Qty',
+                               'Ending_Inventory','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload']}},
  'driver':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Product Card Id':ALIAS,'Order_Date':DATE,
          **{k:NUMBER for k in ['Product_Unmet_Workload','Product_Allocated_Workload','Plant_Week_Allocated_Workload','Plant_Week_Unmet_Workload','Plant_Week_Capacity_Utilization','Capacity_Reduction_From_Baseline']},
          'Capacity_Shortage':{'type':['boolean','null']}},
@@ -88,7 +99,7 @@ RUN_FIELDS={'Run_ID':ALIAS,'Schema_Version':enum('sequential_v1'),'Execution_Sta
             'Started_At':DATETIME,'Finished_At':DATETIME,'Comparison_ID':{'anyOf':[ALIAS,{'type':'null'}]}}
 SCOPE_FIELDS={'Planning_Horizon':{'type':'array','items':DATE,'minItems':2,'maxItems':2},
     'Product_IDs':{'type':'array','items':ALIAS,'minItems':1,'maxItems':100},'Plant_IDs':{'type':'array','items':ALIAS,'minItems':1,'maxItems':100},
-    'Selected_Products':INTEGER,'Quantity_Unit':TEXT,'Demand_Basis':enum('RETROSPECTIVE','USER_PROVIDED_PLAN'),'Data_Mode':enum('SYNTHETIC_DEMO')}
+    'Selected_Products':INTEGER,'Quantity_Unit':TEXT,'Demand_Basis':enum('RETROSPECTIVE','USER_PROVIDED_PLAN'),'Data_Mode':enum('SYNTHETIC_DEMO','USER_DATA')}
 
 
 def record_schema(kind,fields):
@@ -108,7 +119,7 @@ SCHEMA={'$schema':'https://json-schema.org/draft/2020-12/schema',**obj({
     'brief_version':enum(VERSION),'brief_status':enum('DRAFT','VALIDATED','BLOCKED'),
     'schema_version':enum('ai_brief_1.0'),'definition_version':enum(DEFINITIONS),'privacy_policy_version':enum(PRIVACY),
     'run_context':obj({**RUN_FIELDS,'source_ref':TEXT}), 'data_scope':obj({**SCOPE_FIELDS,'source_ref':TEXT}),
-    **{k:SECTION for k in SECTIONS},'source_manifest':{'type':'array','items':SOURCE,'maxItems':100}})}
+    **{k:SECTION for k in SECTIONS},'source_manifest':{'type':'array','items':SOURCE,'maxItems':256}})}
 VALIDATOR=Draft202012Validator(SCHEMA,format_checker=FormatChecker())
 
 
@@ -133,9 +144,13 @@ def canonical_bytes(value):
 def digest(value):return hashlib.sha256(canonical_bytes(value)).hexdigest()
 
 
-def validate_structure(brief):
+def validate_structure(brief,profile='compact'):
+    if profile not in PROFILE_LIMITS:raise BriefRejected('Unknown brief record profile')
+    max_bytes,max_sources=PROFILE_LIMITS[profile]
     raw=canonical_bytes(brief)
-    if len(raw)>MAX_BYTES:raise BriefRejected('Brief exceeds 32 KiB; select fewer bounded records')
+    if len(raw)>max_bytes:raise BriefRejected('Brief exceeds its size limit; select fewer bounded records')
+    if isinstance(brief,dict) and len(brief.get('source_manifest',[]))>max_sources:
+        raise BriefRejected('Brief exceeds its source reference limit')
     errors=list(VALIDATOR.iter_errors(brief))
     if errors:raise BriefRejected('Brief schema rejected: '+'.'.join(map(str,errors[0].absolute_path)))
     for section in SECTIONS:

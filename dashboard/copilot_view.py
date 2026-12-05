@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import os
 from pathlib import Path
 from threading import Timer
@@ -12,6 +13,7 @@ from dashboard import ui_shell
 from dashboard.i18n import current_locale
 from src.synthetic_context import SyntheticHarness
 from src.ai_brief.workflow import prepare_brief
+from src.ai_brief.builder import alias_display_labels
 from src.ai_copilot.provider_base import build_request, FakeProvider, ProviderResult, ProviderBlocked
 from src.ai_copilot.cloud_access import (
     AccessConfigurationError, ai_access_authorized, authenticate_ai_access,
@@ -46,8 +48,9 @@ LABELS = {
         '問題：'),
     'ai_sources': ('Sources',
         '來源'),
-    'scope': ('Demo note: this is a portfolio demo, so the Copilot only uses the built-in demo data. The AI never takes actions on its own and cannot see real planning data.',
-        '示範說明：這是作品集展示版，Copilot 只使用內建的示範資料。AI 不會自行執行任何動作，也看不到正式的規劃資料。'),
+    # Owner-approved wording 2026-12-05 (Copilot item 9c).
+    'scope': ('This is a portfolio demo. The Copilot reads the plan results on screen (built-in demo data or data you uploaded) and sends a summary to an external AI service. The AI never takes actions on its own, and every number in an answer is checked against the plan results.',
+        '這是作品集展示版。Copilot 會讀取目前畫面上的規劃結果（內建示範資料或你上傳的資料），並把摘要傳送給外部 AI 服務。AI 不會自行執行任何動作，回答中的數字都會和規劃結果核對。'),
     'start': ('Load demo data for the AI',
         '載入 AI 使用的示範資料'),
     'scenario': ('Scenario (demo data)',
@@ -128,13 +131,14 @@ LABELS = {
         '這個問題沒有對應的直接查詢。'),
     'tool_unavailable': ('Direct lookup is not available for this question.',
         '這個問題無法直接查詢。'),
-    'ai_real_scope': ('The AI (gpt-6-luna) reads the plan through approved lookups; every number shown is checked against the plan results. Demo data only.',
-        'AI（gpt-6-luna）透過核准的查詢讀取計畫；畫面上每個數字都已與規劃結果核對。僅使用示範資料。'),
+    'ai_real_scope': ('The AI (gpt-6-luna) reads the plan on screen through approved lookups; every number shown is checked against the plan results.',
+        'AI（gpt-6-luna）透過核准的查詢讀取畫面上的計畫；畫面上每個數字都已與規劃結果核對。'),
     # Owner request 2026-12-02: always tell users that the AI can be wrong.
     'ai_may_err': ('AI can make mistakes. Numbers are checked against the Planning results, but interpretations and suggestions may be wrong or incomplete. Confirm important decisions in the Planning dashboards.',
         'AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。'),
-    'ai_tool_answer': ('AI answer (numbers checked)',
-        'AI 回答（數字已核對）'),
+    # Owner request 2026-12-05 (item 7): no "(numbers checked)" suffix on the heading.
+    'ai_tool_answer': ('AI answer',
+        'AI 回答'),
     'ai_legend': ("[n] shows where each number comes from in the plan; calculations are double-checked. Sentences marked (Interpretation) are the AI's reading, not checked facts.",
         '[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。'),
     # Owner request 2026-12-02: interpretation is marked with a text label, not italics.
@@ -364,16 +368,17 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
         st.markdown(_md(question.strip()))
     with st.chat_message('assistant'):
         st.subheader(label('ai_tool_answer'))
+        labels = _alias_labels(review)
         if answer.answer.segments:
-            _render_structured_answer(answer.answer)
+            _render_structured_answer(answer.answer, labels)
         else:
-            st.text(answer.answer.summary)
+            st.text(_resolve_aliases(answer.answer.summary, labels))
         if answer.answer.executions:
             for execution in answer.answer.executions:
                 inputs = execution.result.get('simulation_inputs')
                 if isinstance(inputs, dict):
                     # Show the exact verified parameters so a substituted value is visible.
-                    st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {inputs['plant_id']}"
+                    st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {_resolve_aliases(str(inputs['plant_id']), labels)}"
                                f" · {label('whatif_demand')} ×{inputs['demand_multiplier']}"
                                f" · {label('whatif_capacity')} ×{inputs['capacity_multiplier']}")
             with st.popover(f"{label('ai_sources')} ({len(answer.answer.facts)})", icon=':material/source:'):
@@ -394,9 +399,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
             st.info(label('ai_tool_no_data'))
         st.caption(label('ai_tool_labels'))
         st.caption(label('ai_may_err'))
-        usage = answer.provider_usage
-        st.caption(f"{label('ai_usage')}: input={usage['input_tokens']}, output={usage['output_tokens']}"
-                   f" · {label('ai_estimate')}: {answer.estimated_usd_reserved}")
+        # Owner request 2026-12-05 (item 8): token usage and cost estimate are no longer shown.
 
 
 _MARKDOWN_SPECIAL = set('\\`*_{}[]()#+-.!|$<>~')
@@ -407,10 +410,26 @@ def _md(text: str) -> str:
     return ''.join('\\' + char if char in _MARKDOWN_SPECIAL else char for char in text)
 
 
-def _render_structured_answer(answer) -> None:
+_ALIAS_TOKEN = re.compile(r'\b(?:PRD|PLT)-[1-9][0-9]*\b')
+
+
+def _alias_labels(review) -> dict:
+    """Display names for Copilot-profile aliases (Owner item B, 2026-12-05); empty for the compact profile."""
+    try:
+        return alias_display_labels(review._draft._bundle, review._draft.profile)
+    except Exception:
+        return {}
+
+
+def _resolve_aliases(text: str, labels: dict) -> str:
+    return _ALIAS_TOKEN.sub(lambda match: labels.get(match.group(0), match.group(0)), text) if labels else text
+
+
+def _render_structured_answer(answer, labels: dict | None = None) -> None:
     """Prose answer (Stage 8 v2): facts plain, interpretation prefixed with a text label
     (no italics, Owner request 2026-12-02), [n] fact markers,
-    recommendations listed separately as not verified."""
+    recommendations listed separately as not verified. Aliases are shown as product/plant names."""
+    labels = labels or {}
     if answer.answer_status == 'PARTIAL':
         st.caption(label('ai_status_partial'))
     elif answer.answer_status == 'UNAVAILABLE':
@@ -419,7 +438,7 @@ def _render_structured_answer(answer) -> None:
     recommendations = []
     for segment in answer.segments:
         markers = ''.join('\\[' + str(i) + '\\]' for i in segment['fact_ids'])
-        text = _md(segment['text'])
+        text = _md(_resolve_aliases(segment['text'], labels))
         if segment['type'] == 'RECOMMENDATION':
             recommendations.append(text + (' ' + markers if markers else ''))
         elif segment['type'] == 'INSIGHT':
@@ -545,11 +564,15 @@ def fake_result(review, question: str | None = None) -> ProviderResult:
     return ProviderResult('SUCCEEDED', json.dumps(data, sort_keys=True).encode())
 
 
-def create_temporary_context(*, scenario: str = 'Baseline', cleanup_after_seconds: float = 305.0):
-    """Own one pinned fixture Run; expire and remove it after Context expiry."""
+def create_temporary_context(*, scenario: str = 'Baseline', cleanup_after_seconds: float = 305.0,
+                             fixture_id: str = 'v1_1'):
+    """Own one pinned fixture Run (or a copy of the uploaded published Run); expire and remove it."""
     if cleanup_after_seconds <= 300:
         raise ValueError('Cleanup must follow Context expiry')
-    harness = SyntheticHarness()
+    if fixture_id.startswith('published_run:'):
+        harness = SyntheticHarness(fixture_id='published_run', run_dir=Path(fixture_id.split(':', 1)[1]))
+    else:
+        harness = SyntheticHarness(fixture_id=fixture_id)
     try:
         context = harness.issue(scenario)
         timer = Timer(cleanup_after_seconds, harness.close)
@@ -638,12 +661,14 @@ def _start_context(scenario: str) -> bool:
             old_timer.cancel()
         previous.close()
     try:
-        harness, context, timer = create_temporary_context(scenario=scenario)
+        harness, context, timer = create_temporary_context(
+            scenario=scenario, fixture_id=st.session_state.get('copilot_dataset', 'v1_1'))
     except (OSError, ValueError, KeyError, TypeError):
         st.error(label('blocked'))
         return False
     st.session_state['copilot_harness'] = harness
     st.session_state['copilot_context'] = context
+    st.session_state['copilot_context_dataset'] = st.session_state.get('copilot_dataset', 'v1_1')
     st.session_state['copilot_cleanup_timer'] = timer
     st.session_state.pop('copilot_auto_paused', None)
     for key in _CONTEXT_KEYS:
@@ -653,8 +678,19 @@ def _start_context(scenario: str) -> bool:
     return True
 
 
+def _brief_profile() -> str:
+    """Copilot record profile when the real AI answers through tools (Owner decision 2026-12-05).
+
+    The simulated path sends the whole context in one request, so it keeps the compact profile.
+    """
+    try:
+        return 'copilot' if ai_settings().get('AI_REAL_PROVIDER_ENABLED', False) is True else 'compact'
+    except Exception:
+        return 'compact'
+
+
 def _prepare_brief(harness, context) -> None:
-    st.session_state['copilot_outcome'] = prepare_brief(harness, context)
+    st.session_state['copilot_outcome'] = prepare_brief(harness, context, profile=_brief_profile())
     st.session_state['copilot_brief_context_signature'] = context.signature
     for key in _CONTEXT_KEYS[1:]:
         st.session_state.pop(key, None)
@@ -667,10 +703,11 @@ def _auto_prepare(scenario: str) -> None:
     if st.session_state.get('copilot_auto_paused'):
         return
     context = st.session_state.get('copilot_context')
-    if (context is not None and context.scenario == scenario
+    same_data = st.session_state.get('copilot_context_dataset') == st.session_state.get('copilot_dataset', 'v1_1')
+    if (context is not None and context.scenario == scenario and same_data
             and st.session_state.get('copilot_outcome') is not None):
         return
-    if context is None or context.scenario != scenario:
+    if context is None or context.scenario != scenario or not same_data:
         if not _start_context(scenario):
             return
     _prepare_brief(st.session_state['copilot_harness'], st.session_state['copilot_context'])
@@ -688,7 +725,12 @@ def _use_suggestion() -> None:
     st.session_state['copilot_suggestion'] = None
 
 
-def render() -> None:
+def render(dataset: str = 'v1_1', run_dir=None) -> None:
+    """``dataset``: 'v1_1' / 'extended_v1' (pinned demos) or 'published_run' with the uploaded plan's ``run_dir``."""
+    if dataset == 'published_run' and run_dir is not None:
+        st.session_state['copilot_dataset'] = 'published_run:' + str(run_dir)
+    else:
+        st.session_state['copilot_dataset'] = dataset if dataset in ('v1_1', 'extended_v1') else 'v1_1'
     st.subheader(label('title'))
     st.caption(label('scope'))
     st.info(label('ai_may_err'))
@@ -877,13 +919,6 @@ def render() -> None:
             if item['outcome'].status == 'VALIDATED':
                 st.text(item['outcome'].response['executive_assessment']['summary'])
         result = st.session_state.get('copilot_result')
-        accounting = st.session_state.get('copilot_last_usage')
-        if result is not None and isinstance(accounting, dict):
-            reported = accounting.get('provider_usage')
-            if isinstance(reported, dict):
-                st.caption(f"{label('ai_usage')}: input={reported['input_tokens']}, output={reported['output_tokens']}")
-            if accounting.get('estimated_usd_reserved') is not None:
-                st.caption(f"{label('ai_estimate')}: {accounting['estimated_usd_reserved']}")
         if result is not None:
             if result.status == 'VALIDATED' and result.response is not None:
                 render_validated(result.response)

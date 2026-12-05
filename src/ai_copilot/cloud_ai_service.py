@@ -46,11 +46,11 @@ from src.ai_copilot.metric_catalog import static_number_text
 _LOG = logging.getLogger(__name__)
 
 
-MAX_INPUT_BYTES = 30_000  # Full request byte proxy; not an exact provider token count.
+MAX_INPUT_BYTES = 60_000  # Full request byte proxy; not an exact provider token count.
 MAX_OUTPUT_TOKENS = 500
 MAX_OUTPUT_BYTES = 16_000
 SESSION_REQUEST_LIMIT = 8
-SESSION_INPUT_BYTES_LIMIT = 240_000
+SESSION_INPUT_BYTES_LIMIT = 480_000
 PROCESS_DAILY_REQUEST_LIMIT = 30  # Default when the Secrets override is absent.
 # Owner-approved temporary override for the Stage 8 evaluation (2026-12-01):
 # Secrets AI_PROCESS_DAILY_QUESTION_LIMIT, an integer 1..500. Remove it to return to 30.
@@ -65,7 +65,9 @@ TOOL_TURNS = 2
 # Buyer selection 17.5 KB; Buyer explanation up to 21.4 KB before the model's carried-over
 # selection output (capped at MAX_OUTPUT_TOKENS = 2,500, about 10 KB). Planner auto <= 3.7 KB.
 # Per-question cost reservations and the per-session input cap scale with this value.
-TOOL_MAX_INPUT_BYTES = 32_000
+TOOL_MAX_INPUT_BYTES = 64_000  # Owner decision 2026-12-05 (was 32,000).
+# Owner decision 2026-12-05: the estimated reserve for one tool question may not exceed US$0.04.
+TOOL_QUESTION_RESERVE_USD_CAP = Decimal("0.04")
 TOOL_TIMEOUT_SECONDS = 60.0
 SPEND_LIMIT_ERROR_CODES = frozenset({
     "project_spend_limit_exceeded", "organization_spend_limit_exceeded",
@@ -419,6 +421,8 @@ class CloudAIService:
         input_reserved = TOOL_TURNS * TOOL_MAX_INPUT_BYTES
         output_reserved = TOOL_TURNS * TOOL_MAX_OUTPUT_TOKENS
         reserve = price.reserved_cost(input_reserved, output_reserved)
+        if reserve > TOOL_QUESTION_RESERVE_USD_CAP:
+            raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
         self._reserve(nonce, selection_request.wire_sha256, input_reserved, output_reserved,
                       reserve, price, timestamp,
                       input_limit=SESSION_REQUEST_LIMIT * input_reserved,

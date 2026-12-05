@@ -671,5 +671,6 @@
   "risk.product.no_problem_weeks": "每一週的需求都在當週滿足。",
   "risk.product.weekly_table": "每週明細（含所屬工廠產能利用率）",
   "risk.product.plant_short": "工廠產能不足",
-  "risk.product.scenarios_title": "這項產品在各情境的結果"
+  "risk.product.scenarios_title": "這項產品在各情境的結果",
+  "shell.data.ai_notice": "使用 AI 決策輔助（Copilot）時，系統會把這份資料的規劃結果摘要（例如產品名稱、需求與欠單數量、工廠產能）傳送給外部 AI 服務處理。原始 CSV 檔不會被傳送。請勿上傳機密或含個人資料的檔案。"
 }

@@ -4,7 +4,7 @@ import hashlib,json,math
 import pandas as pd
 
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
-from src.ai_brief.contract import (KINDS, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
+from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
 from src.planning_risk import product_risk_ranking,risk_driver_details,investigation_views
 
@@ -20,6 +20,7 @@ class DraftBrief:
     _json: bytes=field(repr=False)
     _bundle: SourceBundle=field(repr=False)
     max_records: int=2
+    profile: str='compact'
     def as_dict(self):return json.loads(self._json)
 
 
@@ -33,12 +34,59 @@ def scalar(value):
     return value
 
 
-def build_draft(bundle: SourceBundle, *, max_records: int=2) -> DraftBrief:
+# Owner decision 2026-12-05 (Copilot items 9a/10): records per section for the Copilot profile. The compact
+# profile (default) keeps max_records (1..4) for every section, so offline evaluation cases are unchanged.
+# risk_analysis lists every product's risk row before driver rows.
+COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':3,'capacity_analysis':49,'service_analysis':17,
+                         'inventory_analysis':24,'risk_analysis':48,'root_cause_evidence':8,'scenario_comparison':12,
+                         'system_limitations':7}
+
+
+def identifier_aliases(initial_state: pd.DataFrame, profile: str='compact') -> dict[str,str]:
+    """Private aliases for raw plant and product identifiers.
+
+    compact: one shared sequence (P-1, P-2, ...) over plants and products, as approved for the offline stages.
+    copilot (Owner decision 2026-12-05, item B): separate sequences, products PRD-n and plants PLT-n, so an
+    answer cannot present a product as a plant.
+    """
+    plants=sorted({str(v) for v in initial_state.Plant_ID})
+    products=sorted({str(v) for v in initial_state['Product Card Id']})
+    if profile=='copilot':
+        if set(plants)&set(products):raise BriefRejected('Plant and product identifiers overlap')
+        return {**{v:f'PLT-{i}' for i,v in enumerate(plants,1)},**{v:f'PRD-{i}' for i,v in enumerate(products,1)}}
+    return {v:f'P-{i}' for i,v in enumerate(sorted(set(plants)|set(products)),1)}
+
+
+def whatif_plants(bundle: SourceBundle, profile: str) -> tuple[tuple[str,str],...] | None:
+    """(PLT-n alias, raw plant ID) pairs for the Copilot what-if; None keeps the Stage 6 P1 definition."""
+    if profile!='copilot':return None
+    aliases=identifier_aliases(bundle.tables()['initial_state'],profile)
+    return tuple(sorted(((a,r) for r,a in aliases.items() if a.startswith('PLT-')),key=lambda p:int(p[0][4:])))
+
+
+def alias_display_labels(bundle: SourceBundle, profile: str) -> dict[str,str]:
+    """Copilot profile only: alias -> label for showing answers to the user (never sent to the AI).
+
+    Products read "Name (ID)" and plants their own ID, so PRD-6 is shown as "Performance T-Shirt (1006)".
+    """
+    if profile!='copilot':return {}
+    t=bundle.tables()
+    names=(t['allocation'][['Product Card Id','Product Name']].astype(str).drop_duplicates('Product Card Id')
+           .set_index('Product Card Id')['Product Name'].to_dict())
+    labels={}
+    for raw,alias in identifier_aliases(t['initial_state'],profile).items():
+        labels[alias]=f'{names[raw]} ({raw})' if alias.startswith('PRD-') and raw in names else raw
+    return labels
+
+
+def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compact') -> DraftBrief:
     if type(bundle) is not SourceBundle or type(max_records) is not int or not 1<=max_records<=4:
         raise BriefRejected('Verified source bundle and row bound 1..4 required')
+    if profile not in ('compact','copilot'):
+        raise BriefRejected('Unknown brief record profile')
     bundle.revalidate()
     m,t=bundle.manifest(),bundle.tables();scenario=bundle.scenario
-    if (m.get('Data_Mode')!='SYNTHETIC_DEMO' or
+    if (m.get('Data_Mode') not in PROFILE_DATA_MODES[profile] or
         not t['demand_coverage'].Coverage_Status.isin(['OBSERVED_ZERO','OBSERVED_DEMAND']).all()):
         raise BriefRejected('Only approved fully covered synthetic planning results are supported')
     report=m['Input_Validation']
@@ -53,10 +101,8 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2) -> DraftBrief:
     quantity=m['Scope']['Quantity_Unit'];workloads=set(t['workload_factors'].Workload_Unit)
     if len(workloads)!=1 or set(t['pools'].Workload_Unit)!=workloads:
         raise BriefRejected('Inconsistent workload units')
-    aliases={}
-    for prefix,values in [('P', sorted(set(t['initial_state'].Plant_ID)|set(t['initial_state']['Product Card Id']))),
-                          ('R',[m['Run_ID']])]:
-        for i,value in enumerate(values,1):aliases[(prefix,str(value))]=f'{prefix}-{i}'
+    aliases={('P',raw):alias for raw,alias in identifier_aliases(t['initial_state'],profile).items()}
+    aliases[('R',str(m['Run_ID']))]='R-1'
     comparison=json.loads(bundle.comparison_json) if bundle.comparison_json else None
     if comparison:aliases[('C',comparison['context']['Comparison_ID'])]='C-1'
     def value(field,v):
@@ -126,7 +172,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2) -> DraftBrief:
     source_rows.update(product_risk=len(product),risk_driver=len(drivers))
     # Interleave a summary and a detailed driver so default preview represents both.
     for idx in range(max(len(product),len(drivers))):
-        if idx<len(product):add('risk_analysis','risk',product.iloc[idx],'product_risk','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
+        if idx<len(product):add('risk_analysis','risk_detail' if profile=='copilot' else 'risk',product.iloc[idx],'product_risk','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
         if idx<len(drivers):add('risk_analysis','driver',drivers.iloc[idx],'risk_driver','Scenario × Plant × Product × Week',idx,None,'planning_risk',('allocation_result','capacity_pools'))
     if bundle.investigation:
         s=bundle.investigation
@@ -149,7 +195,12 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2) -> DraftBrief:
         add('system_limitations','limitation',{'Limitations':text},'run_manifest','Run',pointer=f'Limitations.{idx}')
     for section,candidates in rows.items():
         records=[]
-        for kind,row,artifact,grain,index,pointer,definition,upstreams in candidates[:max_records]:
+        limit=max_records
+        if profile=='copilot':
+            limit=COPILOT_SECTION_RECORDS[section]
+            if section=='risk_analysis':
+                candidates=[c for c in candidates if c[0]=='risk_detail']+[c for c in candidates if c[0]!='risk_detail']
+        for kind,row,artifact,grain,index,pointer,definition,upstreams in candidates[:limit]:
             values={k:value(k,row.get(k)) for k in KINDS[kind]}
             states={k:('UNDEFINED_DENOMINATOR' if any(x in k for x in ['Rate','Utilization','Numerator','Denominator','Value','Delta']) else 'NOT_APPLICABLE' if k in ['Order_Date','Plant_ID'] else 'SOURCE_MISSING') for k,v in values.items() if v is None}
             # Optional missing comparison numerators need not be zero denominators.
@@ -176,4 +227,4 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2) -> DraftBrief:
           'selection':{'Run_ID':'R-1','Scenario':scenario,'total_rows':len(candidates),'returned_rows':len(records),'truncated':len(candidates)>len(records)},
           'records':records,'source_refs':[r['source_ref'] for r in records]}
     bundle.revalidate()
-    return DraftBrief(canonical_bytes(brief),bundle,max_records)
+    return DraftBrief(canonical_bytes(brief),bundle,max_records,profile)

@@ -89,12 +89,19 @@ class ShapeAndTierTests(StructuredBase):
 
     def test_budgets_per_tier(self):
         facts = self.backlog_facts()[:1]
-        long_text = "Ending backlog is 6 units. " + "The plan stays under pressure. " * 12
-        reasons, _ = self.check(self.inv, [seg("FACT", long_text[:380], [1])], facts)
+        # Owner decision 2026-12-05: DIRECT 1,400 / ANALYTICAL 3,600 / DECISION 6,000 characters.
+        long_text = "Ending backlog is 6 units. " + "The plan stays under pressure. " * 130
+        insight = seg("INSIGHT", long_text[27:577])  # 550 characters (segment cap is 600)
+        fact = seg("FACT", "Ending backlog is 6 units.", [1])
+        long_fact = seg("FACT", long_text[:550], [1])
+        reasons, _ = self.check(self.inv, [long_fact] * 2, facts)  # 1,100: within DIRECT
+        self.assertNotIn("BUDGET_EXCEEDED", reasons)
+        reasons, _ = self.check(self.inv, [long_fact] * 3, facts)  # 1,650: over DIRECT
         self.assertIn("BUDGET_EXCEEDED", reasons)
-        reasons, _ = self.check(self.inv, [seg("FACT", "Ending backlog is 6 units.", [1]),
-                                           seg("INSIGHT", long_text[27:400])], facts, depth="ANALYTICAL")
+        reasons, _ = self.check(self.inv, [fact] + [insight] * 6, facts, depth="ANALYTICAL")  # about 3,330
         self.assertEqual(reasons, ())
+        reasons, _ = self.check(self.inv, [fact] + [insight] * 7, facts, depth="ANALYTICAL")  # about 3,880
+        self.assertIn("BUDGET_EXCEEDED", reasons)
 
     def test_tier_content_requirements(self):
         facts = self.backlog_facts()[:1]

@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 
-from src.ai_brief.contract import canonical_bytes
+from src.ai_brief.contract import PROFILE_DATA_MODES, canonical_bytes
 from src.ai_brief.validation import ValidatedBrief
 from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot.decision_prep import build_context
@@ -55,7 +55,7 @@ class LocalPlanningToolGateway:
             raise LocalToolRejected("SESSION_INVALID")
         try:
             brief = review.verify()
-            if brief["data_scope"]["Data_Mode"] != "SYNTHETIC_DEMO":
+            if brief["data_scope"]["Data_Mode"] not in PROFILE_DATA_MODES[review._draft.profile]:
                 raise LocalToolRejected("SYNTHETIC_ONLY")
             context = build_context(review, role=role, now=datetime.now(timezone.utc))
         except LocalToolRejected:
@@ -80,22 +80,24 @@ class LocalPlanningToolGateway:
             context = self._harness.issue("Baseline")
             return _SourceResult(review, simulate_local_whatif(
                 self._harness, context, arguments, context_id=self.context_id,
-                planning_run_id=self._context["planning_run_id"]))
+                planning_run_id=self._context["planning_run_id"], profile=review._draft.profile))
         if spec.name == "inspect_synthetic_scenario":
             if self._harness is None:
                 raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
-            outcome = prepare_brief(self._harness, self._harness.issue(arguments["scenario"]))
+            outcome = prepare_brief(self._harness, self._harness.issue(arguments["scenario"]),
+                                    profile=review._draft.profile)
             if outcome.status != "VALIDATED" or outcome.review is None:
                 raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
             review = outcome.review
         brief = review.verify()
-        if (brief["data_scope"]["Data_Mode"] != "SYNTHETIC_DEMO"
+        if (brief["data_scope"]["Data_Mode"] not in PROFILE_DATA_MODES[review._draft.profile]
                 or brief["run_context"]["Run_ID"] != self._context["planning_run_id"]):
             raise LocalToolRejected("SOURCE_MISMATCH")
         context = build_context(review, role=self._role, now=datetime.now(timezone.utc))
         section = arguments["section"]
         records = brief[section]["records"]
-        if not records or len(records) > 4:
+        # Compact profile: at most 4 records; Copilot profile (Owner decision 2026-12-05): one full section.
+        if not records or len(records) > (4 if review._draft.profile == "compact" else 64):
             raise LocalToolRejected("SOURCE_EMPTY_OR_OVERSIZED")
         projected = [{"kind": item["kind"], "source_ref": item["source_ref"],
                       "values": item["values"]} for item in records]
@@ -127,11 +129,12 @@ class LocalPlanningToolGateway:
                 issued = self._harness.issue("Baseline")
                 expected = simulate_local_whatif(self._harness, issued, arguments,
                                                  context_id=self.context_id,
-                                                 planning_run_id=self._context["planning_run_id"])
+                                                 planning_run_id=self._context["planning_run_id"],
+                                                 profile=review._draft.profile)
                 if canonical_bytes(result) != canonical_bytes(expected):
                     raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
                 return result
-            if (brief["data_scope"]["Data_Mode"] != "SYNTHETIC_DEMO"
+            if (brief["data_scope"]["Data_Mode"] not in PROFILE_DATA_MODES[review._draft.profile]
                     or context["planning_run_id"] != self._context["planning_run_id"]
                     or (spec.name == "read_planning_section" and review is not self._review)
                     or (spec.name == "inspect_synthetic_scenario"
@@ -155,8 +158,10 @@ class LocalPlanningToolGateway:
         if (type(call) is not dict or call.get("type") != "function_call"
                 or not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", str(call.get("call_id")))):
             raise LocalToolRejected("CALL_INVALID")
+        from src.ai_brief.builder import whatif_plants
+        plants = whatif_plants(self._review._draft._bundle, self._review._draft.profile)
         spec, arguments = validate_local_tool_call(call.get("name"), call.get("arguments"),
-                                                   role=self._role)
+                                                   role=self._role, plants=plants)
         request = canonical_bytes({"call_id": call["call_id"], "name": spec.name,
                                    "arguments": arguments, "context_id": self.context_id})
         pool = ThreadPoolExecutor(max_workers=1)

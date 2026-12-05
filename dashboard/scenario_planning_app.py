@@ -762,6 +762,8 @@ def _user_csv_upload_workflow() -> None:
     required_uploads = {"products", "plants", "product_plant_mapping", "demand"}
     ui_shell.step(2, t("shell.data.step_upload"))
     st.caption(t('ui.user_csv_upload_workflow.2098ebab834b'))
+    # Owner-approved notice 2026-12-05 (Copilot item 9c): uploaded plans may be summarized for the AI service.
+    st.info(t("shell.data.ai_notice"), icon=":material/info:")
     with st.expander(t('ui.user_csv_upload_workflow.02d310afbef5'), icon=":material/download:"):
         template_columns = st.columns(3)
         template_names = ["products", "plants", "product_plant_mapping", "demand", "weekly_capacity",
@@ -1626,6 +1628,18 @@ def _active_run() -> dict | None:
     return {"run_dir": run_dir, "outputs": outputs, "manifest": manifest}
 
 
+def _copilot_dataset(run: dict | None) -> tuple[str, Path | None]:
+    """Copilot data matching the plan on screen (Owner decision 2026-12-05, item 9c).
+
+    The packaged demos map to their pinned fixtures; a user upload is read from its published Run.
+    """
+    manifest = (run or {}).get("manifest", {})
+    if manifest.get("Data_Mode") == "USER_DATA":
+        return "published_run", Path(run["run_dir"])
+    configuration = manifest.get("Configuration", {})
+    return ("extended_v1" if configuration.get("assumption_version") == "synthetic-realistic-v1" else "v1_1"), None
+
+
 def _empty_state() -> None:
     """No plan loaded: one primary action (load the synthetic demo plan)."""
     ui_shell.page_header(t("shell.empty.title"), t("shell.empty.subtitle"))
@@ -2374,7 +2388,7 @@ def main() -> None:
         else:
             _overview_page(run)
         with st.container(border=True):
-            render_copilot()
+            render_copilot(*_copilot_dataset(run))
         return
     if run is None:
         _empty_state()

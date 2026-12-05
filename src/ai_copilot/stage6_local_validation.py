@@ -12,7 +12,7 @@ from src.ai_brief.contract import canonical_bytes
 from src.ai_brief.validation import ValidatedBrief
 from src.ai_copilot.decision_prep import FIXED_MODEL_ID, build_context
 from src.ai_copilot.local_tool_contracts import (
-    LocalToolRejected, local_tool_definitions, validate_local_tool_call,
+    LocalToolRejected, local_tool_definitions, plants_from_tools, validate_local_tool_call,
 )
 from src.ai_copilot.http_safety import (
     GenerationHTTPResponse, safe_error_field as _safe_error_field,
@@ -30,7 +30,8 @@ from src.ai_copilot.metric_catalog import (
 
 
 MAX_INPUT_TOKENS = 8_000
-MAX_OUTPUT_TOKENS = 2_500
+# Owner decision 2026-12-05: 8,000 so a 6,000-character DECISION answer fits (was 2,500).
+MAX_OUTPUT_TOKENS = 8_000
 MAX_RESPONSE_BYTES = 262_144
 COUNT_KEYS = ("model", "instructions", "input", "text", "tools",
               "tool_choice", "parallel_tool_calls", "truncation")
@@ -117,11 +118,14 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "Depth: use answer_depth from the user input, raised to DECISION for a what-if result "
     "and to at least ANALYTICAL for a risk_analysis or capacity_analysis section or an "
     "inspect_synthetic_scenario result. DIRECT: answer the question in one to three "
-    "segments, at most 350 characters in total, with no recommendation. ANALYTICAL: key "
-    "finding, cause and operational effect, at least one FACT and one INSIGHT, at most 900 "
+    "segments, at most 1400 characters in total, with no recommendation. ANALYTICAL: key "
+    "finding, cause and operational effect, at least one FACT and one INSIGHT, at most 3600 "
     "characters. DECISION: impact versus Baseline, the bottleneck, operational "
-    "implications and one to three recommendations, at most 1400 characters. Prefer the "
-    "shortest answer that is complete. "
+    "implications and one to three recommendations, at most 6000 characters. Be complete: "
+    "when the question asks which items (for example which products are at risk), list every "
+    "matching item in the tool result with its category and reason, not only the first one. "
+    "Call a product a product and a plant a plant, as the tool result labels them, and write "
+    "each product's Product_Name exactly as given, without translating it. "
     "Every fact must copy an exact field, value, scenario_id and source_ref from the tool "
     "result, with a unique integer id. Never invent a KPI. Every fact uses the tool result's "
     "top-level scenario_id, including facts from BASELINE_KPI, KPI_DELTA or other records; "
@@ -217,6 +221,12 @@ def _request(body: dict, *, context_id: str, role: str, phase: str) -> PreparedT
     return request
 
 
+def _review_plants(review):
+    """What-if plants of the Brief's plan for the Copilot profile; None keeps the Stage 6 definition."""
+    from src.ai_brief.builder import whatif_plants
+    return whatif_plants(review._draft._bundle, review._draft.profile)
+
+
 def verify_tool_request(request: PreparedToolRequest) -> None:
     """Recompute hashes and enforce the isolated local policy before any Count."""
     if type(request) is not PreparedToolRequest:
@@ -242,11 +252,14 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                 or body["text"] != {"format": {"type": "text"}} and request.phase == "SELECTION"):
             raise ValueError
         if request.phase == "SELECTION":
-            routing = (request.role == "PLANNER" and body["tool_choice"] == "auto")
+            # The Buyer may also route from identity only (Copilot record profile, 2026-12-05); the
+            # identity-only projection below is then enforced exactly as for the Planner.
+            routing = body["tool_choice"] == "auto" and (
+                request.role == "PLANNER" or body["instructions"] == PLANNER_ROUTING_INSTRUCTIONS)
             if (body["instructions"] != (PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS)
                     or body["tool_choice"] not in ("auto", {"type": "function", "name": "read_planning_section"})
                     or (body["tool_choice"] != "auto" and request.role != "PLANNER")
-                    or body["tools"] != local_tool_definitions(request.role)
+                    or body["tools"] != local_tool_definitions(request.role, plants_from_tools(body["tools"]))
                     or len(input_items) != 1 or input_items[0].get("role") != "user"):
                 raise ValueError
             payload = json.loads(input_items[0]["content"])
@@ -340,7 +353,9 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
         context = build_context(review, role=role, now=now or datetime.now(timezone.utc))
         # The Gateway retains the verified Brief. Selection needs identity and
         # provenance, not the answer values it is supposed to retrieve.
-        routing = role == "PLANNER" and selection_mode == "auto"
+        # Copilot record profile (Owner decision 2026-12-05): the Buyer also routes from identity only,
+        # because its full context no longer fits one request; it reads sections through its own tool filter.
+        routing = selection_mode == "auto" and (role == "PLANNER" or review._draft.profile == "copilot")
         if routing:
             routing_context = {key: context[key] for key in (
                 "context_schema_version", "context_id", "role", "planning_run_id",
@@ -362,7 +377,7 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
                 "instructions": PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS,
                 "input": [{"role": "user", "content": user_input}],
                 "text": {"format": {"type": "text"}},
-                "tools": local_tool_definitions(role),
+                "tools": local_tool_definitions(role, _review_plants(review)),
                 "tool_choice": ("auto" if selection_mode == "auto" else
                                 {"type": "function", "name": "read_planning_section"}),
                 "parallel_tool_calls": False, "truncation": "disabled",
@@ -457,7 +472,8 @@ def parse_selection(response: GenerationHTTPResponse,
             continue
         if item.get("type") == "function_call":
             try:
-                validate_local_tool_call(item.get("name"), item.get("arguments"), role=request.role)
+                validate_local_tool_call(item.get("name"), item.get("arguments"), role=request.role,
+                                         plants=plants_from_tools(json.loads(request.wire)["tools"]))
             except LocalToolRejected as exc:
                 raise Stage6Rejected(exc.code) from None
             if (not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", str(item.get("call_id")))

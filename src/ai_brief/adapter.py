@@ -119,7 +119,10 @@ def load_context(harness: SyntheticHarness, context: SyntheticContext | None, *,
     try:
         snapshot = harness.snapshot(context)  # authorization precedes all loader IO
         m, tables = json.loads(dict(snapshot)['run_manifest']), _tables(dict(snapshot))
-        if m['Data_Mode'] != 'SYNTHETIC_DEMO':
+        # A published user upload is admitted only through the published-run harness (Copilot item 9c);
+        # the Brief builder still accepts it only for the Copilot record profile.
+        if m['Data_Mode'] != 'SYNTHETIC_DEMO' and not (
+                m['Data_Mode'] == 'USER_DATA' and getattr(harness, '_fixture_id', None) == 'published_run'):
             raise SourceBlocked('Only approved synthetic data is supported')
         validate_comparison_input(ComparisonInput(m,tables,context.scenario))
         for artifact, name in ARTIFACT_TABLES.items():

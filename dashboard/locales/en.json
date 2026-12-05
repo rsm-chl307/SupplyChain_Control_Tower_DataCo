@@ -671,5 +671,6 @@
   "risk.product.no_problem_weeks": "Demand was met in its own week in every week.",
   "risk.product.weekly_table": "Weekly details (with plant utilization)",
   "risk.product.plant_short": "Plant short of capacity",
-  "risk.product.scenarios_title": "This product in each scenario"
+  "risk.product.scenarios_title": "This product in each scenario",
+  "shell.data.ai_notice": "When you use the AI Decision Copilot, the system sends a summary of this data's plan results (for example product names, demand and backlog quantities and plant capacity) to an external AI service. The raw CSV files are not sent. Do not upload confidential files or files containing personal data."
 }
