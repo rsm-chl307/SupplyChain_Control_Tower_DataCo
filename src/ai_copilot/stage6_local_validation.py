@@ -29,7 +29,9 @@ from src.ai_copilot.metric_catalog import (
 )
 
 
-MAX_INPUT_TOKENS = 8_000
+# Owner decision 2026-12-05: tool requests may be 64,000 bytes, and the per-question reserve is computed
+# with 64,000 input tokens, so the reported-usage ceiling matches it (was 8,000, which rejected the larger brief).
+MAX_INPUT_TOKENS = 64_000
 # Owner decision 2026-12-05: 8,000 so a 6,000-character DECISION answer fits (was 2,500).
 MAX_OUTPUT_TOKENS = 8_000
 MAX_RESPONSE_BYTES = 262_144

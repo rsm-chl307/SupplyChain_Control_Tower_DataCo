@@ -167,7 +167,7 @@ class Stage6LocalRequestTests(unittest.TestCase):
         self.assertEqual(verify_offline_count(req, good), 100)
         for bad in (replace(good, source="REAL_API"),
                     replace(good, request_sha256="0" * 64),
-                    replace(good, input_tokens=8001)):
+                    replace(good, input_tokens=64001)):
             with self.subTest(bad=bad.source):
                 with self.assertRaisesRegex(Stage6Rejected, "COUNT_EVIDENCE_INVALID"):
                     verify_offline_count(req, bad)
@@ -183,6 +183,9 @@ class Stage6LocalRequestTests(unittest.TestCase):
         message = {"type": "message", "role": "assistant", "status": "completed",
                    "content": [{"type": "output_text", "text": "No lookup needed."}]}
         self.assertEqual(parse_selection(response([message]), req).text, "No lookup needed.")
+        # Owner decision 2026-12-05: a richer Copilot brief reports more than 8,000 input tokens; up to 64,000 is valid.
+        large = response([function()], usage={"input_tokens": 20000, "output_tokens": 30, "total_tokens": 20030})
+        self.assertEqual(parse_selection(large, req).function_call["name"], "read_planning_section")
 
     def test_invalid_or_unauthorized_output_fails_closed(self):
         planner = self.request()
@@ -196,6 +199,8 @@ class Stage6LocalRequestTests(unittest.TestCase):
             (response([function()], status="incomplete"), planner, "RESPONSE_INVALID"),
             (response([function()], usage={"input_tokens": 100, "output_tokens": 8001,
                                           "total_tokens": 8101}), planner, "USAGE_INVALID"),
+            (response([function()], usage={"input_tokens": 64001, "output_tokens": 10,
+                                          "total_tokens": 64011}), planner, "USAGE_INVALID"),
         ]
         for item, req, code in bad:
             with self.subTest(code=code):

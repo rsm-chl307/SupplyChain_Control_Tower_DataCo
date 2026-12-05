@@ -275,3 +275,9 @@ Offline validator tests with fixed cases.
   identical to the baseline; Brief/Copilot/UI group only the known pre-existing failures. Live evaluation runner:
   `scripts/run_copilot_accuracy_evaluation.py` (zh UI, request-count cap, `score_answer`). Next: Owner Reboot,
   then evaluation rounds 1 and 2.
+- 2026-12-05 — **Live pilot finding and fix:** the first live question (P01) failed closed with `EX_USAGE_INVALID`.
+  Cause: the reported-usage ceiling `stage6_local_validation.MAX_INPUT_TOKENS` was still 8,000, while the copilot
+  brief plus tool result is about 10,000–12,000 input tokens. The ceiling is now 64,000, the value the approved
+  per-question reserve already uses (2 × 64,000 input tokens). No other limit changed. Offline end-to-end probe on the
+  extended demo (usage reported as wire bytes / 3): Planner and Buyer answers pass. Tests: stage 6/7, cloud service and
+  record-profile files OK (53); AI group identical to the baseline. The pilot request counts toward the 60-request cap.

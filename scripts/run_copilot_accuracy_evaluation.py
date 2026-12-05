@@ -57,7 +57,7 @@ FAILURE_MARKERS = (  # zh-TW locale texts of dashboard/copilot_view.py -> outcom
 NOT_SENT = {"RATE_LIMITED", "BUDGET_REACHED", "SESSION_LIMIT", "ACCESS_DENIED", "CONFIG_ERROR", "UI_ERROR"}
 
 
-def app_frame(page, timeout: float = 240.0):
+def app_frame(page, timeout: float = 480.0):
     end = time.time() + timeout
     while time.time() < end:
         for frame in page.frames:
@@ -83,7 +83,7 @@ def wait_for(frame, pattern: str, timeout: float = 90.0) -> bool:
 
 
 def ask_button(frame):
-    return frame.get_by_role("button", name=re.compile(r"^詢問 AI$"))
+    return frame.get_by_role("button", name=re.compile(r"詢問 AI$"))
 
 
 def choose_scenario(frame, scenario: str) -> None:
