@@ -15,6 +15,29 @@ below is a faithful English rendering.
 5. **Any live API call (including the evaluation in item D) needs fresh Owner authorization for that run.**
    Do not read Cloud Secrets or credentials. The test password is only passed via `APP_TEST_PASSWORD`.
 
+## Owner decisions (2026-12-05, after the recommendation)
+
+The Owner approved the recommendations with these changes. These are the binding numbers.
+
+| Item | Decision |
+| --- | --- |
+| Answer length caps (`DEPTH_BUDGETS` DIRECT / ANALYTICAL / DECISION) | **1,400 / 3,600 / 6,000 characters** (Owner's numbers, larger than proposed) |
+| Tool turns per question (`TOOL_TURNS`) | 2 → **3** |
+| Tool input per turn (`TOOL_MAX_INPUT_BYTES`) | 32,000 → **64,000 bytes**; `MAX_INPUT_BYTES` and session byte limits scaled to match |
+| Output per turn | Proposed "unchanged 2,500 tokens", but 6,000 Chinese characters need about 6,000+ tokens. **Open point:** raise the explanation-turn output cap so a DECISION answer fits; this raises the per-question reserve above US$0.03 (see questions below). |
+| Per-question reserve cap | US$0.03 approved (to revisit with the output point above) |
+| Daily question limit | unchanged (30) |
+| Copilot data source | **Approved:** the active run shown on screen (auto-loaded extended demo or an uploaded/planned run); engine summaries only, no raw CSV; password gate unchanged |
+| Upload-page notice (zh) | 使用 AI 決策輔助（Copilot）時，系統會把這份資料的規劃結果摘要（例如產品名稱、需求與欠單數量、工廠產能）傳送給外部 AI 服務處理。原始 CSV 檔不會被傳送。請勿上傳機密或含個人資料的檔案。 |
+| Demo notice (zh), replaces the old sentence | 這是作品集展示版。Copilot 會讀取目前畫面上的規劃結果（內建示範資料或你上傳的資料），並把摘要傳送給外部 AI 服務。AI 不會自行執行任何動作，回答中的數字都會和規劃結果核對。 |
+| Evaluation data | **Extended demo only** (skip the small demo): Baseline plus stress scenarios |
+| Evaluation design | about 30 questions, expected answers computed by code from engine outputs and saved before any AI call; scorer compares entities and numbers with tolerance |
+| Live evaluation authorization | **Authorized: 2 runs (current settings, then new settings), 60 requests total, ceiling US$1.50.** The authorization covers only this evaluation. The Cloud test password still has to be supplied by the Owner via `APP_TEST_PASSWORD` at run time. |
+
+Work order: A (display) → B (answer quality) → C (limits + data source + notices) → D (question bank offline,
+then baseline run with the current settings, then the run with the new settings). The baseline run must use the
+deployed settings from before C, so run it before releasing C, or record that it was skipped.
+
 ## Owner requests
 
 | # | Request | Approval status |
