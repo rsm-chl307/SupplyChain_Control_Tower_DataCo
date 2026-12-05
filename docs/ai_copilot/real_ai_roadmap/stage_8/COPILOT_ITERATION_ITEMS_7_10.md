@@ -250,3 +250,11 @@ Offline validator tests with fixed cases.
   locale and upload-workflow failures (the 3 upload-workflow failures fail identically on the committed code).
   New tests: `test_copilot_record_profile` (7), `test_copilot_accuracy_bank` (4), all pass.
   Still to do: live evaluation runner, release (after Owner decisions), what-if plant enum, optional C1b.
+- 2026-12-05 — **Owner decisions (what-if and evaluation):**
+  - What-if bounds relaxed as recommended: plant = any plant of the current plan (enum built per run);
+    demand multiplier **0.0–1.5** (−100 % to +50 %); capacity multiplier **0.0–1.0** (−100 % to 0 %); data =
+    packaged demos **and** published user uploads. Upper bounds stay (no unbounded values).
+  - Evaluation: no "before" run on the old deployment; after release run the 30-question bank **twice**
+    (round 1 accuracy, round 2 repeat for stability), 60 requests, ceiling US$1.50 (authorized earlier).
+  - Owner changed Cloud Secret `AI_SESSION_ESTIMATED_USD_LIMIT` to **0.35** (reported by the Owner, not read).
+  - Owner allows releasing the new version after the change; tell the Owner when a Reboot is needed.
