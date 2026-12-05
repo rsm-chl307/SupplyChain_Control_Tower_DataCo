@@ -1,0 +1,90 @@
+# Copilot iteration items 7–10 (Owner request, 2026-12-05)
+
+Status: **recorded, not started.** Written before the session's weekly usage limit ran out, so the next
+session can resume without the chat history. The Owner's original wording is in Chinese; the summary
+below is a faithful English rendering.
+
+## Resume checklist (read first)
+
+1. Repo state at hand-off: main `a373057` (pushed). App (Demo) release `eaecc17` = main `063baaa`
+   (single-product dashboard). Working tree clean except this file and its memory pointer.
+2. Release procedure, constraints and test commands: see memory files and `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x / §10.y.
+3. Iteration round rules still apply: preliminary checks, **no commit until the Owner says "release"**
+   (Owner says e.g. 「發佈到app上」), then commit + Demo release + record + ask for full Reboot.
+4. Work order proposed below (A → B → C → D). Items A and B need no live API call.
+5. **Any live API call (including the evaluation in item D) needs fresh Owner authorization for that run.**
+   Do not read Cloud Secrets or credentials. The test password is only passed via `APP_TEST_PASSWORD`.
+
+## Owner requests
+
+| # | Request | Approval status |
+| --- | --- | --- |
+| 7 | Successful AI answers should not show "(數字已核對 / numbers verified)" after the heading. | Approved (display) |
+| 8 | Remove the small "AI 用量: input=…, output=… · 預估保留費用…" line under answers. | Approved (display) |
+| 9a | Answers are too conservative. Asked "which products are at risk in this scenario?", the answer named "P-2"/"P-1", which reads like plants, and said P-1 had capacity shortage (unmet workload 10.0) but was not At Risk, which the Owner could not understand. | Needs diagnosis |
+| 9b | Owner allows more tokens so the Copilot can give more valuable answers. | Approved by Owner; exact limits to be proposed |
+| 9c | Copilot may read real planning data (any uploaded and planned run). Upload page must add a notice that uploaded data may be sent to the AI service/database. Update the demo notice 「示範說明：這是作品集展示版，Copilot 只使用內建的示範資料。AI 不會自行執行任何動作，也看不到正式的規劃資料。」 accordingly. | Approved by Owner (changes the Stage 8 Copilot data scope) |
+| 9d | Question: besides suggested questions, what differs between the Planner and Buyer roles? | Answer below |
+| 10 | Raise input/output limits (Owner believes limits hurt accuracy). Build a validation system for answer accuracy, or strengthen the existing one: **ground truth must be fixed first, computed independently of the AI; the AI then answers the question; never score with numbers the AI produced.** | Approved by Owner; live runs need per-run authorization |
+
+## Findings so far (for the next session to verify)
+
+- **9a naming:** the small demo (`examples/planning/synthetic_demo/`) has products `1` and `2` and a single
+  plant `P1`. "P-2"/"P-1" in the answer are therefore product IDs written like plant codes. Fix: have the
+  answer use `Product_Name (Product Card Id)` and never a `P-` prefix for products (prompt + validator rule).
+- **9a "unmet workload but not At Risk":** unmet workload is a capacity shortfall in production. A product
+  can still meet its demand from opening inventory or receipts, so it is not At Risk under the frozen rules
+  (`src/planning_risk.py`: At Risk = fulfillment < 100 %, unfulfilled > 0, ending backlog > 0 or lost
+  sales > 0). The answer should explain this in plain words, or show the risk category with its reason
+  (`Risk_Reason`) instead of raw unmet workload. Verify against the engine output before changing anything.
+- **9d role difference (current code):** `src/ai_copilot/local_tool_contracts.py`.
+  - Planner: all read sections, plus the planning tools limited to Planner (lines ~112–125, including the
+    what-if simulation tool).
+  - Buyer: `capacity_analysis` section removed (`BUYER_SECTIONS`); a Buyer question about capacity is refused
+    (`ROLE_FORBIDDEN`) and the what-if tools are not offered.
+  - So the difference is tool/data access, not only suggested questions.
+- **Current limits** (`src/ai_copilot/cloud_ai_service.py`): `MAX_OUTPUT_TOKENS = 500`,
+  `MAX_INPUT_BYTES = 30_000`, `TOOL_MAX_INPUT_BYTES = 32_000`, `MAX_OUTPUT_BYTES = 16_000`,
+  `SESSION_REQUEST_LIMIT = 8`, `SESSION_INPUT_BYTES_LIMIT = 240_000`, `TOOL_TURNS = 2`.
+  Answer length is also capped by `DEPTH_BUDGETS` (DIRECT 350 / ANALYTICAL 900 / DECISION 1400 characters)
+  in `src/ai_copilot/metric_catalog.py`. Stage 6 (offline/local) limits are in `stage6_live_budget.py` and
+  `decision_prep.py` and are separate; do not change them unless needed.
+- **Existing evaluation:** `docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/CLOUD_AI_EVAL_QUESTIONS_V1/V2.json`
+  and the Stage 8 run reports (`STAGE8_CLOUD_AI_EVALUATION_*`, `STAGE8_RUN3_EVALUATION_REPORT.md`). Check
+  how expected answers are produced there before building a new set.
+- UI strings for items 7/8/9c: `dashboard/copilot_view.py` (`tool_verified`/answer heading near line 137,
+  "AI 用量" near line 100, demo notice near line 50).
+
+## Proposed plan
+
+**A. Display (items 7, 8)** — remove the "(numbers verified)" suffix and the usage/cost caption from the
+answer view; keep usage in logs/ledger. Update tests that assert these strings.
+
+**B. Answer quality without a live call (item 9a)** — product naming rule; add risk category and reason to
+the facts the AI receives for "which products are at risk" questions; explain unmet workload vs At Risk.
+Offline validator tests with fixed cases.
+
+**C. Limits and data scope (items 9b, 9c, 10 limits)** — proposal to confirm with numbers before coding:
+- `MAX_OUTPUT_TOKENS` 500 → 1,500; `DEPTH_BUDGETS` roughly ×2; `TOOL_MAX_INPUT_BYTES` 32,000 → 64,000;
+  `MAX_INPUT_BYTES` 30,000 → 60,000; session byte limit scaled to match. Report the cost per request at the
+  current model price before and after.
+- Copilot reads the active run (packaged demo, extended demo or uploaded run) instead of only the small demo.
+  This is an architecture change to the Copilot data source: write the design (which artifacts, size limits
+  for 24+ products, how the brief is built) and confirm with the Owner before implementing.
+- Upload page notice + new demo notice text (zh and en).
+
+**D. Validation system (item 10)** — ground truth first:
+1. A question bank where every expected answer is computed by code from the engine outputs (e.g. the set
+   of At Risk products, top bottleneck plant, fulfillment rate per scenario), for the small demo, the
+   extended demo and one stress scenario.
+2. The AI answers each question through the normal Cloud path.
+3. A scorer compares the answer's cited facts and named entities with the expected answer (set match,
+   numeric tolerance), and never uses AI-produced numbers as the reference.
+4. Report accuracy per question type and role; keep reports in `docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/`.
+5. Steps 2–4 need a live run: ask the Owner for authorization, request count and USD ceiling first.
+
+## Questions to batch for the Owner (at the end, not blocking A/B)
+
+1. Confirm the proposed new limits and the per-request cost ceiling.
+2. Confirm the Copilot data-source design for uploaded runs and the exact upload notice wording.
+3. Authorize the first live evaluation run (number of requests and USD ceiling).
