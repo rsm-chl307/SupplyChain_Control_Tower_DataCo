@@ -154,3 +154,32 @@ Offline validator tests with fixed cases.
   Copilot uses it when the active run is the extended demo; what-if plant enum from the run (P1/P2/P3); brief
   carries product names, distinct product/plant aliases, `Risk_Reason`; check brief/tool result sizes for 24 products
   against 64,000 bytes. Then C2b uploaded runs (harness from in-memory upload payloads, `USER_PROVIDED`), then C3 notices.
+- 2026-12-05 — **C2a started; key finding on answer quality.**
+  - Done, not committed: `src/synthetic_context.py` accepts `fixture_id='extended_v1'` (pinned SHA-256 of all 9 files in
+    `examples/planning/synthetic_realistic`). A Baseline brief from it validates with the default settings (8 s).
+  - **Main cause of "too conservative" answers:** `src/ai_brief/builder.py` `build_draft(max_records=2)` keeps at most
+    **2 records per section** (allowed 1–4). `risk_analysis` interleaves product risk and driver rows, so the AI sees
+    **one product and one driver**. That, not the token caps, is why it named only one product.
+  - Measured with `max_records=60` on the extended demo (Baseline): section sizes risk 60 rec / 24 KB, capacity
+    49 / 20 KB, inventory 60 / 28 KB, service 17 / 10 KB; but `source_manifest` holds one ~600-byte entry per record
+    (242 entries, 148 KB), total brief 241 KB versus `contract.MAX_BYTES` 32 KiB and schema `source_manifest.maxItems`
+    100, `records.maxItems` 64.
+  - Plan (not implemented; the builder change was reverted to keep the tree consistent):
+    1. A named record profile, e.g. `profile='copilot'`, stored on `DraftBrief` and reused by `validate_draft`
+       (which rebuilds the draft to compare). Per-section limits: risk_analysis 48 with all `risk` rows first
+       (24 products) then drivers; capacity_analysis 49; service_analysis 17; inventory_analysis about 24;
+       data_quality 8; system_limitations 7; planning_summary 3. Default `compact` keeps today's behaviour so offline
+       Stage 5/6 cases and their pinned digests do not change.
+    2. Copilot profile size caps: brief max about 256 KiB, `source_manifest.maxItems` about 256 (schema made
+       profile-aware). Each tool result is one section (largest about 24–28 KB), below the 64,000-byte tool input.
+    3. **Buyer blocker:** `prepare_selection_request` sends identity plus `source_refs` for the Planner, but the **full
+       context built from the brief for the Buyer** (`routing_context = context`). With the larger brief the Buyer
+       selection request would exceed 64,000 bytes. Fix to design: give the Buyer the same identity-only routing
+       context and let it read sections through the tool (Buyer section filter already exists). Check Stage 8 Buyer
+       docs (`STAGE8_BUYER_FAILURE_DIAGNOSIS.md`) for why the Buyer got the full context before changing it.
+    4. Add `Risk_Reason` (text) and product names to `risk` records: needs contract `KINDS['risk']` fields, privacy rules
+       in `validation._privacy` / adapter (Product Name is currently excluded on purpose), and fact validation for text
+       values. Use distinct alias prefixes for products and plants (item B).
+    5. Copilot view: choose `extended_v1` when the active run is the extended demo (`dashboard/copilot_view.py`
+       `create_temporary_context`), what-if `plant_id` enum from the run (now hard-coded `["P1"]` in
+       `local_tool_contracts.py`).
