@@ -1,6 +1,6 @@
 # Copilot iteration items 7–10 (Owner request, 2026-12-05)
 
-Status: **recorded, not started.** Written before the session's weekly usage limit ran out, so the next
+Status: **A done (uncommitted in the working tree, `dashboard/copilot_view.py`); B–D not started.** Written before the session's weekly usage limit ran out, so the next
 session can resume without the chat history. The Owner's original wording is in Chinese; the summary
 below is a faithful English rendering.
 
@@ -111,3 +111,11 @@ Offline validator tests with fixed cases.
 1. Confirm the proposed new limits and the per-request cost ceiling.
 2. Confirm the Copilot data-source design for uploaded runs and the exact upload notice wording.
 3. Authorize the first live evaluation run (number of requests and USD ceiling).
+
+## Progress log
+
+- 2026-12-05 — **A done, not committed** (iteration rule: commit only on release). `dashboard/copilot_view.py`:
+  heading `ai_tool_answer` is now "AI answer / AI 回答"; the token usage and cost-estimate captions were removed
+  from both the tool answer and the brief view (labels kept in the dictionary, unused). Tests: copilot UI tests
+  `test_stage7_copilot_real_ui`, `test_stage6_cloud_provider`, `test_ai_copilot_locale` give the same result
+  before and after (1 failure + 9 errors, all pre-existing from the removed Copilot page). Next: B.
