@@ -183,3 +183,70 @@ Offline validator tests with fixed cases.
     5. Copilot view: choose `extended_v1` when the active run is the extended demo (`dashboard/copilot_view.py`
        `create_temporary_context`), what-if `plant_id` enum from the run (now hard-coded `["P1"]` in
        `local_tool_contracts.py`).
+- 2026-12-05 (session 2) — **Copilot record profile, B, C2a and C3 implemented, not committed.**
+  - `src/ai_brief/builder.py`: `build_draft(..., profile='compact'|'copilot')`; `DraftBrief.profile`;
+    `COPILOT_SECTION_RECORDS` (risk 48, capacity 49, service 17, inventory 24, data_quality 8, limitations 7,
+    summary 3, root cause 8, comparison 12); risk rows first. `identifier_aliases()`: compact keeps `P-n`;
+    copilot uses `PRD-n` products and `PLT-n` plants (item B). Copilot risk rows use new kind `risk_detail`
+    (adds `Product_Name`, `Risk_Reason`, `Current_Demand_Unfulfilled_Qty`, `Ending_Inventory`).
+  - `contract.py`: `PROFILE_LIMITS` compact 32 KiB / 100 sources, copilot 256 KiB / 256 sources; alias pattern allows
+    `PRD-`/`PLT-`. `validation.py` and `workflow.prepare_brief` pass the profile; `preview.py` profile size limit.
+  - `decision_prep.build_context`: profile size limit. `stage6_local_validation`: for the copilot profile the Buyer
+    also routes from identity only (selection wire 4.1 KB; Planner 5.3 KB); `verify_tool_request` accepts it only with
+    the routing instructions and the exact identity-only projection.
+  - `local_tool_gateway`: one section up to 64 records for the copilot profile (4 for compact); scenario inspection
+    uses the same profile. `local_tool_contracts`: `TOOL_RESULT_MAX_BYTES` 40,960 (was 16,384). `local_whatif` uses
+    the profile's aliases.
+  - Measured (extended demo, all four scenarios): brief 173–177 KB, 158 sources, 24 risk rows; risk section tool result
+    21 KB. An answer citing `Product_Name`, `Risk_Category` and `Ending_Backlog` passes `structured_answer_check`.
+    Compact brief unchanged (16,562 bytes, same as before), so offline cases and digests are unaffected.
+  - UI: `scenario_planning_app._copilot_dataset(run)` → `render_copilot(dataset=...)`; extended demo maps to
+    `extended_v1`, other plans to `v1_1` (until C2b). `copilot_view._brief_profile()` uses `copilot` only when
+    `AI_REAL_PROVIDER_ENABLED` is true (the simulated path sends one full context and keeps `compact`).
+  - C3: Owner-approved demo notice (`scope`) and `ai_real_scope` updated; upload page shows `shell.data.ai_notice`.
+    **The new demo notice mentions uploaded data, so C2b must land before release** (or the wording must wait).
+  - Remaining: C2b uploaded runs; what-if plant enum still `P1` only (`local_tool_contracts` + `local_whatif`);
+    C1b second tool call; D evaluation; new unit tests for the profile (builder, Buyer routing, gateway 64-record
+    bound, aliases); full test comparison; docs (Stage 8 design note on the alias/privacy change).
+- 2026-12-05 (session 2, later) — **C2b uploaded runs implemented, not committed.**
+  - The raw upload CSVs are deleted after planning (`_user_csv_upload_workflow` uses a temporary folder), so the
+    harness cannot re-run them. New admission `SyntheticHarness(fixture_id='published_run', run_dir=...)` copies the
+    published Run (manifest + artifacts) into its own workspace and re-checks every artifact SHA-256, row counts,
+    lifecycle and comparison inputs (`_inspect`); Data_Mode `SYNTHETIC_DEMO` or `USER_DATA` only for this admission.
+    **Design change** to the "no path import API" rule of `SyntheticHarness`: only trusted app code passes the
+    folder, which `_active_run` already resolved through `resolve_published_run`.
+  - `contract.PROFILE_DATA_MODES`: compact = SYNTHETIC_DEMO; copilot = SYNTHETIC_DEMO + USER_DATA. Schema enums allow
+    `USER_DATA` / `USER_PROVIDED`. Builder, adapter (only via `published_run`) and gateway apply it. The compact
+    profile still blocks USER_DATA.
+  - UI: `_copilot_dataset(run)` returns `('published_run', run_dir)` for USER_DATA runs; `copilot_view` stores
+    `published_run:<dir>` and creates the harness from it.
+  - Fail-closed limits that remain for real uploads: demand coverage must be fully OBSERVED (no UNKNOWN weeks), and
+    only the reviewed assumption/warning/limitation texts are accepted, so uploads with other assumptions (for
+    example capacity calibration or zero inventory defaults) are BLOCKED with the generic message. What-if stays
+    demo-only (`local_whatif` requires SYNTHETIC_DEMO and plant P1).
+  - Tests: `tests/test_copilot_record_profile.py` (6 tests): extended brief lists 24 products with names and reasons and
+    separate aliases (14 At Risk, same as the Risks page); compact unchanged; both roles route from identity only;
+    one tool call returns the full risk section and a named answer validates, an invented name is rejected; a
+    USER_DATA upload is read with the copilot profile and refused by compact; tampered artifact or missing folder rejected.
+- 2026-12-05 (session 2, later) — **Alias display and D step 1 done, not committed.**
+  - `builder.alias_display_labels(bundle, profile)` and `copilot_view._alias_labels/_resolve_aliases`: answers show
+    `PRD-6` as "Performance T-Shirt (1006)" and `PLT-1` as "P1" (display only; the AI still sees aliases).
+    Prompt also asks the AI to write `Product_Name` exactly, untranslated (needed for zh answers and scoring).
+  - `src/ai_copilot/accuracy_bank.py` + `scripts/build_copilot_accuracy_bank.py` →
+    `docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/COPILOT_ACCURACY_BANK_V1.json`: 30 questions (20 Planner,
+    6 Buyer, 4 safe declines; EN/ZH), expected answers computed from engine outputs of the extended demo before any
+    AI call (14 At Risk, Combined Stress 17, fulfillment 94.14 %, P1 13 short weeks, P3 58.3 %, ...). Scorer:
+    sets by recall and precision over all product names, numbers with rounding tolerance (0.15 pp for rates,
+    max(0.5, 0.5 %) for quantities), entities by name, declines pass when no planning number is presented.
+    Tests `tests/test_copilot_accuracy_bank.py` (4).
+  - **Not done for D:** the live runner. `scripts/run_stage8_cloud_ai_evaluation.py` targets the old English UI
+    and read spend from the usage caption removed in item A. A new runner must drive the zh-default Overview
+    Copilot, choose role and scenario, read the rendered answer, cap spend by request count (reserve ≤ US$0.021
+    per question, 60 questions ≤ US$1.26 < US$1.50), and call `score_answer`.
+  - **Baseline-run problem:** the deployed app (Demo `eaecc17`) lets the Copilot read only the small demo, so a
+    "current settings" run on the extended demo is impossible. Owner decision needed (options in the final report).
+- 2026-12-05 (session 2, end) — **Regression check:** AI group (29 files) identical to the pre-change baseline
+  (16 pre-existing failures/errors). Brief/Copilot/UI group: only pre-existing `KeyError: 'copilot'` (removed page),
+  locale and upload-workflow failures (the 3 upload-workflow failures fail identically on the committed code).
+  New tests: `test_copilot_record_profile` (7), `test_copilot_accuracy_bank` (4), all pass.
+  Still to do: live evaluation runner, release (after Owner decisions), what-if plant enum, optional C1b.
