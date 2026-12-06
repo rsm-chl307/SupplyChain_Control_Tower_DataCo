@@ -78,7 +78,7 @@ shown comes from the published engine outputs (`allocation_result`, `capacity_po
 - [x] Plan recorded (this file).
 - [x] Implementation (`dashboard/scenario_planning_app.py`, `dashboard/ui_shell.py`, locale catalogs, in-app user guide).
 - [x] Review and fixes (see below).
-- [ ] Release and Owner Reboot.
+- [x] Release: main `b9bb67f`, Demo `e38187c` (93 files, fresh-clone manifest check 0 mismatches). Owner Reboot pending.
 
 ## Implementation notes
 
