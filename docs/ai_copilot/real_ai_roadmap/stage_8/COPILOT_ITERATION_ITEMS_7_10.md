@@ -306,3 +306,8 @@ Offline validator tests with fixed cases.
   changed): the existing pairwise average accepts rounding, so for example (0 + 31) ÷ 2 = 15.5 verifies a shown "15".
   Tests: `test_group_count_share_and_sum_are_recomputed`; related files OK (83). No evaluation budget is left
   (85/85 used); a new live check needs a new authorization.
+- 2026-12-06 — Owner keeps the count calculation, rebooted Demo `6546394`, and authorized a retest of the 11 questions
+  that failed in Round 2 (11 requests, upper bound US$0.23).
+- 2026-12-06 — **Retest of the 11 Round 2 failures (Demo `6546394`): 9/11 correct** (P05 after manual review).
+  Combined with Round 2: about 27/30 correct; P06 `FACT_DUPLICATE`, P11 output limit, P17 unscorable. No wrong number
+  shown. Total requests 96, upper bound US$2.00. Report: `evaluation/COPILOT_ACCURACY_RETEST3_REPORT.md`.

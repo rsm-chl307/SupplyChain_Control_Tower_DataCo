@@ -1,0 +1,252 @@
+{
+ "bank": "copilot-accuracy-bank-v1",
+ "round": 3,
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "dataset": "examples/planning/synthetic_realistic",
+ "spend_basis": "request count x reserve ceiling US$0.0208",
+ "started_at_utc": "2026-12-06T03:32:19.252298+00:00",
+ "results": {
+  "P01": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 24.5,
+   "answer_text": "The Baseline risk analysis classifies these products as At Risk: Performance T-Shirt, Hiking Boot, Running Shorts, Casual Sneaker, Thermal Base Layer, Kids Sandal, Compression Socks, Sleeping Bag, Camp Stove, Folding Chair, Cooler Box, Water Filter, Fitness Tracker Strap, and Yoga Mat. [1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21][22][23][24][25][26][27][28] （解讀） This suggests the most pressing exposure is inadequate production coverage translating into service shortfalls and remaining backlog: for example, Hiking Boot has a demand fulfillment rate of 79.03%, ending backlog of 75.48, and production coverage of 33.91%; Casual Sneaker has 62.5% fulfillment, backlog of 108, and 24.56% coverage; Thermal Base Layer has 17.86% fulfillment, backlog of approximately 69, and 3.18% coverage. [29][30][31][32][33][34][35][36][37] （解讀） A driver record for P1 on 2017-04-23 also shows a capacity shortage, utilization at 100%, and plant-week unmet workload of 496.3; Hiking Boot accounts for 188.7 of product unmet workload in that week. This suggests constrained plant capacity is a contributor to the product risks, with potential to leave demand unmet and backlog outstanding. [38][39][40][41][42][43]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "recall 14/14; extra []"
+   },
+   "id": "P01",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Baseline scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:33:37.359386+00:00"
+  },
+  "P05": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 38.3,
+   "answer_text": "複合壓力情境下，風險分析列為 At Risk 的產品有：Performance T-Shirt（At Risk）、Running Shorts（At Risk）、Hiking Boot（At Risk）、Casual Sneaker（At Risk）、Thermal Base Layer（At Risk）、Sleeping Bag（At Risk）、Kids Sandal（At Risk）、Compression Socks（At Risk）、Water Filter（At Risk）、Camp Stove（At Risk）、Trekking Poles（At Risk）、Cooler Box（At Risk）、Folding Chair（At Risk）、Sports Cap（At Risk）、Fitness Tracker Strap（At Risk）、Rain Jacket（At Risk）及 Yoga Mat（At Risk）；另有 Trail Running Shoe（Watch）、Road Running Shoe（Watch）、Camping Tent（Watch）和 Duffel Bag（Watch）。 [1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21][22][23][24][25][26][27][28][29][30][31][32][33][34][35][36][37][38][39][40][41][42] （解讀） 這些分類顯示風險程度不一：例如 Performance T-Shirt 有 968.9833333333332 單位需求未於需求週滿足、期末積壓 606.8166666666667，需求滿足率為 55.7%；Hiking Boot 則有 349.8 單位未於需求週滿足，期末積壓 322.78000000000003。這表示部分產品面臨持續積壓與服務缺口，而不只是監控訊號。 [43][44][45][46][47] （解讀） 瓶頸線索是 P1 在 2017-04-23 這一週出現產能短缺，產能利用率為 100%，未滿足工作量為 1787.4800000000002；同週相較 Baseline 的產能減少 58.80000000000001。這提示產能受限很可能是多項產品缺口的重要成因，規劃上可優先檢視該廠該週的工作負荷與高未滿足需求產品的排程。 [48][49][50][51][52][53]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.8947,
+    "detail": "recall 17/17; extra ['Camping Tent', 'Duffel Bag', 'Road Running Shoe', 'Trail Running Shoe']"
+   },
+   "id": "P05",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "複合壓力情境下哪些產品有風險？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:34:19.859119+00:00"
+  },
+  "P06": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 35.3,
+   "reject_ref": "EX_FACT_DUPLICATE",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P06",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Demand_Surge scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:34:58.318468+00:00"
+  },
+  "P07": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 13.8,
+   "answer_text": "Performance T-Shirt is the highest-risk product in the Baseline, ranked 1 and categorized as At Risk. [1][2][3] （解讀） This suggests material service pressure: its demand fulfillment rate is 93.5%, and 81 units of backlog remain at horizon end. [4][5]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "named ['Performance T-Shirt']"
+   },
+   "id": "P07",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "Which product is the highest risk in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:35:14.780740+00:00"
+  },
+  "P10": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 16.9,
+   "answer_text": "The total Baseline ending backlog is 449.48 units, summed across the product-level ending backlog values in the result. [1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21][22][23][24]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P10",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the total ending backlog in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:35:40.861220+00:00"
+  },
+  "P11": {
+   "outcome": "OUTPUT_LIMIT",
+   "latency_seconds": 18.4,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (OUTPUT_LIMIT)"
+   },
+   "id": "P11",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境的生產涵蓋率是多少？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:36:03.432272+00:00"
+  },
+  "P13": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.3,
+   "answer_text": "基準情境中，P1 的產能利用率最高，為 92.17%；P2 為 80.63%，P3 為 58.27%。 [1][2][3] （解讀） 這表示 P1 是最吃緊的工廠；其利用率偏高，且有未滿足工作量，顯示產能壓力已造成工作量無法承接。 [1][4]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "named ['P1']"
+   },
+   "id": "P13",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "基準情境中哪一座工廠產能最吃緊？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:36:27.580188+00:00"
+  },
+  "P19": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.3,
+   "answer_text": "Casual Sneaker 的期末欠單為 108 件。 [1]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P19",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Casual Sneaker 的期末欠單是多少？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T03:36:43.549098+00:00"
+  },
+  "P20": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 17.0,
+   "answer_text": "Performance T-Shirt is classified as At Risk. Across the planning horizon, 224.0 units were unfulfilled in their demand week, 81.0 units of backlog remain, demand fulfillment is 93.5%, and unmet production workload is 134.4 EqWU. [1][2][3][4][5] （解讀） This suggests a capacity constraint is contributing to the risk: in the week dated 2017-04-23, the plant had a capacity shortage and utilization was 1.0, while 48.6 EqWU of Performance T-Shirt workload went unmet. That weekly record points to limited capacity to fulfill demand when needed, consistent with the product’s unfulfilled demand and remaining backlog. [6][7][8][9]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P20",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Why is Performance T-Shirt at risk?",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T03:37:47.217127+00:00"
+  },
+  "B03": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.3,
+   "answer_text": "Daypack 20L has an ending inventory of 30 units. [1]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "B03",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the ending inventory of Daypack 20L?",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T03:38:40.238522+00:00"
+  },
+  "B05": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 100.1,
+   "answer_text": "The Baseline risk analysis classifies these products as At Risk: Performance T-Shirt; Hiking Boot; Running Shorts; Casual Sneaker; Thermal Base Layer; Kids Sandal; Compression Socks; Sleeping Bag; Camp Stove; Folding Chair; Cooler Box; Water Filter; Fitness Tracker Strap; Yoga Mat. [1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21][22][23][24][25][26][27][28] The severity varies: Performance T-Shirt has 224.0 units of current demand unfulfilled and an ending backlog of 81.0; Hiking Boot has a demand fulfillment rate of 0.7903333333333333 and an ending backlog of 75.48; Casual Sneaker has a production coverage rate of 0.24555814238451168. For P1, the driver record for the week dated 2017-04-23 reports a capacity shortage, utilization of 1.0, and 496.3 of plant-week unmet workload. [29][30][31][32][33][34][35][36][37][38] （解讀） This suggests that the most urgent exposure is unmet demand and backlog for some products, while very low production coverage is a concern for others. The P1 shortage and full utilization in the recorded week likely contribute to those constraints; the result supports treating the risks as potentially capacity-related, but does not establish that this is the only cause. [29][30][31][32][33][34][35][36][37][38]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "recall 14/14; extra []"
+   },
+   "id": "B05",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk?",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T03:40:29.876620+00:00"
+  }
+ },
+ "requests_sent": 11,
+ "estimated_usd_upper_bound": "0.2288",
+ "finished_at_utc": "2026-12-06T03:40:30.007688+00:00",
+ "stop_reason": null,
+ "summary": {
+  "questions": 11,
+  "correct": 8,
+  "mean_score": 0.8086
+ }
+}
