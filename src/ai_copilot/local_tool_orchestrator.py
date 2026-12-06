@@ -418,7 +418,8 @@ SEGMENT_TYPES = ("FACT", "INSIGHT", "RECOMMENDATION")
 ANSWER_STATUSES = ("ANSWERED", "PARTIAL", "UNAVAILABLE")
 MAX_SEGMENTS = 12
 MAX_V2_FACTS = 64
-MAX_SEGMENT_CHARS = 600
+# Owner decision 2026-12-06 (item I): 1,200 so a list fits; the total caps per depth are unchanged.
+MAX_SEGMENT_CHARS = 1200
 MAX_RECOMMENDATIONS = 3
 # Rejection reasons in reporting priority (the first one becomes the UI ref).
 STRUCTURED_REJECTION_REASONS = (
@@ -605,7 +606,8 @@ def _names_field(text: str, fields: frozenset[str]) -> bool:
 
 def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed: object, *,
                             question: str | None, depth: str,
-                            reply_language: str | None = None) -> tuple[tuple[str, ...], LocalToolAnswer | None]:
+                            reply_language: str | None = None,
+                            content_depth: str | None = None) -> tuple[tuple[str, ...], LocalToolAnswer | None]:
     """Validate a v2 structured answer; return (reasons in priority order, answer or None).
 
     No rule of the v1 validator is relaxed: facts are exact copies, every number is bound
@@ -678,9 +680,12 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         reasons.add("BUDGET_EXCEEDED")
     if counts["RECOMMENDATION"] > MAX_RECOMMENDATIONS:
         reasons.add("SEGMENT_SHAPE_INVALID")
+    # ``depth`` sets the length allowance; ``content_depth`` (default: the same) sets the required
+    # INSIGHT/RECOMMENDATION content (Owner decision 2026-12-06, item H).
+    required = content_depth if content_depth in DEPTHS else depth
     if status != "UNAVAILABLE":
-        if counts["FACT"] < 1 or (depth != "DIRECT" and counts["INSIGHT"] < 1) or (
-                depth == "DECISION" and counts["RECOMMENDATION"] < 1):
+        if counts["FACT"] < 1 or (required != "DIRECT" and counts["INSIGHT"] < 1) or (
+                required == "DECISION" and counts["RECOMMENDATION"] < 1):
             reasons.add("DEPTH_CONTENT_MISSING")
     if depth == "DIRECT" and counts["RECOMMENDATION"]:
         reasons.add("RECOMMENDATION_OUT_OF_TIER")

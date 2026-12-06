@@ -287,3 +287,8 @@ Offline validator tests with fixed cases.
   number type (1 vs 1.0); F per-plant summary records from `plant_bottleneck_summary` in `capacity_analysis`;
   G engine risk rank on `risk_detail` records. Budget: authorization raised to **82 requests, ceiling about
   US$1.75** (22 used), so two full rounds of 30 can run after the fixes.
+- 2026-12-06 — **Round 1 after D–G: 12/30 correct** (report `evaluation/COPILOT_ACCURACY_ROUND1_REPORT.md`).
+  Owner approved H (risk/capacity sections no longer force ANALYTICAL for plain value questions), I (longer segments
+  for lists within unchanged total caps), J (week rows labelled; horizon-end inventory routed to `risk_analysis`;
+  truncation marked) and **3 more requests (85 in total, ceiling about US$1.77)** so Round 2 runs all 30 questions
+  after the fixes.

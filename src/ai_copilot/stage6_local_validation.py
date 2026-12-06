@@ -25,7 +25,7 @@ from src.ai_copilot.local_tool_orchestrator import (
     summary_numbers_verifiable, validate_tool_explanation,
 )
 from src.ai_copilot.metric_catalog import (
-    answer_depth, effective_depth, glossary, parse_requested_frame,
+    DEPTHS, answer_depth, effective_depth, glossary, parse_requested_frame,
 )
 
 
@@ -78,6 +78,10 @@ PLANNER_ROUTING_INSTRUCTIONS = (
     "by plant and week is in capacity_analysis; service_analysis and inventory_analysis hold "
     "scenario totals and weekly totals. For a question about a named product or plant, read "
     "the section that has that product or plant, not a scenario total. "
+    # Round 1 after D-G (2026-12-06, item J): week rows were presented as ending values.
+    "inventory_analysis product rows are single weeks and cover only the first weeks of the "
+    "plan; for a product's ending inventory or ending backlog at the end of the plan, read "
+    "risk_analysis. "
     "Reply in the language named by reply_language in the user input, even when tool "
     "fields or other context use another language: \"en\" means English; \"zh-TW\" means "
     "Traditional Chinese (zh-TW), never in Simplified Chinese."
@@ -128,12 +132,15 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "inspect_synthetic_scenario result. DIRECT: answer the question in one to three "
     "segments, at most 1400 characters in total, with no recommendation. ANALYTICAL: key "
     "finding, cause and operational effect, at least one FACT and one INSIGHT, at most 3600 "
-    "characters; an ANALYTICAL or DECISION answer without an INSIGHT segment is rejected, so always add at least one INSIGHT segment, also for a list. DECISION: impact versus Baseline, the bottleneck, operational "
+    "characters. An INSIGHT segment is required when answer_depth in the user input is ANALYTICAL or DECISION, and for a what-if result; for a plain value question it is optional. DECISION: impact versus Baseline, the bottleneck, operational "
     "implications and one to three recommendations, at most 6000 characters. Be complete: "
     "when the question asks which items (for example which products are at risk), list every "
     "matching item in the tool result with its category and reason, not only the first one. "
     "Call a product a product and a plant a plant, as the tool result labels them, and write "
     "each product's Product_Name exactly as given, without translating it. "
+    "A record with an Order_Date is the value for that week only: never present it as an "
+    "ending or end-of-plan value; the end-of-plan values per product are the risk_analysis "
+    "values. "
     "Every fact must copy an exact field, value, scenario_id and source_ref from the tool "
     "result, with a unique integer id. Never invent a KPI. Every fact uses the tool result's "
     "top-level scenario_id, including facts from BASELINE_KPI, KPI_DELTA or other records; "
@@ -563,8 +570,13 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
             proposed = json.loads(text)
         except (ValueError, TypeError):
             raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=("JSON_INVALID",)) from None
+        # Owner decision 2026-12-06 (item H): risk/capacity sections raise the length allowance, but an
+        # INSIGHT is required only for an analytical question (or a what-if), not for a plain value question.
+        content_depth = effective_depth(payload.get("answer_depth"), execution.tool_name, None)
+        if execution.tool_name == "inspect_synthetic_scenario":
+            content_depth = payload.get("answer_depth") if payload.get("answer_depth") in DEPTHS else "DIRECT"
         reasons, answer = structured_answer_check((execution,), proposed, question=question,
-                                                  depth=depth,
+                                                  depth=depth, content_depth=content_depth,
                                                   reply_language=payload.get("reply_language"))
         if reasons or answer is None:
             raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=reasons or ("SHAPE_INVALID",))

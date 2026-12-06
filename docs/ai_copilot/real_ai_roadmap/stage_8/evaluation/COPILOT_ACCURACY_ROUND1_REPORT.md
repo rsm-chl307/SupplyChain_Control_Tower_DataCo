@@ -64,3 +64,19 @@ was not on screen before the click appears), and both questions were asked again
 | K | Leave the computation rule unchanged (the 3 `DERIVED_NUMBER_UNVERIFIED` cases are fail-closed by design). | No change. | — |
 
 Round 2 (repeat for stability) has not been run. 27 requests remain of 82.
+
+## Owner decision and implementation (2026-12-06)
+
+Owner approved H, I and J and 3 more requests (85 in total, ceiling about US$1.77) so Round 2 runs all 30 questions.
+
+- **H:** `structured_answer_check` takes `content_depth`. The length allowance still uses the raised depth (risk and
+  capacity sections are ANALYTICAL), but the INSIGHT/RECOMMENDATION requirement uses the question's own depth, raised
+  only for a what-if (DECISION). `parse_explanation` passes both. Prompt wording updated to match.
+- **I:** `MAX_SEGMENT_CHARS` 600 → 1,200. Total caps per depth unchanged (1,400 / 3,600 / 6,000).
+- **J:** prompt only (no tool-result schema change): the routing guide says `inventory_analysis` product rows are single
+  weeks covering only the first weeks and sends end-of-plan product inventory/backlog questions to `risk_analysis`;
+  the explanation rule says a record with an `Order_Date` is a single-week value and must never be presented as an
+  ending value. A truncation field in the tool result was not added, because that would change the closed result schema.
+- Tests: new list-segment and content-depth cases in `tests/test_stage8_structured_answer.py`; related files OK (82).
+  Offline end-to-end probe: a FACT-only answer to "What is the ending inventory of Daypack 20L?" is accepted; the same
+  answer to "Why is Daypack 20L at risk?" is rejected with `DEPTH_CONTENT_MISSING`.

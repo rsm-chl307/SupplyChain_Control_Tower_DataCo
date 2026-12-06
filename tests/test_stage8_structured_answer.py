@@ -91,7 +91,7 @@ class ShapeAndTierTests(StructuredBase):
         facts = self.backlog_facts()[:1]
         # Owner decision 2026-12-05: DIRECT 1,400 / ANALYTICAL 3,600 / DECISION 6,000 characters.
         long_text = "Ending backlog is 6 units. " + "The plan stays under pressure. " * 130
-        insight = seg("INSIGHT", long_text[27:577])  # 550 characters (segment cap is 600)
+        insight = seg("INSIGHT", long_text[27:577])  # 550 characters (segment cap is 1,200 since 2026-12-06)
         fact = seg("FACT", "Ending backlog is 6 units.", [1])
         long_fact = seg("FACT", long_text[:550], [1])
         reasons, _ = self.check(self.inv, [long_fact] * 2, facts)  # 1,100: within DIRECT
@@ -103,10 +103,27 @@ class ShapeAndTierTests(StructuredBase):
         reasons, _ = self.check(self.inv, [fact] + [insight] * 7, facts, depth="ANALYTICAL")  # about 3,880
         self.assertIn("BUDGET_EXCEEDED", reasons)
 
+    def test_list_segment_up_to_1200_characters(self):
+        # Owner decision 2026-12-06 (item I): one list segment may hold 1,200 characters (was 600).
+        facts = self.backlog_facts()[:1]
+        text = "Ending backlog is 6 units. " + "Listed item with its reason. " * 40
+        ok = seg("FACT", text[:1150], [1])
+        self.assertNotIn("SEGMENT_SHAPE_INVALID", self.check(self.inv, [ok], facts, depth="ANALYTICAL")[0])
+        too_long = seg("FACT", (text * 2)[:1250], [1])
+        self.assertIn("SEGMENT_SHAPE_INVALID", self.check(self.inv, [too_long], facts, depth="ANALYTICAL")[0])
+
     def test_tier_content_requirements(self):
         facts = self.backlog_facts()[:1]
         fact_only = [seg("FACT", "Ending backlog is 6 units.", [1])]
         self.assertIn("DEPTH_CONTENT_MISSING", self.check(self.inv, fact_only, facts, depth="ANALYTICAL")[0])
+        # Owner decision 2026-12-06 (item H): a plain value question read from a risk/capacity section keeps the
+        # ANALYTICAL length allowance but needs no INSIGHT; an analytical question still does.
+        proposed = {"answer_status": "ANSWERED", "segments": fact_only, "facts": facts}
+        self.assertEqual(structured_answer_check((self.inv,), proposed, question="Backlog?", depth="ANALYTICAL",
+                                                 content_depth="DIRECT", reply_language="en")[0], ())
+        self.assertIn("DEPTH_CONTENT_MISSING", structured_answer_check(
+            (self.inv,), proposed, question="Why?", depth="ANALYTICAL", content_depth="ANALYTICAL",
+            reply_language="en")[0])
         analytical = fact_only + [seg("INSIGHT", "This suggests capacity is binding.")]
         self.assertEqual(self.check(self.inv, analytical, facts, depth="ANALYTICAL")[0], ())
         self.assertIn("DEPTH_CONTENT_MISSING", self.check(self.inv, analytical, facts, depth="DECISION")[0])
