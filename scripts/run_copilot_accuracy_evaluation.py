@@ -215,8 +215,12 @@ def ask(frame, question: str) -> dict:
         ref = re.search(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
         record["reject_ref"] = ref[1] if ref else None
     if outcome == "ANSWERED":
-        frame.page.wait_for_timeout(1500)
+        # Round 2 (P17): the user bubble can render before the answer text; wait for the text.
+        end = time.time() + 20
         record.update(read_answer(frame))
+        while not record.get("answer_text") and time.time() < end:
+            frame.page.wait_for_timeout(1000)
+            record.update(read_answer(frame))
     return record
 
 

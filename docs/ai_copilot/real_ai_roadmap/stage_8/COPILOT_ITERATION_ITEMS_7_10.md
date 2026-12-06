@@ -292,3 +292,8 @@ Offline validator tests with fixed cases.
   for lists within unchanged total caps), J (week rows labelled; horizon-end inventory routed to `risk_analysis`;
   truncation marked) and **3 more requests (85 in total, ceiling about US$1.77)** so Round 2 runs all 30 questions
   after the fixes.
+- 2026-12-06 — **Round 2 (D–J, Demo `360d528`): 17/30 automatic, 18/30 after manual review** (P02 correct, scorer
+  false negative; P17 unscorable, runner read too early, now fixed). No confirmed wrong number shown; 4/4 safe declines.
+  Remaining: long lists (3 `SEGMENT_SHAPE_INVALID`), unverified calculations (4), variation between runs, 2 provider
+  errors, 1 output limit. All 85 authorized requests used (upper bound US$1.77). Report:
+  `evaluation/COPILOT_ACCURACY_ROUND2_REPORT.md`.
