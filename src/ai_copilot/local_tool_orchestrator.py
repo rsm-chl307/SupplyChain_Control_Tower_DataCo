@@ -417,6 +417,7 @@ def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
 SEGMENT_TYPES = ("FACT", "INSIGHT", "RECOMMENDATION")
 ANSWER_STATUSES = ("ANSWERED", "PARTIAL", "UNAVAILABLE")
 MAX_SEGMENTS = 12
+MAX_V2_FACTS = 64
 MAX_SEGMENT_CHARS = 600
 MAX_RECOMMENDATIONS = 3
 # Rejection reasons in reporting priority (the first one becomes the UI ref).
@@ -628,7 +629,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
                 source[(execution.tool_name, result["scenario_id"], record["source_ref"], field)] = value
     facts: dict[int, dict] = {}
     seen = set()
-    if not 1 <= len(proposed["facts"]) <= 20:
+    # Owner decision 2026-12-06 (item D): up to 64 facts, the per-result record cap (was 20), so a complete list fits.
+    if not 1 <= len(proposed["facts"]) <= MAX_V2_FACTS:
         reasons.add("FACT_COUNT_INVALID")
     for fact in proposed["facts"]:
         if (type(fact) is not dict or set(fact) != {"id", "tool_name", "scenario_id", "source_ref",
@@ -652,7 +654,11 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
             numeric = (int, float)
             same = (type(fact["value"]) in numeric and type(source[key]) in numeric
                     and float(fact["value"]) == float(source[key]))
-            reasons.add("FACT_NUMERIC_TYPE_MISMATCH" if same else "FACT_VALUE_MISMATCH")
+            if not same:
+                reasons.add("FACT_VALUE_MISMATCH")
+            else:
+                # Owner decision 2026-12-06 (item E): 1 and 1.0 are the same number; keep the source value.
+                fact = {**fact, "value": source[key]}
         facts[fact["id"]] = fact
     # Segments.
     segments = proposed["segments"]

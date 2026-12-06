@@ -281,3 +281,9 @@ Offline validator tests with fixed cases.
   per-question reserve already uses (2 × 64,000 input tokens). No other limit changed. Offline end-to-end probe on the
   extended demo (usage reported as wire bytes / 3): Planner and Buyer answers pass. Tests: stage 6/7, cloud service and
   record-profile files OK (53); AI group identical to the baseline. The pilot request counts toward the 60-request cap.
+- 2026-12-06 — **Round 1 stopped early; Owner decisions** (findings:
+  `evaluation/COPILOT_ACCURACY_ROUND1_FINDINGS.md`). Round 1: 22/30 questions, 5 correct, 10 failed closed,
+  3 UI errors. Owner approved all of: D fact cap per answer 20 → 64; E accept equal numbers with a different JSON
+  number type (1 vs 1.0); F per-plant summary records from `plant_bottleneck_summary` in `capacity_analysis`;
+  G engine risk rank on `risk_detail` records. Budget: authorization raised to **82 requests, ceiling about
+  US$1.75** (22 used), so two full rounds of 30 can run after the fixes.

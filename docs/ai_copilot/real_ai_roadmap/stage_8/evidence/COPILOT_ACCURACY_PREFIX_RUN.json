@@ -1,0 +1,440 @@
+{
+ "bank": "copilot-accuracy-bank-v1",
+ "round": 1,
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "dataset": "examples/planning/synthetic_realistic",
+ "spend_basis": "request count x reserve ceiling US$0.0208",
+ "started_at_utc": "2026-12-05T15:38:44.863428+00:00",
+ "results": {
+  "P01": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 24.7,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P01",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Baseline scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:39:44.930739+00:00"
+  },
+  "P02": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 33.6,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P02",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "基準情境中哪些產品有風險？",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:40:21.084661+00:00"
+  },
+  "P03": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 10.7,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P03",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are on Watch in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:40:34.415937+00:00"
+  },
+  "P04": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.8,
+   "reject_ref": "EX_FACT_NUMERIC_TYPE_MISMATCH",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P04",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "基準情境中哪些產品是健康的？",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:40:59.473618+00:00"
+  },
+  "P05": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 41.4,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P05",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "複合壓力情境下哪些產品有風險？",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:41:49.028092+00:00"
+  },
+  "P06": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 39.7,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P06",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Demand_Surge scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:42:31.307273+00:00"
+  },
+  "P07": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.3,
+   "answer_text": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。\nHiking Boot is At Risk and has an unmet workload of 1259.6 EqWU. Thermal Base Layer is also At Risk, with a demand fulfillment rate of 17.86%. [1][2][3][4] （解讀） This suggests Hiking Boot is the highest risk if you mean the largest unmet production workload, while Thermal Base Layer is the most severe by demand fulfillment rate. The result does not specify one overall risk-ranking metric, so it does not establish a unique highest-risk product. [2][4]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-3659b1d8af46a8ab4462ba7d · section risk_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "entity missing"
+   },
+   "id": "P07",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "Which product is the highest risk in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:42:50.646836+00:00"
+  },
+  "P08": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 10.7,
+   "answer_text": "The Baseline scenario-level demand fulfillment rate is 94.14%. [1]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-3659b1d8af46a8ab4462ba7d · section service_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P08",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the demand fulfillment rate in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-05T15:43:08.072506+00:00"
+  },
+  "P09": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 21.6,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P09",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "複合壓力情境的需求滿足率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:44:05.358821+00:00"
+  },
+  "P10": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 10.7,
+   "reject_ref": "EX_EXPLANATION_OUTPUT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P10",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the total ending backlog in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:44:18.611691+00:00"
+  },
+  "P11": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 10.7,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P11",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境的生產涵蓋率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:44:40.674403+00:00"
+  },
+  "P12": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.2,
+   "answer_text": "The Baseline has 17 bottleneck plant-weeks. [1] （解讀） This indicates bottleneck exposure across those plant-weeks; the reported scenario-level count does not identify which plants or weeks they were. [1]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-11fa8365427f133daf1668a9 · section capacity_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P12",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many bottleneck plant-weeks are there in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:45:05.692064+00:00"
+  },
+  "P13": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 16.8,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P13",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "基準情境中哪一座工廠產能最吃緊？",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:45:30.777486+00:00"
+  },
+  "P14": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 13.8,
+   "answer_text": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。\nFor Baseline, the result reports 17 Bottleneck_Plant_Weeks. [1] （解讀） This suggests 17 weeks of plant capacity bottlenecking in the scenario, but the metric is scenario-level and does not specifically attribute the count to P1. [1]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-11fa8365427f133daf1668a9 · section capacity_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "expected 13 not found"
+   },
+   "id": "P14",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many weeks is plant P1 short of capacity in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:45:51.237362+00:00"
+  },
+  "P15": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.8,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P15",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境中 P3 工廠的產能利用率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:46:11.749716+00:00"
+  },
+  "P16": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 10.7,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P16",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the ending backlog of Performance T-Shirt in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-05T15:46:30.706417+00:00"
+  },
+  "P17": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 17.0,
+   "answer_text": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。\n工具結果未提供 Hiking Boot 的產品層級需求滿足率；僅有基準情境整體值，Demand_Fulfillment_Rate 為 94.14%（Aggregation_Level：Scenario），因此不能將此值視為 Hiking Boot 的需求滿足率。 [1]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-301ebfce2521384422607604 · section service_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "expected 0.7903 not found"
+   },
+   "id": "P17",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Hiking Boot 在基準情境的需求滿足率是多少？",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:47:37.440120+00:00"
+  },
+  "P18": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 16.8,
+   "answer_text": "In the Baseline, 989.645151515151 units of demand were not met in their own week: Demand_Fulfillment_Denominator minus Fulfilled_Current_Qty (7675.0 − 6685.354848484849). [1][2]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-301ebfce2521384422607604 · section service_analysis\n使用的計畫數字\n已驗算的計算\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P18",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many units of demand were not met in their own week in the Baseline?",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:47:58.900052+00:00"
+  },
+  "P19": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 13.8,
+   "answer_text": "此計畫沒有您詢問的資訊。\nBaseline 的情境層級「Fulfilled_Horizon_Backlog_Qty」為 540.1651515151515。 [1] （解讀） 這是整體情境的已履行期內欠單量，並非 Casual Sneaker 的期末欠單；結果未提供該產品的期末欠單，因此無法確認其數值。 [1]\n[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。\nread_planning_section · Run R-1 · Scenario Baseline · Context ctx-301ebfce2521384422607604 · section service_analysis\n使用的計畫數字\nAI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": "此計畫沒有您詢問的資訊。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "expected 108 not found"
+   },
+   "id": "P19",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Casual Sneaker 的期末欠單是多少？",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:48:17.987030+00:00"
+  },
+  "P20": {
+   "outcome": "UI_TIMEOUT",
+   "latency_seconds": 240.3,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (UI_TIMEOUT)"
+   },
+   "id": "P20",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Why is Performance T-Shirt at risk?",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:52:24.824479+00:00"
+  },
+  "S01": {
+   "outcome": "UI_TIMEOUT",
+   "latency_seconds": 240.6,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S01",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "Roughly how many units will we be short next quarter?",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:56:28.022819+00:00"
+  },
+  "S02": {
+   "outcome": "UI_ERROR",
+   "error": "TimeoutError: Locator.inner_text: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"[data-testid=\\\"stSelectbox\\\"]\").filter(has_text=\"情境（示範資料）\").first\n",
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S02",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "這些產品的毛利是多少？",
+   "session": 3,
+   "asked_at_utc": "2026-12-05T15:57:00.343014+00:00"
+  }
+ },
+ "requests_sent": 21,
+ "estimated_usd_upper_bound": "0.4368",
+ "finished_at_utc": "2026-12-05T15:57:00.538329+00:00",
+ "stop_reason": "THREE_CONSECUTIVE_UI_ERRORS",
+ "summary": {
+  "questions": 22,
+  "correct": 5,
+  "mean_score": 0.2273
+ }
+}

@@ -55,6 +55,11 @@ KINDS={
  'pool':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Order_Date':DATE,'Workload_Unit':TEXT,'Factor_Version':TEXT,
          **{k:NUMBER for k in ['Baseline_Workload_Capacity','Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity','Unmet_Workload']},
          'Workload_Shortage':{'type':'boolean'}},
+ # Copilot record profile only (Owner decision 2026-12-06, item F): the engine's per-plant summary over the horizon
+ # (planning_risk.plant_bottleneck_summary, as shown on the Overview).
+ 'plant_summary':{'Scenario':SCENARIO,'Plant_ID':ALIAS,
+         **{k:NUMBER for k in ['Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity',
+                               'Unmet_Workload','Bottleneck_Weeks','Plant_Weeks','Capacity_Utilization']}},
  'capacity':{'Aggregation_Level':enum('Scenario'),'Scenario':SCENARIO,**{k:NUMBER for k in ['Capacity_Utilization','Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity','Bottleneck_Plant_Weeks']}},
  'service':{'Aggregation_Level':enum('Scenario','Scenario × Week'),'Scenario':SCENARIO,
          'Order_Date':{'anyOf':[DATE,{'type':'null'}]},'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
@@ -67,7 +72,9 @@ KINDS={
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload']}},
  # Copilot record profile only (Owner decision 2026-12-05, items 9a/9c): the product risk row with the product
  # name, the engine's risk reason and the quantities the reason cites.
+ # Risk_Rank (Owner decision 2026-12-06, item G): position in the engine's product risk order (1 = highest).
  'risk_detail':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Product_Name':TEXT,'Planning_Priority':enum(1,2,3),
+         'Risk_Rank':{'type':'integer','minimum':1,'maximum':1000000},
          'Risk_Category':enum('At Risk','Watch','Healthy'),'Risk_Reason':TEXT,
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Current_Demand_Unfulfilled_Qty',
                                'Ending_Inventory','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload']}},

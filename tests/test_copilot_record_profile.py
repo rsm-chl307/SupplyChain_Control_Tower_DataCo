@@ -110,6 +110,90 @@ class CopilotRecordProfileTests(unittest.TestCase):
         self.assertTrue(reasons)
 
 
+class CopilotRoundOneFixTests(unittest.TestCase):
+    """Owner decisions 2026-12-06 after evaluation Round 1: items D (64 facts), E (1 == 1.0),
+    F (per-plant summary) and G (engine risk rank)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._deny = patch.object(socket.socket, "connect", side_effect=AssertionError("No network"))
+        cls._deny.start()
+        cls.harness = SyntheticHarness(fixture_id="extended_v1")
+        cls.review = prepare_brief(cls.harness, cls.harness.issue("Baseline"), profile="copilot").review
+        cls.brief = cls.review.verify()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.harness.close()
+        cls._deny.stop()
+
+    def execute(self, section, role="PLANNER"):
+        gateway = LocalPlanningToolGateway(self.review, role=role, harness=self.harness)
+        return gateway.execute({"type": "function_call", "call_id": "call_1", "name": "read_planning_section",
+                                "arguments": json.dumps({"section": section})})
+
+    def test_plant_summary_matches_the_overview_values(self):
+        plants = {r["values"]["Plant_ID"]: r["values"] for r in self.brief["capacity_analysis"]["records"]
+                  if r["kind"] == "plant_summary"}
+        self.assertEqual(set(plants), {"PLT-1", "PLT-2", "PLT-3"})
+        self.assertEqual(plants["PLT-1"]["Bottleneck_Weeks"], 13)  # Overview: P1 13/16 weeks short
+        self.assertEqual(plants["PLT-1"]["Plant_Weeks"], 16)
+        self.assertAlmostEqual(plants["PLT-3"]["Capacity_Utilization"], 0.58266, places=4)  # Overview: P3 58.3%
+        self.assertFalse(self.brief["capacity_analysis"]["selection"]["truncated"])  # every pool still included
+        compact = prepare_brief(self.harness, self.harness.issue("Baseline")).review.verify()
+        self.assertFalse(any(r["kind"] == "plant_summary" for r in compact["capacity_analysis"]["records"]))
+
+    def test_risk_rank_follows_the_engine_order(self):
+        risk = [r["values"] for r in self.brief["risk_analysis"]["records"] if r["kind"] == "risk_detail"]
+        self.assertEqual([v["Risk_Rank"] for v in risk], list(range(1, 25)))
+        self.assertEqual(risk[0]["Product_Name"], "Performance T-Shirt")  # first of the Overview Top risks
+
+    def test_complete_list_with_more_than_20_facts_is_accepted(self):
+        execution = self.execute("risk_analysis")
+        scenario = execution.result["scenario_id"]
+        rows = [r for r in execution.result["records"] if r["kind"] == "risk_detail"
+                and r["values"]["Risk_Category"] == "At Risk"]
+        facts, text = [], []
+        for record in rows:
+            for field in ("Product_Name", "Risk_Category"):
+                facts.append({"id": len(facts) + 1, "tool_name": "read_planning_section", "scenario_id": scenario,
+                              "source_ref": record["source_ref"], "field": field, "value": record["values"][field]})
+            text.append(record["values"]["Product_Name"])
+        self.assertEqual(len(facts), 28)  # 14 products x 2 facts, above the old cap of 20
+        segments = [{"type": "FACT", "fact_ids": list(range(1, len(facts) + 1)),
+                     "text": "At Risk: " + ", ".join(text) + "."},
+                    {"type": "INSIGHT", "fact_ids": [], "text": "This suggests several plants are constrained."}]
+        reasons, answer = structured_answer_check((execution,), {"answer_status": "ANSWERED", "segments": segments,
+                                                                 "facts": facts},
+                                                  question="Which products are at risk?", depth="ANALYTICAL")
+        self.assertEqual(reasons, ())
+        too_many = facts + [dict(facts[0], id=100 + n) for n in range(37)]
+        reasons, _ = structured_answer_check((execution,), {"answer_status": "ANSWERED", "segments": segments,
+                                                            "facts": too_many},
+                                             question="Which products are at risk?", depth="ANALYTICAL")
+        self.assertIn("FACT_COUNT_INVALID", reasons)
+
+    def test_equal_number_with_other_json_type_is_accepted_but_other_values_are_not(self):
+        execution = self.execute("capacity_analysis")
+        record = next(r for r in execution.result["records"] if r["kind"] == "plant_summary"
+                      and r["values"]["Plant_ID"] == "PLT-1")
+        base = {"id": 1, "tool_name": "read_planning_section", "scenario_id": execution.result["scenario_id"],
+                "source_ref": record["source_ref"], "field": "Bottleneck_Weeks"}
+        source = record["values"]["Bottleneck_Weeks"]
+        other_type = float(source) if type(source) is int else int(source)
+        segments = [{"type": "FACT", "fact_ids": [1], "text": "Plant PLT-1 is short of capacity in 13 weeks."},
+                    {"type": "INSIGHT", "fact_ids": [], "text": "This suggests PLT-1 is the bottleneck."}]
+        reasons, answer = structured_answer_check(
+            (execution,), {"answer_status": "ANSWERED", "segments": segments, "facts": [dict(base, value=other_type)]},
+            question="How many weeks is plant P1 short?", depth="ANALYTICAL")
+        self.assertEqual(reasons, ())
+        self.assertEqual(type(answer.facts[0]["value"]), type(source))  # the source value is kept
+        reasons, _ = structured_answer_check(
+            (execution,), {"answer_status": "ANSWERED", "segments": segments, "facts": [dict(base, value=12)]},
+            question="How many weeks is plant P1 short?", depth="ANALYTICAL")
+        self.assertIn("FACT_VALUE_MISMATCH", reasons)
+
+
 class CopilotWhatIfBoundsTests(unittest.TestCase):
     """Owner decision 2026-12-05: any plant of the plan, demand 0.0-1.5, capacity 0.0-1.0 (Copilot profile)."""
 

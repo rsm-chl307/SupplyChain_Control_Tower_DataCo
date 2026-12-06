@@ -6,7 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
-from src.planning_risk import product_risk_ranking,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,product_risk_ranking,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -36,8 +36,9 @@ def scalar(value):
 
 # Owner decision 2026-12-05 (Copilot items 9a/10): records per section for the Copilot profile. The compact
 # profile (default) keeps max_records (1..4) for every section, so offline evaluation cases are unchanged.
-# risk_analysis lists every product's risk row before driver rows.
-COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':3,'capacity_analysis':49,'service_analysis':17,
+# risk_analysis lists every product's risk row before driver rows. capacity_analysis (2026-12-06, item F): the
+# scenario total, one summary per plant, then plant-week pools (64 = 1 + 15 plants + 48 pools).
+COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':3,'capacity_analysis':64,'service_analysis':17,
                          'inventory_analysis':24,'risk_analysis':48,'root_cause_evidence':8,'scenario_comparison':12,
                          'system_limitations':7}
 
@@ -162,6 +163,11 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     frame('planning_summary','summary',summary,'performance_result','Scenario')
     add('planning_summary','config',m['Configuration'],'run_manifest','Run',pointer='Configuration')
     frame('capacity_analysis','capacity',summary,'performance_result','Scenario')
+    if profile=='copilot':
+        plants=plant_bottleneck_summary(pools).reset_index(drop=True)
+        source_rows['plant_summary']=len(plants)
+        for idx in range(len(plants)):
+            add('capacity_analysis','plant_summary',plants.iloc[idx],'plant_summary','Scenario × Plant',idx,None,'planning_risk',('capacity_pools',))
     frame('capacity_analysis','pool',pools,'capacity_pools','Scenario × Plant × Week')
     frame('service_analysis','service',summary,'performance_result','Scenario')
     frame('service_analysis','service',perf.loc[perf.Aggregation_Level.eq('Scenario × Week')],'performance_result','Scenario × Week')
@@ -172,7 +178,11 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     source_rows.update(product_risk=len(product),risk_driver=len(drivers))
     # Interleave a summary and a detailed driver so default preview represents both.
     for idx in range(max(len(product),len(drivers))):
-        if idx<len(product):add('risk_analysis','risk_detail' if profile=='copilot' else 'risk',product.iloc[idx],'product_risk','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
+        if idx<len(product):
+            row=product.iloc[idx]
+            if profile=='copilot':
+                row=row.copy();row['Risk_Rank']=idx+1  # Engine risk order (item G).
+            add('risk_analysis','risk_detail' if profile=='copilot' else 'risk',row,'product_risk','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
         if idx<len(drivers):add('risk_analysis','driver',drivers.iloc[idx],'risk_driver','Scenario × Plant × Product × Week',idx,None,'planning_risk',('allocation_result','capacity_pools'))
     if bundle.investigation:
         s=bundle.investigation

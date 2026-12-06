@@ -54,6 +54,7 @@ FAILURE_MARKERS = (  # zh-TW locale texts of dashboard/copilot_view.py -> outcom
     ("AI 回答太長", "OUTPUT_LIMIT"),
     ("AI 存取遭拒", "ACCESS_DENIED"),
 )
+SNAPSHOT_DIR: Path | None = None
 NOT_SENT = {"RATE_LIMITED", "BUDGET_REACHED", "SESSION_LIMIT", "ACCESS_DENIED", "CONFIG_ERROR", "UI_ERROR"}
 
 
@@ -130,7 +131,12 @@ def read_answer(frame) -> dict:
     }""")
     if not data:
         return {"answer_text": None}
-    parts = [p for p in data["parts"] if p]
+    parts = []
+    for part in (p for p in data["parts"] if p):
+        if part.startswith("[n]"):  # Legend caption: the answer ends here (captions and sources follow).
+            break
+        if not part.startswith(("部分回答", "此計畫沒有")):  # Status badge caption.
+            parts.append(part)
     recommendations = [p for p in parts if p.startswith("建議（非已驗證結果）")]
     prose = [p for p in parts if p not in recommendations]
     return {"answer_text": "\n".join(prose), "recommendations": "\n".join(recommendations) or None,
@@ -160,7 +166,19 @@ def ask(frame, question: str) -> dict:
         if hit:
             outcome = hit
             break
+        if frame.locator('[data-testid="stException"]').count():
+            outcome = "APP_EXCEPTION"
+            break
     record = {"outcome": outcome, "latency_seconds": round(time.time() - started, 1)}
+    if outcome in ("UI_TIMEOUT", "APP_EXCEPTION") and SNAPSHOT_DIR is not None:
+        # Diagnostics only (no secrets on the page): screenshot and the visible page text.
+        stamp = datetime.now(timezone.utc).strftime("%H%M%S")
+        try:
+            frame.page.screenshot(path=str(SNAPSHOT_DIR / f"{outcome}_{stamp}.png"), full_page=True)
+            (SNAPSHOT_DIR / f"{outcome}_{stamp}.txt").write_text(frame.inner_text("body")[-6000:], encoding="utf-8")
+            record["snapshot"] = f"{outcome}_{stamp}"
+        except Exception:
+            pass
     if outcome == "FAIL_CLOSED":  # Safe rule identifier shown by the app, e.g. ROLE_FORBIDDEN.
         ref = re.search(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
         record["reject_ref"] = ref[1] if ref else None
@@ -179,7 +197,12 @@ def main() -> int:
     parser.add_argument("--max-requests", type=int, default=30)
     parser.add_argument("--usd-limit", default="0.75")
     parser.add_argument("--bank", type=Path, default=BANK)
+    parser.add_argument("--snapshots", type=Path, help="Folder for timeout screenshots (outside docs/).")
     args = parser.parse_args()
+    global SNAPSHOT_DIR
+    if args.snapshots:
+        args.snapshots.mkdir(parents=True, exist_ok=True)
+        SNAPSHOT_DIR = args.snapshots
     password = os.environ["APP_TEST_PASSWORD"]
     bank = json.loads(args.bank.read_text(encoding="utf-8"))
     evidence = (json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else
@@ -239,7 +262,7 @@ def main() -> int:
                 args.out.write_text(json.dumps(evidence, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
                 print(q["id"], record["outcome"], record["score"]["correct"], record["score"]["detail"][:80],
                       record.get("latency_seconds"), flush=True)
-                errors = errors + 1 if record["outcome"] in ("UI_TIMEOUT", "UI_ERROR") else 0
+                errors = errors + 1 if record["outcome"] in ("UI_TIMEOUT", "UI_ERROR", "APP_EXCEPTION") else 0
                 if record["outcome"] == "BUDGET_REACHED":
                     stop = "MONTHLY_BUDGET_REACHED"
                 elif record["outcome"] == "RATE_LIMITED":
