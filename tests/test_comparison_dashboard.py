@@ -136,11 +136,11 @@ class ComparisonDashboardTests(unittest.TestCase):
                         self.assertEqual(app.button_group(key='ui_workspace').value, 'risks')
                         self.assertEqual(scenario(app), expected)
                         self.assertEqual(app.selectbox(key='investigation_product').value, product)
-                        for path in ['Product → Plant → Week','Plant → Week → Product']:
-                            app.selectbox(key='investigation_path').set_value(path).run()
-                            self.assertFalse(app.exception)
-                            self.assertIn('Download selected_week investigation evidence',
-                                          [x.label for x in app.get('download_button')])
+                        # Single Plant → Product → Week path (2026-12-06); evidence is shown on request.
+                        app.toggle(key='investigation_show_evidence').set_value(True).run()
+                        self.assertFalse(app.exception)
+                        self.assertIn('Download selected_week investigation evidence',
+                                      [x.label for x in app.get('download_button')])
                 self.assertEqual(before, {p.name:p.read_bytes() for p in directory.iterdir()})
 
     def test_policy_contrast_reasons_and_na_are_visible(self):

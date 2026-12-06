@@ -54,12 +54,18 @@ class OverviewControlTowerTests(unittest.TestCase):
         # Same state the heat-map click callback writes (_plant_week_investigation_entry).
         app.session_state["sequential_scenario"] = "Baseline"
         app.session_state["investigation_scope"] = (run_id, "Baseline")
-        app.session_state["investigation_entry"] = ("Plant → Week → Product", "P1", "2017-03-05")
+        app.session_state["investigation_entry"] = {"plant": "P1", "product": None, "week": "2017-03-05"}
         app.session_state["ui_handoff"] = (run_id, "Baseline", "P1 · 2017-03-05")
         ui_nav.go(app, "risks")
         self.assertFalse(app.exception)
-        self.assertEqual(app.selectbox(key="investigation_path").value, "Plant → Week → Product")
         self.assertEqual(app.selectbox(key="investigation_plant").value, "P1")
+        # The most affected product in that plant-week is chosen (largest engine Unmet_Workload).
+        allocation = pd.read_csv(os.path.join(app.session_state["sequential_run_dir"], "allocation_result.csv"))
+        week_rows = allocation[allocation.Scenario.eq("Baseline") & allocation.Plant_ID.eq("P1")
+                               & allocation.Order_Date.eq("2017-03-05")]
+        top = week_rows.sort_values(["Unmet_Workload", "Current_Unfulfilled_Qty", "Allocation_Order"],
+                                    ascending=[False, False, True], kind="mergesort")["Product Card Id"].iloc[0]
+        self.assertEqual(str(app.selectbox(key="investigation_product").value), str(top))
         self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), pd.Timestamp("2017-03-05"))
         self.assertTrue(any("P1 · 2017-03-05" in item.value for item in app.info))
 
@@ -70,7 +76,7 @@ class OverviewControlTowerTests(unittest.TestCase):
         app.button(key="investigate_product").click().run()
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state["risk_tabs"], "根因調查")
-        self.assertEqual(app.selectbox(key="investigation_path").value, "Product → Plant → Week")
+        self.assertEqual(app.selectbox(key="investigation_plant").value, "P1")
         self.assertEqual(str(app.selectbox(key="investigation_product").value), "1006")
         # 1006 first misses demand in its own week on 2017-02-05 (engine Current_Unfulfilled_Qty).
         self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), pd.Timestamp("2017-02-05"))
@@ -96,6 +102,63 @@ class OverviewControlTowerTests(unittest.TestCase):
         app.selectbox(key="risk_product_Combined_Stress").set_value("1006").run()
         self.assertFalse(app.exception)
         self.assertTrue(any(metric.delta for metric in app.metric))
+
+
+    def _baseline_tables(self):
+        run_dir = self.app.session_state["sequential_run_dir"]
+        allocation = pd.read_csv(os.path.join(run_dir, "allocation_result.csv"))
+        pools = pd.read_csv(os.path.join(run_dir, "capacity_pools.csv"))
+        return allocation[allocation.Scenario.eq("Baseline")], pools[pools.Scenario.eq("Baseline")]
+
+    def test_plant_bottlenecks_lead_to_product_root_cause(self):
+        """Owner request 2026-12-06: plant level first, then one product's root cause, evidence on request."""
+        app = self.app
+        ui_nav.go(app, "risks")
+        allocation, pools = self._baseline_tables()
+        self.assertEqual(app.button_group(key="risk_plant_Baseline").value, "P1")  # most constrained plant
+        captions = [str(item.value) for item in app.caption]
+        self.assertTrue(any("13/16 週產能不足" in text for text in captions), captions)
+        p1 = allocation[allocation.Plant_ID.eq("P1")]
+        unmet = p1.groupby("Product Card Id").Unmet_Workload.sum().sort_values(ascending=False, kind="mergesort")
+        top = str(unmet.index[0])
+        products = [frame.value for frame in app.dataframe if "Problem_Weeks" in frame.value]
+        self.assertEqual(len(products), 1)
+        self.assertEqual(str(products[0]["Product Card Id"].iloc[0]), top)
+        self.assertEqual(app.selectbox(key="risk_plant_product_Baseline_P1").value, top)
+
+        app.button(key="investigate_plant").click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state["risk_tabs"], "根因調查")
+        self.assertEqual(app.selectbox(key="investigation_plant").value, "P1")
+        self.assertEqual(str(app.selectbox(key="investigation_product").value), top)
+        mine = p1[p1["Product Card Id"].astype(str).eq(top) & p1.Current_Unfulfilled_Qty.gt(1e-9)]
+        first = pd.to_datetime(mine.Order_Date).min()
+        self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), first)
+        pool = pools[pools.Plant_ID.eq("P1") & pd.to_datetime(pools.Order_Date).eq(first)].iloc[0]
+        self.assertGreater(pool.Unmet_Workload, 0)
+        peers = p1[pd.to_datetime(p1.Order_Date).eq(first)]
+        self.assertTrue(any("工廠 P1 本週產能已用滿" in item.value and f"/{len(peers)}" in item.value
+                            for item in app.error), [item.value for item in app.error])
+        label = "下載 selected_week 調查佐證"
+        self.assertNotIn(label, [item.label for item in app.get("download_button")])
+        app.toggle(key="investigation_show_evidence").set_value(True).run()
+        self.assertIn(label, [item.label for item in app.get("download_button")])
+
+        app.selectbox(key="investigation_week").select_index(0).run()   # 2017-01-08: demand met
+        self.assertFalse(app.exception)
+        self.assertTrue(any("已在當週滿足" in item.value for item in app.success))
+
+    def test_choosing_another_plant_updates_weeks_and_products(self):
+        app = self.app
+        ui_nav.go(app, "risks")
+        app.button_group(key="risk_plant_Baseline").set_value("P3").run()
+        self.assertFalse(app.exception)
+        markdown = [str(item.value) for item in app.markdown]
+        self.assertTrue(any("P3 受影響的產品" in text for text in markdown))
+        allocation, _ = self._baseline_tables()
+        expected = set(allocation[allocation.Plant_ID.eq("P3")]["Product Card Id"].astype(str))
+        options = app.selectbox(key="risk_plant_product_Baseline_P3").options   # "Name (ID)" labels
+        self.assertEqual({option.rsplit("(", 1)[1].rstrip(")") for option in options}, expected)
 
 
 if __name__ == "__main__":

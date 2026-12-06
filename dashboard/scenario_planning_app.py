@@ -12,6 +12,7 @@ from io import BytesIO
 import math
 import os
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -1105,23 +1106,162 @@ def load_sequential_outputs(output_dir: str | Path, *, include_evidence: bool = 
     return outputs
 
 
-def _investigation_select(label: str, values: list, key: str):
+def _investigation_select(label: str, values: list, key: str, format_func=str):
     """Reset stale dependent selections after changing run/scenario/parent."""
     if st.session_state.get(key) not in values:
         st.session_state[key] = values[0]
-    if key == "investigation_path":
-        format_func = lambda value, locale=current_locale(): localize(value, locale=locale)
-    elif key == "investigation_week":  # Display only: the week-ending date without a time of day.
-        format_func = lambda value: pd.Timestamp(value).strftime("%Y-%m-%d")
-    else:
-        format_func = str
     return st.selectbox(localize(label), values, key=key, format_func=format_func)
+
+
+def _same(values: pd.Series, value: object) -> pd.Series:
+    """Identifier match that ignores int/str storage differences (IDs come from CSV and callbacks)."""
+    return values.astype(str).eq(str(value))
+
+
+def _sorted_ids(values) -> list:
+    """IDs in numeric order when every ID is a number (1, 2, 10), otherwise in text order."""
+    values = list(values)
+    try:
+        return sorted(values, key=lambda value: (float(value), str(value)))
+    except (TypeError, ValueError):
+        return sorted(values, key=str)
+
+
+def _match_value(values, wanted: object, *, date: bool = False):
+    """The stored option equal to ``wanted`` (by text, or by calendar date), or None."""
+    for value in values:
+        if date and pd.Timestamp(value).strftime("%Y-%m-%d") == pd.Timestamp(wanted).strftime("%Y-%m-%d"):
+            return value
+        if not date and str(value) == str(wanted):
+            return value
+    return None
+
+
+def _problem_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """Engine rows with demand not met in its own week (Current_Unfulfilled_Qty > 0)."""
+    return rows[pd.to_numeric(rows.Current_Unfulfilled_Qty, errors="coerce").gt(1e-9)]
+
+
+def _product_label(names: pd.Series, value: object) -> str:
+    """"Name (ID)" for a product option; an already formatted label is returned unchanged."""
+    return f"{names[value]} ({value})" if value in names.index else str(value)
+
+
+def _week_label(value: object, problem_dates: set[str]) -> str:
+    """Week-ending date, marked when the product had demand not met in that week.
+
+    An already formatted label is returned unchanged (Streamlit may format a label again).
+    """
+    try:
+        day = pd.Timestamp(value).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{day}  {t('rca.problem_mark')}" if day in problem_dates else day
+
+
+def _focus_product(source: pd.DataFrame, plant: object, week: object | None) -> object | None:
+    """The most affected product at a plant (in one week when given): largest unmet workload, then
+    largest quantity not met in its week, then the first in allocation order. Display choice only."""
+    rows = source[_same(source.Plant_ID, plant)]
+    if week is not None:
+        dated = rows[pd.to_datetime(rows.Order_Date).dt.strftime("%Y-%m-%d").eq(pd.Timestamp(week).strftime("%Y-%m-%d"))]
+        rows = dated if not dated.empty else rows
+    if rows.empty:
+        return None
+    ranked = rows.groupby("Product Card Id", as_index=False, sort=False).agg(
+        unmet=("Unmet_Workload", "sum"), short=("Current_Unfulfilled_Qty", "sum"), order=("Allocation_Order", "min"))
+    ranked["_id"] = ranked["Product Card Id"].astype(str)
+    ranked = ranked.sort_values(["unmet", "short", "order", "_id"], ascending=[False, False, True, True], kind="mergesort")
+    return ranked["Product Card Id"].iloc[0]
+
+
+def _resolve_investigation_entry(source: pd.DataFrame, entry: dict) -> dict:
+    """Turn a hand-off (plant and/or product and/or week) into concrete selections.
+
+    Returns the stored option values to select, keyed investigation_plant / _product / _week; a key is
+    missing when it cannot be resolved (its select box then starts on the first option).
+    """
+    chosen: dict = {}
+    plant, product, week = entry.get("plant"), entry.get("product"), entry.get("week")
+    if product is not None and plant is None:
+        rows = source[_same(source["Product Card Id"], product)]
+        if not rows.empty:
+            problem = _problem_rows(rows)
+            if week is not None and not problem.empty:   # the plant where that first problem week occurred
+                dated = problem[pd.to_datetime(problem.Order_Date).dt.strftime("%Y-%m-%d").eq(pd.Timestamp(week).strftime("%Y-%m-%d"))]
+                problem = dated if not dated.empty else problem
+            if not problem.empty:
+                earliest = problem.assign(_date=pd.to_datetime(problem.Order_Date), _plant=problem.Plant_ID.astype(str))
+                plant = earliest.sort_values(["_date", "_plant"], kind="mergesort").Plant_ID.iloc[0]
+            else:
+                plant = _sorted_ids(rows.Plant_ID.unique())[0]
+    if plant is not None and product is None:
+        product = _focus_product(source, plant, week)
+    plant_value = _match_value(source.Plant_ID.unique(), plant) if plant is not None else None
+    if plant_value is None:
+        return chosen
+    chosen["investigation_plant"] = plant_value
+    plant_rows = source[source.Plant_ID.eq(plant_value)]
+    product_value = _match_value(plant_rows["Product Card Id"].unique(), product) if product is not None else None
+    if product_value is None:
+        return chosen
+    chosen["investigation_product"] = product_value
+    rows = plant_rows[plant_rows["Product Card Id"].eq(product_value)]
+    if week is None:
+        problem = _problem_rows(rows)
+        week = pd.to_datetime(problem.Order_Date).min() if not problem.empty else None
+    week_value = _match_value(rows.Order_Date.unique(), week, date=True) if week is not None else None
+    if week_value is not None:
+        chosen["investigation_week"] = week_value
+    return chosen
+
+
+def _investigation_conclusion(views: dict[str, pd.DataFrame], plant: object) -> None:
+    """Answer first: what happened to the product this week and where it stood in the plant's capacity."""
+    row = views["selected_week"].iloc[0]
+    pool = views["shared_capacity"].iloc[0]
+    peers = views["allocation_peers"].sort_values("Allocation_Order", kind="mergesort").reset_index(drop=True)
+    unit = str(pool.get("Workload_Unit", row.get("Workload_Unit", "")) or "")
+    available = float(pool.Available_Workload_Capacity)
+    utilization = float(pool.Allocated_Workload) / available if available else float("nan")
+    position = int(peers.index[_same(peers["Product Card Id"], row["Product Card Id"])][0]) + 1
+    count = len(peers)
+    unmet_qty = float(row.Current_Unfulfilled_Qty)
+    short = float(pool.Unmet_Workload) > 1e-9
+    product_short = float(row.Unmet_Workload) > 1e-9   # this product's own requirement was not fully allocated
+    values = dict(qty=ui_shell.format_quantity(unmet_qty), plant=plant, util=ui_shell.format_ratio(utilization),
+                  k=position, n=count, unit=unit)
+    if unmet_qty > 1e-9 and short and product_short:
+        before = peers.iloc[:position - 1]
+        if position == 1:
+            st.error(t("rca.verdict.capacity_first", **values), icon=":material/error:")
+        else:
+            st.error(t("rca.verdict.capacity", before=position - 1,
+                       workload=ui_shell.format_quantity(before.Allocated_Workload.sum()), **values),
+                     icon=":material/error:")
+    elif unmet_qty > 1e-9 and short:
+        st.warning(t("rca.verdict.allocated", **values), icon=":material/warning:")
+    elif unmet_qty > 1e-9:
+        st.warning(t("rca.verdict.not_capacity", remaining=ui_shell.format_quantity(pool.Remaining_Workload_Capacity),
+                     **values), icon=":material/warning:")
+    else:
+        text = t("rca.verdict.met")
+        if float(row.Ending_Backlog) > 1e-9:
+            text += t("rca.verdict.backlog", n=ui_shell.format_quantity(row.Ending_Backlog))
+        st.success(text, icon=":material/check_circle:")
+    first, second, third = st.columns(3)
+    first.metric(t("rca.metric.unmet"), ui_shell.format_quantity(unmet_qty), border=True)
+    second.metric(t("rca.metric.utilization"), ui_shell.format_ratio(utilization), border=True)
+    third.metric(t("rca.metric.order"), t("rca.metric.order_value", k=position, n=count), border=True,
+                 help=t("rca.metric.order_help", priority=row.Planning_Priority))
 
 
 def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
                              manifest: dict | None) -> None:
-    """Explore published observations; widget reruns never execute planning."""
-    st.caption(t('ui.root_cause_investigation.c3a4a7323672'))
+    """Plant → Product → Week investigation: a conclusion first, full evidence on request.
+
+    Explores published observations only; widget reruns never execute planning.
+    """
     source = outputs["allocation"]
     run_id = manifest["Run_ID"] if manifest else str(source.Run_ID.iloc[0])
     source = source.loc[source.Run_ID.eq(run_id) & source.Scenario.eq(scenario)]
@@ -1132,32 +1272,32 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
     if st.session_state.get("investigation_scope") != scope:
         st.session_state["investigation_scope"] = scope
         st.session_state.pop("investigation_entry", None)
-        for key in ["investigation_path", "investigation_product", "investigation_plant", "investigation_week"]:
+        for key in ["investigation_product", "investigation_plant", "investigation_week"]:
             st.session_state.pop(key, None)
     entry = st.session_state.pop("investigation_entry", None)
-    if entry:
-        path, identifier, *week = entry
-        st.session_state["investigation_path"] = path
-        st.session_state["investigation_product" if path.startswith("Product") else "investigation_plant"] = identifier
-        if week:  # Heat map entry: also preselect the clicked week (matched on its date).
-            matches = [value for value in source.Order_Date.unique()
-                       if pd.Timestamp(value).strftime("%Y-%m-%d") == week[0]]
-            if matches:
-                st.session_state["investigation_week"] = matches[0]
-    path = _investigation_select("Investigation path", ["Product → Plant → Week", "Plant → Week → Product"],
-                                 "investigation_path")
-    if path.startswith("Product"):
-        product = _investigation_select("Investigation product", sorted(source["Product Card Id"].unique()), "investigation_product")
-        product_rows = source.loc[source["Product Card Id"].eq(product)]
-        plant = _investigation_select("Investigation plant", sorted(product_rows.Plant_ID.unique()), "investigation_plant")
-        candidates = product_rows.loc[product_rows.Plant_ID.eq(plant)]
-        week = _investigation_select("Investigation week (Sunday ending)", sorted(candidates.Order_Date.unique()), "investigation_week")
-    else:
-        plant = _investigation_select("Investigation plant", sorted(source.Plant_ID.unique()), "investigation_plant")
-        plant_rows = source.loc[source.Plant_ID.eq(plant)]
-        week = _investigation_select("Investigation week (Sunday ending)", sorted(plant_rows.Order_Date.unique()), "investigation_week")
-        candidates = plant_rows.loc[plant_rows.Order_Date.eq(week)]
-        product = _investigation_select("Investigation product", sorted(candidates["Product Card Id"].unique()), "investigation_product")
+    if isinstance(entry, dict):
+        st.session_state.update(_resolve_investigation_entry(source, entry))
+    elif st.session_state.get("investigation_plant") not in set(source.Plant_ID.unique()):
+        # First visit: open on the most constrained plant's most affected product.
+        plants = plant_bottleneck_summary(outputs["pools"].loc[outputs["pools"].Run_ID.eq(run_id)
+                                                               & outputs["pools"].Scenario.eq(scenario)])
+        if not plants.empty:
+            st.session_state.update(_resolve_investigation_entry(source, {"plant": plants.Plant_ID.iloc[0]}))
+
+    names = source.drop_duplicates("Product Card Id").set_index("Product Card Id")["Product Name"]
+    plant_column, product_column, week_column = st.columns(3)
+    with plant_column:
+        plant = _investigation_select("Investigation plant", _sorted_ids(source.Plant_ID.unique()), "investigation_plant")
+    plant_rows = source.loc[source.Plant_ID.eq(plant)]
+    with product_column:
+        product = _investigation_select("Investigation product", _sorted_ids(plant_rows["Product Card Id"].unique()),
+                                        "investigation_product", format_func=lambda value: _product_label(names, value))
+    candidates = plant_rows.loc[plant_rows["Product Card Id"].eq(product)]
+    problem_dates = set(pd.to_datetime(_problem_rows(candidates).Order_Date).dt.strftime("%Y-%m-%d"))
+    with week_column:
+        week = _investigation_select(
+            "Investigation week (Sunday ending)", sorted(candidates.Order_Date.unique()), "investigation_week",
+            format_func=lambda value: _week_label(value, problem_dates))
     selection = {"Run_ID": run_id, "Scenario": scenario, "Plant_ID": plant,
                  "Product Card Id": product, "Order_Date": pd.Timestamp(week)}
     try:
@@ -1166,6 +1306,37 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
     except (KeyError, ValueError) as exc:
         st.warning(t('ui.root_cause_investigation.b58419aedc5a' , p0=exc))
         return
+
+    st.markdown(t("rca.header", product=names.get(product, product), plant=plant,
+                  week=pd.Timestamp(week).strftime("%Y-%m-%d")))
+    _investigation_conclusion(views, plant)
+    # Engine signals are "; "-joined; the priority signal itself reads "Priority: X; allocation order: Y".
+    signals = re.split(r"; (?!allocation order:)", str(views["observed_signals"].iloc[0].Risk_Signals))
+    st.markdown(t("rca.signals") + "\n" + "\n".join(f"- {risk_text.translate(item)}" for item in signals))
+    st.caption(t('ui.root_cause_investigation.c3a4a7323672'))
+
+    peers = views["allocation_peers"]
+    compact_peers = peers[["Allocation_Order", "Product Name", "Planning_Priority", "Required_Production_Qty",
+                           "Internal_Production_Qty", "Allocated_Workload", "Unmet_Workload",
+                           "Current_Unfulfilled_Qty"]].copy()
+    compact_peers.insert(0, "Selected", _same(peers["Product Card Id"], product).to_numpy())
+    st.markdown(t("rca.peers_title", plant=plant))
+    _display_dataframe(compact_peers, hide_index=True, width="stretch")
+    adjacent = views["adjacent_weeks"][["Order_Date", "Scenario_Qualified_Demand", "Beginning_Backlog",
+                                        "Internal_Production_Qty", "Current_Unfulfilled_Qty", "Ending_Backlog"]].copy()
+    adjacent["Order_Date"] = pd.to_datetime(adjacent.Order_Date).dt.strftime("%Y-%m-%d")
+    st.markdown(t("rca.adjacent_title"))
+    _display_dataframe(adjacent, hide_index=True, width="stretch")
+
+    if st.toggle(t("rca.show_evidence"), key="investigation_show_evidence", help=t("rca.show_evidence_help")):
+        _investigation_evidence(outputs, views, selection, manifest)
+
+
+def _investigation_evidence(outputs: dict[str, pd.DataFrame], views: dict[str, pd.DataFrame],
+                            selection: dict, manifest: dict | None) -> None:
+    """Full investigation tables, lineage and per-artifact downloads (unchanged content, now on request)."""
+    run_id, scenario = selection["Run_ID"], selection["Scenario"]
+    plant, product, week = selection["Plant_ID"], selection["Product Card Id"], selection["Order_Date"]
     st.markdown(t('ui.root_cause_investigation.706e9d569554'))
     st.caption(t('ui.root_cause_investigation.5ba1b5ffa0dc' , p0=run_id, p1=scenario, p2=plant, p3=product, p4=pd.Timestamp(week)))
     selected = views["selected_week"]
@@ -1174,8 +1345,6 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
     st.markdown(t('ui.root_cause_investigation.47ec66cf1ad5'))
     st.caption(t('ui.root_cause_investigation.cb672d4fb462'))
     _display_dataframe(views["shared_capacity"], hide_index=True, use_container_width=True)
-    st.markdown(t('ui.root_cause_investigation.bc6f98c71a62'))
-    st.write(risk_text.translate(views["observed_signals"].iloc[0].Risk_Signals))
     st.markdown(t('ui.root_cause_investigation.4991f413c316'))
     st.caption(t('ui.root_cause_investigation.0bae0c0202b7'))
     _display_dataframe(views["adjacent_weeks"], hide_index=True, use_container_width=True)
@@ -1234,21 +1403,56 @@ def _root_cause_investigation(outputs: dict[str, pd.DataFrame], scenario: str,
 _RISK_TABS_KEY = "risk_tabs"
 
 
-def _open_investigation(path: str, identifier: str, *week: str) -> None:
-    """Seed Root Cause Investigation and switch the Risks page to that tab."""
-    st.session_state["investigation_entry"] = (path, identifier, *week)
+def _open_investigation(plant: object = None, product: object = None, week: object = None) -> None:
+    """Seed Root Cause Investigation (any of plant / product / week) and switch the Risks page to that tab."""
+    st.session_state["investigation_entry"] = {"plant": plant, "product": product, "week": week}
+    for key in ["investigation_product", "investigation_plant", "investigation_week"]:
+        st.session_state.pop(key, None)   # no stale week/product from an earlier investigation
     st.session_state[_RISK_TABS_KEY] = t("nav.root_cause_investigation")
 
 
-def _first_problem_week(allocation: pd.DataFrame, scenario: str, product: str) -> tuple[str, ...]:
-    """First week where this product had demand not met in its own week (engine field
-    Current_Unfulfilled_Qty); empty when there is none, so the investigation opens on week one."""
-    rows = allocation[allocation.Scenario.eq(scenario)
-                      & allocation["Product Card Id"].astype(str).eq(str(product))
-                      & pd.to_numeric(allocation.Current_Unfulfilled_Qty, errors="coerce").gt(1e-9)]
+def _seed_investigation(run_id: str, scenario: str, **entry) -> None:
+    """Hand-off from another page: select the scenario, reset old selections and open the Risks page."""
+    st.session_state["sequential_scenario"] = scenario
+    st.session_state["investigation_scope"] = (run_id, scenario)
+    _open_investigation(**entry)
+    ui_shell.set_page("risks")  # Root Cause Investigation lives on the Risks page.
+
+
+def _plant_products(allocation: pd.DataFrame, scenario: str, plant: str) -> pd.DataFrame:
+    """Products at one plant ranked by unmet workload (display summary of engine rows; no new metric).
+
+    Problem_Weeks counts weeks with Current_Unfulfilled_Qty > 0; Ending_Backlog is the last week's value.
+    """
+    rows = allocation[allocation.Scenario.eq(scenario) & _same(allocation.Plant_ID, plant)].copy()
     if rows.empty:
-        return ()
-    return (pd.to_datetime(rows.Order_Date).min().strftime("%Y-%m-%d"),)
+        return pd.DataFrame()
+    rows["Order_Date"] = pd.to_datetime(rows.Order_Date, errors="coerce")
+    rows["_problem"] = pd.to_numeric(rows.Current_Unfulfilled_Qty, errors="coerce").gt(1e-9)
+    ending = rows.sort_values("Order_Date", kind="mergesort").groupby("Product Card Id").Ending_Backlog.last()
+    first = rows[rows._problem].groupby("Product Card Id").Order_Date.min()
+    summary = rows.groupby(["Product Card Id", "Product Name", "Planning_Priority"], as_index=False).agg(
+        Unmet_Workload=("Unmet_Workload", "sum"), Problem_Weeks=("_problem", "sum"),
+        Current_Unfulfilled_Qty=("Current_Unfulfilled_Qty", "sum"))
+    summary["Problem_Weeks"] = summary.Problem_Weeks.astype(int)
+    summary["First_Problem_Week"] = summary["Product Card Id"].map(first).dt.strftime("%Y-%m-%d").fillna("—")
+    summary["Ending_Backlog"] = summary["Product Card Id"].map(ending)
+    summary["_id"] = summary["Product Card Id"].astype(str)
+    summary = summary.sort_values(["Unmet_Workload", "Problem_Weeks", "Current_Unfulfilled_Qty", "Planning_Priority", "_id"],
+                                  ascending=[False, False, False, False, True], kind="mergesort")
+    return summary.drop(columns="_id").reset_index(drop=True)
+
+
+def _first_problem_week(allocation: pd.DataFrame, scenario: str, product: str, plant: str | None = None) -> str | None:
+    """First week where this product had demand not met in its own week (engine field
+    Current_Unfulfilled_Qty), optionally at one plant; None when there is none."""
+    rows = allocation[allocation.Scenario.eq(scenario) & _same(allocation["Product Card Id"], product)]
+    if plant is not None:
+        rows = rows[_same(rows.Plant_ID, plant)]
+    rows = _problem_rows(rows)
+    if rows.empty:
+        return None
+    return pd.to_datetime(rows.Order_Date).min().strftime("%Y-%m-%d")
 
 
 _PRODUCT_CARDS = (("Demand_Fulfillment_Rate", "Demand_Fulfillment_Change", "higher"),
@@ -1351,8 +1555,105 @@ def _product_dashboard(outputs: dict[str, pd.DataFrame], product_risks: pd.DataF
 
     st.button(t('ui.planning_risk_summary.cd5bf6fd2ea6'), key="investigate_product",
               help=t("risk.investigate_product_help"), on_click=_open_investigation,
-              args=("Product → Plant → Week", product,
-                    *_first_problem_week(outputs["allocation"], scenario, product)))
+              kwargs={"product": product, "week": _first_problem_week(outputs["allocation"], scenario, product)})
+
+
+def _keep_plant(key: str, last_key: str) -> None:
+    """Clicking the selected plant again clears a segmented control; keep the last plant instead."""
+    if st.session_state.get(key) is None:
+        st.session_state[key] = st.session_state.get(last_key)
+
+
+def _plant_bottlenecks(outputs: dict[str, pd.DataFrame], plants: pd.DataFrame, scenario: str,
+                       run_id: str | None = None) -> None:
+    """Plant level first (cards, weekly use), then the affected products and a hand-off to the root cause.
+
+    Display only: every figure is an engine capacity-pool or allocation value, or a sum/count of them.
+    """
+    if plants.empty:
+        return
+    st.caption(t("plant.intro"))
+    if run_id is not None:   # one published run only, as in Root Cause Investigation
+        outputs = {**outputs, "pools": outputs["pools"].loc[outputs["pools"].Run_ID.eq(run_id)],
+                   "allocation": outputs["allocation"].loc[outputs["allocation"].Run_ID.eq(run_id)]}
+    pools = outputs["pools"].loc[outputs["pools"].Scenario.eq(scenario)].copy()
+    units = pools.groupby(pools.Plant_ID.astype(str)).Workload_Unit.first() if "Workload_Unit" in pools else pd.Series(dtype=str)
+    rows = list(plants.itertuples(index=False))
+    per_row = min(len(rows), 4)
+    for start in range(0, len(rows), per_row):
+        for column, plant in zip(st.columns(per_row), rows[start:start + per_row]):
+            short = int(plant.Bottleneck_Weeks)
+            with column.container(border=True):
+                status = t("plant.card.short") if short else t("plant.card.ok")
+                st.markdown(f"**{plant.Plant_ID}** · {':red' if short else ':green'}[{status}]")
+                st.metric(t("plant.card.utilization"), ui_shell.format_ratio(plant.Capacity_Utilization))
+                st.caption(t("plant.card.detail", short=short, weeks=int(plant.Plant_Weeks),
+                             unmet=ui_shell.format_quantity(plant.Unmet_Workload),
+                             unit=units.get(str(plant.Plant_ID), "")))
+
+    plant_ids = plants.Plant_ID.astype(str).tolist()
+    key, last_key = f"risk_plant_{scenario}", f"risk_plant_last_{scenario}"
+    if st.session_state.get(key) not in plant_ids:
+        st.session_state[key] = plant_ids[0]   # most constrained plant (engine summary order)
+    plant = st.segmented_control(t('ui.planning_risk_summary.5b95e6edfd45'), plant_ids, key=key,
+                                 on_change=_keep_plant, args=(key, last_key)) or plant_ids[0]
+    st.session_state[last_key] = plant
+
+    weekly = pools.loc[pools.Plant_ID.astype(str).eq(plant)].sort_values("Order_Date", kind="mergesort").copy()
+    weekly["Capacity_Utilization"] = weekly.Allocated_Workload.div(
+        weekly.Available_Workload_Capacity.where(weekly.Available_Workload_Capacity.ne(0)))
+    weekly["_short"] = pd.to_numeric(weekly.Unmet_Workload, errors="coerce").gt(1e-9)
+    with st.container(border=True):
+        st.markdown(f"**{t('plant.weekly_title', plant=plant)}**")
+        labels = {"Order_Date": display_label("Order_Date", current_locale()),
+                  "Capacity_Utilization": display_label("Capacity_Utilization", current_locale()),
+                  "short": t("plant.chart.short"), "ok": t("plant.chart.ok")}
+        st.altair_chart(ui_shell.plant_utilization_chart(weekly, labels=labels), width="stretch")
+        short_weeks = weekly[weekly._short]
+        if short_weeks.empty:
+            st.caption(t("plant.weekly_ok"))
+        else:
+            st.caption(t("plant.weekly_short", short=len(short_weeks), weeks=len(weekly),
+                         first=pd.Timestamp(short_weeks.Order_Date.iloc[0]).strftime("%Y-%m-%d")))
+
+    products = _plant_products(outputs["allocation"], scenario, plant)
+    if products.empty:
+        return
+    with st.container(border=True):
+        st.markdown(f"**{t('plant.products_title', plant=plant)}**")
+        st.caption(t("plant.products_caption"))
+        _display_dataframe(products[["Product Name", "Product Card Id",
+                                     "Planning_Priority", "Unmet_Workload", "Problem_Weeks", "First_Problem_Week",
+                                     "Ending_Backlog"]], hide_index=True, width="stretch")
+        names = products.set_index(products["Product Card Id"].astype(str))["Product Name"]
+        options = names.index.tolist()
+        pick_key = f"risk_plant_product_{scenario}_{plant}"
+        if st.session_state.get(pick_key) not in options:
+            st.session_state[pick_key] = options[0]
+        pick, go = st.columns([3, 1], vertical_alignment="bottom")
+        product = pick.selectbox(t("plant.product_pick"), options, key=pick_key,
+                                 format_func=lambda value: _product_label(names, value))
+        go.button(t("plant.view_root_cause"), key="investigate_plant", type="primary", icon=":material/arrow_forward:",
+                  help=t("risk.investigate_plant_help"), on_click=_open_investigation,
+                  kwargs={"plant": plant, "product": product,
+                          "week": _first_problem_week(outputs["allocation"], scenario, product, plant)})
+
+    with st.expander(t("plant.details"), icon=":material/table:"):
+        _display_dataframe(plants, hide_index=True, width="stretch")
+        weekly_columns = ["Order_Date", "Available_Workload_Capacity", "Allocated_Workload",
+                          "Remaining_Workload_Capacity", "Capacity_Utilization", "Unmet_Workload", "Workload_Shortage"]
+        _display_dataframe(weekly[weekly_columns], hide_index=True, width="stretch")
+        contributors = outputs["allocation"].loc[
+            outputs["allocation"].Scenario.eq(scenario) & outputs["allocation"].Plant_ID.astype(str).eq(plant)
+        ].groupby(["Product Card Id", "Product Name", "Planning_Priority"], as_index=False).agg(
+            Allocated_Workload=("Allocated_Workload", "sum"),
+            Unmet_Workload=("Unmet_Workload", "sum"),
+            Required_Production_Qty=("Required_Production_Qty", "sum"),
+            Internal_Production_Qty=("Internal_Production_Qty", "sum"),
+        ).sort_values(["Unmet_Workload", "Allocated_Workload", "Planning_Priority"],
+                      ascending=[False, False, False], kind="mergesort")
+        st.markdown(t('ui.planning_risk_summary.a394e9e5b9c1'))
+        _display_dataframe(contributors, hide_index=True, width="stretch")
 
 
 def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: str,
@@ -1394,37 +1695,7 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
 
     current_plants = plants[plants.Scenario.eq(selected_scenario)].copy()
     with plant_tab:
-        _display_dataframe(current_plants, hide_index=True, use_container_width=True)
-        plant_ids = current_plants.Plant_ID.astype(str).tolist()
-        if plant_ids:
-            selected_plant = st.selectbox(t('ui.planning_risk_summary.5b95e6edfd45'), plant_ids, key=f"risk_plant_{selected_scenario}")
-            st.button(t('ui.planning_risk_summary.f3de97961801'), key="investigate_plant",
-                      help=t("risk.investigate_plant_help"), on_click=_open_investigation,
-                      args=("Plant → Week → Product", selected_plant))
-            weekly = outputs["pools"].loc[
-                outputs["pools"].Scenario.eq(selected_scenario)
-                & outputs["pools"].Plant_ID.astype(str).eq(selected_plant)
-            ].copy().sort_values("Order_Date")
-            weekly["Capacity_Utilization"] = weekly.Allocated_Workload.div(
-                weekly.Available_Workload_Capacity.where(weekly.Available_Workload_Capacity.ne(0))
-            )
-            weekly_columns = ["Order_Date", "Available_Workload_Capacity", "Allocated_Workload",
-                              "Remaining_Workload_Capacity", "Capacity_Utilization", "Unmet_Workload", "Workload_Shortage"]
-            _display_dataframe(weekly[weekly_columns], hide_index=True, use_container_width=True)
-            chart = weekly.set_index("Order_Date")["Capacity_Utilization"]
-            _display_bar_chart(chart)
-            contributors = outputs["allocation"].loc[
-                outputs["allocation"].Scenario.eq(selected_scenario)
-                & outputs["allocation"].Plant_ID.astype(str).eq(selected_plant)
-            ].groupby(["Product Card Id", "Product Name", "Planning_Priority"], as_index=False).agg(
-                Allocated_Workload=("Allocated_Workload", "sum"),
-                Unmet_Workload=("Unmet_Workload", "sum"),
-                Required_Production_Qty=("Required_Production_Qty", "sum"),
-                Internal_Production_Qty=("Internal_Production_Qty", "sum"),
-            ).sort_values(["Unmet_Workload", "Allocated_Workload", "Planning_Priority"],
-                          ascending=[False, False, False], kind="mergesort")
-            st.markdown(t('ui.planning_risk_summary.a394e9e5b9c1'))
-            _display_dataframe(contributors, hide_index=True, use_container_width=True)
+        _plant_bottlenecks(outputs, current_plants, selected_scenario, manifest["Run_ID"] if manifest else None)
 
     with driver_tab:
         _root_cause_investigation(outputs, selected_scenario, manifest)
@@ -1457,14 +1728,9 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
 
 
 def _comparison_investigation_entry(run_id: str, scenario: str, product: str) -> None:
-    """Seed the existing WP1 navigation using an explicitly chosen comparison side."""
-    st.session_state["sequential_scenario"] = scenario
-    st.session_state["investigation_scope"] = (run_id, scenario)
-    for key in ["investigation_path", "investigation_product", "investigation_plant", "investigation_week"]:
-        st.session_state.pop(key, None)
-    _open_investigation("Product → Plant → Week", product)
+    """Seed Root Cause Investigation with the explicitly chosen comparison side's product."""
+    _seed_investigation(run_id, scenario, product=product)
     st.session_state["ui_handoff"] = (run_id, scenario, product)
-    ui_shell.set_page("risks")  # Root Cause Investigation lives on the Risks page.
 
 
 def _comparison_display(frame: pd.DataFrame) -> pd.DataFrame:
@@ -1806,14 +2072,10 @@ def _risk_alert(outputs: dict, scenario: str) -> None:
 
 
 def _plant_week_investigation_entry(run_id: str, scenario: str, plant: str, week: str) -> None:
-    """Seed the Risks page Root Cause Investigation with one plant-week (heat map click)."""
-    st.session_state["sequential_scenario"] = scenario
-    st.session_state["investigation_scope"] = (run_id, scenario)
-    for key in ["investigation_path", "investigation_product", "investigation_plant", "investigation_week"]:
-        st.session_state.pop(key, None)
-    _open_investigation("Plant → Week → Product", plant, week)
+    """Seed Root Cause Investigation with one plant-week (heat map click); the most affected
+    product in that plant-week is selected."""
+    _seed_investigation(run_id, scenario, plant=plant, week=week)
     st.session_state["ui_handoff"] = (run_id, scenario, f"{plant} · {week}")
-    ui_shell.set_page("risks")
 
 
 def _heatmap_clicked(run_id: str, scenario: str) -> None:

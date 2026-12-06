@@ -108,9 +108,11 @@ class InvestigationAppTests(unittest.TestCase):
                     tables = load_sequential_outputs(directory)
                     for scenario in ["Baseline", "Combined_Stress"]:
                         app.button_group(key="sequential_scenario").set_value(scenario).run()
-                        for path in ["Product → Plant → Week", "Plant → Week → Product"]:
-                            app.selectbox(key="investigation_path").set_value(path).run()
-                            app.selectbox(key="investigation_week").select_index(len(app.selectbox(key="investigation_week").options) - 1).run()
+                        # Single Plant → Product → Week path (2026-12-06); full evidence is a toggle.
+                        app.toggle(key="investigation_show_evidence").set_value(True).run()
+                        for week_index in [0, -1]:
+                            options = app.selectbox(key="investigation_week").options
+                            app.selectbox(key="investigation_week").select_index(week_index % len(options)).run()
                             self.assertFalse(app.exception)
                             key = dict(run_id=tables["allocation"].Run_ID.iloc[0], scenario=scenario,
                                        plant_id=app.selectbox(key="investigation_plant").value,
@@ -120,13 +122,17 @@ class InvestigationAppTests(unittest.TestCase):
                             frames = [item.value for item in app.dataframe]
                             for name in ["selected_week", "shared_capacity", "adjacent_weeks", "allocation_peers"]:
                                 self.assertTrue(any(frame.reset_index(drop=True).equals(expected[name].reset_index(drop=True))
-                                                    for frame in frames), (mode, scenario, path, name))
+                                                    for frame in frames), (mode, scenario, week_index, name))
                             self.assertIn("Download selected_week investigation evidence",
                                           [item.label for item in app.get("download_button")])
+                    plant = app.button_group(key="risk_plant_Combined_Stress").value
                     app.button(key="investigate_plant").click().run()
-                    self.assertEqual(app.selectbox(key="investigation_path").value, "Plant → Week → Product")
+                    self.assertFalse(app.exception)
+                    self.assertEqual(str(app.selectbox(key="investigation_plant").value), str(plant))
                     app.button(key="investigate_product").click().run()
-                    self.assertEqual(app.selectbox(key="investigation_path").value, "Product → Plant → Week")
+                    self.assertFalse(app.exception)
+                    self.assertEqual(str(app.selectbox(key="investigation_product").value),
+                                     str(app.selectbox(key="risk_product_Combined_Stress").value))
                 self.assertEqual(before, {p.name: p.read_bytes() for p in directory.iterdir()})
 
     def test_switching_runs_resets_invalid_context(self):

@@ -130,11 +130,13 @@ Investigate product, plant, and weekly observations to understand possible opera
 
 Load completed Sequential Planning results, open Planning Risk Summary, and choose Product Risk, Plant Bottlenecks, Scenario Risk, or Root Cause Investigation. These are the current screen labels. Product/plant risk actions and Scenario Trade-off Analysis can preselect a product and scenario for investigation.
 
-Choose a product, plant, and Sunday-ending week as requested. You need saved results and available supporting records for those selections. If a record is unavailable, check its source message rather than treating it as zero.
+The recommended route starts at Plant Bottlenecks: the plant cards show which plant is short of capacity and in how many weeks, the weekly chart shows when, and the affected-products table ranks the products by unmet workload. Choose a product and select **View root cause** to open Root Cause Investigation on that plant, that product and its first week with demand not met in its own week. The Overview heat map opens the most affected product of the clicked plant-week.
+
+In Root Cause Investigation choose a plant, a product and a Sunday-ending week (weeks with demand not met in their own week are marked). You need saved results and available supporting records for those selections. If a record is unavailable, check its source message rather than treating it as zero.
 
 ### Read evidence and download details
 
-Inspect the selected product/week, shared plant-week capacity, related observations, adjacent weeks, and other products using the same capacity. Each table keeps the level of detail recorded in its source: a plant-week total must not be treated as a product-specific quantity. Download the relevant supporting records to inspect detail.
+The page first states a short conclusion (for example, whether the plant was fully used that week and the product's position in the allocation order), three figures, the observed signals, the allocation order at that plant in that week and the product's previous, selected and next week. Turn on **Show full evidence and downloads** to inspect the selected product/week, shared plant-week capacity, adjacent weeks, and other products using the same capacity in full. Each table keeps the level of detail recorded in its source: a plant-week total must not be treated as a product-specific quantity. Download the relevant supporting records to inspect detail.
 
 Export fields beginning with `Investigation_` describe your selected filters. They do not change the detail of original records. Weekly row identifiers are not necessarily customer order numbers; extra scenario demand does not represent newly identified source orders.
 

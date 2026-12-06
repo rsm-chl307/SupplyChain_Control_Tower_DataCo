@@ -297,3 +297,38 @@ def capacity_heatmap(frame: pd.DataFrame, *, labels: dict[str, str], height_per_
     # A fixed step per plant row: a numeric height collapses discrete rows in Streamlit's renderer.
     return alt.layer(cells, marks).properties(height=alt.Step(height_per_plant))
 
+
+
+def plant_utilization_chart(frame: pd.DataFrame, *, labels: dict[str, str], height: int = 220) -> alt.Chart:
+    """One bar per week of the engine's Capacity_Utilization for one plant; short weeks in red.
+
+    ``frame`` holds Order_Date, Capacity_Utilization and a boolean ``_short`` (Unmet_Workload > 0 in
+    the engine's capacity pool). ``labels`` maps Order_Date, Capacity_Utilization, short and ok to
+    display titles. A dashed line marks 100 %. A week with no available capacity has no utilization
+    (0/0 stays N/A); it is drawn as a red triangle on the axis so a full outage is not an empty gap.
+    No value is recalculated here.
+    """
+    data = frame[["Order_Date", "Capacity_Utilization", "_short"]].copy()
+    data["Order_Date"] = pd.to_datetime(data["Order_Date"], errors="coerce")
+    data["_status"] = data["_short"].map({True: labels["short"], False: labels["ok"]})
+    data["_no_capacity"] = data["Capacity_Utilization"].isna()
+    data["_axis"] = 0.0
+    data = data.sort_values("Order_Date", kind="mergesort")
+    data["_week"] = data["Order_Date"].dt.strftime("%m/%d")   # one wide band per week
+    week = alt.X("_week:O", title=None, sort=data["_week"].tolist(), axis=alt.Axis(labelAngle=0, ticks=False))
+    bars = alt.Chart(data).mark_bar(cornerRadiusEnd=2, width=alt.RelativeBandSize(0.7)).encode(
+        x=week,
+        y=alt.Y("Capacity_Utilization:Q", title=labels["Capacity_Utilization"], axis=alt.Axis(format=".0%")),
+        color=alt.Color("_status:N", title=None,
+                        scale=alt.Scale(domain=[labels["short"], labels["ok"]], range=["#c2362b", "#9aa3b2"]),
+                        legend=alt.Legend(orient="bottom")),
+        tooltip=[alt.Tooltip("Order_Date:T", title=labels["Order_Date"], format="%Y-%m-%d"),
+                 alt.Tooltip("Capacity_Utilization:Q", title=labels["Capacity_Utilization"], format=".1%"),
+                 alt.Tooltip("_status:N", title=" ")])
+    line = alt.Chart(pd.DataFrame({"y": [1.0]})).mark_rule(strokeDash=[4, 3], color="#5b6475").encode(y="y:Q")
+    outage = alt.Chart(data).transform_filter("datum._no_capacity").mark_point(
+        shape="triangle-up", filled=True, size=90, color="#c2362b").encode(
+        x=week, y="_axis:Q",
+        tooltip=[alt.Tooltip("Order_Date:T", title=labels["Order_Date"], format="%Y-%m-%d"),
+                 alt.Tooltip("_status:N", title=" ")])
+    return alt.layer(bars, line, outage).properties(height=height)
