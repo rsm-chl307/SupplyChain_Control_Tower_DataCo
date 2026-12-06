@@ -145,25 +145,57 @@ def read_answer(frame) -> dict:
             "no_planning_data": "這個回答沒有使用計畫資料" in data["all"]}
 
 
+def _failure_alerts(frame) -> str:
+    return " ".join(frame.locator('[data-testid="stAlert"]').all_inner_texts())
+
+
+def _settled(frame, seconds: float = 30.0) -> None:
+    """Wait until Streamlit has finished the current rerun (no 'running' status widget)."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if not frame.locator('[data-testid="stStatusWidget"]').count():
+                return
+        except Exception:
+            pass
+        frame.page.wait_for_timeout(500)
+
+
 def ask(frame, question: str) -> dict:
+    """Ask one question and read only the result that belongs to it.
+
+    Round 1 (2026-12-06) showed stale reads: Streamlit keeps the previous answer or error on screen
+    until the new run replaces it. A result counts only when the user bubble shows this question
+    (answers) or when a failure message appears that was not on screen before the click.
+    """
     box = frame.locator("textarea").first
     box.fill(question)
     box.press("Tab")  # Commit the widget value before pressing the button.
     frame.page.wait_for_timeout(2500)
+    _settled(frame)
+    end = time.time() + 20  # The changed question clears the previous answer and error.
+    while time.time() < end and (frame.locator('[data-testid="stChatMessage"]').count()
+                                 or any(m in _failure_alerts(frame) for m, _ in FAILURE_MARKERS)):
+        frame.page.wait_for_timeout(1000)
+    before = _failure_alerts(frame)
+    probe = question.strip()[:40]
     started = time.time()
     ask_button(frame).click()
+    frame.page.wait_for_timeout(3000)
     outcome = "UI_TIMEOUT"
     while time.time() - started < ANSWER_TIMEOUT:
         frame.page.wait_for_timeout(1500)
         try:
-            if frame.locator('[data-testid="stChatMessage"]').count():
+            messages = frame.locator('[data-testid="stChatMessage"]')
+            if messages.count() and probe in messages.first.inner_text():
                 outcome = "ANSWERED"
                 break
-            alerts = " ".join(frame.locator('[data-testid="stAlert"]').all_inner_texts())
+            alerts = _failure_alerts(frame)
+            running = frame.locator('[data-testid="stStatusWidget"]').count() > 0
         except Exception:
             continue
         hit = next((name for marker, name in FAILURE_MARKERS if marker in alerts), None)
-        if hit:
+        if hit and not running and alerts != before:
             outcome = hit
             break
         if frame.locator('[data-testid="stException"]').count():

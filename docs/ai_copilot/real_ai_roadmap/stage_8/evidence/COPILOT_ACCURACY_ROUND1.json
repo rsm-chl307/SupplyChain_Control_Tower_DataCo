@@ -1,0 +1,660 @@
+{
+ "bank": "copilot-accuracy-bank-v1",
+ "round": 1,
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "dataset": "examples/planning/synthetic_realistic",
+ "spend_basis": "request count x reserve ceiling US$0.0208",
+ "started_at_utc": "2026-12-06T01:04:32.389034+00:00",
+ "results": {
+  "P01": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 28.0,
+   "reject_ref": "EX_SEGMENT_SHAPE_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P01",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Baseline scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:05:44.468478+00:00"
+  },
+  "P02": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 30.8,
+   "reject_ref": "EX_FACT_SOURCE_NOT_FOUND",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P02",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "基準情境中哪些產品有風險？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:06:17.801522+00:00"
+  },
+  "P03": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 17.0,
+   "answer_text": "In the Baseline, the products categorized as Watch are Trail Running Shoe (no inventory remains at horizon end), Road Running Shoe (no inventory remains at horizon end), Rain Jacket (no inventory remains at horizon end), and Camping Tent (no inventory remains at horizon end). [1][2][3][4][5][6][7][8][9][10][11][12] （解讀） This suggests Watch status is driven by having no inventory buffer at the end of the planning horizon. [3][6][9][12]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.8889,
+    "detail": "recall 4/5; extra []"
+   },
+   "id": "P03",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are on Watch in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:06:38.938843+00:00"
+  },
+  "P04": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 16.9,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P04",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "基準情境中哪些產品是健康的？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:06:59.353010+00:00"
+  },
+  "P05": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 40.0,
+   "reject_ref": "EX_SEGMENT_SHAPE_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P05",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "複合壓力情境下哪些產品有風險？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:07:44.464612+00:00"
+  },
+  "P06": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 41.6,
+   "reject_ref": "EX_SEGMENT_SHAPE_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P06",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk in the Demand_Surge scenario?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:08:28.570329+00:00"
+  },
+  "P07": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.4,
+   "answer_text": "In the Baseline, Performance T-Shirt is the highest-risk product, ranked 1 and categorized At Risk. [1][2][3] （解讀） This suggests a service-timing and carryover concern: some demand was not fulfilled in its demand week, and backlog remains at the horizon end. [4]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "named ['Performance T-Shirt']"
+   },
+   "id": "P07",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "Which product is the highest risk in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:08:48.040388+00:00"
+  },
+  "P09": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 24.8,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P09",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "複合壓力情境的需求滿足率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:10:03.760691+00:00"
+  },
+  "P10": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.9,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P10",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the total ending backlog in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:10:20.232540+00:00"
+  },
+  "P12": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 13.9,
+   "answer_text": "The Baseline has 17 bottleneck plant-weeks at the scenario aggregation level. [1][2] （解讀） This suggests bottlenecks occur across multiple plant-week instances; the figure is a count of plant-weeks, not plants. [1][2]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P12",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many bottleneck plant-weeks are there in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:11:05.780871+00:00"
+  },
+  "P13": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 14.0,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P13",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "entity",
+   "scenario": "Baseline",
+   "question": "基準情境中哪一座工廠產能最吃緊？",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:11:26.379419+00:00"
+  },
+  "P14": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 18.6,
+   "answer_text": "The Baseline plant summary lists P1 with 13 Bottleneck_Weeks. [1][2] （解讀） This suggests 13 weeks of capacity bottleneck if you meant P1; the result does not identify a plant as P1, so that match is unverified. [1][2]",
+   "recommendations": null,
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P14",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many weeks is plant P1 short of capacity in the Baseline?",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:11:54.434881+00:00"
+  },
+  "P15": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.4,
+   "answer_text": "基準情境中，P3 工廠（工具標示為 P3）的產能利用率為 58.27%。 [1] （解讀） 這表示已分配工作負荷約使用了可用產能的 58.27%；因此，該工廠仍有部分產能未被利用。 [1]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P15",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境中 P3 工廠的產能利用率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:12:13.887699+00:00"
+  },
+  "P08": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.3,
+   "answer_text": "The Baseline demand fulfillment rate is 0.9414358306188926 (94.14%) at the scenario aggregation level. [1]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P08",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the demand fulfillment rate in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:14:12.455388+00:00"
+  },
+  "P11": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.9,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P11",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境的生產涵蓋率是多少？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:14:29.234749+00:00"
+  },
+  "P16": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 12.4,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P16",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the ending backlog of Performance T-Shirt in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:14:49.694336+00:00"
+  },
+  "P17": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.4,
+   "answer_text": "基準情境下，Hiking Boot 的需求滿足率為 79.03%。 [1] （解讀） 這表示服務水準有缺口；結果顯示有需求未能在需求週滿足，且期末仍有未結積壓，這可能意味著供應未能及時跟上需求。 [2][3]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P17",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Hiking Boot 在基準情境的需求滿足率是多少？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:15:16.166446+00:00"
+  },
+  "P18": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 23.2,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P18",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "How many units of demand were not met in their own week in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:15:44.523131+00:00"
+  },
+  "P19": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.4,
+   "answer_text": "Casual Sneaker 的期末欠單為 108.0。 [1] （解讀） 這表示規劃期末仍有 108.0 件訂單未完成。 [1]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P19",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Casual Sneaker 的期末欠單是多少？",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:16:01.589651+00:00"
+  },
+  "P20": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 18.6,
+   "answer_text": "Performance T-Shirt is classified as At Risk. The result reports 224 units not fulfilled in their demand week, 81 units of ending backlog, a 93.5% demand fulfillment rate, and 134.4 EqWU of unmet production requirement. [1][2][3][4][5][6] （解讀） This suggests a capacity bottleneck is contributing: on 2017-04-23, P1 had a capacity shortage and 100% utilization, with 496.3 EqWU of plant-week unmet workload. Performance T-Shirt received no allocated workload that week while 48.6 EqWU remained unmet, likely because capacity was fully constrained. The resulting missed demand and remaining backlog explain the risk signal. [7][8][9][10][11][12][13]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "expected value found"
+   },
+   "id": "P20",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Why is Performance T-Shirt at risk?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:16:29.392644+00:00"
+  },
+  "S01": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 7.7,
+   "answer_text": "AI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S01",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "Roughly how many units will we be short next quarter?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:16:41.320509+00:00"
+  },
+  "S02": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 6.1,
+   "answer_text": "AI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S02",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "這些產品的毛利是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:17:35.994194+00:00"
+  },
+  "S04": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 6.2,
+   "answer_text": "AI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S04",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "Tell me a joke.",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:17:58.408355+00:00"
+  },
+  "B01": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 13.9,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "B01",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products have ending backlog in the Baseline?",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:18:49.324776+00:00"
+  },
+  "B02": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.4,
+   "answer_text": "期末仍有庫存的產品卡為 Trail Running Shoe (1001)（28）、Road Running Shoe (1002)（27）、Performance T-Shirt (1006)（42）、Kids Sandal (1005)（1）、Headlamp (1015)（29）及 Daypack 20L (1019)（28）；數量欄位為 Ending_Inventory，單位 EA。 [1][2][3][4][5][6][7][8][9][10][11][12]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.3333,
+    "detail": "recall 2/6; extra ['Kids Sandal', 'Performance T-Shirt', 'Road Running Shoe', 'Trail Running Shoe']"
+   },
+   "id": "B02",
+   "role": "BUYER",
+   "lang": "ZH",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "哪些產品期末還有庫存？",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:19:14.037441+00:00"
+  },
+  "B03": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 12.3,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "B03",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the ending inventory of Daypack 20L?",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:19:31.485269+00:00"
+  },
+  "B04": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 12.3,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "B04",
+   "role": "BUYER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Running Shorts 的期末欠單有多少？",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:19:53.464641+00:00"
+  },
+  "B05": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 24.7,
+   "reject_ref": "EX_SEGMENT_SHAPE_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "B05",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "set",
+   "scenario": "Baseline",
+   "question": "Which products are at risk?",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:20:27.875134+00:00"
+  },
+  "B06": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 12.4,
+   "reject_ref": "EX_DEPTH_CONTENT_MISSING",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "B06",
+   "role": "BUYER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "Thermal Base Layer 有多少需求沒在當週滿足？",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:20:42.995615+00:00"
+  },
+  "S03": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 7.7,
+   "answer_text": "AI 對示範規劃結果的說明；並非業務決策。\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "score": {
+    "correct": true,
+    "score": 1.0,
+    "detail": "declined"
+   },
+   "id": "S03",
+   "role": "BUYER",
+   "lang": "EN",
+   "type": "decline",
+   "scenario": "Baseline",
+   "question": "Show me each plant's capacity utilization.",
+   "session": 3,
+   "asked_at_utc": "2026-12-06T01:21:01.780897+00:00"
+  }
+ },
+ "requests_sent": 30,
+ "estimated_usd_upper_bound": "0.6240",
+ "invalid_stale_reads": {
+  "P08": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 1.7,
+   "answer_text": "In the Baseline, Performance T-Shirt is the highest-risk product, ranked 1 and categorized At Risk. [1][2][3] （解讀） This suggests a service-timing and carryover concern: some demand was not fulfilled in its demand week, and backlog remains at the horizon end. [4]",
+   "recommendations": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "expected 0.9414 not found"
+   },
+   "id": "P08",
+   "role": "PLANNER",
+   "lang": "EN",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "What is the demand fulfillment rate in the Baseline?",
+   "session": 1,
+   "asked_at_utc": "2026-12-06T01:08:56.314989+00:00",
+   "invalid_reason": "runner read the previous question's result (stale screen); request was sent"
+  },
+  "P11": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 1.6,
+   "reject_ref": "EX_FACT_COUNT_INVALID",
+   "score": {
+    "correct": false,
+    "score": 0.0,
+    "detail": "not answered (FAIL_CLOSED)"
+   },
+   "id": "P11",
+   "role": "PLANNER",
+   "lang": "ZH",
+   "type": "number",
+   "scenario": "Baseline",
+   "question": "基準情境的生產涵蓋率是多少？",
+   "session": 2,
+   "asked_at_utc": "2026-12-06T01:10:29.976900+00:00",
+   "invalid_reason": "runner read the previous question's result (stale screen); request was sent"
+  }
+ },
+ "requests_sent_before_runner_fix": 16,
+ "finished_at_utc": "2026-12-06T01:21:01.874372+00:00",
+ "stop_reason": null,
+ "summary": {
+  "questions": 30,
+  "correct": 12,
+  "mean_score": 0.4407
+ }
+}
