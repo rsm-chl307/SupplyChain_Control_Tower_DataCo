@@ -275,3 +275,4 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (Copilot items 7-10):** main `6a9f738`, Demo `602e436` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 - **Release (input-token ceiling fix):** main `99a10c2`, Demo `d092f63` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 - **Release (Copilot Round 1 fixes D-G):** main `f83d7c0`, Demo `7be3677` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (Copilot Round 1 items H-J):** main `7824710`, Demo `360d528` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
