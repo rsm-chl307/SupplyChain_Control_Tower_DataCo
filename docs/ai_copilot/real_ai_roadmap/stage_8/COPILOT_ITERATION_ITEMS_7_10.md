@@ -297,3 +297,12 @@ Offline validator tests with fixed cases.
   Remaining: long lists (3 `SEGMENT_SHAPE_INVALID`), unverified calculations (4), variation between runs, 2 provider
   errors, 1 output limit. All 85 authorized requests used (upper bound US$1.77). Report:
   `evaluation/COPILOT_ACCURACY_ROUND2_REPORT.md`.
+- 2026-12-06 — **Owner decisions after Round 2:** (1) list answers carry only each item's name and category; reasons
+  go in separate INSIGHT segments; (2) shares and multi-record sums become verifiable calculations.
+  Implemented: prompt list rule in `EXPLANATION_V2_INSTRUCTIONS`; `_group_candidates` in `local_tool_orchestrator`
+  verifies count, sum, average and share over groups of records cited in the same segment (all cited records, or
+  those sharing one cited category value such as `Risk_Category` or `Plant_ID`); arbitrary subsets are not searched.
+  Counts were added because "14 of 24 products (58 %)" needs a count; this is flagged for the Owner. Observation (not
+  changed): the existing pairwise average accepts rounding, so for example (0 + 31) ÷ 2 = 15.5 verifies a shown "15".
+  Tests: `test_group_count_share_and_sum_are_recomputed`; related files OK (83). No evaluation budget is left
+  (85/85 used); a new live check needs a new authorization.

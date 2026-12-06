@@ -173,6 +173,38 @@ class CopilotRoundOneFixTests(unittest.TestCase):
                                              question="Which products are at risk?", depth="ANALYTICAL")
         self.assertIn("FACT_COUNT_INVALID", reasons)
 
+    def test_group_count_share_and_sum_are_recomputed(self):
+        # Owner decision 2026-12-06: counts, sums and shares over groups of cited records.
+        execution = self.execute("risk_analysis")
+        scenario = execution.result["scenario_id"]
+        rows = [r for r in execution.result["records"] if r["kind"] == "risk_detail"]
+        facts = []
+        for record in rows:
+            for field in ("Risk_Category", "Ending_Backlog"):  # 48 facts (cap 64)
+                facts.append({"id": len(facts) + 1, "tool_name": "read_planning_section", "scenario_id": scenario,
+                              "source_ref": record["source_ref"], "field": field, "value": record["values"][field]})
+        at_risk = [r for r in rows if r["values"]["Risk_Category"] == "At Risk"]
+        backlog = sum(r["values"]["Ending_Backlog"] for r in at_risk)
+        total = sum(r["values"]["Ending_Backlog"] for r in rows)
+        ids = list(range(1, len(facts) + 1))
+
+        def check(text):
+            segments = [{"type": "FACT", "fact_ids": ids, "text": text},
+                        {"type": "INSIGHT", "fact_ids": [], "text": "This suggests capacity is binding."}]
+            return structured_answer_check((execution,), {"answer_status": "ANSWERED", "segments": segments,
+                                                          "facts": facts},
+                                           question="Which products are at risk?", depth="ANALYTICAL")
+
+        share = 100 * len(at_risk) / len(rows)
+        reasons, answer = check(f"{len(at_risk)} of {len(rows)} products are At Risk ({share:.1f}%), with a "
+                                f"combined ending backlog of {backlog:.1f}, or {100 * backlog / total:.1f}% of the total.")
+        self.assertEqual(reasons, ())
+        self.assertTrue(any(note.startswith("count of records with Risk_Category = At Risk") for note in answer.derivations))
+        reasons, _ = check("997 products are At Risk.")  # no count, sum or pair of cited values gives 997
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", reasons)
+        reasons, _ = check(f"Their combined ending backlog is {backlog + 1234.5:.1f}.")
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", reasons)
+
     def test_equal_number_with_other_json_type_is_accepted_but_other_values_are_not(self):
         execution = self.execute("capacity_analysis")
         record = next(r for r in execution.result["records"] if r["kind"] == "plant_summary"

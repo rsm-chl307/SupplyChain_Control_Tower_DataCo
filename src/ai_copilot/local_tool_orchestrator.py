@@ -520,6 +520,71 @@ def _derived_candidates(cited: list[tuple[str, str, float]]) -> list[_Candidate]
     return found
 
 
+def _group_candidates(cited_facts: list[tuple[str, dict]]) -> list[_Candidate]:
+    """Counts, sums, averages and shares over groups of cited records (Owner decision 2026-12-06).
+
+    A group is every record cited in the segment, or the cited records that share one cited category value
+    (for example Risk_Category = At Risk, or Plant_ID = PLT-1). Only facts cited in the same segment are used,
+    so every result can be recomputed from the answer's own sources; arbitrary subsets are never searched.
+    """
+    records: dict[str, dict[str, object]] = {}
+    markers: dict[str, list[str]] = {}
+    for marker, fact in cited_facts:
+        ref = fact["source_ref"]
+        records.setdefault(ref, {})[fact["field"]] = fact["value"]
+        markers.setdefault(ref, []).append(marker)
+    if len(records) < 2:
+        return []
+    every = sorted(records)
+    groups: list[tuple[str, list[str]]] = [("all cited records", every)]
+    seen = {tuple(every)}
+    for field in sorted({f for values in records.values() for f in values}):
+        by_value: dict[object, list[str]] = {}
+        for ref in every:
+            value = records[ref].get(field)
+            if type(value) in (str, bool):
+                by_value.setdefault(value, []).append(ref)
+        for value, refs in by_value.items():
+            if len(refs) >= 1 and tuple(refs) not in seen:
+                seen.add(tuple(refs))
+                groups.append((f"{field} = {value}", refs))
+
+    def numeric(refs: list[str]) -> dict[str, list[float]]:
+        out: dict[str, list[float]] = {}
+        for ref in refs:
+            for field, value in records[ref].items():
+                number = _num(value)
+                if (number is not None and field in METRICS and METRICS[field].unit != "PRIORITY"):
+                    out.setdefault(field, []).append(number)
+        return out
+
+    found: list[_Candidate] = []
+    total_count = len(every)
+    totals = {field: sum(values) for field, values in numeric(every).items()}
+    for label, refs in groups:
+        tags = "".join(m for ref in refs for m in dict.fromkeys(markers[ref]))
+        count = len(refs)
+        if count >= 2:
+            found.append(_Candidate(float(count), False, -1, f"count of records with {label} = {count} {tags}"))
+        if refs is not every:
+            share = count / total_count
+            note = f"count with {label} {count} ÷ cited records {total_count} = {_fmt(share * 100)}% {tags}"
+            found += [_Candidate(share, False, 2, note), _Candidate(share * 100, True, 0, note)]
+        for field, values in numeric(refs).items():
+            if len(values) >= 2:
+                group_sum = sum(values)
+                found.append(_Candidate(group_sum, False, 0, f"sum of {field} where {label} = {_fmt(group_sum)} {tags}"))
+                found.append(_Candidate(group_sum / len(values), False, 0,
+                                        f"average of {field} where {label} = {_fmt(group_sum / len(values))} {tags}"))
+            if refs is not every and totals.get(field):
+                group_sum = sum(values)
+                share = group_sum / totals[field]
+                note = (f"sum of {field} where {label} {_fmt(group_sum)} ÷ sum over cited records "
+                        f"{_fmt(totals[field])} = {_fmt(share * 100)}% {tags}")
+                found += [_Candidate(share, False, 2, note), _Candidate(share * 100, True, 0, note)]
+    return found
+
+
 def _matches(shown: float, decimals: int, percent: bool, candidate: _Candidate) -> bool:
     """Equal after dropping float noise, or after rounding to the displayed decimals."""
     if candidate.percent != percent:
@@ -537,7 +602,8 @@ def _matches(shown: float, decimals: int, percent: bool, candidate: _Candidate) 
 def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
                             implicit: list[tuple[str, str, float]],
                             question_values: list[float], identifiers: set[str],
-                            allow_derived: bool) -> tuple[list[str], list[str]]:
+                            allow_derived: bool,
+                            group: list[_Candidate] | None = None) -> tuple[list[str], list[str]]:
     """(reasons, derivation notes) for one segment's numbers."""
     reasons: list[str] = []
     notes: list[str] = []
@@ -545,7 +611,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
         return ["DERIVED_NUMBER_UNVERIFIED"], notes
     text = text.replace("\uff05", "%")
     quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
-    derived = _derived_candidates(cited)
+    derived = _derived_candidates(cited) + list(group or ())
     for token in _number_tokens(text):
         match = _NUMERIC_TOKEN.fullmatch(token)
         if match is None:
@@ -711,7 +777,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
                  if _num(facts[i]["value"]) is not None]
         found, notes = _segment_number_reasons(
             seg["text"], cited, implicit, question_values, identifiers,
-            allow_derived=seg["type"] != "RECOMMENDATION")
+            allow_derived=seg["type"] != "RECOMMENDATION",
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]]))
         reasons.update(found)
         derivations += notes
         if seg["type"] == "FACT":
