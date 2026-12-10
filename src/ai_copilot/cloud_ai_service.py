@@ -33,13 +33,14 @@ from src.ai_copilot.http_safety import GenerationHTTPResponse, safe_error_metada
 from src.ai_copilot.local_tool_contracts import LocalToolRejected
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.local_tool_orchestrator import (
-    LocalToolAnswer, SAFETY_REASONS, no_tool_rejection_reasons, real_data_claim, salvage_structured_answer,
-    validate_tool_explanation, _segment_failures,
+    LocalToolAnswer, SAFETY_REASONS, namespace_execution, no_tool_rejection_reasons, real_data_claim,
+    salvage_structured_answer, validate_tool_explanation, _segment_failures,
 )
 from src.ai_copilot.stage6_local_validation import (
-    MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
-    _request_payload, evaluate_explanation_v2, parse_selection, prepare_explanation_request,
-    prepare_explanation_retry_request, prepare_selection_request, reply_language, v2_depths,
+    MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, MAX_TOOL_CALLS, MAX_TOOL_ROUNDS, NOT_AVAILABLE_REASONS,
+    ParsedTurn, PreparedToolRequest, Stage6Rejected, _request_payload, evaluate_explanation_v2,
+    not_available_output, parse_tool_turn, prepare_explanation_retry_request, prepare_selection_request,
+    prepare_selection_retry_request, prepare_tool_round_request, reply_language, v2_depths,
 )
 from src.ai_copilot.metric_catalog import static_number_text
 
@@ -60,13 +61,14 @@ MIN_REQUEST_INTERVAL_SECONDS = 1.0
 WINDOW_SECONDS = 60.0
 WINDOW_REQUEST_LIMIT = 3
 
-# Stage 7 WP7.2 tool-calling path (Owner decision A). Two model turns per question.
-TOOL_TURNS = 2
-# Owner decision 2026-12-03 (Stage 8 INPUT_LIMIT option a): 24,000 -> 32,000. Measured offline:
-# Buyer selection 17.5 KB; Buyer explanation up to 21.4 KB before the model's carried-over
-# selection output (capped at MAX_OUTPUT_TOKENS = 2,500, about 10 KB). Planner auto <= 3.7 KB.
-# Per-question cost reservations and the per-session input cap scale with this value.
-TOOL_MAX_INPUT_BYTES = 64_000  # Owner decision 2026-12-05 (was 32,000).
+# Coverage redesign Q7 (Owner decision 2026-12-08): the model decides how many functions to call, within
+# MAX_TOOL_ROUNDS (4) rounds and TOOL_MAX_RESULT_BYTES (128 KB) of tool results per question. Worst case per
+# question: 4 tool rounds + 1 answer turn + 1 retry. Every turn is reserved from its real request size.
+TOOL_MAX_MODEL_TURNS = MAX_TOOL_ROUNDS + 2
+TOOL_MAX_RESULT_BYTES = 131_072
+# One request must hold 128 KB of results plus instructions, tools, question, history and carried calls
+# (Q7; Owner decision 2026-12-05 was 64,000 for one result).
+TOOL_MAX_INPUT_BYTES = 192_000
 # Owner decision 2026-12-05: the estimated reserve for one tool question may not exceed US$0.04.
 TOOL_QUESTION_RESERVE_USD_CAP = Decimal("0.04")
 TOOL_TIMEOUT_SECONDS = 60.0
@@ -189,6 +191,11 @@ class CloudToolAnswer:
     # Coverage redesign Q2c (2026-12-08): True when the answer came from the one automatic retry
     # or was salvaged after it.
     retried: bool = False
+    # Coverage redesign Q7 (2026-12-08): every function executed, the number of tool rounds, and whether a
+    # ceiling (rounds, calls, result bytes or the per-question cost cap) stopped further reads.
+    tool_names: tuple[str, ...] = ()
+    rounds: int = 0
+    limit_reached: bool = False
 
 
 class CloudAIService:
@@ -237,24 +244,35 @@ class CloudAIService:
                 usage.estimated_usd_reserved += reserve
             self._daily_requests += 1
 
-    def _reserve_retry(self, nonce: str, reserve: Decimal, price: "PricePolicy",
-                       timestamp: float, *, daily_limit: int) -> bool:
-        """Reserve one retry turn (Owner decision Q2c: it counts toward the daily quota).
+    def _reserve_turn(self, nonce: str, cost: Decimal, input_bytes: int, price: "PricePolicy",
+                      question_cost: Decimal, timestamp: float, *, daily_limit: int,
+                      count_daily: bool) -> bool:
+        """Reserve one more model turn of a tool question from its real request size (Q7).
 
-        Returns False, without reserving, when the daily quota or the session estimate is used up;
-        the caller then salvages the first answer instead of retrying.
+        The per-question cap includes every turn and the retry. ``count_daily`` marks the one automatic
+        retry, which counts toward the daily quota (Q2c). Returns False, without reserving, when a limit
+        would be exceeded; the caller then answers from what it has, salvages, or refuses.
         """
         with self._lock:
             day = int(timestamp // 86_400)
             usage = self._sessions.get(nonce)
-            if (usage is None or self._daily_day != day or self._daily_requests >= daily_limit
-                    or usage.estimated_usd_reserved + reserve > price.session_estimated_usd_limit):
+            if (usage is None or question_cost + cost > TOOL_QUESTION_RESERVE_USD_CAP
+                    or usage.estimated_usd_reserved + cost > price.session_estimated_usd_limit
+                    or (count_daily and (self._daily_day != day or self._daily_requests >= daily_limit))):
                 return False
-            usage.input_bytes += TOOL_MAX_INPUT_BYTES
+            usage.input_bytes += input_bytes
             usage.output_reserved += TOOL_MAX_OUTPUT_TOKENS
-            usage.estimated_usd_reserved += reserve
-            self._daily_requests += 1
+            usage.estimated_usd_reserved += cost
+            if count_daily:
+                self._daily_requests += 1
             return True
+
+    def _settle(self, nonce: str, reserved: Decimal, actual: Decimal) -> None:
+        """Lower a completed turn's reservation to the provider-reported usage (never raised, never below)."""
+        with self._lock:
+            usage = self._sessions.get(nonce)
+            if usage is not None and Decimal(0) <= actual < reserved:
+                usage.estimated_usd_reserved -= reserved - actual
 
     def ask(self, session: Mapping[str, object], settings: Mapping[str, object],
             review: ValidatedBrief, question: str,
@@ -400,13 +418,16 @@ class CloudAIService:
     def ask_with_tools(self, session: Mapping[str, object], settings: Mapping[str, object],
                        review: ValidatedBrief, harness, role: str, question: str, *,
                        transport: CloudResponsesTransport | None = None,
-                       now: float | None = None) -> CloudToolAnswer:
-        """Password-gated, budgeted, single-attempt Stage 6 tool loop with the real model.
+                       now: float | None = None,
+                       prior_turns: tuple[tuple[str, str], ...] = ()) -> CloudToolAnswer:
+        """Password-gated, budgeted tool loop with the real model (coverage redesign P2).
 
-        Selection (auto, role-filtered tools) -> local contract/role validation ->
-        Gateway execution on the synthetic Planning Run -> result feedback ->
-        explanation validated fact-by-fact against the tool result. Any deviation
-        fails closed; nothing is retried. Two turns are reserved up front.
+        Selection (auto, role-filtered tools, parallel calls) -> local contract/role validation ->
+        Gateway execution on the synthetic Planning Run -> results fed back; the model may call more
+        functions (Q7, at most 4 rounds, 8 calls and 128 KB of results) or answer. The answer is
+        validated fact-by-fact against every tool result; one automatic retry, then salvage (Q2c/Q9).
+        ``prior_turns`` (Q8) are the last three questions with a short answer, for references only.
+        Transport and provider errors are never retried.
         """
         timestamp = time.time() if now is None else now
         if not ai_access_authorized(session, settings, now=timestamp):
@@ -433,140 +454,278 @@ class CloudAIService:
         try:
             selection_request = prepare_selection_request(
                 review, role=role, question=question, selection_mode="auto",
-                answer_format="v2")
-            gateway = LocalPlanningToolGateway(review, role=role, harness=harness)
+                answer_format="v2", prior_turns=prior_turns)
+            gateway = LocalPlanningToolGateway(review, role=role, harness=harness, copilot=True)
         except (Stage6Rejected, LocalToolRejected, ValueError, TypeError, KeyError):
             raise CloudAIRejected("CONTEXT_INVALID") from None
         if gateway.context_id != selection_request.context_id:
             raise CloudAIRejected("CONTEXT_INVALID")
         if len(selection_request.wire) > TOOL_MAX_INPUT_BYTES:
             raise CloudAIRejected("INPUT_LIMIT_EXCEEDED")
-        input_reserved = TOOL_TURNS * TOOL_MAX_INPUT_BYTES
-        output_reserved = TOOL_TURNS * TOOL_MAX_OUTPUT_TOKENS
-        reserve = price.reserved_cost(input_reserved, output_reserved)
-        if reserve > TOOL_QUESTION_RESERVE_USD_CAP:
+        # Q7: reserve from the real request size; the first turn must leave room for a worst-case answer turn.
+        worst_turn = price.reserved_cost(TOOL_MAX_INPUT_BYTES, TOOL_MAX_OUTPUT_TOKENS)
+        first_cost = price.reserved_cost(len(selection_request.wire), TOOL_MAX_OUTPUT_TOKENS)
+        if first_cost + worst_turn > TOOL_QUESTION_RESERVE_USD_CAP:
             raise CloudAIRejected("CONFIGURATION_UNAVAILABLE")
-        self._reserve(nonce, selection_request.wire_sha256, input_reserved, output_reserved,
-                      reserve, price, timestamp,
-                      input_limit=SESSION_REQUEST_LIMIT * input_reserved,
-                      output_limit=SESSION_REQUEST_LIMIT * output_reserved,
+        self._reserve(nonce, selection_request.wire_sha256, len(selection_request.wire),
+                      TOOL_MAX_OUTPUT_TOKENS, first_cost, price, timestamp,
+                      input_limit=SESSION_REQUEST_LIMIT * TOOL_MAX_MODEL_TURNS * TOOL_MAX_INPUT_BYTES,
+                      output_limit=SESSION_REQUEST_LIMIT * TOOL_MAX_MODEL_TURNS * TOOL_MAX_OUTPUT_TOKENS,
                       daily_limit=daily_limit)
         try:
             key = credential_provider("streamlit_cloud", secrets=settings).get_api_key()
         except CredentialUnavailable:
             raise CloudAIRejected("MISSING_API_KEY") from None
         transport = transport if transport is not None else HTTPSResponsesTransport()
-        request_ids: list[str] = []
-        usage_total = {"input_tokens": 0, "output_tokens": 0}
+        loop = _ToolLoop(self, nonce, price, timestamp, daily_limit, key, transport, gateway, question)
+        return loop.run(selection_request, first_cost, role)
 
-        def record(request_id: str | None, usage: dict) -> None:
-            if isinstance(request_id, str):
-                request_ids.append(request_id)
-            for name in usage_total:
-                usage_total[name] += usage[name]
 
-        response = self._dispatch_tool_turn(selection_request, key=key, transport=transport,
-                                            timestamp=timestamp)
+class _ToolLoop:
+    """State of one tool question (Q7): turns, budget, executions and ceilings."""
+
+    def __init__(self, service: CloudAIService, nonce: str, price: PricePolicy, timestamp: float,
+                 daily_limit: int, key: str, transport, gateway: LocalPlanningToolGateway,
+                 question: str) -> None:
+        self.service, self.nonce, self.price, self.timestamp = service, nonce, price, timestamp
+        self.daily_limit, self.key, self.transport, self.gateway = daily_limit, key, transport, gateway
+        self.question = question
+        self.cost = Decimal(0)
+        self.request_ids: list[str] = []
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+        self.executions: list = []
+        self.groups: list = []
+        self.seen_calls: set[bytes] = set()
+        self.calls_used = 0
+        self.result_bytes = 0
+        self.rounds = 0
+        self.limit_reached = False
+        self.retried = False
+        self.not_available: list[str] = []
+
+    # -- budget and dispatch ----------------------------------------------------------------------
+
+    def _turn_cost(self, request: PreparedToolRequest) -> Decimal:
+        return self.price.reserved_cost(len(request.wire), TOOL_MAX_OUTPUT_TOKENS)
+
+    def reserve(self, request: PreparedToolRequest, *, count_daily: bool = False) -> bool:
+        if len(request.wire) > TOOL_MAX_INPUT_BYTES:
+            raise CloudAIRejected("INPUT_LIMIT_EXCEEDED")
+        cost = self._turn_cost(request)
+        if not self.service._reserve_turn(self.nonce, cost, len(request.wire), self.price, self.cost,
+                                          self.timestamp, daily_limit=self.daily_limit,
+                                          count_daily=count_daily):
+            return False
+        self.cost += cost
+        return True
+
+    def dispatch(self, request: PreparedToolRequest) -> GenerationHTTPResponse:
+        """Send one reserved turn; settle the reservation to the reported usage afterwards."""
+        response = self.service._dispatch_tool_turn(request, key=self.key, transport=self.transport,
+                                                    timestamp=self.timestamp)
         try:
-            selected = parse_selection(response, selection_request)
-        except Stage6Rejected as exc:
-            _LOG.warning("Cloud AI tool selection rejected code=%s", exc.code)
-            raise CloudAIRejected("TOOL_SELECTION_REJECTED", phase_ref("SEL_", exc.code)) from None
-        record(selected.request_id, selected.usage)
-        if selected.function_call is None:
-            try:
-                # Concept answers may repeat static glossary constants (formulas, units),
-                # never Planning values (Owner decision 2026-12-02).
-                static = static_number_text(question, reply_language(question))
-                answer = validate_tool_explanation((), {"summary": selected.text or "", "facts": []},
-                                                   question=question, static_text=static)
-            except LocalToolRejected:
-                reasons = no_tool_rejection_reasons(selected.text or "", question, static)
-                _LOG.warning("Cloud AI no-tool answer rejected reasons=%s", ",".join(reasons))
-                raise CloudAIRejected("ANSWER_REJECTED",
-                                      phase_ref("NT_", reasons[0]) if reasons else None) from None
-            if real_data_claim(answer.summary):
-                # Owner decision Q2a (2026-12-08): the synthetic plan is never presented as real data.
-                _LOG.warning("Cloud AI no-tool answer rejected reasons=REAL_DATA_CLAIM")
-                raise CloudAIRejected("ANSWER_REJECTED", phase_ref("NT_", "REAL_DATA_CLAIM"))
-            _LOG.info("Cloud AI tool loop completed tool=none usage=%s", usage_total)
-            return CloudToolAnswer(answer, role, None, dict(usage_total), reserve,
-                                   FIXED_MODEL_ID, tuple(request_ids))
-        try:
-            execution = gateway.execute(selected.function_call)
-        except LocalToolRejected as exc:
-            _LOG.warning("Cloud AI tool execution rejected code=%s", exc.code)
-            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
-        try:
-            explanation_request = prepare_explanation_request(selection_request, selected, execution)
-        except Stage6Rejected as exc:
-            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
-        response = self._dispatch_tool_turn(explanation_request, key=key, transport=transport,
-                                            timestamp=timestamp)
-        evaluation = self._evaluate(response, explanation_request, execution, record)
-        answer = evaluation.answer
-        retried = False
-        if answer is None:
-            # Q2c: one automatic retry with the rejected rules fed back; Q9: then salvage.
-            _LOG.warning("Cloud AI explanation rejected reasons=%s; retrying", ",".join(evaluation.reasons))
-            payload = _request_payload(explanation_request)
-            depth, _ = v2_depths(payload, execution)
-            question_text = payload.get("question")
-            language = payload.get("reply_language")
-            candidates = [evaluation]
-            retry_reserve = price.reserved_cost(TOOL_MAX_INPUT_BYTES, TOOL_MAX_OUTPUT_TOKENS)
-            if self._reserve_retry(nonce, retry_reserve, price, timestamp, daily_limit=daily_limit):
-                reserve += retry_reserve
-                retried = True
-                failing = ()
-                if evaluation.salvageable:
-                    failing = tuple(i + 1 for i in _segment_failures(
-                        (execution,), evaluation.proposed, question_text)[0])
+            usage = json.loads(response.body)["usage"]
+            used = {name: usage[name] for name in ("input_tokens", "output_tokens")}
+            if any(type(v) is not int or v < 0 for v in used.values()):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            raise CloudAIRejected("INVALID_RESPONSE") from None
+        if isinstance(response.request_id, str):
+            self.request_ids.append(response.request_id)
+        for name in self.usage:
+            self.usage[name] += used[name]
+        reserved = self._turn_cost(request)
+        actual = self.price.reserved_cost(used["input_tokens"], used["output_tokens"])
+        if actual < reserved:
+            self.service._settle(self.nonce, reserved, actual)
+            self.cost -= reserved - actual
+        return response
+
+    # -- tool execution ---------------------------------------------------------------------------
+
+    def execute_round(self, turn: ParsedTurn) -> tuple[dict, ...]:
+        """Execute one round of calls; a call that returns no verified data gets a code-built output."""
+        outputs = []
+        for call in turn.calls:
+            identity = canonical_bytes({"name": call.get("name"), "arguments": call.get("arguments")})
+            reason = None
+            if identity in self.seen_calls:
+                reason = "DUPLICATE_CALL"
+            elif self.calls_used >= MAX_TOOL_CALLS:
+                reason = "TOOL_CALL_LIMIT_REACHED"
+            if reason is None:
+                self.seen_calls.add(identity)
+                self.calls_used += 1
                 try:
-                    retry_request = prepare_explanation_retry_request(
-                        explanation_request, evaluation.reasons, failing)
-                except Stage6Rejected as exc:
-                    raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
-                response = self._dispatch_tool_turn(retry_request, key=key, transport=transport,
-                                                    timestamp=timestamp)
-                second = self._evaluate(response, retry_request, execution, record)
-                answer = second.answer
-                candidates.insert(0, second)
-            # A safety violation in either attempt refuses the question; nothing is salvaged then.
-            unsafe = any(set(candidate.reasons) & SAFETY_REASONS for candidate in candidates)
-            for candidate in candidates if answer is None and not unsafe else ():
-                answer = salvage_structured_answer((execution,), candidate, question=question_text,
-                                                   depth=depth, reply_language=language)
-                if answer is not None:
-                    break
+                    execution = self.gateway.execute(call)
+                except LocalToolRejected as exc:
+                    if exc.code not in NOT_AVAILABLE_REASONS:
+                        _LOG.warning("Cloud AI tool execution rejected code=%s", exc.code)
+                        raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
+                    reason = exc.code
+                else:
+                    execution, self.groups = namespace_execution(execution, self.groups)
+                    size = len(canonical_bytes(execution.result))
+                    if self.result_bytes + size > TOOL_MAX_RESULT_BYTES:
+                        reason = "TOOL_RESULT_LIMIT_REACHED"
+                    else:
+                        self.result_bytes += size
+                        self.executions.append(execution)
+                        outputs.append(execution.as_response_item())
+                        continue
+            if reason in ("TOOL_CALL_LIMIT_REACHED", "TOOL_RESULT_LIMIT_REACHED"):
+                self.limit_reached = True
+            self.not_available.append(reason)
+            outputs.append(not_available_output(call["call_id"], reason))
+        return tuple(outputs)
+
+    def next_request(self, previous: PreparedToolRequest, turn: ParsedTurn,
+                     outputs: tuple[dict, ...]) -> tuple[PreparedToolRequest, bool]:
+        """Build and reserve the next turn; offer more tools only while every ceiling leaves room (Q7)."""
+        try:
+            more = (self.rounds < MAX_TOOL_ROUNDS and self.calls_used < MAX_TOOL_CALLS
+                    and self.result_bytes < TOOL_MAX_RESULT_BYTES)
+            if more:
+                request = prepare_tool_round_request(previous, turn, outputs, offer_tools=True)
+                # A tool turn is optional: it must leave room for a worst-case answer turn.
+                room = (self.cost + self._turn_cost(request)
+                        + self.price.reserved_cost(TOOL_MAX_INPUT_BYTES, TOOL_MAX_OUTPUT_TOKENS))
+                if len(request.wire) <= TOOL_MAX_INPUT_BYTES and room <= TOOL_QUESTION_RESERVE_USD_CAP:
+                    if self.reserve(request):
+                        return request, True
+            # A ceiling stops further reads; the model answers from what it has (marked PARTIAL).
+            self.limit_reached = True
+            request = prepare_tool_round_request(previous, turn, outputs, offer_tools=False)
+        except Stage6Rejected as exc:
+            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
+        if not self.executions:
+            # Nothing verified to explain: refuse with the first reason (for example NO_MATCHING_RECORDS).
+            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", self.not_available[0]
+                                                             if self.not_available else "RESULT_INVALID"))
+        if not self.reserve(request):
+            raise CloudAIRejected("USAGE_BUDGET_EXCEEDED")
+        return request, False
+
+    # -- the loop ---------------------------------------------------------------------------------
+
+    def parse(self, response: GenerationHTTPResponse, request: PreparedToolRequest) -> ParsedTurn:
+        try:
+            return parse_tool_turn(response, request)
+        except Stage6Rejected as exc:
+            phase = "SEL_" if request.phase.startswith("SELECTION") else "EX_"
+            code = "TOOL_SELECTION_REJECTED" if phase == "SEL_" else "ANSWER_REJECTED"
+            _LOG.warning("Cloud AI turn rejected phase=%s code=%s", request.phase, exc.code)
+            raise CloudAIRejected(code, phase_ref(phase, exc.code)) from None
+
+    def no_tool_answer(self, text: str):
+        """(answer, reasons) for a reply without a function call."""
+        # Concept answers may repeat static glossary constants (formulas, units),
+        # never Planning values (Owner decision 2026-12-02).
+        static = static_number_text(self.question, reply_language(self.question))
+        try:
+            answer = validate_tool_explanation((), {"summary": text, "facts": []},
+                                               question=self.question, static_text=static)
+        except LocalToolRejected:
+            return None, no_tool_rejection_reasons(text, self.question, static) or ("SHAPE_INVALID",)
+        if real_data_claim(answer.summary):
+            # Owner decision Q2a (2026-12-08): the synthetic plan is never presented as real data.
+            return None, ("REAL_DATA_CLAIM",)
+        return answer, ()
+
+    def run(self, selection_request: PreparedToolRequest, first_cost: Decimal, role: str) -> CloudToolAnswer:
+        self.cost = first_cost
+        request = selection_request
+        turn = self.parse(self.dispatch(request), request)
+        if not turn.calls:
+            answer, reasons = self.no_tool_answer(turn.text or "")
             if answer is None:
-                final = candidates[0].reasons or ("SHAPE_INVALID",)
-                safety = [reason for candidate in candidates for reason in candidate.reasons
-                          if reason in SAFETY_REASONS]
-                _LOG.warning("Cloud AI explanation refused reasons=%s retried=%s", ",".join(final), retried)
-                raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", (safety or final)[0]))
+                # P2 (P1 point 4): one retry for the reply without a function call; tools stay available.
+                _LOG.warning("Cloud AI no-tool answer rejected reasons=%s; retrying", ",".join(reasons))
+                retry = prepare_selection_retry_request(selection_request, reasons)
+                if not self.reserve(retry, count_daily=True):
+                    raise CloudAIRejected("ANSWER_REJECTED", phase_ref("NT_", reasons[0]))
+                self.retried = True
+                request = retry
+                turn = self.parse(self.dispatch(request), request)
+                if not turn.calls:
+                    answer, reasons = self.no_tool_answer(turn.text or "")
+                    if answer is None:
+                        _LOG.warning("Cloud AI no-tool answer refused reasons=%s", ",".join(reasons))
+                        raise CloudAIRejected("ANSWER_REJECTED", phase_ref("NT_", reasons[0]))
+            if answer is not None:
+                _LOG.info("Cloud AI tool loop completed tool=none usage=%s retried=%s", self.usage, self.retried)
+                return CloudToolAnswer(answer, role, None, dict(self.usage), self.cost, FIXED_MODEL_ID,
+                                       tuple(self.request_ids), self.retried)
+        while True:
+            self.rounds += 1
+            outputs = self.execute_round(turn)
+            request, offered = self.next_request(request, turn, outputs)
+            response = self.dispatch(request)
+            if offered:
+                turn = self.parse(response, request)
+                if turn.calls:
+                    continue
+            break
+        answer = self.explain(response, request)
+        if self.limit_reached and answer.answer_status == "ANSWERED":
+            answer = replace(answer, answer_status="PARTIAL")
+        if self.limit_reached:
+            answer = replace(answer, repairs=tuple(dict.fromkeys(answer.repairs + ("TOOL_LIMIT_REACHED",))))
         if answer.warnings:
             # Owner decision 2026-12-02: Simplified Chinese is recorded, not blocked.
             _LOG.info("Cloud AI answer warnings=%s", ",".join(answer.warnings))
         if answer.repairs:
             _LOG.info("Cloud AI answer repairs=%s", ",".join(answer.repairs))
-        _LOG.info("Cloud AI tool loop completed tool=%s usage=%s retried=%s",
-                  execution.tool_name, usage_total, retried)
-        return CloudToolAnswer(answer, role, execution.tool_name, dict(usage_total), reserve,
-                               FIXED_MODEL_ID, tuple(request_ids), retried)
+        names = tuple(dict.fromkeys(e.tool_name for e in self.executions))
+        _LOG.info("Cloud AI tool loop completed tools=%s rounds=%s usage=%s retried=%s",
+                  ",".join(names), self.rounds, self.usage, self.retried)
+        return CloudToolAnswer(answer, role, self.executions[0].tool_name, dict(self.usage), self.cost,
+                               FIXED_MODEL_ID, tuple(self.request_ids), self.retried, names, self.rounds,
+                               self.limit_reached)
 
-    @staticmethod
-    def _evaluate(response: GenerationHTTPResponse, request: PreparedToolRequest, execution,
-                  record: Callable[[str | None, dict], None]):
-        """Evaluate one explanation turn and record its provider usage."""
+    def evaluate(self, response: GenerationHTTPResponse, request: PreparedToolRequest):
         try:
-            evaluation = evaluate_explanation_v2(response, request, execution)
+            return evaluate_explanation_v2(response, request, tuple(self.executions))
         except Stage6Rejected as exc:
             _LOG.warning("Cloud AI explanation output rejected code=%s", exc.code)
             raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", exc.code)) from None
+
+    def explain(self, response: GenerationHTTPResponse, request: PreparedToolRequest) -> LocalToolAnswer:
+        """Validate the answer; Q2c one automatic retry, then Q9 salvage; safety violations refuse."""
+        executions = tuple(self.executions)
+        evaluation = self.evaluate(response, request)
+        answer = evaluation.answer
+        if answer is not None:
+            return answer
+        _LOG.warning("Cloud AI explanation rejected reasons=%s; retrying", ",".join(evaluation.reasons))
+        payload = _request_payload(request)
+        depth, _ = v2_depths(payload, executions)
+        question_text = payload.get("question")
+        language = payload.get("reply_language")
+        candidates = [evaluation]
+        failing = ()
+        if evaluation.salvageable:
+            failing = tuple(i + 1 for i in _segment_failures(executions, evaluation.proposed, question_text)[0])
         try:
-            explained = json.loads(response.body)["usage"]
-            record(response.request_id, {name: explained[name] for name in ("input_tokens", "output_tokens")})
-        except (ValueError, KeyError, TypeError):
-            raise CloudAIRejected("INVALID_RESPONSE") from None
-        return evaluation
+            retry_request = prepare_explanation_retry_request(request, evaluation.reasons, failing)
+        except Stage6Rejected as exc:
+            raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
+        if self.reserve(retry_request, count_daily=True):
+            self.retried = True
+            second = self.evaluate(self.dispatch(retry_request), retry_request)
+            answer = second.answer
+            candidates.insert(0, second)
+        # A safety violation in either attempt refuses the question; nothing is salvaged then.
+        unsafe = any(set(candidate.reasons) & SAFETY_REASONS for candidate in candidates)
+        for candidate in candidates if answer is None and not unsafe else ():
+            answer = salvage_structured_answer(executions, candidate, question=question_text,
+                                               depth=depth, reply_language=language)
+            if answer is not None:
+                break
+        if answer is None:
+            final = candidates[0].reasons or ("SHAPE_INVALID",)
+            safety = [reason for candidate in candidates for reason in candidate.reasons
+                      if reason in SAFETY_REASONS]
+            _LOG.warning("Cloud AI explanation refused reasons=%s retried=%s", ",".join(final), self.retried)
+            raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", (safety or final)[0]))
+        return answer

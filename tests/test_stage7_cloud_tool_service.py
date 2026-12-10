@@ -52,7 +52,8 @@ class FakeTransport:
             body = json.dumps({"error": {"type": "x", "code": self.error_code, "param": None}})
             return CloudHTTPResponse(self.status, body.encode(), f"req_fake{n}")
         body = self.payloads[-1]
-        if body["tool_choice"] != "none":
+        # Coverage redesign Q7: answer turns may also offer tools; the fake calls a tool only on the first turn.
+        if not any(item.get("type") == "function_call_output" for item in body["input"]):
             if self.no_call_text is not None:
                 return _response([{"type": "message", "role": "assistant", "status": "completed",
                                    "content": [{"type": "output_text", "text": self.no_call_text}]}], n)
@@ -155,19 +156,24 @@ class CloudToolServiceTests(unittest.TestCase):
         self.assertEqual({t["name"] for t in first["tools"]},
                          {"read_planning_section", "inspect_synthetic_scenario",
                           "simulate_synthetic_what_if"})
-        self.assertEqual((second["tools"], second["tool_choice"]), ([], "none"))
+        # Q7: the answer turn may call more functions (rounds left), and the model answered instead.
+        self.assertEqual(second["tool_choice"], "auto")
+        self.assertEqual(second["tools"], first["tools"])
+        self.assertTrue(first["parallel_tool_calls"])
         self.assertEqual(second["input"][-1]["type"], "function_call_output")
         self.assertEqual(transport.keys, [FAKE_KEY, FAKE_KEY])
         joined = "\n".join(logs.output)
         for secret in (FAKE_KEY, QUESTIONS["PLANNER"], "test-only-password"):
             self.assertNotIn(secret, joined)
 
-    def test_buyer_read_loop_uses_buyer_tools_only(self):
+    def test_buyer_read_loop_has_the_planner_tools(self):
+        # Q12 option A (Owner, 2026-12-10): same tools for both roles on the Copilot path.
         transport = FakeTransport(("read_planning_section", {"section": "inventory_analysis"}))
         answer = self.ask(transport, role="BUYER")
         self.assertEqual(answer.tool_name, "read_planning_section")
-        self.assertEqual([t["name"] for t in transport.payloads[0]["tools"]],
-                         ["read_planning_section"])
+        planner = FakeTransport(("read_planning_section", {"section": "inventory_analysis"}))
+        self.ask(planner, now=200.0)
+        self.assertEqual(transport.payloads[0]["tools"], planner.payloads[0]["tools"])
 
     def test_planner_what_if_runs_in_memory(self):
         transport = FakeTransport(("simulate_synthetic_what_if", {
@@ -183,7 +189,10 @@ class CloudToolServiceTests(unittest.TestCase):
         self.assertEqual((answer.answer.executions, answer.answer.facts), ((), ()))
         transport = FakeTransport(no_call_text="Service is 99 percent.")
         self.rejected("ANSWER_REJECTED", transport, now=200.0, question="Is service at risk?")
-        self.assertEqual(len(transport.payloads), 1)
+        # Coverage redesign P2 (P1 point 4): one retry with code-built feedback, then refusal.
+        self.assertEqual(len(transport.payloads), 2)
+        self.assertIn("SUMMARY_UNVERIFIED_NUMBER", transport.payloads[1]["instructions"])
+        self.assertEqual(transport.payloads[1]["tools"], transport.payloads[0]["tools"])
 
     # -- gates and configuration ------------------------------------------------------
 
@@ -247,11 +256,16 @@ class CloudToolServiceTests(unittest.TestCase):
 
     # -- model deviations fail closed ---------------------------------------------------
 
-    def test_role_forbidden_tool_is_rejected_before_execution(self):
-        transport = FakeTransport(("inspect_synthetic_scenario",
-                                   {"scenario": "Baseline", "section": "inventory_analysis"}))
+    def test_unknown_tool_is_rejected_before_execution(self):
+        transport = FakeTransport(("run_shell", {"section": "inventory_analysis"}))
         self.rejected("TOOL_SELECTION_REJECTED", transport, role="BUYER")
         self.assertEqual(len(transport.payloads), 1)
+
+    def test_buyer_may_inspect_another_scenario(self):
+        transport = FakeTransport(("inspect_synthetic_scenario",
+                                   {"scenario": "Demand_Surge", "section": "inventory_analysis"}))
+        answer = self.ask(transport, role="BUYER", question="Show inventory in the Demand_Surge scenario.")
+        self.assertEqual(answer.tool_name, "inspect_synthetic_scenario")
 
     def test_fabricated_or_numeric_explanations_are_rejected(self):
         """Coverage redesign Q2c/Q9 (2026-12-08): one automatic retry, then refusal when nothing

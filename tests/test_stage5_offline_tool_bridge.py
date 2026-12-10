@@ -49,11 +49,12 @@ class Stage5OfflineToolBridgeTests(unittest.TestCase):
             self.harness, self.context, self.review,
             "Which inventory shortage needs attention?", role="BUYER")
         self.assertEqual(answer.executions[0].result["section"], "inventory_analysis")
-        with self.assertRaisesRegex(LocalToolRejected, "ROLE_FORBIDDEN"):
-            run_offline_product_question(self.harness, self.context, self.review,
-                                         "Capacity bottleneck", role="BUYER")
-        with self.assertRaisesRegex(LocalToolRejected, "ROLE_FORBIDDEN"):
-            select_offline_tool_calls("Compare scenarios", role="BUYER", scenario="Baseline")
+        # Q12 option A (Owner, 2026-12-10): the Buyer has the Planner's data and tools on the Copilot path.
+        capacity = run_offline_product_question(self.harness, self.context, self.review,
+                                                "Capacity bottleneck", role="BUYER")
+        self.assertEqual(capacity.executions[0].result["section"], "capacity_analysis")
+        self.assertEqual(select_offline_tool_calls("Compare scenarios", role="BUYER", scenario="Baseline")[0]["name"],
+                         "inspect_synthetic_scenario")
 
     def test_planner_published_scenario_and_no_tool_question(self):
         answer = run_offline_product_question(

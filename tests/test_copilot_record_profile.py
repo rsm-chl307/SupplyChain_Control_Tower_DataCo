@@ -15,6 +15,7 @@ from src.ai_copilot.local_tool_contracts import TOOL_RESULT_MAX_BYTES
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.local_tool_orchestrator import structured_answer_check
 from src.ai_copilot.stage6_local_validation import (
+    copilot_selection_instructions,
     PLANNER_ROUTING_INSTRUCTIONS, prepare_selection_request, verify_tool_request,
 )
 from src.synthetic_context import SyntheticHarness
@@ -73,7 +74,8 @@ class CopilotRecordProfileTests(unittest.TestCase):
                                                     question="Which products are at risk?", answer_format="v2")
                 verify_tool_request(request)
                 body = json.loads(request.wire)
-                self.assertEqual(body["instructions"], PLANNER_ROUTING_INSTRUCTIONS)
+                # Coverage redesign P2 (Q7/Q8): the v2 routing instructions allow several calls.
+                self.assertEqual(body["instructions"], copilot_selection_instructions(PLANNER_ROUTING_INSTRUCTIONS))
                 context = json.loads(body["input"][0]["content"])["planning_context"]
                 self.assertNotIn("sections", context)
                 self.assertLess(len(request.wire), TOOL_MAX_INPUT_BYTES)

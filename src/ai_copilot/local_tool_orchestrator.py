@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from copy import deepcopy
+import hashlib
 import json
 import math
 import re
@@ -1181,7 +1182,25 @@ _TOPIC_TERMS = (
     ("capacity_analysis", ("capacity", "bottleneck", "產能", "瓶頸")),
     ("service_analysis", ("service", "backlog", "unmet", "服務", "積壓", "未滿足")),
     ("risk_analysis", ("risk", "風險")),
+    # Coverage redesign Q4/Q11 (2026-12-08): the offline preview also reads the new sections.
+    ("root_cause_evidence", ("root cause", "根因")),
+    ("scenario_comparison", ("scenario comparison", "情境比較")),
+    ("data_quality", ("data quality", "validation", "資料品質", "資料檢查")),
+    ("system_limitations", ("limitation", "限制")),
 )
+_OFFLINE_FILTERS = (("product_id", re.compile(r"\bPRD-[1-9][0-9]*\b")),
+                    ("plant_id", re.compile(r"\bPLT-[1-9][0-9]*\b")),
+                    ("week", re.compile(r"\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b")))
+
+
+def _offline_filters(question: str) -> dict:
+    """Q4/Q11: one product code, plant code or week named in the question becomes a backend filter."""
+    found = {}
+    for field, pattern in _OFFLINE_FILTERS:
+        matches = set(pattern.findall(question))
+        if len(matches) == 1:
+            found[field] = matches.pop()
+    return found
 
 
 def select_offline_tool_calls(question: str, *, role: str, scenario: str) -> tuple[dict, ...]:
@@ -1192,12 +1211,11 @@ def select_offline_tool_calls(question: str, *, role: str, scenario: str) -> tup
     lowered = question.casefold()
     sections = [section for section, words in _TOPIC_TERMS
                 if any(word in lowered for word in words)]
-    if role == "BUYER" and ("capacity_analysis" in sections
-                             or "scenario" in lowered or "情境" in lowered):
-        raise LocalToolRejected("ROLE_FORBIDDEN")
     if len(sections) > 2:
         raise LocalToolRejected("QUESTION_UNSUPPORTED")
-    if ("scenario" in lowered or "情境" in lowered) and role == "PLANNER":
+    if sections == ["scenario_comparison"]:
+        names_and_args = [("read_planning_section", {"section": "scenario_comparison"})]
+    elif "scenario" in lowered or "情境" in lowered:  # Q12: both roles may inspect another scenario.
         if len(sections) > 1:
             raise LocalToolRejected("QUESTION_UNSUPPORTED")
         sections = sections or ["service_analysis"]
@@ -1206,10 +1224,11 @@ def select_offline_tool_calls(question: str, *, role: str, scenario: str) -> tup
     else:
         names_and_args = [("read_planning_section", {"section": section})
                           for section in sections]
+    filters = _offline_filters(question)
     calls = []
     for index, (name, arguments) in enumerate(names_and_args, start=1):
-        encoded = json.dumps(arguments, sort_keys=True)
-        validate_local_tool_call(name, encoded, role=role)
+        encoded = json.dumps({**arguments, **filters}, sort_keys=True)
+        validate_local_tool_call(name, encoded, role=role, copilot=True)
         calls.append({"type": "function_call", "name": name,
                       "arguments": encoded, "call_id": f"call_{index}"})
     return tuple(calls)
@@ -1231,6 +1250,39 @@ def run_offline_product_question(harness: SyntheticHarness, context: SyntheticCo
     except (OSError, ValueError, TypeError, KeyError):
         raise LocalToolRejected("CONTEXT_INVALID") from None
     calls = select_offline_tool_calls(question, role=role, scenario=context.scenario)
-    gateway = LocalPlanningToolGateway(review, role=role, harness=harness)
+    gateway = LocalPlanningToolGateway(review, role=role, harness=harness, copilot=True)
     return LocalToolOrchestrator(
         gateway, ScriptedOfflineFunctionProvider(calls)).run(question)
+
+
+# --- Coverage redesign P2 (Owner decision Q7, 2026-12-08): several results per question ---------------
+# Results of different scenarios (or different what-if inputs) reuse the same source_ref numbers. Q5 slim
+# facts cite only {source_ref, field}, so each further source gets a letter suffix (s14 -> s14b) before the
+# model sees it. The relabeled result is what the model reads and what the validator checks.
+_GROUP_SUFFIXES = "abcdefghijklmnopqrstuvwxyz"
+
+
+def namespace_execution(execution: LocalToolExecution,
+                        groups: list) -> tuple[LocalToolExecution, list]:
+    """Relabel source_refs so every (tool, scenario, simulation inputs) source has its own refs.
+
+    ``groups`` is the list of source keys seen so far in this question (first source keeps plain refs).
+    Returns the (possibly relabeled) execution and the updated list. Values are never changed.
+    """
+    if type(execution) is not LocalToolExecution or type(groups) is not list:
+        raise LocalToolRejected("RESULT_INVALID")
+    result = execution.result
+    key = canonical_bytes({"tool": execution.tool_name, "scenario": result.get("scenario_id"),
+                           "inputs": result.get("simulation_inputs")})
+    groups = groups if key in groups else groups + [key]
+    index = groups.index(key)
+    if index >= len(_GROUP_SUFFIXES):
+        raise LocalToolRejected("RESULT_INVALID")
+    if index == 0:
+        return execution, groups
+    suffix = _GROUP_SUFFIXES[index]
+    relabeled = {**result, "records": [{**record, "source_ref": record["source_ref"] + suffix}
+                                       for record in result["records"]]}
+    relabeled = json.loads(canonical_bytes(relabeled))
+    return (LocalToolExecution(execution.call_id, execution.tool_name, execution.request_sha256,
+                               hashlib.sha256(canonical_bytes(relabeled)).hexdigest(), relabeled), groups)

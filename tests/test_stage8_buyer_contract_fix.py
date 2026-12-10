@@ -65,20 +65,18 @@ class SafeRefTests(unittest.TestCase):
 class CloudBuyerFixTests(CloudToolServiceTests):
     """Runs the Stage 7 harness plus Buyer/ref checks through ask_with_tools."""
 
-    def test_buyer_payload_omits_capacity_section(self):
+    def test_buyer_payload_includes_capacity_section(self):
+        # Q12 option A (Owner, 2026-12-10) supersedes the Stage 4 Buyer allowlist on the Copilot path.
         transport = FakeTransport(("read_planning_section", {"section": "risk_analysis"}))
         answer = self.ask(transport, role="BUYER", question="Is production capacity a constraint for supply?")
         self.assertEqual(answer.tool_name, "read_planning_section")
         enum = transport.payloads[0]["tools"][0]["parameters"]["properties"]["section"]["enum"]
-        self.assertNotIn("capacity_analysis", enum)
+        self.assertIn("capacity_analysis", enum)
 
-    def test_buyer_capacity_call_fails_closed_with_role_ref(self):
+    def test_buyer_capacity_call_is_answered(self):
         transport = FakeTransport(("read_planning_section", {"section": "capacity_analysis"}))
-        with self.assertRaises(CloudAIRejected) as caught:
-            self.ask(transport, role="BUYER")
-        self.assertEqual((caught.exception.code, caught.exception.ref),
-                         ("TOOL_SELECTION_REJECTED", "SEL_ROLE_FORBIDDEN"))  # D1 phase prefix
-        self.assertEqual(len(transport.payloads), 1)
+        answer = self.ask(transport, role="BUYER", question="Summarize the plant capacity situation.")
+        self.assertEqual(answer.answer.executions[0].result["section"], "capacity_analysis")
 
     def test_explanation_rejection_carries_rule_ref(self):
         def converted(proposed):

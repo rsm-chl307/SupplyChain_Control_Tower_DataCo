@@ -62,7 +62,7 @@ Owner complaints:
 | --- | --- | --- |
 | Question bank (Q1) | **Done** 2026-12-08 | `evaluation/COPILOT_REALISTIC_BANK_V1.json`: 30 conversations (15 Planner, 15 Buyer), each with follow-ups. |
 | P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
-| P2 (Q4, Q7, Q8) | Not started | Also: retry for the no-tool path (Owner decision 2026-12-08, P1 point 4). |
+| P2 (Q4, Q7, Q8) + Q12 | **Done; release approved by the Owner** 2026-12-10 | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. |
 | P3 (Q6 UI, stale what-if range message) | Not started | |
 | Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
 
@@ -141,3 +141,117 @@ check 0 mismatches.
 3. **The retry may cost one turn outside the per-question cap until P2.** P2 replaces it with real-usage
    reservation (Q7).
 4. **The no-tool path gets a retry in P2.**
+
+### P2 implementation (Owner: release together with Q12 option A, 2026-12-10)
+
+- **Q4 all sections and filters.**
+  - The v2 Cloud path (`copilot=True` in `local_tool_definitions`, `validate_local_tool_call` and
+    `LocalPlanningToolGateway`) offers all 9 Brief sections: the old 5 plus `root_cause_evidence`,
+    `scenario_comparison`, `data_quality` and `system_limitations`.
+  - `read_planning_section` and `inspect_synthetic_scenario` take optional `product_id`, `plant_id` and
+    `week` filters. Strict mode lists them as required and nullable; null means no filter.
+  - `filtered_records` (`local_tool_gateway.py`) applies the filters in the backend. A product may be
+    named by code (PRD-n) or by its exact Product_Name, which is resolved through the Brief. Records
+    without the filtered field are left out. A filtered result carries `filters`, and the provenance
+    recheck recomputes the same filter.
+  - The Stage 6 definitions and rehearsal are unchanged (5 sections, no filters, one call).
+  - **Not done: removing row truncation** (architecture; see review point 1).
+  - Q12 (see below): on the Copilot path the Buyer has the same tools and sections as the Planner.
+- **Q7 model-chosen tool rounds.**
+  - The v2 selection allows parallel calls (`parallel_tool_calls: true`). After each round of results,
+    the answer turn offers the tools again, so the model either calls more functions or answers.
+  - Ceilings per question:
+    - `MAX_TOOL_ROUNDS = 4`;
+    - `MAX_TOOL_CALLS = 8` (Claude's choice; not set by the Owner);
+    - `TOOL_MAX_RESULT_BYTES = 131,072`;
+    - US$0.04 (`TOOL_QUESTION_RESERVE_USD_CAP`), which now includes every turn and the retry, closing
+      P1 point 3.
+  - A call that returns no verified data gets a code-built output `{status: NOT_AVAILABLE, reason}`
+    instead of refusing the question. Reasons: no matching rows, empty section, duplicate call, call or
+    result limit.
+  - When a ceiling stops further reads, the answer is marked PARTIAL with repair code
+    `TOOL_LIMIT_REACHED`, and the UI shows a note. If no call returned verified data, the question is
+    refused (`TL_` + reason).
+  - Each turn is reserved from its real request size (bytes as the token proxy, plus 8,000 output
+    tokens). After the response, the reservation is settled down to the provider-reported usage. An
+    optional tool turn is offered only if a worst-case answer turn still fits under the cap.
+  - Results from different sources reuse `s1…sN` refs, so `namespace_execution` gives every further
+    (tool, scenario, what-if inputs) source a letter suffix (`s14` → `s14b`). Values are unchanged.
+  - The daily quota counts each question once and the retry once more. Extra tool rounds add cost, not
+    quota.
+- **Q8 history.**
+  - `ask_with_tools(prior_turns=...)` carries up to 3 `{question, answer}` pairs as
+    `conversation_history`: the question is at most 500 characters and the answer at most 400. The
+    answer text comes from FACT and INSIGHT segments only, never facts.
+  - The instructions say the history is only for resolving references, and every number must be read
+    again. A number that appears only in the history fails validation.
+  - The UI keeps the last 3 answered questions per Context and role, and shows a note when history is
+    used.
+- **No-tool retry (P1 point 4).**
+  - A rejected reply without a function call gets one `SELECTION_RETRY`, with code-built feedback and
+    the tools still available. The retry counts toward the daily quota.
+- **Offline preview (Q11).**
+  - The keyword preview also reads the 4 new sections.
+  - One PRD-n, PLT-n or YYYY-MM-DD in the question becomes a filter.
+- **Tests.**
+  - New: `tests/test_copilot_coverage_p2.py` (30 tests).
+  - Updated: the Stage 7 fake transport, the no-tool retry, and the v2 instruction expectations.
+  - Copilot-related set: 260 tests, 1 failure (`test_unknown_rule_keeps_the_generic_message`, which also
+    fails at `6db0812`).
+  - Full suite (parallel per module): 1,169 tests. Two failure kinds were new against the P1 baseline,
+    and both are resolved:
+    - **Stage 6 usage-ceiling tests.** The Stage 6 ceiling is now kept at 64,000. 192,000 applies only
+      to v2.
+    - **One P2 test.** It timed out under load and passes alone.
+
+#### Measurements (extended demo, offline)
+
+- Selection request bytes, with 3 history turns: Planner 9,882; Buyer 7,599.
+- Final request with 6 full-section results: 123,457 bytes (101,358 bytes of results).
+- At the test price (US$0.10 / US$0.50 per million), a worst-case answer turn reserves US$0.0232.
+- One `inspect_synthetic_scenario` call takes about 10.4 s, because it rebuilds the other scenario's
+  Brief. The gateway limit is 20 s per call, and calls run one after another.
+
+#### Review points for the Owner (P2)
+
+1. **Row truncation (architecture).** Q4 said filters "remove the row truncation", but the gateway can
+   only filter rows the Brief already holds. On the extended demo, inventory holds 24 of 385 rows and risk
+   holds 48 of 408. Removing truncation needs either a Brief contract change (today at most 64 records
+   per section and 256 sources) or a new verified read of the Planning Run tables in the gateway. Not
+   implemented; Owner decision needed.
+2. **Per-request input cap 64,000 → 192,000 bytes** (`TOOL_MAX_INPUT_BYTES`; v2 usage ceiling
+   `COPILOT_MAX_INPUT_TOKENS`). This is needed so that 128 KB of results (Q7) fit into one request. It
+   changes the 2026-12-05 number. Per-question cost stays capped at US$0.04.
+3. **`MAX_TOOL_CALLS = 8`.** Claude's choice; the Owner only set 4 rounds.
+4. **Q12 phase.** Resolved 2026-12-10: option A, released with P2 (see below).
+5. **Latency.** Several `inspect_synthetic_scenario` calls in one question can take 10 s or more each,
+   and slower Cloud hardware could hit the 20 s per-call timeout. Check during the live evaluation.
+
+#### Q12 option A (Owner decision 2026-12-10, released with P2)
+
+Before choosing, the Owner asked whether the two roles are still needed. The assessment found these
+differences on the Cloud tool path:
+
+- **Tools and sections.** The Buyer had fewer: no `capacity_analysis`, `inspect_synthetic_scenario`,
+  what-if or `scenario_comparison`. Questions that needed them were refused.
+- **Routing hint.** The Buyer's tool description had a purchasing routing hint.
+- **Suggested questions.** They differ in the UI.
+- **Answer instructions.** These are the same for both roles.
+- **Procurement-data disclosure.** `BUYER_MISSING_DATA` is never sent on this path: the routing context
+  is identity only. Both roles get the same `not_in_plan` glossary list (lead time, price, supplier
+  performance, purchase order, MOQ, bill of materials and so on). So keeping that disclosure, as Q12
+  required, needs no Buyer-specific code.
+
+The Owner chose **option A**: one permission set, and the role selector is kept as a viewpoint that only
+changes the suggested questions.
+
+- **Code.** On the Copilot path (`copilot=True`), `local_tool_definitions` gives both roles the same 3
+  tools and all 9 sections, and `validate_local_tool_call` applies no role check. The purchasing routing
+  hint moved into the shared `read_planning_section` description. The offline preview no longer refuses
+  Buyer capacity or scenario questions.
+- **UI.** The selector reads "Viewpoint (changes the suggested questions)" / 「觀點（切換建議問題）」. The
+  ROLE_FORBIDDEN message no longer names the Buyer.
+- **Unchanged.** The Stage 6 rehearsal and the compact profile keep the Stage 4 allowlist.
+  `decision_prep.PROFILE_SECTIONS` is untouched; the gateway reads the Brief directly. The evaluation
+  bank keeps its Planner and Buyer questions as two personas.
+

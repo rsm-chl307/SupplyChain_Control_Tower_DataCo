@@ -119,8 +119,10 @@ LABELS = {
         'AI 沒有回應或結果不明確；系統未自動重試。'),
     'review_required': ('The answer has numbers that could not be checked automatically, so it is not shown.',
         '回答中有無法自動核對的數字，因此不顯示。'),
-    'tool_role': ('Role',
-        '角色'),
+    # Q12 option A (Owner, 2026-12-10): both roles have the same data and tools; the choice only
+    # changes the suggested questions.
+    'tool_role': ('Viewpoint (changes the suggested questions)',
+        '觀點（切換建議問題）'),
     'tool_preview': ('Look up the data directly (without AI)',
         '不經 AI，直接查詢規劃資料'),
     'tool_verified': ('Verified Planning results',
@@ -157,6 +159,11 @@ LABELS = {
         '此回答因超過長度上限而被縮短，內容可能不完整。'),
     'ai_repair_depth': ('This answer has no interpretation or recommendation section, so it is shown as a partial answer.',
         '此回答缺少解讀或建議段落，因此標示為部分回答。'),
+    # Coverage redesign Q7 (2026-12-08): a per-question ceiling stopped further data reads.
+    'ai_repair_tool_limit': ('This question needed more data than one question may read, so the answer may be incomplete.',
+        '這個問題需要讀取的資料超過單題上限，回答可能不完整。'),
+    'ai_history_note': ('Follow-up questions use your last {n} question(s) on this page only to understand references; every number is read again.',
+        '追問時會參考你在此頁的前 {n} 個問題，只用來理解指代（例如「那項產品」）；所有數字都會重新讀取。'),
     'ai_status_unavailable': ('Requested information is not available in this plan.',
         '此計畫沒有您詢問的資訊。'),
     'ai_whatif_inputs': ('What-if inputs used',
@@ -232,9 +239,8 @@ _REASON_GROUPS = {
                 "answer was withheld.",
                 "回答中有數字無法與規劃結果核對，因此不予顯示。")),
     "role": ({"ROLE_FORBIDDEN"},
-             ("This role cannot use that data or tool (for example, the Buyer role cannot run what-if "
-              "simulations or compare scenarios).",
-              "此角色無法使用該資料或工具（例如採購角色不能執行模擬或比較情境）。")),
+             ("That data or tool is not available for this question.",
+              "這個問題無法使用該資料或工具。")),
     "range": ({"ARGUMENTS_SCHEMA_INVALID", "ARGUMENTS_INVALID"},
               ("The requested what-if is outside the approved range: plant P1, demand ×1.0–1.2, "
                "capacity ×0.8–1.0.",
@@ -343,12 +349,13 @@ def _clear_expired_ai_context() -> None:
     for key in ('copilot_context', 'copilot_outcome', 'copilot_request',
                 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
                 'copilot_tool_result', 'copilot_tool_context_id', 'copilot_tool_question',
-                '_copilot_tool_role', 'copilot_ai_tool_answer', 'copilot_ai_tool_key',
+                '_copilot_tool_role', 'copilot_ai_tool_answer', 'copilot_ai_tool_key', 'copilot_ai_tool_history',
                 'copilot_brief_context_signature'):
         st.session_state.pop(key, None)
 
 
 def _clear_tool_state() -> None:
+    # The Q8 history ('copilot_ai_tool_history') is keyed by Context and role, so it is kept here.
     st.session_state.pop('copilot_tool_result', None)
     st.session_state.pop('copilot_tool_context_id', None)
     st.session_state.pop('copilot_tool_question', None)
@@ -356,19 +363,49 @@ def _clear_tool_state() -> None:
     st.session_state.pop('copilot_ai_tool_key', None)
 
 
+_HISTORY_ANSWER_CHARS = 400  # Matches stage6_local_validation.MAX_HISTORY_ANSWER_CHARS.
+
+
+def _history_summary(answer) -> str:
+    """Q8: a short answer text for the next question's history (FACT and INSIGHT text only, no facts)."""
+    if answer.segments:
+        text = ' '.join(s['text'] for s in answer.segments if s['type'] in ('FACT', 'INSIGHT'))
+    else:
+        text = answer.summary
+    text = ' '.join(text.split())
+    return text if len(text) <= _HISTORY_ANSWER_CHARS else text[:_HISTORY_ANSWER_CHARS - 1].rstrip() + '…'
+
+
+def _tool_history(context, role: str) -> tuple[tuple[str, str], ...]:
+    """The last three answered questions for this Context and role (Owner decision Q8)."""
+    entries = st.session_state.get('copilot_ai_tool_history', [])
+    return tuple((item['question'], item['summary']) for item in entries
+                 if item['key'] == (context.signature, role))[-3:]
+
+
 def _real_tool_section(harness, context, review, role: str, question: str) -> None:
     """Real-model tool loop (Stage 7 WP7.2/7.5); only shown when the real provider is enabled."""
     st.caption(label('ai_real_scope'))
     key = (context.signature, role, question.strip())
+    history = _tool_history(context, role)
+    if history:
+        st.caption(label('ai_history_note').format(n=len(history)))
     if st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:'):
         st.session_state.pop('copilot_ai_tool_answer', None)
         st.session_state.pop('copilot_ai_tool_key', None)
         try:
             with st.spinner(label('ai_ask_live')):
                 answer = cloud_ai_service().ask_with_tools(
-                    st.session_state, ai_settings(), review, harness, role, question)
+                    st.session_state, ai_settings(), review, harness, role, question,
+                    prior_turns=history)
             st.session_state['copilot_ai_tool_answer'] = answer
             st.session_state['copilot_ai_tool_key'] = key
+            summary = _history_summary(answer.answer)
+            if summary:
+                entries = [item for item in st.session_state.get('copilot_ai_tool_history', [])
+                           if item['key'] == (context.signature, role)]
+                st.session_state['copilot_ai_tool_history'] = entries[-2:] + [
+                    {'key': (context.signature, role), 'question': question.strip()[:500], 'summary': summary}]
         except CloudAIRejected as exc:
             st.error(_ai_failure_message(exc))
     answer = st.session_state.get('copilot_ai_tool_answer')
@@ -444,7 +481,8 @@ def _render_structured_answer(answer, labels: dict | None = None) -> None:
     notes = [label(key) for key, codes in (
         ('ai_repair_dropped', {'SEGMENTS_DROPPED'}),
         ('ai_repair_shortened', {'ANSWER_SHORTENED'}),
-        ('ai_repair_depth', {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'})) if repairs & codes]
+        ('ai_repair_depth', {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'}),
+        ('ai_repair_tool_limit', {'TOOL_LIMIT_REACHED'})) if repairs & codes]
     for note in notes:
         st.caption(note)
     if answer.answer_status == 'PARTIAL' and not notes:

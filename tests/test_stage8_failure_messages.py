@@ -42,7 +42,7 @@ class FriendlyMessageTests(unittest.TestCase):
             "EX_AGGREGATION_UNDISCLOSED": ("level you asked for", "層級"),
             "EX_DERIVED_NUMBER_UNVERIFIED": ("could not be verified", "無法與規劃結果核對"),
             "NT_SUMMARY_UNVERIFIED_NUMBER": ("could not be verified", "無法與規劃結果核對"),
-            "SEL_ROLE_FORBIDDEN": ("This role cannot use", "此角色無法使用"),
+            "SEL_ROLE_FORBIDDEN": ("not available for this question", "無法使用該資料或工具"),
             "SEL_ARGUMENTS_SCHEMA_INVALID": ("outside the approved range", "超出核准範圍"),
         }
         for ref, (english, chinese) in cases.items():
@@ -127,7 +127,9 @@ class CloudV2LoopTests(stage7_service.CloudToolServiceTests):
         answer = self.ask(transport)
         second = transport.payloads[1]
         self.assertEqual(second["text"]["format"]["name"], "local_tool_explanation_v2")
-        self.assertEqual(second["instructions"], s6.EXPLANATION_V2_INSTRUCTIONS)
+        # Coverage redesign P2: v2 instructions plus history, multi-result and more-tools sentences.
+        self.assertEqual(second["instructions"], s6.explanation_v2_instructions(tools_offered=True))
+        self.assertTrue(second["instructions"].startswith(s6.EXPLANATION_V2_INSTRUCTIONS))
         self.assertEqual(answer.answer.answer_depth, "ANALYTICAL")  # "risk" in the question
 
     def test_what_if_is_a_decision_tier_answer(self):

@@ -24,6 +24,13 @@ class LocalToolRejected(ValueError):
 
 SECTIONS = ("planning_summary", "inventory_analysis", "capacity_analysis",
             "service_analysis", "risk_analysis")
+# Coverage redesign Q4 (Owner decision 2026-12-08): the Copilot (v2 Cloud path) may read every Brief section.
+# The Stage 6 rehearsal keeps SECTIONS.
+COPILOT_SECTIONS = SECTIONS + ("root_cause_evidence", "scenario_comparison", "data_quality",
+                               "system_limitations")
+# Q12 (Owner decision 2026-12-08, option A chosen 2026-12-10): on the Copilot path the Buyer has the
+# Planner's permissions (all sections, inspect_synthetic_scenario, what-if). The role only changes the
+# suggested questions in the UI. The Stage 6 rehearsal keeps the Stage 4 allowlist.
 SCENARIOS = ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress")
 
 
@@ -47,6 +54,7 @@ class LocalToolSpec:
         for field in parameters["properties"].values():
             field.pop("minimum", None)
             field.pop("maximum", None)
+            field.pop("maxLength", None)  # Enforced in code (validate_local_tool_call).
         return {"type": "function", "name": self.name, "description": self.description,
                 "strict": True, "parameters": parameters}
 
@@ -61,7 +69,11 @@ _OUTPUT = canonical_bytes({
     "properties": {
         "tool_name": {"type": "string"}, "run_id": {"type": "string"},
         "scenario_id": {"type": "string"}, "context_id": {"type": "string"},
-        "section": {"type": "string", "enum": list(SECTIONS)},
+        "section": {"type": "string", "enum": list(COPILOT_SECTIONS)},
+        # Q4: the backend filters applied to the section (only present when a filter was given).
+        "filters": {"type": "object", "additionalProperties": False, "minProperties": 1,
+                    "properties": {"product_id": {"type": "string"}, "plant_id": {"type": "string"},
+                                   "week": {"type": "string"}}},
         "records": {"type": "array", "maxItems": 64, "items": {  # profile bound enforced by the gateway
             "type": "object", "properties": {
                 "kind": {"type": "string"},
@@ -131,13 +143,58 @@ for _spec in _REGISTRY.values():
     Draft202012Validator.check_schema(_spec.output_schema())
 
 
+# --- Coverage redesign Q4 (Owner decision 2026-12-08): all sections and backend filters -------------
+# Optional product_id, plant_id and week narrow a section to matching rows; the gateway applies them.
+# The API definition (strict mode) lists them as required and nullable; null means "no filter".
+FILTER_FIELDS = ("product_id", "plant_id", "week")
+_FILTER_TEXT = {"type": ["string", "null"], "maxLength": 64}
+_FILTER_DESCRIPTION = (" Optional filters (null for none): product_id is a product code such as PRD-3 or the exact "
+                       "Product_Name; plant_id is a plant code such as PLT-1; week is an Order_Date such as "
+                       "2017-01-08. A filter keeps only the section rows that have that product, plant or week; "
+                       "it never adds rows the section does not hold.")
+_COPILOT_SECTION_NOTE = (" Sections: root_cause_evidence holds the investigation rows for a selected product, plant "
+                         "and week (empty when none was selected); scenario_comparison holds the comparison between "
+                         "scenarios when one was prepared; data_quality holds input checks; system_limitations "
+                         "holds the plan's assumptions, warnings and limitations.")
+_PRODUCT_TEXT = re.compile(r"[^\x00-\x1f]{1,64}")
+_PLANT = re.compile(r"PLT-[1-9][0-9]*|P1")
+_WEEK = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _copilot_input(name: str) -> bytes:
+    properties = {"section": {"type": "string", "enum": list(COPILOT_SECTIONS)}}
+    if name == "inspect_synthetic_scenario":
+        properties = {"scenario": {"type": "string", "enum": list(SCENARIOS)}, **properties}
+    properties.update({field: dict(_FILTER_TEXT) for field in FILTER_FIELDS})
+    return canonical_bytes({"type": "object", "properties": properties, "required": list(properties),
+                            "additionalProperties": False})
+
+
+def _copilot_spec(spec: LocalToolSpec) -> LocalToolSpec:
+    """The Copilot form of a spec: both roles (Q12); section tools get all sections and filters (Q4)."""
+    if spec.name not in ("read_planning_section", "inspect_synthetic_scenario"):
+        return LocalToolSpec(spec.name, spec.description, spec.input_schema_bytes, spec.output_schema_bytes,
+                             ("PLANNER", "BUYER"))
+    description = spec.description + _COPILOT_SECTION_NOTE + _FILTER_DESCRIPTION
+    if spec.name == "read_planning_section":
+        description += _BUYER_ROUTING_NOTE
+    return LocalToolSpec(spec.name, description, _copilot_input(spec.name), spec.output_schema_bytes,
+                         ("PLANNER", "BUYER"))
+
+
+def tool_filters(arguments: dict) -> dict:
+    """The non-null filters of validated arguments, in a fixed order."""
+    return {field: arguments[field] for field in FILTER_FIELDS if arguments.get(field) is not None}
+
+
 BUYER_SECTIONS = tuple(x for x in SECTIONS if x != "capacity_analysis")
+# D3 (Stage 8, 2026-12-02): routing hints for purchasing questions.
+_BUYER_ROUTING_NOTE = (" For purchasing questions (stock to chase, shortages, what to expedite) read "
+                       "inventory_analysis or risk_analysis; for service level read service_analysis; "
+                       "for an overall summary read planning_summary.")
 _BUYER_READ_NOTE = (" For the Buyer role, capacity_analysis is not available; capacity-shortage "
-                    "flags are reported in risk_analysis."
-                    # D3 (Stage 8, 2026-12-02): routing hints for purchasing questions.
-                    " For purchasing questions (stock to chase, shortages, what to expedite) read "
-                    "inventory_analysis or risk_analysis; for service level read service_analysis; "
-                    "for an overall summary read planning_summary.")
+                    "flags are reported in risk_analysis." + _BUYER_ROUTING_NOTE)
+
 
 
 # Owner decision 2026-12-05: for the Copilot record profile the what-if may use any plant of the current plan
@@ -182,7 +239,8 @@ def _spec_for(name: str, plants) -> LocalToolSpec:
     return _whatif_spec(plants) if plants is not None and name == "simulate_synthetic_what_if" else spec
 
 
-def local_tool_definitions(role: str, plants: tuple[tuple[str, str], ...] | None = None) -> list[dict]:
+def local_tool_definitions(role: str, plants: tuple[tuple[str, str], ...] | None = None, *,
+                           copilot: bool = False) -> list[dict]:
     """API-facing definitions; each role sees only what local validation allows.
 
     The Buyer may not read ``capacity_analysis`` (enforced by
@@ -192,6 +250,10 @@ def local_tool_definitions(role: str, plants: tuple[tuple[str, str], ...] | None
     """
     if role not in ("PLANNER", "BUYER"):
         raise LocalToolRejected("ROLE_UNSUPPORTED")
+    if copilot:
+        # Coverage redesign Q4 (all sections, filters) and Q12 (same tools for both roles).
+        return [_copilot_spec(_spec_for(spec.name, plants)).response_tool_definition()
+                for spec in _REGISTRY.values()]
     definitions = [_spec_for(spec.name, plants).response_tool_definition()
                    for spec in _REGISTRY.values() if role in spec.roles]
     if role == "BUYER":
@@ -203,7 +265,8 @@ def local_tool_definitions(role: str, plants: tuple[tuple[str, str], ...] | None
 
 
 def validate_local_tool_call(name: object, arguments: object, *, role: str,
-                             plants: tuple[tuple[str, str], ...] | None = None) -> tuple[LocalToolSpec, dict]:
+                             plants: tuple[tuple[str, str], ...] | None = None,
+                             copilot: bool = False) -> tuple[LocalToolSpec, dict]:
     """Validate untrusted model arguments before any gateway lookup or execution.
 
     A what-if call naming a PLT-n plant is checked against the Copilot bounds; with ``plants`` the alias must
@@ -214,7 +277,7 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str,
     if type(name) is not str or name not in _REGISTRY:
         raise LocalToolRejected("TOOL_UNKNOWN")
     spec = _REGISTRY[name]
-    if role not in spec.roles:
+    if role not in spec.roles and not copilot:
         raise LocalToolRejected("ROLE_FORBIDDEN")
     if type(arguments) is not str or len(arguments.encode("utf-8")) > 2048:
         raise LocalToolRejected("ARGUMENTS_INVALID")
@@ -232,10 +295,21 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str,
     if (spec.name == "simulate_synthetic_what_if" and isinstance(parsed, dict)
             and isinstance(parsed.get("plant_id"), str) and re.fullmatch(r"PLT-[1-9][0-9]*", parsed["plant_id"])):
         spec = _whatif_spec(plants if plants is not None else ((parsed["plant_id"], "plan plant"),))
+    if copilot:
+        spec = _copilot_spec(spec)
+        if (spec.name in ("read_planning_section", "inspect_synthetic_scenario") and isinstance(parsed, dict)
+                and isinstance(parsed.get("section"), str)):
+            # Stage 6-style calls without filters stay valid: a missing filter is the same as null.
+            parsed = {**{field: None for field in FILTER_FIELDS}, **parsed}
     if not Draft202012Validator(spec.input_schema()).is_valid(parsed):
         raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
-    if role == "BUYER" and parsed.get("section") == "capacity_analysis":
+    if role == "BUYER" and parsed.get("section") == "capacity_analysis" and not copilot:
         raise LocalToolRejected("ROLE_FORBIDDEN")
+    if copilot and "product_id" in parsed:
+        if ((parsed["product_id"] is not None and not _PRODUCT_TEXT.fullmatch(parsed["product_id"]))
+                or (parsed["plant_id"] is not None and not _PLANT.fullmatch(parsed["plant_id"]))
+                or (parsed["week"] is not None and not _WEEK.fullmatch(parsed["week"]))):
+            raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
     return spec, parsed
 
 

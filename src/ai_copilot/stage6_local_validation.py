@@ -14,6 +14,7 @@ from src.ai_copilot.decision_prep import FIXED_MODEL_ID, build_context
 from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, local_tool_definitions, plants_from_tools, validate_local_tool_call,
 )
+from src.ai_copilot.metric_catalog import DEPTHS as _DEPTH_ORDER
 from src.ai_copilot.http_safety import (
     GenerationHTTPResponse, safe_error_field as _safe_error_field,
     safe_error_metadata as _safe_error_metadata,
@@ -32,6 +33,9 @@ from src.ai_copilot.metric_catalog import (
 # Owner decision 2026-12-05: tool requests may be 64,000 bytes, and the per-question reserve is computed
 # with 64,000 input tokens, so the reported-usage ceiling matches it (was 8,000, which rejected the larger brief).
 MAX_INPUT_TOKENS = 64_000
+# Coverage redesign Q7 (2026-12-08): a v2 (Cloud) request may hold 128 KB of results, so its reported-usage
+# ceiling matches the 192,000-byte request cap. The Stage 6 rehearsal keeps MAX_INPUT_TOKENS.
+COPILOT_MAX_INPUT_TOKENS = 192_000
 # Owner decision 2026-12-05: 8,000 so a 6,000-character DECISION answer fits (was 2,500).
 MAX_OUTPUT_TOKENS = 8_000
 MAX_RESPONSE_BYTES = 262_144
@@ -200,6 +204,86 @@ EXPLANATION_V2_SCHEMA = {
 }
 ANSWER_FORMATS = ("v1", "v2")
 
+# --- Coverage redesign P2 (Owner decisions Q4, Q7, Q8, 2026-12-08) ---------------------------------
+# Q7: the model decides how many read-only functions to call; the backend keeps the ceilings below.
+MAX_TOOL_ROUNDS = 4             # Model turns that call functions, per question.
+MAX_TOOL_CALLS = 8              # Function calls per question (all rounds together).
+MAX_HISTORY_TURNS = 3           # Q8: earlier questions carried into the tool path.
+MAX_HISTORY_QUESTION_CHARS = 500
+MAX_HISTORY_ANSWER_CHARS = 400
+_ONE_TOOL_SENTENCES = ("Select at most one available read-only Planning function when its result is needed. ",
+                       "For authoritative Planning facts, select one approved local function. ")
+COPILOT_TOOL_SENTENCE = (
+    "For authoritative Planning facts, call the read-only Planning functions you need: you may call several "
+    "in one turn (for example one per scenario, section or product) and call more after you see their "
+    "results. Use the product_id, plant_id and week filters to read only the rows the question is about. ")
+COPILOT_HISTORY_SENTENCE = (
+    " conversation_history in the user input, when present, lists earlier questions in this chat with a "
+    "short answer. Use it only to understand what the current question refers to (for example 'that "
+    "product'); never repeat a number from it as a fact: read every value again with a function.")
+EXPLANATION_V2_MULTI_SENTENCE = (
+    " The results may come from several function calls. A function output with status NOT_AVAILABLE "
+    "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
+    "or a limit of this question): do not guess the missing values, and use answer_status PARTIAL when "
+    "they matter. Every source_ref is unique across all results.")
+EXPLANATION_V2_TOOLS_SUFFIX = (
+    " If the results so far cannot answer the question, you may call more read-only functions instead "
+    "of answering; otherwise return the JSON answer.")
+NOT_AVAILABLE_REASONS = frozenset({
+    "SOURCE_EMPTY_OR_OVERSIZED", "NO_MATCHING_RECORDS", "SCENARIO_SOURCE_UNAVAILABLE",
+    "DUPLICATE_CALL", "TOOL_CALL_LIMIT_REACHED", "TOOL_RESULT_LIMIT_REACHED",
+})
+
+
+def copilot_selection_instructions(base: str) -> str:
+    """The v2 (Cloud) selection instructions: several function calls allowed (Q7) and history rules (Q8)."""
+    for sentence in _ONE_TOOL_SENTENCES:
+        base = base.replace(sentence, COPILOT_TOOL_SENTENCE)
+    return base + COPILOT_HISTORY_SENTENCE
+
+
+def explanation_v2_instructions(*, tools_offered: bool) -> str:
+    return EXPLANATION_V2_INSTRUCTIONS + COPILOT_HISTORY_SENTENCE + EXPLANATION_V2_MULTI_SENTENCE + (
+        EXPLANATION_V2_TOOLS_SUFFIX if tools_offered else "")
+
+
+def not_available_output(call_id: str, reason: str) -> dict:
+    """Code-built function output for a call that returned no verified data (no values, no model text)."""
+    if reason not in NOT_AVAILABLE_REASONS:
+        raise Stage6Rejected("REQUEST_INVALID")
+    return {"type": "function_call_output", "call_id": call_id,
+            "output": canonical_bytes({"status": "NOT_AVAILABLE", "reason": reason}).decode("utf-8")}
+
+
+def conversation_history(prior_turns: object) -> list[dict]:
+    """Q8: bounded {question, answer} pairs (last three); question and short answer text only, no facts."""
+    if type(prior_turns) is not tuple or len(prior_turns) > MAX_HISTORY_TURNS:
+        raise Stage6Rejected("HISTORY_INVALID")
+    history = []
+    for turn in prior_turns:
+        if (type(turn) is not tuple or len(turn) != 2 or any(type(x) is not str for x in turn)
+                or not turn[0].strip() or not turn[1].strip()
+                or len(turn[0].strip()) > MAX_HISTORY_QUESTION_CHARS
+                or len(turn[1].strip()) > MAX_HISTORY_ANSWER_CHARS
+                or any(ord(char) < 32 and char not in "\n\t" for char in turn[0] + turn[1])):
+            raise Stage6Rejected("HISTORY_INVALID")
+        history.append({"question": turn[0].strip(), "answer": turn[1].strip()})
+    return history
+
+
+def _history_valid(payload: dict) -> bool:
+    if "conversation_history" not in payload:
+        return True
+    history = payload["conversation_history"]
+    if type(history) is not list or not history:
+        return False
+    try:
+        return conversation_history(tuple((item["question"], item["answer"]) for item in history
+                                          if type(item) is dict and set(item) == {"question", "answer"})
+                                    ) == history
+    except (Stage6Rejected, TypeError, KeyError):
+        return False
+
 # Coverage redesign Q2c (Owner decision 2026-12-08): one automatic retry with the rejected rules fed back.
 # The feedback is built by code from allowlisted rule identifiers and segment positions only.
 RETRY_FEEDBACK_HEADER = "\n\nYour previous answer to this request was rejected by code validation."
@@ -232,6 +316,10 @@ RETRY_HINTS = {
     "QUANTITY_FOR_UNAVAILABLE_METRIC": "Do not state amounts for a metric this plan does not contain.",
     "SCENARIO_MISMATCH_UNDISCLOSED": "Name the scenario the result shows.",
     "REAL_DATA_CLAIM": "This plan is synthetic: never present it as real, actual or live company data.",
+    # P2 (Owner decision 2026-12-08, P1 point 4): the reply without a function call also gets one retry.
+    "SUMMARY_LENGTH_INVALID": "Keep a reply without a function call under 500 characters.",
+    "SUMMARY_UNVERIFIED_NUMBER": ("A reply without a function call may not contain Planning numbers: call a "
+                                  "function to read them, or answer without numbers."),
 }
 
 
@@ -314,6 +402,9 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
         body = json.loads(request.wire)
         expected_count = canonical_bytes({key: body[key] for key in COUNT_KEYS})
         input_items = body["input"]
+        payload = json.loads(input_items[0]["content"])
+        # Coverage redesign Q7: the v2 (Cloud) path allows parallel function calls; Stage 6 keeps one call.
+        v2 = type(payload) is dict and _payload_format(payload) == "v2"
         if (type(body) is not dict or set(body) != REQUEST_KEYS
                 or canonical_bytes(body) != request.wire or expected_count != request.count_wire
                 or hashlib.sha256(request.wire).hexdigest() != request.wire_sha256
@@ -323,29 +414,39 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                 or request.max_output_tokens != MAX_OUTPUT_TOKENS
                 or body["store"] is not False or body["stream"] is not False
                 or body["background"] is not False or body["truncation"] != "disabled"
-                or body["parallel_tool_calls"] is not False
+                or body["parallel_tool_calls"] is not v2
                 or request.role not in ("PLANNER", "BUYER")
                 or not isinstance(request.context_id, str)
                 or not request.context_id.startswith("ctx-")
                 or type(input_items) is not list or not input_items
-                or body["text"] != {"format": {"type": "text"}} and request.phase == "SELECTION"):
+                or body["text"] != {"format": {"type": "text"}} and request.phase in ("SELECTION", "SELECTION_RETRY")
+                or (not v2 and request.phase in ("SELECTION_RETRY",))
+                or (not v2 and "conversation_history" in payload)):
             raise ValueError
-        if request.phase == "SELECTION":
+        if (payload.get("role") != request.role
+                or payload.get("planning_context", {}).get("context_id") != request.context_id
+                or payload.get("reply_language") != reply_language(payload.get("question", ""))
+                or not _v2_fields_valid(payload) or not _history_valid(payload)):
+            raise ValueError
+        if request.phase in ("SELECTION", "SELECTION_RETRY"):
             # The Buyer may also route from identity only (Copilot record profile, 2026-12-05); the
             # identity-only projection below is then enforced exactly as for the Planner.
+            routing_base = copilot_selection_instructions(PLANNER_ROUTING_INSTRUCTIONS) if v2 else PLANNER_ROUTING_INSTRUCTIONS
+            selection_base = copilot_selection_instructions(SELECTION_INSTRUCTIONS) if v2 else SELECTION_INSTRUCTIONS
+            instructions = body["instructions"]
+            if request.phase == "SELECTION_RETRY":
+                base = routing_base if instructions.startswith(routing_base) else selection_base
+                if not instructions.startswith(base) or not _retry_suffix_valid(instructions[len(base):]):
+                    raise ValueError
+                instructions = base
             routing = body["tool_choice"] == "auto" and (
-                request.role == "PLANNER" or body["instructions"] == PLANNER_ROUTING_INSTRUCTIONS)
-            if (body["instructions"] != (PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS)
+                request.role == "PLANNER" or instructions == routing_base)
+            if (instructions != (routing_base if routing else selection_base)
                     or body["tool_choice"] not in ("auto", {"type": "function", "name": "read_planning_section"})
                     or (body["tool_choice"] != "auto" and request.role != "PLANNER")
-                    or body["tools"] != local_tool_definitions(request.role, plants_from_tools(body["tools"]))
+                    or body["tools"] != local_tool_definitions(request.role, plants_from_tools(body["tools"]),
+                                                               copilot=v2)
                     or len(input_items) != 1 or input_items[0].get("role") != "user"):
-                raise ValueError
-            payload = json.loads(input_items[0]["content"])
-            if (payload.get("role") != request.role
-                    or payload.get("planning_context", {}).get("context_id") != request.context_id
-                    or payload.get("reply_language") != reply_language(payload.get("question", ""))
-                    or not _v2_fields_valid(payload)):
                 raise ValueError
             if routing:
                 projected = payload["planning_context"]
@@ -357,35 +458,80 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                         or "sections" in projected):
                     raise ValueError
         elif request.phase in ("EXPLANATION", "EXPLANATION_RETRY"):
-            payload = json.loads(input_items[0]["content"])
             instructions, name, schema = _explanation_format(_payload_format(payload))
+            offered = body["tools"] != []
+            if v2:
+                instructions = explanation_v2_instructions(tools_offered=offered)
             if request.phase == "EXPLANATION_RETRY":
-                # v2 only; the instructions are the v2 instructions plus code-built feedback.
-                if (_payload_format(payload) != "v2" or not body["instructions"].startswith(instructions)
+                # v2 only and final (no tools); the instructions carry code-built feedback.
+                if (not v2 or offered or not body["instructions"].startswith(instructions)
                         or not _retry_suffix_valid(body["instructions"][len(instructions):])):
                     raise ValueError
                 instructions = body["instructions"]
-            if (body["instructions"] != instructions or body["tools"] != []
-                    or body["tool_choice"] != "none"
+            if (body["instructions"] != instructions
+                    or (body["tools"], body["tool_choice"]) != ([], "none") and not (
+                        v2 and body["tool_choice"] == "auto"
+                        and body["tools"] == local_tool_definitions(
+                            request.role, plants_from_tools(body["tools"]), copilot=True))
                     or body["text"] != {"format": {"type": "json_schema", "name": name,
                                              "schema": schema, "strict": True}}
                     or len(input_items) < 3 or input_items[0].get("role") != "user"
                     or input_items[-1].get("type") != "function_call_output"):
                 raise ValueError
-            if (payload.get("role") != request.role
-                    or payload.get("planning_context", {}).get("context_id") != request.context_id
-                    or payload.get("reply_language") != reply_language(payload.get("question", ""))
-                    or not _v2_fields_valid(payload)):
-                raise ValueError
-            calls = [x for x in input_items[1:-1] if x.get("type") == "function_call"]
-            if len(calls) != 1 or calls[0].get("call_id") != input_items[-1].get("call_id"):
-                raise ValueError
-            validate_local_tool_call(calls[0].get("name"), calls[0].get("arguments"), role=request.role)
+            if v2:
+                rounds = _verify_tool_items(input_items[1:], request.role)
+                if offered and rounds >= MAX_TOOL_ROUNDS:
+                    raise ValueError
+            else:
+                calls = [x for x in input_items[1:-1] if x.get("type") == "function_call"]
+                if len(calls) != 1 or calls[0].get("call_id") != input_items[-1].get("call_id"):
+                    raise ValueError
+                validate_local_tool_call(calls[0].get("name"), calls[0].get("arguments"), role=request.role)
         else:
             raise ValueError
     except (ValueError, TypeError, KeyError, AttributeError, UnicodeDecodeError,
-            LocalToolRejected):
+            LocalToolRejected, Stage6Rejected):
         raise Stage6Rejected("REQUEST_INVALID") from None
+
+
+def _verify_tool_items(items: list, role: str) -> int:
+    """v2 tool rounds: each round is the model's reasoning and function_call items, then one output per call.
+
+    Returns the number of rounds. Every call is a valid Copilot call with a unique id, every output answers
+    a call of its own round exactly once, all calls are answered, and the sanity bounds hold.
+    """
+    open_calls: set[str] = set()
+    seen: set[str] = set()
+    rounds = calls = 0
+    last = None  # Last non-reasoning item type.
+    for item in items:
+        kind = item.get("type") if type(item) is dict else None
+        if kind == "reasoning":
+            continue
+        if kind == "function_call":
+            call_id = item.get("call_id")
+            if (not isinstance(call_id, str) or call_id in seen
+                    or not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", call_id)):
+                raise ValueError
+            if last in (None, "function_call_output"):
+                if open_calls:
+                    raise ValueError
+                rounds += 1
+            validate_local_tool_call(item.get("name"), item.get("arguments"), role=role, copilot=True)
+            seen.add(call_id)
+            open_calls.add(call_id)
+            calls += 1
+        elif kind == "function_call_output":
+            if (set(item) != {"type", "call_id", "output"} or item["call_id"] not in open_calls
+                    or type(item["output"]) is not str):
+                raise ValueError
+            open_calls.discard(item["call_id"])
+        else:
+            raise ValueError
+        last = kind
+    if open_calls or not rounds or rounds > MAX_TOOL_ROUNDS or calls > MAX_TOOL_ROUNDS * MAX_TOOL_CALLS:
+        raise ValueError
+    return rounds
 
 
 _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
@@ -425,12 +571,19 @@ def reply_language(question: str) -> str:
 def prepare_selection_request(review: ValidatedBrief, *, role: str,
                               question: str, now: datetime | None = None,
                               selection_mode: str = "auto",
-                              answer_format: str = "v1") -> PreparedToolRequest:
+                              answer_format: str = "v1",
+                              prior_turns: tuple[tuple[str, str], ...] = ()) -> PreparedToolRequest:
     """``answer_format='v2'`` (Cloud) adds the code-derived answer_depth, requested_frame
-    and glossary to the user input; the explanation turn then uses the v2 schema."""
+    and glossary to the user input; the explanation turn then uses the v2 schema.
+
+    v2 also allows several function calls (Q7) and carries ``prior_turns`` as conversation_history (Q8).
+    """
     if type(question) is not str or not 1 <= len(question.strip()) <= 500:
         raise Stage6Rejected("QUESTION_INVALID")
     if selection_mode not in ("auto", "forced_read") or answer_format not in ANSWER_FORMATS:
+        raise Stage6Rejected("REQUEST_INVALID")
+    history = conversation_history(prior_turns)
+    if history and answer_format != "v2":
         raise Stage6Rejected("REQUEST_INVALID")
     if selection_mode == "forced_read" and role != "PLANNER":
         raise Stage6Rejected("REQUEST_INVALID")
@@ -457,15 +610,19 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
             payload.update(answer_depth=answer_depth(stripped),
                            requested_frame=parse_requested_frame(stripped),
                            glossary=glossary(stripped, reply_language(stripped)))
+            if history:
+                payload["conversation_history"] = history
+        v2 = answer_format == "v2"
+        instructions = PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS
         user_input = canonical_bytes(payload).decode("utf-8")
         body = {"model": FIXED_MODEL_ID,
-                "instructions": PLANNER_ROUTING_INSTRUCTIONS if routing else SELECTION_INSTRUCTIONS,
+                "instructions": copilot_selection_instructions(instructions) if v2 else instructions,
                 "input": [{"role": "user", "content": user_input}],
                 "text": {"format": {"type": "text"}},
-                "tools": local_tool_definitions(role, _review_plants(review)),
+                "tools": local_tool_definitions(role, _review_plants(review), copilot=v2),
                 "tool_choice": ("auto" if selection_mode == "auto" else
                                 {"type": "function", "name": "read_planning_section"}),
-                "parallel_tool_calls": False, "truncation": "disabled",
+                "parallel_tool_calls": v2, "truncation": "disabled",
                 "store": False, "stream": False, "background": False,
                 "service_tier": "default",
                 "max_output_tokens": MAX_OUTPUT_TOKENS}
@@ -508,7 +665,7 @@ class ParsedSelection:
     usage: dict[str, int]
 
 
-def _parse_response(response: GenerationHTTPResponse) -> dict:
+def _parse_response(response: GenerationHTTPResponse, *, max_input_tokens: int = MAX_INPUT_TOKENS) -> dict:
     if type(response) is not GenerationHTTPResponse:
         raise Stage6Rejected("RESPONSE_INVALID")
     if response.status_code != 200:
@@ -534,7 +691,7 @@ def _parse_response(response: GenerationHTTPResponse) -> dict:
     usage = data.get("usage")
     if (type(usage) is not dict or any(type(usage.get(k)) is not int for k in
             ("input_tokens", "output_tokens", "total_tokens"))
-            or not 0 < usage["input_tokens"] <= MAX_INPUT_TOKENS
+            or not 0 < usage["input_tokens"] <= max_input_tokens
             or not 0 < usage["output_tokens"] <= MAX_OUTPUT_TOKENS
             or usage["total_tokens"] != usage["input_tokens"] + usage["output_tokens"]):
         raise Stage6Rejected("USAGE_INVALID", http_status=200,
@@ -557,8 +714,10 @@ def parse_selection(response: GenerationHTTPResponse,
             continue
         if item.get("type") == "function_call":
             try:
+                body = json.loads(request.wire)
                 validate_local_tool_call(item.get("name"), item.get("arguments"), role=request.role,
-                                         plants=plants_from_tools(json.loads(request.wire)["tools"]))
+                                         plants=plants_from_tools(body["tools"]),
+                                         copilot=body["parallel_tool_calls"] is True)
             except LocalToolRejected as exc:
                 raise Stage6Rejected(exc.code) from None
             if (not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", str(item.get("call_id")))
@@ -600,8 +759,10 @@ def prepare_explanation_request(selection_request: PreparedToolRequest,
             or hashlib.sha256(canonical_bytes(execution.result)).hexdigest() != execution.result_sha256):
         raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
     original = json.loads(selection_request.wire)
-    instructions, name, schema = _explanation_format(
-        _payload_format(json.loads(original["input"][0]["content"])))
+    answer_format = _payload_format(json.loads(original["input"][0]["content"]))
+    instructions, name, schema = _explanation_format(answer_format)
+    if answer_format == "v2":
+        instructions = explanation_v2_instructions(tools_offered=False)
     body = {**original, "instructions": instructions,
             "input": original["input"] + list(selection.output_items) + [execution.as_response_item()],
             "text": {"format": {"type": "json_schema", "name": name,
@@ -622,13 +783,118 @@ def prepare_explanation_retry_request(explanation_request: PreparedToolRequest,
     if _payload_format(json.loads(body["input"][0]["content"])) != "v2":
         raise Stage6Rejected("REQUEST_INVALID")
     known = tuple(reason for reason in reasons if reason in RETRY_HINTS) or ("SHAPE_INVALID",)
-    body["instructions"] = EXPLANATION_V2_INSTRUCTIONS + retry_feedback(known, segments)
+    body["instructions"] = explanation_v2_instructions(tools_offered=False) + retry_feedback(known, segments)
+    body.update(tools=[], tool_choice="none")
     return _request(body, context_id=explanation_request.context_id,
                     role=explanation_request.role, phase="EXPLANATION_RETRY")
 
 
-def _explanation_text(response: GenerationHTTPResponse) -> str:
-    data = _parse_response(response)
+# --- Coverage redesign P2: multi-round tool loop for the v2 Cloud path ------------------------------
+
+@dataclass(frozen=True)
+class ParsedTurn:
+    """One v2 model turn: function calls to execute, or the reply text (selection) / JSON (explanation)."""
+
+    request_id: str
+    calls: tuple[dict, ...]
+    carried: tuple[dict, ...]    # reasoning + function_call items to carry into the next request
+    text: str | None
+    usage: dict[str, int]
+
+
+def parse_tool_turn(response: GenerationHTTPResponse, request: PreparedToolRequest) -> ParsedTurn:
+    """Parse a v2 turn that may call functions (selection, retry or an explanation turn offering tools).
+
+    Calls are validated against the request's own tool list before any execution. When calls are
+    present, any assistant commentary is ignored (it is never shown); without calls exactly one
+    assistant message is required.
+    """
+    verify_tool_request(request)
+    body = json.loads(request.wire)
+    if body["parallel_tool_calls"] is not True or request.phase not in ("SELECTION", "SELECTION_RETRY", "EXPLANATION"):
+        raise Stage6Rejected("REQUEST_INVALID")
+    data = _parse_response(response, max_input_tokens=COPILOT_MAX_INPUT_TOKENS)
+    plants = plants_from_tools(body["tools"])
+    calls, carried, messages = [], [], []
+    for item in data["output"]:
+        if type(item) is not dict:
+            raise Stage6Rejected("OUTPUT_INVALID")
+        if item.get("type") == "reasoning":
+            carried.append(item)
+            continue
+        if item.get("type") == "function_call":
+            if not body["tools"]:
+                raise Stage6Rejected("OUTPUT_INVALID")
+            try:
+                validate_local_tool_call(item.get("name"), item.get("arguments"), role=request.role,
+                                         plants=plants, copilot=True)
+            except LocalToolRejected as exc:
+                raise Stage6Rejected(exc.code) from None
+            if (not re.fullmatch(r"call_[A-Za-z0-9_-]{1,120}", str(item.get("call_id")))
+                    or item.get("status", "completed") != "completed"
+                    or any(c["call_id"] == item["call_id"] for c in calls)):
+                raise Stage6Rejected("CALL_INVALID")
+            calls.append(item)
+            carried.append(item)
+            continue
+        if (item.get("type") == "message" and item.get("role") == "assistant"
+                and item.get("status") == "completed" and type(item.get("content")) is list):
+            parts = item["content"]
+            if (len(parts) != 1 or type(parts[0]) is not dict or parts[0].get("type") != "output_text"
+                    or type(parts[0].get("text")) is not str or not parts[0]["text"].strip()):
+                raise Stage6Rejected("OUTPUT_INVALID")
+            messages.append(parts[0]["text"].strip())
+            continue
+        raise Stage6Rejected("OUTPUT_INVALID")
+    if not calls and len(messages) != 1:
+        raise Stage6Rejected("OUTPUT_AMBIGUOUS")
+    usage = {key: data["usage"][key] for key in ("input_tokens", "output_tokens", "total_tokens")}
+    if calls:
+        return ParsedTurn(response.request_id, tuple(calls), tuple(carried), None, usage)
+    return ParsedTurn(response.request_id, (), (), messages[0], usage)
+
+
+def prepare_tool_round_request(previous: PreparedToolRequest, turn: ParsedTurn, outputs: tuple[dict, ...], *,
+                               offer_tools: bool) -> PreparedToolRequest:
+    """The next v2 turn: the previous input plus the model's calls and one output per call.
+
+    With ``offer_tools`` the model may call more functions (Q7) or answer; without it the model must answer.
+    The output schema is always the v2 answer schema.
+    """
+    verify_tool_request(previous)
+    body = json.loads(previous.wire)
+    if (body["parallel_tool_calls"] is not True or previous.phase not in ("SELECTION", "SELECTION_RETRY", "EXPLANATION")
+            or type(turn) is not ParsedTurn or not turn.calls
+            or [o.get("call_id") for o in outputs] != [c["call_id"] for c in turn.calls]):
+        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    role = previous.role
+    tools = body["tools"]
+    if previous.phase != "EXPLANATION":
+        # The selection's own tool list (role-filtered, with this plan's what-if plants).
+        tools = local_tool_definitions(role, plants_from_tools(body["tools"]), copilot=True)
+    body.update(instructions=explanation_v2_instructions(tools_offered=offer_tools),
+                input=body["input"] + list(turn.carried) + list(outputs),
+                text={"format": {"type": "json_schema", "name": "local_tool_explanation_v2",
+                                 "schema": EXPLANATION_V2_SCHEMA, "strict": True}},
+                tools=tools if offer_tools else [], tool_choice="auto" if offer_tools else "none")
+    return _request(body, context_id=previous.context_id, role=role, phase="EXPLANATION")
+
+
+def prepare_selection_retry_request(selection_request: PreparedToolRequest,
+                                    reasons: tuple[str, ...]) -> PreparedToolRequest:
+    """P2 (P1 point 4): one retry for a rejected reply without a function call; tools stay available."""
+    verify_tool_request(selection_request)
+    body = json.loads(selection_request.wire)
+    if selection_request.phase != "SELECTION" or body["parallel_tool_calls"] is not True:
+        raise Stage6Rejected("REQUEST_INVALID")
+    known = tuple(reason for reason in reasons if reason in RETRY_HINTS) or ("SUMMARY_UNVERIFIED_NUMBER",)
+    body["instructions"] += retry_feedback(known)
+    return _request(body, context_id=selection_request.context_id,
+                    role=selection_request.role, phase="SELECTION_RETRY")
+
+
+def _explanation_text(response: GenerationHTTPResponse, *, max_input_tokens: int = MAX_INPUT_TOKENS) -> str:
+    data = _parse_response(response, max_input_tokens=max_input_tokens)
     # Reasoning items are legitimate Responses output (as parse_selection already
     # accepts); everything else must be exactly one assistant message.
     output = [item for item in data["output"]
@@ -643,16 +909,22 @@ def _explanation_text(response: GenerationHTTPResponse) -> str:
     return messages[0]["content"][0].get("text")
 
 
-def v2_depths(payload: dict, execution: LocalToolExecution) -> tuple[str, str]:
-    """(length depth, content depth) for a v2 explanation of one execution."""
-    depth = effective_depth(payload.get("answer_depth"), execution.tool_name,
-                            execution.result.get("section"))
-    # Owner decision 2026-12-06 (item H): risk/capacity sections raise the length allowance, but an
-    # INSIGHT is required only for an analytical question (or a what-if), not for a plain value question.
-    content_depth = effective_depth(payload.get("answer_depth"), execution.tool_name, None)
-    if execution.tool_name == "inspect_synthetic_scenario":
-        content_depth = payload.get("answer_depth") if payload.get("answer_depth") in DEPTHS else "DIRECT"
-    return depth, content_depth
+def v2_depths(payload: dict, execution) -> tuple[str, str]:
+    """(length depth, content depth) for a v2 explanation of one execution or several (the deepest wins)."""
+    executions = (execution,) if type(execution) is LocalToolExecution else tuple(execution)
+    pairs = []
+    for item in executions:
+        depth = effective_depth(payload.get("answer_depth"), item.tool_name, item.result.get("section"))
+        # Owner decision 2026-12-06 (item H): risk/capacity sections raise the length allowance, but an
+        # INSIGHT is required only for an analytical question (or a what-if), not for a plain value question.
+        content_depth = effective_depth(payload.get("answer_depth"), item.tool_name, None)
+        if item.tool_name == "inspect_synthetic_scenario":
+            content_depth = payload.get("answer_depth") if payload.get("answer_depth") in DEPTHS else "DIRECT"
+        pairs.append((depth, content_depth))
+    if not pairs:
+        raise Stage6Rejected("REQUEST_INVALID")
+    return (max((d for d, _ in pairs), key=_DEPTH_ORDER.index),
+            max((c for _, c in pairs), key=_DEPTH_ORDER.index))
 
 
 def evaluate_explanation_v2(response: GenerationHTTPResponse, request: PreparedToolRequest,
@@ -662,20 +934,28 @@ def evaluate_explanation_v2(response: GenerationHTTPResponse, request: PreparedT
     Transport/format errors of the provider response still raise ``Stage6Rejected``.
     """
     verify_tool_request(request)
-    if request.phase not in ("EXPLANATION", "EXPLANATION_RETRY") or type(execution) is not LocalToolExecution:
+    executions = (execution,) if type(execution) is LocalToolExecution else execution
+    if (request.phase not in ("EXPLANATION", "EXPLANATION_RETRY") or type(executions) is not tuple
+            or not executions or any(type(x) is not LocalToolExecution for x in executions)):
         raise Stage6Rejected("REQUEST_INVALID")
-    if json.loads(request.wire)["input"][-1] != execution.as_response_item():
+    items = json.loads(request.wire)["input"]
+    if type(execution) is LocalToolExecution:
+        if items[-1] != execution.as_response_item():
+            raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    elif any(x.as_response_item() not in items for x in executions):
         raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
     payload = _request_payload(request)
     if _payload_format(payload) != "v2":
         raise Stage6Rejected("REQUEST_INVALID")
-    text = _explanation_text(response)
+    # v2 explanation requests carry several results (Q7): their usage ceiling is the Copilot one.
+    text = _explanation_text(response, max_input_tokens=COPILOT_MAX_INPUT_TOKENS
+                             if json.loads(request.wire)["parallel_tool_calls"] is True else MAX_INPUT_TOKENS)
     try:
         proposed = json.loads(text)
     except (ValueError, TypeError):
         return StructuredEvaluation(None, ("JSON_INVALID",), None, None, ())
-    depth, content_depth = v2_depths(payload, execution)
-    return evaluate_structured_answer((execution,), proposed, question=payload.get("question"),
+    depth, content_depth = v2_depths(payload, executions)
+    return evaluate_structured_answer(executions, proposed, question=payload.get("question"),
                                       depth=depth, content_depth=content_depth,
                                       reply_language=payload.get("reply_language"))
 

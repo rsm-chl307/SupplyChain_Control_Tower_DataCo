@@ -16,7 +16,7 @@ from src.ai_brief.validation import ValidatedBrief
 from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot.decision_prep import build_context
 from src.ai_copilot.local_tool_contracts import (
-    LocalToolRejected, LocalToolSpec, validate_local_tool_call,
+    LocalToolRejected, LocalToolSpec, tool_filters, validate_local_tool_call,
     validate_local_tool_result,
 )
 from src.synthetic_context import SyntheticHarness
@@ -37,6 +37,58 @@ class LocalToolExecution:
                 "output": canonical_bytes(self.result).decode("utf-8")}
 
 
+_PRODUCT_CODE = re.compile(r"PRD-[1-9][0-9]*")
+
+
+def _product_code(brief: dict, product: str) -> str | None:
+    """A product code, or the code whose Product_Name matches exactly (case and outer spaces ignored)."""
+    if _PRODUCT_CODE.fullmatch(product):
+        return product
+    wanted = product.strip().casefold()
+    codes = {record["values"].get("Product Card Id") for section in brief.values()
+             if isinstance(section, dict) and isinstance(section.get("records"), list)
+             for record in section["records"]
+             if isinstance(record.get("values", {}).get("Product_Name"), str)
+             and record["values"]["Product_Name"].strip().casefold() == wanted}
+    codes.discard(None)
+    return next(iter(codes)) if len(codes) == 1 else None
+
+
+def filtered_records(brief: dict, section: str, filters: dict) -> list[dict]:
+    """Coverage redesign Q4: the section's records that match every given filter (backend, deterministic).
+
+    Records without the filtered field are left out. Raises ``NO_MATCHING_RECORDS`` when nothing matches.
+    """
+    records = brief[section]["records"]
+    if not filters:
+        return records
+    expected = {}
+    if "product_id" in filters:
+        code = _product_code(brief, filters["product_id"])
+        if code is None:
+            raise LocalToolRejected("NO_MATCHING_RECORDS")
+        expected["Product Card Id"] = code
+    if "plant_id" in filters:
+        expected["Plant_ID"] = filters["plant_id"]
+    if "week" in filters:
+        expected["Order_Date"] = filters["week"]
+    kept = [record for record in records
+            if all(record["values"].get(field) == value for field, value in expected.items())]
+    if not kept:
+        raise LocalToolRejected("NO_MATCHING_RECORDS")
+    return kept
+
+
+def _projection(spec_name: str, context: dict, section: str, filters: dict, records: list[dict]) -> dict:
+    result = {"tool_name": spec_name, "run_id": context["planning_run_id"],
+              "scenario_id": context["scenario_id"], "context_id": context["context_id"],
+              "section": section, "records": [{"kind": item["kind"], "source_ref": item["source_ref"],
+                                               "values": item["values"]} for item in records]}
+    if filters:
+        result["filters"] = dict(filters)
+    return result
+
+
 @dataclass(frozen=True)
 class _SourceResult:
     review: ValidatedBrief
@@ -47,11 +99,12 @@ class LocalPlanningToolGateway:
     """Use verified Brief records only; select already-published synthetic scenarios."""
 
     def __init__(self, review: ValidatedBrief, *, role: str,
-                 harness: SyntheticHarness | None = None, timeout_seconds: float = 20.0) -> None:
+                 harness: SyntheticHarness | None = None, timeout_seconds: float = 20.0,
+                 copilot: bool = False) -> None:
         if (type(review) is not ValidatedBrief or role not in ("PLANNER", "BUYER")
                 or (harness is not None and type(harness) is not SyntheticHarness)
                 or type(timeout_seconds) not in (int, float)
-                or not 0.001 <= timeout_seconds <= 20):
+                or not 0.001 <= timeout_seconds <= 20 or type(copilot) is not bool):
             raise LocalToolRejected("SESSION_INVALID")
         try:
             brief = review.verify()
@@ -67,6 +120,8 @@ class LocalPlanningToolGateway:
         self._role = role
         self._harness = harness
         self._timeout = float(timeout_seconds)
+        # Coverage redesign Q4: the v2 Cloud path reads every section and may filter rows.
+        self._copilot = copilot
 
     @property
     def context_id(self) -> str:
@@ -99,11 +154,8 @@ class LocalPlanningToolGateway:
         # Compact profile: at most 4 records; Copilot profile (Owner decision 2026-12-05): one full section.
         if not records or len(records) > (4 if review._draft.profile == "compact" else 64):
             raise LocalToolRejected("SOURCE_EMPTY_OR_OVERSIZED")
-        projected = [{"kind": item["kind"], "source_ref": item["source_ref"],
-                      "values": item["values"]} for item in records]
-        result = {"tool_name": spec.name, "run_id": context["planning_run_id"],
-                  "scenario_id": context["scenario_id"], "context_id": context["context_id"],
-                  "section": section, "records": projected}
+        filters = tool_filters(arguments)
+        result = _projection(spec.name, context, section, filters, filtered_records(brief, section, filters))
         return _SourceResult(review, json.loads(canonical_bytes(result)))
 
     def _verify_source_result(self, spec: LocalToolSpec, arguments: dict,
@@ -140,12 +192,9 @@ class LocalPlanningToolGateway:
                     or (spec.name == "inspect_synthetic_scenario"
                         and context["scenario_id"] != arguments["scenario"])):
                 raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
-            records = brief[arguments["section"]]["records"]
-            expected = {"tool_name": spec.name, "run_id": context["planning_run_id"],
-                        "scenario_id": context["scenario_id"], "context_id": context["context_id"],
-                        "section": arguments["section"],
-                        "records": [{"kind": item["kind"], "source_ref": item["source_ref"],
-                                     "values": item["values"]} for item in records]}
+            filters = tool_filters(arguments)
+            expected = _projection(spec.name, context, arguments["section"], filters,
+                                   filtered_records(brief, arguments["section"], filters))
             if canonical_bytes(result) != canonical_bytes(expected):
                 raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
         except LocalToolRejected:
@@ -161,7 +210,7 @@ class LocalPlanningToolGateway:
         from src.ai_brief.builder import whatif_plants
         plants = whatif_plants(self._review._draft._bundle, self._review._draft.profile)
         spec, arguments = validate_local_tool_call(call.get("name"), call.get("arguments"),
-                                                   role=self._role, plants=plants)
+                                                   role=self._role, plants=plants, copilot=self._copilot)
         request = canonical_bytes({"call_id": call["call_id"], "name": spec.name,
                                    "arguments": arguments, "context_id": self.context_id})
         pool = ThreadPoolExecutor(max_workers=1)
