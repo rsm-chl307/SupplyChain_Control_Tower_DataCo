@@ -21,7 +21,7 @@ from src.ai_copilot.cloud_access import (
 from src.ai_copilot.cloud_ai_service import CloudAIRejected, CloudAIService
 from src.ai_copilot.cloud_question import CloudOpenAIProvider
 from src.ai_copilot.credential_provider import credential_provider
-from src.ai_copilot.local_tool_contracts import LocalToolRejected
+from src.ai_copilot.local_tool_contracts import LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS
 from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
 
 
@@ -141,8 +141,23 @@ LABELS = {
     # Owner request 2026-12-05 (item 7): no "(numbers checked)" suffix on the heading.
     'ai_tool_answer': ('AI answer',
         'AI 回答'),
-    'ai_legend': ("[n] shows where each number comes from in the plan; calculations are double-checked. Sentences marked (Interpretation) are the AI's reading, not checked facts.",
-        '[n] 標示每個數字在計畫中的出處；計算已重新驗算。標示（解讀）的句子是 AI 的看法，不是已核對的事實。'),
+    # Coverage redesign Q6 (Owner decision 2026-12-08, P3): no inline [n] markers; sources sit in a collapsed panel.
+    'ai_legend': ("Sentences marked (Interpretation) are the AI's reading, not checked facts. Open Sources to see where each number comes from.",
+        '標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。'),
+    'ai_all_checked': ('✓ All numbers checked against the planning results (calculations recomputed by code)',
+        '✓ 所有數字已與規劃結果核對（計算由程式重新驗算）'),
+    'ai_source_details': ('Technical details',
+        '技術細節'),
+    'sec_data_quality': ('Data quality', '資料品質'),
+    'sec_planning_summary': ('Planning summary', '規劃摘要'),
+    'sec_capacity_analysis': ('Capacity', '產能'),
+    'sec_service_analysis': ('Service level', '服務水準'),
+    'sec_inventory_analysis': ('Inventory and backlog', '庫存與欠單'),
+    'sec_risk_analysis': ('Risk', '風險'),
+    'sec_root_cause_evidence': ('Root cause evidence', '根因證據'),
+    'sec_scenario_comparison': ('Scenario comparison', '情境比較'),
+    'sec_system_limitations': ('System limitations', '系統限制'),
+    'sec_simulation': ('What-if simulation', 'What-if 模擬'),
     # Owner request 2026-12-02: interpretation is marked with a text label, not italics.
     'ai_interpretation_tag': ('(Interpretation)',
         '（解讀）'),
@@ -210,6 +225,14 @@ _SUGGESTIONS = {
 }
 
 
+def _bounds_text(bounds: tuple[float, float]) -> str:
+    return "–".join(f"{value:.1f}" for value in bounds)
+
+
+_WHATIF_DEMAND = _bounds_text(WHATIF_DEMAND_BOUNDS)
+_WHATIF_CAPACITY = _bounds_text(WHATIF_CAPACITY_BOUNDS)
+
+
 # C5 (Stage 8, 2026-12-02): fixed, code-written explanations per rejection rule. The
 # phase prefix (SEL_/NT_/TL_/EX_) is removed before lookup; no AI text is shown.
 _REASON_GROUPS = {
@@ -241,10 +264,13 @@ _REASON_GROUPS = {
     "role": ({"ROLE_FORBIDDEN"},
              ("That data or tool is not available for this question.",
               "這個問題無法使用該資料或工具。")),
-    "range": ({"ARGUMENTS_SCHEMA_INVALID", "ARGUMENTS_INVALID"},
-              ("The requested what-if is outside the approved range: plant P1, demand ×1.0–1.2, "
-               "capacity ×0.8–1.0.",
-               "模擬條件超出核准範圍：工廠 P1、需求 ×1.0–1.2、產能 ×0.8–1.0。")),
+    # P3 (2026-12-10): the Copilot what-if range and filters, from the contract bounds (was the Stage 6 P1 range).
+    "range": ({"ARGUMENTS_SCHEMA_INVALID", "ARGUMENTS_INVALID", "SCENARIO_ARGUMENTS_INVALID"},
+              ("The request is outside the approved range: a what-if needs a plant of this plan, demand "
+               f"×{_WHATIF_DEMAND}, capacity ×{_WHATIF_CAPACITY}; product, plant and week filters must use "
+               "this plan's codes.",
+               f"請求超出核准範圍：What-if 模擬須指定本計畫的工廠，需求 ×{_WHATIF_DEMAND}、產能 ×{_WHATIF_CAPACITY}；"
+               "產品、工廠與週的篩選須使用本計畫的代碼。")),
 }
 
 
@@ -428,20 +454,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                     st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {_resolve_aliases(str(inputs['plant_id']), labels)}"
                                f" · {label('whatif_demand')} ×{inputs['demand_multiplier']}"
                                f" · {label('whatif_capacity')} ×{inputs['capacity_multiplier']}")
-            with st.popover(f"{label('ai_sources')} ({len(answer.answer.facts)})", icon=':material/source:'):
-                # Technical provenance (lookup, Run, Context) is kept here for audit, not in the answer.
-                for execution in answer.answer.executions:
-                    result = execution.result
-                    st.caption(execution.tool_name + ' · Run ' + result['run_id']
-                               + ' · Scenario ' + result['scenario_id']
-                               + ' · Context ' + result['context_id']
-                               + ' · section ' + result['section'])
-                st.caption(label('ai_tool_facts'))
-                st.json(list(answer.answer.facts))
-                if answer.answer.derivations:
-                    st.caption(label('ai_checked_calcs'))
-                    for note in answer.answer.derivations:
-                        st.text(note)
+            _render_sources(answer.answer, labels)
         else:
             st.info(label('ai_tool_no_data'))
         st.caption(label('ai_tool_labels'))
@@ -482,6 +495,61 @@ def _two_decimals(text: str) -> str:
     return _LONG_DECIMAL.sub(lambda m: f"{float(m.group(1)):.2f}", text)
 
 
+_ROW_KEYS = ('Product Card Id', 'Product_Name', 'Plant_ID', 'Order_Date', 'Check_ID', 'Metric_ID', 'Cohort_ID')
+
+
+def _fact_value(value) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    return f"{value:.2f}".rstrip('0').rstrip('.') if isinstance(value, float) else str(value)
+
+
+def source_groups(answer, labels: dict | None = None) -> list[tuple[str, list[str]]]:
+    """Q6 (P3): cited numbers grouped by Brief section, in answer order, each as one readable line.
+
+    Pure (no Streamlit) so it can be tested. A line reads "[n] row · field: value"; the row names the
+    product, plant, week or check of the cited record, and the scenario when the answer used several.
+    """
+    labels = labels or {}
+    records: dict[tuple[str, str], tuple[str, dict, str]] = {}
+    for execution in answer.executions:
+        result = execution.result
+        section = 'simulation' if result.get('simulation_inputs') is not None else result.get('section', '')
+        for record in result.get('records', ()):
+            records[(execution.tool_name, record['source_ref'])] = (section, record['values'], result['scenario_id'])
+    scenarios = {result_scenario for _, _, result_scenario in records.values()}
+    groups: dict[str, list[str]] = {}
+    for fact in answer.facts:
+        section, values, scenario = records.get((fact.get('tool_name'), fact.get('source_ref')), ('', {}, ''))
+        row = [_resolve_aliases(str(values[key]), labels) for key in _ROW_KEYS
+               if values.get(key) not in (None, '') and not (key == 'Product_Name' and 'Product Card Id' in values)]
+        if len(scenarios) > 1 and scenario:
+            row.insert(0, scenario)
+        line = (f"[{fact.get('id')}] " + (' · '.join(row) + ' · ' if row else '')
+                + f"{fact.get('field')}: {_fact_value(fact.get('value'))}")
+        groups.setdefault(section, []).append(line)
+    return list(groups.items())
+
+
+def _render_sources(answer, labels: dict) -> None:
+    """Q6 (P3): the "✓ all numbers checked" note and a collapsed Sources panel grouped by section."""
+    if answer.facts:
+        st.caption(label('ai_all_checked'))
+    with st.expander(f"{label('ai_sources')} ({len(answer.facts)})", expanded=False, icon=':material/source:'):
+        for section, lines in source_groups(answer, labels):
+            key = 'sec_' + section
+            st.markdown('**' + _md(label(key) if key in LABELS else section or label('ai_tool_facts')) + '**')
+            st.text('\n'.join(lines))
+        if answer.derivations:
+            st.caption(label('ai_checked_calcs'))
+            st.text('\n'.join(answer.derivations))
+        # Technical provenance (lookup, Run, Context) is kept for audit, not in the answer.
+        st.caption(label('ai_source_details') + ': ' + ' | '.join(
+            execution.tool_name + ' · Run ' + execution.result['run_id'] + ' · Scenario '
+            + execution.result['scenario_id'] + ' · Context ' + execution.result['context_id']
+            + ' · section ' + execution.result['section'] for execution in answer.executions))
+
+
 def _render_structured_answer(answer, labels: dict | None = None) -> None:
     """Prose answer (Stage 8 v2): facts plain, interpretation prefixed with a text label
     (no italics, Owner request 2026-12-02), [n] fact markers,
@@ -502,15 +570,14 @@ def _render_structured_answer(answer, labels: dict | None = None) -> None:
     parts = []
     recommendations = []
     for segment in answer.segments:
-        markers = ''.join('\\[' + str(i) + '\\]' for i in segment['fact_ids'])
+        # Q6 (P3): no inline [n] markers; the Sources panel below lists every cited number.
         text = _md(_resolve_aliases(_two_decimals(segment['text']), labels))
         if segment['type'] == 'RECOMMENDATION':
-            recommendations.append(text + (' ' + markers if markers else ''))
+            recommendations.append(text)
         elif segment['type'] == 'INSIGHT':
-            parts.append(_md(label('ai_interpretation_tag')) + ' ' + text
-                         + (' ' + markers if markers else ''))
+            parts.append(_md(label('ai_interpretation_tag')) + ' ' + text)
         else:
-            parts.append(text + (' ' + markers if markers else ''))
+            parts.append(text)
     if parts:
         st.markdown(' '.join(parts))
     if recommendations:

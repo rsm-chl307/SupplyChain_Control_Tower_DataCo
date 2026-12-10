@@ -40,7 +40,8 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         self.assertFalse(self.app.exception)
         markdown = self._markdown()
         self.assertIn("Verified synthetic Planning evidence is shown", markdown)
-        self.assertIn("\\[1\\]", markdown)                       # Fact source marker
+        self.assertNotIn("\\[1\\]", markdown)                    # Q6 (P3): no inline markers
+        self.assertIn("✓ All numbers checked", self._texts())
         plain = markdown.replace("\\", "")
         self.assertIn("(Interpretation) This suggests the plan needs attention.", plain)
         self.assertNotIn("*This suggests", plain)                # No italics (Owner request)

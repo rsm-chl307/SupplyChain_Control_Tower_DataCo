@@ -63,7 +63,7 @@ Owner complaints:
 | Question bank (Q1) | **Done** 2026-12-08 | `evaluation/COPILOT_REALISTIC_BANK_V1.json`: 30 conversations (15 Planner, 15 Buyer), each with follow-ups. |
 | P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
 | P2 (Q4, Q7, Q8) + Q12 | **Released** 2026-12-10: main `9ae440a`, Demo `da0f4f9` | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. Owner rebooted 2026-12-10. |
-| P3 (Q6 UI, stale what-if range message) | Not started | |
+| P3 (Q6 UI, stale what-if range message) | **Release approved by the Owner** 2026-12-10 | See "P3 implementation" below. |
 | Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
 
 ### P1 implementation (released 2026-12-10)
@@ -283,4 +283,24 @@ changes the suggested questions.
 - Released 2026-12-10: main `0626f06`, Demo `95f8a8e` (93 files; fresh-clone manifest check 0 mismatches). The Owner rebooted after the P1/P2 releases; this release needs another Reboot.
 - Tests: `tests/test_copilot_option_b_and_decimals.py` (5). The Brief and Copilot modules (468 tests) show no
   new failures against the P2 release run.
+
+### P3 implementation (Owner: release, 2026-12-10)
+
+- **Q6 Sources panel.** Answer text has no inline `[n]` markers (INSIGHT and RECOMMENDATION included). Below
+  the answer: a caption "✓ All numbers checked against the planning results (calculations recomputed by code)"
+  when the answer cites facts, then a collapsed expander "Sources (N)". The expander groups the cited numbers by
+  Brief section, in answer order, with localized section names; what-if results form their own group. Each line
+  reads `[n] row · field: value`: the row names the product (display name), plant, week, check or metric of the
+  cited record, plus the scenario when the answer used several. Values show at most two decimals. The checked
+  calculations follow; their `[n]` tags refer to these lines. Run, Scenario, Context and section stay as a
+  "Technical details" caption. `source_groups()` is pure so it can be tested. Validation is unchanged.
+- **Legend.** It no longer mentions `[n]`: "Sentences marked (Interpretation) are the AI's reading, not checked
+  facts. Open Sources to see where each number comes from."
+- **Stale what-if range message.** The "range" message said "plant P1, demand ×1.0–1.2, capacity ×0.8–1.0" (the
+  Stage 6 range). It is now built from `WHATIF_DEMAND_BOUNDS` / `WHATIF_CAPACITY_BOUNDS` (currently demand
+  ×0.0–1.5, capacity ×0.0–1.0, any plant of this plan). It also covers invalid product, plant or week filters,
+  and `SCENARIO_ARGUMENTS_INVALID` now maps to it.
+- Tests: `tests/test_copilot_coverage_p3.py` (5). `test_stage8_answer_ui` now expects no marker and the checked
+  note; that module is among the known pending UI test updates (§10.x). An AppTest render of the answer and the
+  panel in zh-TW showed no exception.
 
