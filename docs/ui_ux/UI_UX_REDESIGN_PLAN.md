@@ -283,6 +283,7 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (Copilot coverage redesign P3: Sources panel, what-if range message):** main `c710765`, Demo `49a5455` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
 - **Release (Copilot live-evaluation fixes: C1 full Brief and sort, plant-week and product-plant data, what-if plant impact, number-entity binding, CJK alias display):** main `5532434`, Demo `28cca83` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
 - **Release (Copilot re-run follow-up fixes: ordered respectively check, weekly utilization hint, lenient sort arguments, cached scenario Briefs):** main `dc8c6a0`, Demo `deca706` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (Copilot wrong-decline fixes: product-week and weekly-trend data, data map, what-if for hypothetical demand, list markers):** main `0619972`, Demo `7c720ad` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 

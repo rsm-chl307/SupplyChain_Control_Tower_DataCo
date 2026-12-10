@@ -402,4 +402,6 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   is excluded from arithmetic, like PRIORITY.
 - Not addressed: why RP09.1 failed closed with `EX_DERIVED_NUMBER_UNVERIFIED`. The rejected draft is not captured,
   so the cause is unknown; the re-run will show whether it recurs.
-
+- **Released** 2026-12-10: main `0619972`, Demo `7c720ad` (93 files; fresh-clone manifest check 0 mismatches). Full suite
+  1,202 tests: no new failures against the previous release run. Owner Reboot pending. Next: re-run of the 18
+  conversations that had a turn below the bar (Owner-approved plan; needs the Owner's run authorization after Reboot).
