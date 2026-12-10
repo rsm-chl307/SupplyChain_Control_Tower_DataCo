@@ -349,5 +349,8 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   - The check does not cover a partial sum called a total (RB01.1) or a wrong ranking claim. C1's code-side sort
     addresses those instead.
 - **Display:** product and plant codes next to Chinese text resolve to names.
-- Tests: `tests/test_copilot_eval_fixes.py` (12).
+- Tests: `tests/test_copilot_eval_fixes.py` (12). Full suite 1,195 tests: 53 failures, all the same as in the P2 release run (pending UI test updates and the
+  known message test).
+- **Released** 2026-12-10: main `5532434`, Demo `28cca83` (93 files; fresh-clone manifest check 0 mismatches). Owner
+  Reboot pending. A re-run of the realistic bank needs a new Owner authorization.
 

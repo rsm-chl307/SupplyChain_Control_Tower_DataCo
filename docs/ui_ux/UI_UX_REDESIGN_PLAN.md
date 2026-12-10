@@ -280,7 +280,8 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (Copilot coverage redesign P1):** main `6b62ed3`, Demo `dd0fabb` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 - **Release (Copilot coverage redesign P2 + Q12 option A):** main `9ae440a`, Demo `da0f4f9` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
 - **Release (Copilot problem rows first, option B; two-decimal numbers):** main `0626f06`, Demo `95f8a8e` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
-- **Release (Copilot coverage redesign P3: Sources panel, what-if range message):** main `c710765`, Demo `49a5455` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (Copilot coverage redesign P3: Sources panel, what-if range message):** main `c710765`, Demo `49a5455` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
+- **Release (Copilot live-evaluation fixes: C1 full Brief and sort, plant-week and product-plant data, what-if plant impact, number-entity binding, CJK alias display):** main `5532434`, Demo `28cca83` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 
