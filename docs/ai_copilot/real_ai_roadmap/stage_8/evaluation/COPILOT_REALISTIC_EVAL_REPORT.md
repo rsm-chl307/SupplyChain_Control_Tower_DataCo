@@ -207,3 +207,48 @@ close but not met.
   - lists cut short (RB09.2);
   - "this week" read as the first plan week (RB11.1);
   - RB06.2 shows only the partial-answer caption, with no text.
+
+## Re-run of the 11 conversations still below the bar (2026-12-10)
+
+App: Demo `fc32018` (main `26ab54e`), which adds the RP09.3 fix (scenario-wide bottleneck count moved to the
+scenario KPI records) and the Secrets fix, after the Owner's Reboot. Owner-authorized re-run of the 11 conversations
+that had a turn below the bar (33 questions). Evidence with grades:
+`../evidence/COPILOT_REALISTIC_EVAL_RERUN11.json`. Grading: two new grader agents checked every number and re-ran
+the what-ifs.
+
+| Same 33 turns | Previous run | This run |
+|---|---|---|
+| CORRECT | 17 | 19 |
+| PARTIAL | 10 | 8 |
+| WRONG_DECLINE | 4 | 5 |
+| WRONG | 2 | 1 |
+| Wrong-number turns | 1 (RP09.3) | **0** |
+
+Outcomes: 29 answered and 4 failed closed:
+- RP02.2, RB05.2 and RB11.1 with `EX_DERIVED_NUMBER_UNVERIFIED`;
+- RB03.1 with `EX_METRIC_SUBSTITUTION`.
+
+**Estimate for the whole bank** (each turn takes its grade from the latest run that included it): **76 / 90 correct
+(84.4 %)**, 93 % correct or partial, and **0 wrong-number turns**. This is still an estimate: the turns were graded
+in different runs.
+
+**Fixed (verified):** RP09.3 now gives 27 as the scenario-wide count, and P1's own count is 15. Also RP05.1, RP05.3,
+RP10.2 and RB12.1.
+
+**Run-to-run variation.**
+- Several turns changed grade between runs with no relevant code change:
+  - RP12.3 and RB09.3 went from correct to partial;
+  - RB03.1, RB05.2, RB09.2 and RB11.1 went from partial to failed closed or limit-only.
+- The ~85 % level is therefore within run-to-run noise. A single run does not show reliably whether the bar is met.
+
+**Remaining issues:**
+- **Withheld by the checks.** 4 of the 5 wrong declines were withheld, not missing data:
+  - `EX_DERIVED_NUMBER_UNVERIFIED` (3 turns): the rejected drafts are not captured, so the cause cannot be seen.
+  - RB03.1 `EX_METRIC_SUBSTITUTION`: "fill rate" is defined as RELATED to `Demand_Fulfillment_Rate` (Owner
+    decision 2026-12-02), so an answer that states it without disclosure is rejected.
+- **RB05.1, misleading interpretation.** "No Baseline-healthy item runs out in Demand_Surge" is judged by end stock;
+  two items have in-week shortfalls. Interpretation sentences are not checked.
+- **Partial:**
+  - recommendation questions answered without a recommendation (RP12.1, RP12.3);
+  - answers that widen the scope after an earlier turn failed (RB03.2);
+  - RB09.2 returned only the tool-limit notice.
