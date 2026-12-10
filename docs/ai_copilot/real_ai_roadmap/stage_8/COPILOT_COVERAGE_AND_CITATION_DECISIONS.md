@@ -61,12 +61,18 @@ Owner complaints:
 | Phase | Status | Notes |
 | --- | --- | --- |
 | Question bank (Q1) | **Done** 2026-12-08 | `evaluation/COPILOT_REALISTIC_BANK_V1.json`: 30 conversations (15 Planner, 15 Buyer), each with follow-ups. |
-| P1 (Q5, Q2, Q9) | **Done, not committed** 2026-12-08 | See below. |
+| P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
 | P2 (Q4, Q7, Q8) | Not started | Also: retry for the no-tool path (Owner decision 2026-12-08, P1 point 4). |
 | P3 (Q6 UI, stale what-if range message) | Not started | |
 | Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
 
-### P1 implementation (uncommitted; commit after the Owner says release)
+### P1 implementation (released 2026-12-10)
+
+Release check: the full suite ran in parallel per module (127 modules, 1,139 tests). 53 tests in 17 UI modules
+failed, and the same 53 fail on a clean copy of `6db0812`. They are the known pending UI test updates from
+`docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x (for example the missing `copilot` navigation key and the zh default
+language), so P1 added no failure. Four Windows-only modules ran 0 tests. Demo: 93 files, fresh-clone manifest
+check 0 mismatches.
 
 - **Q5 slim facts.** `EXPLANATION_V2_SCHEMA` facts are `{id, source_ref, field}`.
   `resolve_slim_facts` (`local_tool_orchestrator.py`) copies tool, scenario and value from the verified tool
