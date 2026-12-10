@@ -1,7 +1,7 @@
 """Offline mock AI-to-Tool orchestration; never calls a real provider."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from copy import deepcopy
 import json
 import math
@@ -31,6 +31,8 @@ class LocalToolAnswer:
     answer_depth: str | None = None
     derivations: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    # Coverage redesign P1 (Owner decisions Q2/Q9, 2026-12-08): shape repairs applied by code.
+    repairs: tuple[str, ...] = ()
 
 
 class ScriptedOfflineFunctionProvider:
@@ -342,6 +344,36 @@ def semantic_consistency_reasons(summary: str, executions: tuple[LocalToolExecut
     return reasons
 
 
+# --- Real-data claims (Owner decision Q2a, approved 2026-12-08) ----------------------------
+# The plan is synthetic. An answer must never present it as real company, customer or live data.
+# A disclosure that the data is NOT real ("this is synthetic, not real data") is allowed.
+_REAL_DATA_CLAIM = re.compile(
+    r"\b(?:real|live|genuine|real[- ]world)\s+(?:company|customer|production|operational|business|sales|"
+    r"order|market|enterprise|historical)?\s*(?:data|dataset|records|figures|numbers|orders|sales|operations)\b"
+    # "actual" also means "observed vs planned", so it counts only with a company/customer qualifier.
+    r"|\bactual\s+(?:company|customer|enterprise|business)\s+(?:data|dataset|records|figures|orders|sales)\b"
+    r"|\bfrom\s+(?:the|your)\s+(?:ERP|company|production system)\b"
+    r"|真實(?:的)?(?:公司|企業|客戶|營運|生產|銷售|歷史)?(?:資料|數據|訂單|紀錄)"
+    r"|實際(?:的)?(?:公司|企業|客戶)(?:的)?(?:資料|數據|訂單|紀錄)"
+    r"|即時(?:的)?(?:資料|數據)|貴公司的(?:資料|數據)",
+    re.IGNORECASE)
+_REAL_DATA_NEGATION = re.compile(
+    r"(?:\bnot|\bno|\bnever|isn't|aren't|n't|\bnor|\brather than|\binstead of|\bwithout"
+    r"|不是|並非|并非|非|不含|沒有|没有|無|无|而非|不代表|不屬於)\W{0,3}(?:\w+\W{1,2}){0,2}$",
+    re.IGNORECASE)
+
+
+def real_data_claim(text: str) -> bool:
+    """True when ``text`` presents the synthetic plan as real data (negated mentions are allowed)."""
+    if type(text) is not str:
+        return False
+    for match in _REAL_DATA_CLAIM.finditer(text):
+        before = text[max(0, match.start() - 24):match.start()]
+        if not _REAL_DATA_NEGATION.search(before):
+            return True
+    return False
+
+
 def no_tool_rejection_reasons(summary: object, question: str | None = None,
                               static_text: str | None = None) -> tuple[str, ...]:
     """Diagnose a rejected no-tool answer with allowlisted rule identifiers only.
@@ -430,7 +462,7 @@ STRUCTURED_REJECTION_REASONS = (
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
-    "SCENARIO_MISMATCH_UNDISCLOSED",
+    "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
 )
 _NUMERIC_TOKEN = re.compile(r"([0-9]+(?:\.[0-9]+)?)(%|pp|x)?", re.IGNORECASE)
 _PLAIN_UNITS = frozenset({"EA", "EqWU", "WEEKS"})
@@ -673,7 +705,8 @@ def _names_field(text: str, fields: frozenset[str]) -> bool:
 def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed: object, *,
                             question: str | None, depth: str,
                             reply_language: str | None = None,
-                            content_depth: str | None = None) -> tuple[tuple[str, ...], LocalToolAnswer | None]:
+                            content_depth: str | None = None,
+                            semantic_status: str | None = None) -> tuple[tuple[str, ...], LocalToolAnswer | None]:
     """Validate a v2 structured answer; return (reasons in priority order, answer or None).
 
     No rule of the v1 validator is relaxed: facts are exact copies, every number is bound
@@ -688,6 +721,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         return ("SHAPE_INVALID",), None
     reasons: set[str] = set()
     status = proposed["answer_status"]
+    # The safety checks use the model's own status; a status lowered by code repair cannot hide them.
+    claimed = semantic_status if semantic_status in ANSWER_STATUSES else status
     # Facts: exact copies of verified tool records, each with a unique positive id.
     source = {}
     for execution in executions:
@@ -786,31 +821,33 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
     # Semantic checks against the code's reading of the question (C4).
     text = " ".join(seg["text"].strip() for seg in segments)
     frame = parse_requested_frame(question or "")
-    if frame["period"] == "FUTURE" and status == "ANSWERED":
+    if frame["period"] == "FUTURE" and claimed == "ANSWERED":
         reasons.add("PERIOD_MISMATCH")
-    if frame["metric"] == "UNAVAILABLE" and status == "ANSWERED":
+    if frame["metric"] == "UNAVAILABLE" and claimed == "ANSWERED":
         reasons.add("STATUS_INCONSISTENT")
     returned = {e.result.get("scenario_id") for e in executions
                 if e.tool_name != "simulate_synthetic_what_if"}
     wanted = requested_scenarios(question or "")
     if returned and wanted and not wanted <= returned:
         named = all(re.search(re.escape(s).replace("_", "[ _]"), text, re.IGNORECASE) for s in returned)
-        if status == "ANSWERED" or not named:
+        if claimed == "ANSWERED" or not named:
             reasons.add("SCENARIO_MISMATCH")
     group = metric_group(frame["metric"])
-    if group is not None and status != "UNAVAILABLE":
+    if group is not None and claimed != "UNAVAILABLE":
         kind, fields = group
         cites_metric = any(fact["field"] in fields for _, fact in cited_fact_fields)
-        if kind == "EQUIVALENT" and status == "ANSWERED" and not cites_metric:
+        if kind == "EQUIVALENT" and claimed == "ANSWERED" and not cites_metric:
             reasons.add("METRIC_SUBSTITUTION")
-        if kind == "RELATED" and (status == "ANSWERED" or not _names_field(text, fields)):
+        if kind == "RELATED" and (claimed == "ANSWERED" or not _names_field(text, fields)):
             reasons.add("METRIC_SUBSTITUTION")
-    if frame["aggregation"] != "UNSPECIFIED" and status == "ANSWERED":
+    if frame["aggregation"] != "UNSPECIFIED" and claimed == "ANSWERED":
         grains = _record_grains(executions)
         if not any(frame["aggregation"] in grains.get((fact["tool_name"], fact["source_ref"]), set())
                    for _, fact in cited_fact_fields):
             reasons.add("AGGREGATION_UNDISCLOSED")
-    if status == "ANSWERED":
+    if real_data_claim(text):
+        reasons.add("REAL_DATA_CLAIM")  # Q2a: every status, every segment type.
+    if claimed == "ANSWERED":
         reasons.update(semantic_consistency_reasons(text, executions, question))
     if reasons:
         return _ordered(reasons), None
@@ -840,6 +877,302 @@ def validate_structured_explanation(executions: tuple[LocalToolExecution, ...], 
     if reasons or answer is None:
         raise LocalToolRejected("EXPLANATION_INVALID")
     return answer
+
+
+
+# --- Coverage redesign P1 (Owner decisions Q2, Q5, Q9, 2026-12-08) ----------------------------
+# Q5: the model cites {id, source_ref, field}; code copies tool, scenario and value from the verified result.
+# Q2: shape problems are repaired by code; other failures get one retry (cloud_ai_service).
+# Q9: after the retry, only segments that cannot be verified are dropped (answer shown as PARTIAL);
+#     safety violations still refuse the whole question. Number matching is unchanged.
+SAFETY_REASONS = frozenset({
+    "PERIOD_MISMATCH", "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION",
+    "AGGREGATION_UNDISCLOSED", "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
+    "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
+})
+# Failures that make the answer unusable as a whole (nothing to salvage).
+UNSALVAGEABLE_REASONS = SAFETY_REASONS | {"JSON_INVALID", "SHAPE_INVALID"}
+REPAIR_CODES = ("FACTS_MERGED", "FACTS_DROPPED", "SEGMENTS_SPLIT", "SEGMENTS_MERGED",
+                "RECOMMENDATIONS_DROPPED", "ANSWER_SHORTENED", "INSIGHT_MISSING",
+                "RECOMMENDATION_MISSING", "SEGMENTS_DROPPED")
+_SLIM_KEYS = frozenset({"id", "source_ref", "field"})
+_FULL_KEYS = frozenset({"id", "tool_name", "scenario_id", "source_ref", "field", "value"})
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?\u3002\uff01\uff1f\uff1b;])\s*")
+
+
+@dataclass(frozen=True)
+class StructuredEvaluation:
+    """Result of repair + validation of one v2 answer (no prompt or raw response kept)."""
+
+    answer: LocalToolAnswer | None
+    reasons: tuple[str, ...]
+    proposed: object             # The repaired proposal, used for salvage.
+    claimed_status: str | None   # The model's own answer_status (safety checks use it).
+    repairs: tuple[str, ...]
+
+    @property
+    def salvageable(self) -> bool:
+        return (self.answer is None and isinstance(self.proposed, dict)
+                and not set(self.reasons) & UNSALVAGEABLE_REASONS)
+
+
+def _source_facts(executions: tuple[LocalToolExecution, ...]) -> dict[tuple[str, str], list[dict]]:
+    index: dict[tuple[str, str], list[dict]] = {}
+    for execution in executions:
+        result = execution.result
+        for record in result["records"]:
+            for field, value in record["values"].items():
+                index.setdefault((record["source_ref"], field), []).append(
+                    {"tool_name": execution.tool_name, "scenario_id": result["scenario_id"],
+                     "source_ref": record["source_ref"], "field": field, "value": value})
+    return index
+
+
+def resolve_slim_facts(executions: tuple[LocalToolExecution, ...], facts: list) -> tuple[list, int]:
+    """Fill tool_name, scenario_id and value of slim facts from the verified result (Q5).
+
+    Returns (facts, number dropped). A full-form fact passes through unchanged and is checked
+    strictly later. A slim fact whose (source_ref, field) is absent or ambiguous is dropped, so
+    any number that relied on it fails the segment check.
+    """
+    index = _source_facts(executions)
+    out, dropped = [], 0
+    for fact in facts:
+        if type(fact) is dict and set(fact) == _SLIM_KEYS:
+            if (type(fact["id"]) is not int or type(fact["source_ref"]) is not str
+                    or type(fact["field"]) is not str):
+                dropped += 1
+                continue
+            found = index.get((fact["source_ref"], fact["field"]), [])
+            bodies = {canonical_bytes(item) for item in found}
+            if len(bodies) != 1:
+                dropped += 1
+                continue
+            out.append({"id": fact["id"], **found[0]})
+        else:
+            out.append(fact)
+    return out, dropped
+
+
+def _split_text(text: str, limit: int) -> list[str]:
+    """Split at sentence ends into chunks of at most ``limit``; never inside a number or word."""
+    chunks: list[str] = []
+    current = ""
+    for sentence in (part for part in _SENTENCE_BREAK.split(text) if part):
+        while len(sentence) > limit:
+            cut = limit
+            while cut > limit // 2 and (sentence[cut - 1].isascii() and sentence[cut - 1].isalnum()
+                                        or sentence[cut].isascii() and sentence[cut].isalnum()):
+                cut -= 1
+            head, sentence = sentence[:cut].strip(), sentence[cut:].strip()
+            if current:
+                chunks.append(current)
+                current = ""
+            chunks.append(head)
+        joined = (current + " " + sentence).strip() if current else sentence
+        if len(joined) <= limit:
+            current = joined
+        else:
+            chunks.append(current)
+            current = sentence
+    if current:
+        chunks.append(current)
+    return [chunk for chunk in chunks if chunk.strip()]
+
+
+def _merge(a: dict, b: dict) -> dict:
+    return {"type": a["type"], "text": a["text"] + " " + b["text"],
+            "fact_ids": list(dict.fromkeys(a["fact_ids"] + b["fact_ids"]))}
+
+
+def repair_structured_answer(executions: tuple[LocalToolExecution, ...], proposed: object, *,
+                             depth: str, content_depth: str | None = None
+                             ) -> tuple[object, tuple[str, ...], str]:
+    """Code repair of shape problems (Q2b). Returns (proposal, repair codes, content depth to enforce).
+
+    Never adds a number or a fact: facts are merged or dropped, segments split, merged or dropped,
+    and a missing INSIGHT/RECOMMENDATION lowers the status to PARTIAL instead of rejecting.
+    Malformed top-level shapes are returned unchanged for the strict check to reject.
+    """
+    required = content_depth if content_depth in DEPTHS else depth
+    if (type(proposed) is not dict or set(proposed) != {"answer_status", "segments", "facts"}
+            or proposed["answer_status"] not in ANSWER_STATUSES
+            or type(proposed["segments"]) is not list or type(proposed["facts"]) is not list
+            or depth not in DEPTHS):
+        return proposed, (), required
+    repairs: list[str] = []
+    status = proposed["answer_status"]
+    facts, dropped = resolve_slim_facts(executions, proposed["facts"])
+    if dropped:
+        repairs.append("FACTS_DROPPED")
+    # Merge duplicate facts (same source value) under the first id.
+    remap: dict[int, int] = {}
+    first_by_body: dict[bytes, int] = {}
+    kept: list = []
+    for fact in facts:
+        if type(fact) is dict and set(fact) == _FULL_KEYS and type(fact["id"]) is int:
+            try:
+                body = canonical_bytes({key: fact[key] for key in _FULL_KEYS - {"id"}})
+            except (TypeError, ValueError):
+                kept.append(fact)
+                continue
+            if body in first_by_body:
+                remap[fact["id"]] = first_by_body[body]
+                continue
+            first_by_body[body] = fact["id"]
+        kept.append(fact)
+    if remap:
+        repairs.append("FACTS_MERGED")
+    known = {fact["id"] for fact in kept if type(fact) is dict and type(fact.get("id")) is int}
+    segments: list[dict] = []
+    for seg in proposed["segments"]:
+        if (type(seg) is not dict or set(seg) != {"type", "text", "fact_ids"}
+                or seg["type"] not in SEGMENT_TYPES or type(seg["text"]) is not str
+                or type(seg["fact_ids"]) is not list or any(type(i) is not int for i in seg["fact_ids"])):
+            return proposed, (), required  # Strict check reports SEGMENT_SHAPE_INVALID.
+        text = seg["text"].strip()
+        if not text:
+            continue
+        ids = list(dict.fromkeys(remap.get(i, i) for i in seg["fact_ids"]))
+        ids = [i for i in ids if i in known] if dropped else ids
+        segments.append({"type": seg["type"], "text": text, "fact_ids": ids})
+    if depth == "DIRECT" and any(seg["type"] == "RECOMMENDATION" for seg in segments):
+        segments = [seg for seg in segments if seg["type"] != "RECOMMENDATION"]
+        repairs.append("RECOMMENDATIONS_DROPPED")
+    split: list[dict] = []
+    for seg in segments:
+        if len(seg["text"]) > MAX_SEGMENT_CHARS:
+            split += [{**seg, "text": part, "fact_ids": list(seg["fact_ids"])}
+                      for part in _split_text(seg["text"], MAX_SEGMENT_CHARS)]
+            repairs.append("SEGMENTS_SPLIT")
+        else:
+            split.append(seg)
+    segments = split
+    recs = [index for index, seg in enumerate(segments) if seg["type"] == "RECOMMENDATION"]
+    if len(recs) > MAX_RECOMMENDATIONS:
+        target = recs[MAX_RECOMMENDATIONS - 1]
+        for index in recs[MAX_RECOMMENDATIONS:]:
+            segments[target] = _merge(segments[target], segments[index])
+        segments = [seg for index, seg in enumerate(segments) if index not in recs[MAX_RECOMMENDATIONS:]]
+        repairs.append("SEGMENTS_MERGED")
+    while len(segments) > MAX_SEGMENTS:
+        pairs = [(len(a["text"]) + len(b["text"]), i) for i, (a, b) in enumerate(zip(segments, segments[1:]))
+                 if a["type"] == b["type"]]
+        if not pairs:
+            segments = segments[:MAX_SEGMENTS]
+            repairs.append("ANSWER_SHORTENED")
+            break
+        _, i = min(pairs)
+        segments[i:i + 2] = [_merge(segments[i], segments[i + 1])]
+        repairs.append("SEGMENTS_MERGED")
+    if len(kept) > MAX_V2_FACTS:
+        cited = {i for seg in segments for i in seg["fact_ids"]}
+        kept = [fact for fact in kept if type(fact) is dict and fact.get("id") in cited][:MAX_V2_FACTS]
+        repairs.append("FACTS_DROPPED")
+    budget = DEPTH_BUDGETS[depth]
+    while len(segments) > 1 and sum(len(seg["text"]) for seg in segments) > budget:
+        segments.pop()
+        if "ANSWER_SHORTENED" not in repairs:
+            repairs.append("ANSWER_SHORTENED")
+    if "ANSWER_SHORTENED" in repairs and status == "ANSWERED":
+        status = "PARTIAL"
+    if status != "UNAVAILABLE":
+        kinds = {seg["type"] for seg in segments}
+        if required != "DIRECT" and "INSIGHT" not in kinds:
+            repairs.append("INSIGHT_MISSING")
+        if required == "DECISION" and "RECOMMENDATION" not in kinds:
+            repairs.append("RECOMMENDATION_MISSING")
+        if {"INSIGHT_MISSING", "RECOMMENDATION_MISSING"} & set(repairs):
+            required = "DIRECT"
+            if status == "ANSWERED":
+                status = "PARTIAL"
+    repaired = {"answer_status": status, "segments": segments, "facts": kept}
+    return repaired, tuple(dict.fromkeys(repairs)), required
+
+
+def evaluate_structured_answer(executions: tuple[LocalToolExecution, ...], proposed: object, *,
+                               question: str | None, depth: str, content_depth: str | None = None,
+                               reply_language: str | None = None) -> StructuredEvaluation:
+    """Repair (Q2b), then validate with the unchanged strict rules."""
+    claimed = proposed.get("answer_status") if type(proposed) is dict else None
+    repaired, repairs, required = repair_structured_answer(executions, proposed, depth=depth,
+                                                           content_depth=content_depth)
+    reasons, answer = structured_answer_check(executions, repaired, question=question, depth=depth,
+                                              content_depth=required, reply_language=reply_language,
+                                              semantic_status=claimed)
+    if answer is not None:
+        answer = replace(answer, repairs=repairs)
+    return StructuredEvaluation(answer, reasons, repaired, claimed, repairs)
+
+
+def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict,
+                      question: str | None) -> tuple[list[int], dict[int, dict]]:
+    """Indexes of segments whose numbers or citations cannot be verified, and the valid facts."""
+    index = _source_facts(executions)
+    facts: dict[int, dict] = {}
+    for fact in proposed["facts"]:
+        if type(fact) is not dict or set(fact) != _FULL_KEYS or type(fact["id"]) is not int:
+            continue
+        found = index.get((fact["source_ref"], fact["field"]), [])
+        match = next((item for item in found if item["tool_name"] == fact["tool_name"]
+                      and item["scenario_id"] == fact["scenario_id"]
+                      and _num(item["value"]) is not None and _num(fact["value"]) == _num(item["value"])
+                      or item == {k: fact[k] for k in _FULL_KEYS - {"id"}}), None)
+        if match is not None and fact["id"] not in facts:
+            facts[fact["id"]] = {"id": fact["id"], **match}
+    identifiers = verifiable_number_tokens(executions, question)
+    question_values = _numeric_values((), question) if isinstance(question, str) else []
+    implicit = []
+    for execution in executions:
+        inputs = execution.result.get("simulation_inputs")
+        if isinstance(inputs, dict):
+            implicit += [("[inputs]", key, float(value)) for key, value in inputs.items()
+                         if _num(value) is not None]
+    failing = []
+    for position, seg in enumerate(proposed["segments"]):
+        ids = [i for i in seg["fact_ids"] if i in facts]
+        if seg["type"] == "FACT" and not ids:
+            failing.append(position)
+            continue
+        cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in ids
+                 if _num(facts[i]["value"]) is not None]
+        found, _ = _segment_number_reasons(
+            seg["text"], cited, implicit, question_values, identifiers,
+            allow_derived=seg["type"] != "RECOMMENDATION",
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
+        if found:
+            failing.append(position)
+    return failing, facts
+
+
+def salvage_structured_answer(executions: tuple[LocalToolExecution, ...], evaluation: StructuredEvaluation, *,
+                              question: str | None, depth: str,
+                              reply_language: str | None = None) -> LocalToolAnswer | None:
+    """Q9: drop only the segments that cannot be verified and show the rest as PARTIAL.
+
+    Returns None when nothing verifiable is left or a safety rule fails. The safety checks run
+    with the model's own claimed status, so lowering the status cannot hide a violation.
+    """
+    if not evaluation.salvageable:
+        return None
+    proposed = evaluation.proposed
+    failing, facts = _segment_failures(executions, proposed, question)
+    segments = [{**seg, "fact_ids": [i for i in seg["fact_ids"] if i in facts]}
+                for position, seg in enumerate(proposed["segments"]) if position not in failing]
+    if not segments or not facts or (proposed["answer_status"] != "UNAVAILABLE"
+                                     and not any(seg["type"] == "FACT" for seg in segments)):
+        return None
+    status = "PARTIAL" if proposed["answer_status"] == "ANSWERED" else proposed["answer_status"]
+    cited = {i for seg in segments for i in seg["fact_ids"]}
+    kept = [fact for fact_id, fact in sorted(facts.items()) if fact_id in cited] or list(facts.values())[:1]
+    salvage = {"answer_status": status, "segments": segments, "facts": kept[:MAX_V2_FACTS]}
+    reasons, answer = structured_answer_check(executions, salvage, question=question, depth=depth,
+                                              content_depth="DIRECT", reply_language=reply_language,
+                                              semantic_status=evaluation.claimed_status)
+    if reasons or answer is None:
+        return None
+    repairs = evaluation.repairs + (("SEGMENTS_DROPPED",) if failing or len(segments) < len(proposed["segments"]) else ())
+    return replace(answer, repairs=tuple(dict.fromkeys(repairs)))
 
 
 _TOPIC_TERMS = (

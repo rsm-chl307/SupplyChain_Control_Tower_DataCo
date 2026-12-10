@@ -33,12 +33,13 @@ from src.ai_copilot.http_safety import GenerationHTTPResponse, safe_error_metada
 from src.ai_copilot.local_tool_contracts import LocalToolRejected
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.local_tool_orchestrator import (
-    LocalToolAnswer, no_tool_rejection_reasons, validate_tool_explanation,
+    LocalToolAnswer, SAFETY_REASONS, no_tool_rejection_reasons, real_data_claim, salvage_structured_answer,
+    validate_tool_explanation, _segment_failures,
 )
 from src.ai_copilot.stage6_local_validation import (
     MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, PreparedToolRequest, Stage6Rejected,
-    parse_explanation, parse_selection, prepare_explanation_request, prepare_selection_request,
-    reply_language,
+    _request_payload, evaluate_explanation_v2, parse_selection, prepare_explanation_request,
+    prepare_explanation_retry_request, prepare_selection_request, reply_language, v2_depths,
 )
 from src.ai_copilot.metric_catalog import static_number_text
 
@@ -185,6 +186,9 @@ class CloudToolAnswer:
     estimated_usd_reserved: Decimal
     model_id: str
     provider_request_ids: tuple[str, ...]
+    # Coverage redesign Q2c (2026-12-08): True when the answer came from the one automatic retry
+    # or was salvaged after it.
+    retried: bool = False
 
 
 class CloudAIService:
@@ -232,6 +236,25 @@ class CloudAIService:
             if reserve is not None:
                 usage.estimated_usd_reserved += reserve
             self._daily_requests += 1
+
+    def _reserve_retry(self, nonce: str, reserve: Decimal, price: "PricePolicy",
+                       timestamp: float, *, daily_limit: int) -> bool:
+        """Reserve one retry turn (Owner decision Q2c: it counts toward the daily quota).
+
+        Returns False, without reserving, when the daily quota or the session estimate is used up;
+        the caller then salvages the first answer instead of retrying.
+        """
+        with self._lock:
+            day = int(timestamp // 86_400)
+            usage = self._sessions.get(nonce)
+            if (usage is None or self._daily_day != day or self._daily_requests >= daily_limit
+                    or usage.estimated_usd_reserved + reserve > price.session_estimated_usd_limit):
+                return False
+            usage.input_bytes += TOOL_MAX_INPUT_BYTES
+            usage.output_reserved += TOOL_MAX_OUTPUT_TOKENS
+            usage.estimated_usd_reserved += reserve
+            self._daily_requests += 1
+            return True
 
     def ask(self, session: Mapping[str, object], settings: Mapping[str, object],
             review: ValidatedBrief, question: str,
@@ -462,6 +485,10 @@ class CloudAIService:
                 _LOG.warning("Cloud AI no-tool answer rejected reasons=%s", ",".join(reasons))
                 raise CloudAIRejected("ANSWER_REJECTED",
                                       phase_ref("NT_", reasons[0]) if reasons else None) from None
+            if real_data_claim(answer.summary):
+                # Owner decision Q2a (2026-12-08): the synthetic plan is never presented as real data.
+                _LOG.warning("Cloud AI no-tool answer rejected reasons=REAL_DATA_CLAIM")
+                raise CloudAIRejected("ANSWER_REJECTED", phase_ref("NT_", "REAL_DATA_CLAIM"))
             _LOG.info("Cloud AI tool loop completed tool=none usage=%s", usage_total)
             return CloudToolAnswer(answer, role, None, dict(usage_total), reserve,
                                    FIXED_MODEL_ID, tuple(request_ids))
@@ -476,21 +503,70 @@ class CloudAIService:
             raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
         response = self._dispatch_tool_turn(explanation_request, key=key, transport=transport,
                                             timestamp=timestamp)
-        try:
-            answer = parse_explanation(response, explanation_request, execution)
-        except Stage6Rejected as exc:
-            _LOG.warning("Cloud AI explanation rejected code=%s reasons=%s",
-                         exc.code, ",".join(exc.reasons))
-            raise CloudAIRejected("ANSWER_REJECTED",
-                                  phase_ref("EX_", exc.reasons[0] if exc.reasons else exc.code)) from None
-        try:
-            explained = json.loads(response.body)["usage"]
-            record(response.request_id, {name: explained[name] for name in usage_total})
-        except (ValueError, KeyError, TypeError):
-            raise CloudAIRejected("INVALID_RESPONSE") from None
+        evaluation = self._evaluate(response, explanation_request, execution, record)
+        answer = evaluation.answer
+        retried = False
+        if answer is None:
+            # Q2c: one automatic retry with the rejected rules fed back; Q9: then salvage.
+            _LOG.warning("Cloud AI explanation rejected reasons=%s; retrying", ",".join(evaluation.reasons))
+            payload = _request_payload(explanation_request)
+            depth, _ = v2_depths(payload, execution)
+            question_text = payload.get("question")
+            language = payload.get("reply_language")
+            candidates = [evaluation]
+            retry_reserve = price.reserved_cost(TOOL_MAX_INPUT_BYTES, TOOL_MAX_OUTPUT_TOKENS)
+            if self._reserve_retry(nonce, retry_reserve, price, timestamp, daily_limit=daily_limit):
+                reserve += retry_reserve
+                retried = True
+                failing = ()
+                if evaluation.salvageable:
+                    failing = tuple(i + 1 for i in _segment_failures(
+                        (execution,), evaluation.proposed, question_text)[0])
+                try:
+                    retry_request = prepare_explanation_retry_request(
+                        explanation_request, evaluation.reasons, failing)
+                except Stage6Rejected as exc:
+                    raise CloudAIRejected("TOOL_REJECTED", phase_ref("TL_", exc.code)) from None
+                response = self._dispatch_tool_turn(retry_request, key=key, transport=transport,
+                                                    timestamp=timestamp)
+                second = self._evaluate(response, retry_request, execution, record)
+                answer = second.answer
+                candidates.insert(0, second)
+            # A safety violation in either attempt refuses the question; nothing is salvaged then.
+            unsafe = any(set(candidate.reasons) & SAFETY_REASONS for candidate in candidates)
+            for candidate in candidates if answer is None and not unsafe else ():
+                answer = salvage_structured_answer((execution,), candidate, question=question_text,
+                                                   depth=depth, reply_language=language)
+                if answer is not None:
+                    break
+            if answer is None:
+                final = candidates[0].reasons or ("SHAPE_INVALID",)
+                safety = [reason for candidate in candidates for reason in candidate.reasons
+                          if reason in SAFETY_REASONS]
+                _LOG.warning("Cloud AI explanation refused reasons=%s retried=%s", ",".join(final), retried)
+                raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", (safety or final)[0]))
         if answer.warnings:
             # Owner decision 2026-12-02: Simplified Chinese is recorded, not blocked.
             _LOG.info("Cloud AI answer warnings=%s", ",".join(answer.warnings))
-        _LOG.info("Cloud AI tool loop completed tool=%s usage=%s", execution.tool_name, usage_total)
+        if answer.repairs:
+            _LOG.info("Cloud AI answer repairs=%s", ",".join(answer.repairs))
+        _LOG.info("Cloud AI tool loop completed tool=%s usage=%s retried=%s",
+                  execution.tool_name, usage_total, retried)
         return CloudToolAnswer(answer, role, execution.tool_name, dict(usage_total), reserve,
-                               FIXED_MODEL_ID, tuple(request_ids))
+                               FIXED_MODEL_ID, tuple(request_ids), retried)
+
+    @staticmethod
+    def _evaluate(response: GenerationHTTPResponse, request: PreparedToolRequest, execution,
+                  record: Callable[[str | None, dict], None]):
+        """Evaluate one explanation turn and record its provider usage."""
+        try:
+            evaluation = evaluate_explanation_v2(response, request, execution)
+        except Stage6Rejected as exc:
+            _LOG.warning("Cloud AI explanation output rejected code=%s", exc.code)
+            raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", exc.code)) from None
+        try:
+            explained = json.loads(response.body)["usage"]
+            record(response.request_id, {name: explained[name] for name in ("input_tokens", "output_tokens")})
+        except (ValueError, KeyError, TypeError):
+            raise CloudAIRejected("INVALID_RESPONSE") from None
+        return evaluation

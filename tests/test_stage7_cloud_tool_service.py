@@ -84,8 +84,10 @@ class FakeTransport:
                 segments.append({"type": "RECOMMENDATION",
                                  "text": "Consider reviewing capacity with the planning team.",
                                  "fact_ids": []})
+            # Coverage redesign Q5 (2026-12-08): the model cites only source_ref and field.
             proposed = {"answer_status": self.status_v2, "segments": segments,
-                        "facts": [{**fact, "id": i} for i, fact in zip(ids, proposed["facts"])]}
+                        "facts": [{"id": i, "source_ref": fact["source_ref"], "field": fact["field"]}
+                                  for i, fact in zip(ids, proposed["facts"])]}
         return _response([{"type": "reasoning", "id": "rs_fake2", "summary": []},
                           {"type": "message", "role": "assistant", "status": "completed",
                            "content": [{"type": "output_text", "text": json.dumps(proposed)}]}], n,
@@ -252,8 +254,11 @@ class CloudToolServiceTests(unittest.TestCase):
         self.assertEqual(len(transport.payloads), 1)
 
     def test_fabricated_or_numeric_explanations_are_rejected(self):
+        """Coverage redesign Q2c/Q9 (2026-12-08): one automatic retry, then refusal when nothing
+        verifiable is left. The retry is a third request."""
         def fabricate(proposed):
-            proposed["facts"][0]["value"] = "fabricated"
+            for fact in proposed["facts"]:
+                fact["source_ref"] = "fabricated"
 
         def numbers_in_summary(proposed):
             proposed["summary"] = "Service fell to 12 percent."
@@ -264,8 +269,22 @@ class CloudToolServiceTests(unittest.TestCase):
                 with self.assertLogs(service_module._LOG, level="WARNING") as logs:
                     self.rejected("ANSWER_REJECTED", transport, now=200.0 + 100 * index,
                                   question=f"Explain service risk {chr(65 + index)}.")
-                self.assertEqual(len(transport.payloads), 2)
+                self.assertEqual(len(transport.payloads), 3)
+                self.assertIn("Your previous answer to this request was rejected",
+                              transport.payloads[2]["instructions"])
                 self.assertNotIn("fabricated", "\n".join(logs.output))
+
+    def test_one_fabricated_fact_is_dropped_not_shown(self):
+        """Q5: a slim fact that is not in the tool result is dropped; no value is ever taken from the model."""
+        def fabricate_one(proposed):
+            proposed["facts"][0]["source_ref"] = "fabricated"
+        transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}),
+                                  explanation=fabricate_one)
+        answer = self.ask(transport, question="Explain service risk now.")
+        self.assertEqual(len(transport.payloads), 2)
+        self.assertIn("FACTS_DROPPED", answer.answer.repairs)
+        self.assertFalse(any(fact["source_ref"] == "fabricated" for fact in answer.answer.facts))
+        self.assertFalse(answer.retried)
 
     # -- pacing and limits --------------------------------------------------------------
 
@@ -314,10 +333,12 @@ class CloudToolServiceTests(unittest.TestCase):
                         self.ask(transport, role="BUYER", now=101.0 + 61 * n)
                     except CloudAIRejected:
                         pass  # Only the request sizes matter here.
-                self.assertEqual(len(transport.payloads), 2)
+                # Two turns, plus the one automatic retry when the fake answer fails validation (Q2c).
+                self.assertIn(len(transport.payloads), (2, 3))
                 sizes = [len(json.dumps(p, ensure_ascii=False, separators=(",", ":")).encode())
                          for p in transport.payloads]
-                self.assertLess(sizes[1] + allowance, service_module.TOOL_MAX_INPUT_BYTES, sizes)
+                for size in sizes[1:]:
+                    self.assertLess(size + allowance, service_module.TOOL_MAX_INPUT_BYTES, sizes)
 
 
 if __name__ == "__main__":

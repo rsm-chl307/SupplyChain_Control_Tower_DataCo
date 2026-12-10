@@ -150,6 +150,13 @@ LABELS = {
         '已驗算的計算'),
     'ai_status_partial': ('Partial answer: the exact metric, level or scenario asked for is not in the results; the closest available data is shown.',
         '部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。'),
+    # Coverage redesign Q9 (Owner decision 2026-12-08): notes for answers repaired by code.
+    'ai_repair_dropped': ('Part of this answer could not be checked against the plan and was removed; the rest is verified.',
+        '此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。'),
+    'ai_repair_shortened': ('This answer was shortened to fit the length limit and may be incomplete.',
+        '此回答因超過長度上限而被縮短，內容可能不完整。'),
+    'ai_repair_depth': ('This answer has no interpretation or recommendation section, so it is shown as a partial answer.',
+        '此回答缺少解讀或建議段落，因此標示為部分回答。'),
     'ai_status_unavailable': ('Requested information is not available in this plan.',
         '此計畫沒有您詢問的資訊。'),
     'ai_whatif_inputs': ('What-if inputs used',
@@ -210,6 +217,9 @@ _REASON_GROUPS = {
                  ("The answer did not clearly use the scenario you asked about; ask about the active "
                   "scenario or name the scenario explicitly.",
                   "回答未明確使用您詢問的情境；請改問目前使用中的情境，或明確指出情境名稱。")),
+    "real_data": ({"REAL_DATA_CLAIM"},
+                  ("The answer described this synthetic plan as real data, so it was withheld.",
+                   "回答把此合成計畫描述成真實資料，因此不予顯示。")),
     "metric": ({"METRIC_SUBSTITUTION"},
                ("The answer did not use the metric you asked for, so it was withheld.",
                 "回答未使用您詢問的指標，因此不予顯示。")),
@@ -430,7 +440,14 @@ def _render_structured_answer(answer, labels: dict | None = None) -> None:
     (no italics, Owner request 2026-12-02), [n] fact markers,
     recommendations listed separately as not verified. Aliases are shown as product/plant names."""
     labels = labels or {}
-    if answer.answer_status == 'PARTIAL':
+    repairs = set(getattr(answer, 'repairs', ()) or ())
+    notes = [label(key) for key, codes in (
+        ('ai_repair_dropped', {'SEGMENTS_DROPPED'}),
+        ('ai_repair_shortened', {'ANSWER_SHORTENED'}),
+        ('ai_repair_depth', {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'})) if repairs & codes]
+    for note in notes:
+        st.caption(note)
+    if answer.answer_status == 'PARTIAL' and not notes:
         st.caption(label('ai_status_partial'))
     elif answer.answer_status == 'UNAVAILABLE':
         st.caption(label('ai_status_unavailable'))

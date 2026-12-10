@@ -267,7 +267,7 @@ class VerifiedComputationTests(StructuredBase):
 class V2InstructionTests(unittest.TestCase):
     def test_v2_keeps_safety_and_language_requirements(self):
         text = s6.EXPLANATION_V2_INSTRUCTIONS
-        for phrase in ("Never invent a KPI", "exact field, value", "Never present another value as an estimate",
+        for phrase in ("Never invent a KPI", "never write values into facts", "Never present another value as an estimate",
                        "Traditional Chinese (zh-TW)", "never in Simplified Chinese", "changed assumptions",
                        "compare with Baseline only when", "never invent values", "Never chain calculations",
                        "never forecast or estimate", "RECOMMENDATION segments may only copy numbers",

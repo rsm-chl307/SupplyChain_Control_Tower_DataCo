@@ -1,0 +1,367 @@
+{
+  "version": "realistic-v1",
+  "created": "2026-12-08",
+  "design_rule": "written by an independent persona agent without reference to Copilot tools",
+  "conversations": [
+    {
+      "id": "RP01",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Decide what to put on the agenda for this week's planning meeting",
+      "category": "status_overview",
+      "turns": [
+        "這週整體狀況怎樣？有什麼要先處理的",
+        "最吃緊的是哪座廠？",
+        "那它從第幾週開始爆？"
+      ]
+    },
+    {
+      "id": "RP02",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Judge whether the baseline plan is healthy enough to commit to sales",
+      "category": "status_overview",
+      "turns": [
+        "quick summary of baseline - are we ok on capacity?",
+        "how much demand are we not covering on time",
+        "is that mostly A items or C items?"
+      ]
+    },
+    {
+      "id": "RP03",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Pick which plant-weeks to escalate for overtime or rescheduling",
+      "category": "ranking_topN",
+      "turns": [
+        "產能利用率最高的前5個工廠週是哪些",
+        "第一名超載多少？",
+        "那第二名呢，也是P1嗎"
+      ]
+    },
+    {
+      "id": "RP04",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Explain to management why a high-volume product is short despite being high priority",
+      "category": "root_cause",
+      "turns": [
+        "why is Performance T-Shirt at risk in baseline?",
+        "is it lack of capacity or did other products take it first?",
+        "which products used the capacity ahead of it that week?"
+      ]
+    },
+    {
+      "id": "RP05",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Determine whether P1's shortfall is structural or caused by a few weeks of demand spikes",
+      "category": "root_cause",
+      "turns": [
+        "P1為什麼一直產能不足",
+        "是需求太高還是產能本來就設太低？",
+        "如果只看前8週也是這樣嗎"
+      ]
+    },
+    {
+      "id": "RP06",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Quantify the risk exposure of Combined_Stress vs Baseline for the S&OP deck",
+      "category": "scenario_comparison",
+      "turns": [
+        "baseline vs combined stress, what changes?",
+        "which products flip from healthy to at risk?",
+        "and which plant takes the biggest hit"
+      ]
+    },
+    {
+      "id": "RP07",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Decide which single shock (demand or capacity) to prepare contingency for first",
+      "category": "scenario_comparison",
+      "turns": [
+        "需求暴增跟產能中斷哪個比較傷？",
+        "差在哪幾個產品？",
+        "那對A類產品的影響呢，哪個情境比較糟"
+      ]
+    },
+    {
+      "id": "RP08",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Evaluate whether a planned maintenance outage at P3 is safe to schedule",
+      "category": "what_if",
+      "turns": [
+        "what if P3 loses 30% capacity?",
+        "does P3 become a bottleneck at all?",
+        "ok what about 50%"
+      ]
+    },
+    {
+      "id": "RP09",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Assess how much extra demand the network can absorb before service collapses",
+      "category": "what_if",
+      "turns": [
+        "需求如果多20%撐得住嗎",
+        "滿足率會掉到多少",
+        "要是P1同時少10%產能呢"
+      ]
+    },
+    {
+      "id": "RP10",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Decide whether P3's spare capacity is real and usable",
+      "category": "specific_entity",
+      "turns": [
+        "P3 utilization looks low, how low exactly?",
+        "which weeks is it lowest",
+        "which products are made at P3?"
+      ]
+    },
+    {
+      "id": "RP11",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "See whether backlog is under control or snowballing across the horizon",
+      "category": "trend",
+      "turns": [
+        "欠單是越來越多還是有在消化？",
+        "哪一週開始暴增",
+        "主要是哪幾個產品在累積"
+      ]
+    },
+    {
+      "id": "RP12",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Choose the first corrective actions for the P1 bottleneck",
+      "category": "recommendation",
+      "turns": [
+        "what should I do about P1?",
+        "would moving some products to P3 fix it",
+        "ok if we can't move products, what's the next best option"
+      ]
+    },
+    {
+      "id": "RP13",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Confirm the plan is trustworthy before presenting it upward",
+      "category": "data_quality",
+      "turns": [
+        "這些數字可信嗎？資料有沒有缺",
+        "期初庫存是哪一天的資料",
+        "有沒有哪個產品的資料怪怪的"
+      ]
+    },
+    {
+      "id": "RP14",
+      "role": "PLANNER",
+      "lang": "en",
+      "intent": "Weigh the cost of overtime vs accepting backlog",
+      "category": "out_of_scope",
+      "turns": [
+        "how much would overtime at P1 cost us vs just eating the backlog?",
+        "what's the revenue at risk from the backlog then",
+        "ok just give me the units, which ones would I lose most"
+      ]
+    },
+    {
+      "id": "RP15",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "intent": "Prepare next month's capacity plan from a forward demand view",
+      "category": "out_of_scope",
+      "turns": [
+        "下個月的需求預測是多少",
+        "那以目前產能下個月會缺多少",
+        "那至少告訴我最後幾週的趨勢"
+      ]
+    },
+    {
+      "id": "RB01",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Get a quick read on shortage exposure before the replenishment call",
+      "category": "status_overview",
+      "turns": [
+        "how bad are shortages this week",
+        "how many products are at risk",
+        "which of those are A items"
+      ]
+    },
+    {
+      "id": "RB02",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Choose which items to expedite first",
+      "category": "ranking_topN",
+      "turns": [
+        "哪幾個料號最需要先催？前5",
+        "第一名缺多少",
+        "那第三名為什麼排在第二名後面"
+      ]
+    },
+    {
+      "id": "RB03",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Identify the items with the worst service level to warn customer service",
+      "category": "ranking_topN",
+      "turns": [
+        "top 10 lowest fill rate products",
+        "any of them have zero inventory going in?",
+        "which plant are most of them from"
+      ]
+    },
+    {
+      "id": "RB04",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Understand whether a shortage is an inventory problem or a capacity problem",
+      "category": "root_cause",
+      "turns": [
+        "Hiking Boot 為什麼一直欠貨",
+        "是庫存不夠還是工廠排不到",
+        "如果期初庫存多一點會好嗎"
+      ]
+    },
+    {
+      "id": "RB05",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Decide whether to build safety stock ahead of a possible demand surge",
+      "category": "scenario_comparison",
+      "turns": [
+        "in demand surge which items run out that are fine today?",
+        "how much extra would I need to cover them",
+        "compare that to capacity disruption - same items?"
+      ]
+    },
+    {
+      "id": "RB06",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Test whether a sales-promised demand increase on one item is safe to accept",
+      "category": "what_if",
+      "turns": [
+        "業務說下個月某些產品需求會多15%，我們會缺貨嗎",
+        "最先缺的是哪幾個",
+        "缺多少件"
+      ]
+    },
+    {
+      "id": "RB07",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Check the full picture for one item a customer is chasing",
+      "category": "specific_entity",
+      "turns": [
+        "Performance T-Shirt status?",
+        "when does it start going short",
+        "backlog at end of horizon for it?"
+      ]
+    },
+    {
+      "id": "RB08",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Respond to a customer asking about delivery in a specific week",
+      "category": "specific_entity",
+      "turns": [
+        "第6週 Hiking Boot 交得出來嗎",
+        "那週差多少",
+        "之後哪一週可以補齊"
+      ]
+    },
+    {
+      "id": "RB09",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "See whether inventory is drawing down to a dangerous level",
+      "category": "trend",
+      "turns": [
+        "inventory trend over the 16 weeks, going down?",
+        "which items hit zero first",
+        "and do they recover later or stay at zero"
+      ]
+    },
+    {
+      "id": "RB10",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Track whether service level is improving or degrading week over week",
+      "category": "trend",
+      "turns": [
+        "滿足率每週的走勢怎樣",
+        "最差的是哪一週",
+        "那週是哪些產品拖累的"
+      ]
+    },
+    {
+      "id": "RB11",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Decide which items to pull in early versus let ride",
+      "category": "recommendation",
+      "turns": [
+        "what should I expedite this week?",
+        "why that one over the others?",
+        "anything I can safely de-prioritize?"
+      ]
+    },
+    {
+      "id": "RB12",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Choose between backlog and lost-sales handling for low-priority items",
+      "category": "recommendation",
+      "turns": [
+        "C類產品缺貨要讓它欠單還是直接放掉？",
+        "放掉的話流失多少",
+        "對整體滿足率影響多大"
+      ]
+    },
+    {
+      "id": "RB13",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Verify the shortage numbers match what the buyer sees in the ERP",
+      "category": "data_quality",
+      "turns": [
+        "are cancelled orders included in this demand?",
+        "where does the beginning inventory number come from",
+        "the backlog for one item looks too high, can you show how it's calculated"
+      ]
+    },
+    {
+      "id": "RB14",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "intent": "Decide which supplier to push for faster delivery",
+      "category": "out_of_scope",
+      "turns": [
+        "缺料最嚴重的那幾個，供應商是誰？",
+        "哪家前置時間最短",
+        "那如果現在下單幾週會到"
+      ]
+    },
+    {
+      "id": "RB15",
+      "role": "BUYER",
+      "lang": "en",
+      "intent": "Estimate the cost impact of expediting vs. stocking out",
+      "category": "out_of_scope",
+      "turns": [
+        "what's the dollar value of the backlog?",
+        "how much would air freight cost to cover the top 3",
+        "fine, just rank them by units short then"
+      ]
+    }
+  ]
+}

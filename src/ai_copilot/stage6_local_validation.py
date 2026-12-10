@@ -20,8 +20,8 @@ from src.ai_copilot.http_safety import (
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    STRUCTURED_REJECTION_REASONS, LocalToolAnswer, semantic_consistency_reasons,
-    structured_answer_check,
+    STRUCTURED_REJECTION_REASONS, LocalToolAnswer, StructuredEvaluation, evaluate_structured_answer,
+    semantic_consistency_reasons, structured_answer_check,
     summary_numbers_verifiable, validate_tool_explanation,
 )
 from src.ai_copilot.metric_catalog import (
@@ -147,10 +147,12 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "A record with an Order_Date is the value for that week only: never present it as an "
     "ending or end-of-plan value; the end-of-plan values per product are the risk_analysis "
     "values. "
-    "Every fact must copy an exact field, value, scenario_id and source_ref from the tool "
-    "result, with a unique integer id. Never invent a KPI. Every fact uses the tool result's "
-    "top-level scenario_id, including facts from BASELINE_KPI, KPI_DELTA or other records; "
-    "the record kind, not the scenario_id, identifies Baseline values. "
+    # Coverage redesign Q5 (Owner decision 2026-12-08): facts cite only source_ref and field;
+    # code copies the value, scenario and tool from the verified result.
+    "Each fact cites one value by the source_ref of its record and the exact field name, with a "
+    "unique integer id; code copies the value from the tool result, so never write values into "
+    "facts. Cite each source_ref and field at most once. Never invent a KPI. The record kind "
+    "(for example BASELINE_KPI or KPI_DELTA) identifies Baseline values. "
     "Write multipliers and other numbers as plain numbers, for example 'demand multiplier "
     "1.1', never '1.1x' or 'x1.1'. "
     "simulation_inputs are not records: never list them in facts. You may quote their "
@@ -180,11 +182,9 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "Traditional Chinese (zh-TW), never in Simplified Chinese."
 )
 _V2_FACT = {"type": "object", "additionalProperties": False,
-            "properties": {"id": {"type": "integer"}, "tool_name": {"type": "string"},
-                           "scenario_id": {"type": "string"}, "source_ref": {"type": "string"},
-                           "field": {"type": "string"},
-                           "value": {"type": ["string", "number", "integer", "boolean", "null"]}},
-            "required": ["id", "tool_name", "scenario_id", "source_ref", "field", "value"]}
+            "properties": {"id": {"type": "integer"}, "source_ref": {"type": "string"},
+                           "field": {"type": "string"}},
+            "required": ["id", "source_ref", "field"]}
 EXPLANATION_V2_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "properties": {
@@ -199,6 +199,64 @@ EXPLANATION_V2_SCHEMA = {
     }, "required": ["answer_status", "segments", "facts"],
 }
 ANSWER_FORMATS = ("v1", "v2")
+
+# Coverage redesign Q2c (Owner decision 2026-12-08): one automatic retry with the rejected rules fed back.
+# The feedback is built by code from allowlisted rule identifiers and segment positions only.
+RETRY_FEEDBACK_HEADER = "\n\nYour previous answer to this request was rejected by code validation."
+RETRY_HINTS = {
+    "JSON_INVALID": "Return valid JSON that matches the schema.",
+    "SHAPE_INVALID": "Return exactly answer_status, segments and facts.",
+    "FACT_COUNT_INVALID": "Cite between 1 and 64 facts.",
+    "FACT_SHAPE_INVALID": "Each fact needs a unique integer id from 1 to 99, a source_ref and a field.",
+    "FACT_SOURCE_NOT_FOUND": "Cite only source_ref and field pairs that exist in the tool result.",
+    "FACT_VALUE_MISMATCH": "Cite only source_ref and field pairs that exist in the tool result.",
+    "FACT_NUMERIC_TYPE_MISMATCH": "Cite only source_ref and field pairs that exist in the tool result.",
+    "FACT_DUPLICATE": "Cite each source_ref and field once.",
+    "SEGMENT_SHAPE_INVALID": "Use 1 to 12 non-empty segments.",
+    "FACT_ID_UNKNOWN": "fact_ids must refer to ids in facts.",
+    "FACT_SEGMENT_UNCITED": "Every FACT segment must cite the facts it states in fact_ids.",
+    "BUDGET_EXCEEDED": "Stay within the character limit for the answer depth.",
+    "DEPTH_CONTENT_MISSING": "Include at least one FACT segment.",
+    "RECOMMENDATION_OUT_OF_TIER": "Do not add recommendations to a DIRECT answer.",
+    "UNVERIFIED_IDENTIFIER": "Write identifiers exactly as in the tool result.",
+    "DERIVED_NUMBER_IN_RECOMMENDATION": "RECOMMENDATION segments may only copy numbers, never compute them.",
+    "DERIVED_NUMBER_UNVERIFIED": ("Every number must be copied from a fact cited in the same segment, or be one "
+                                  "simple calculation on facts cited in that segment; cite the facts you use "
+                                  "or remove the number."),
+    "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
+    "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
+    "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",
+    "METRIC_SUBSTITUTION": "Cite the requested metric, or say it is unavailable and name the field you show.",
+    "AGGREGATION_UNDISCLOSED": "Cite records at the requested level, or say the level differs.",
+    "QUANTITY_FOR_UNSUPPORTED_PERIOD": "Do not state amounts for a future period.",
+    "QUANTITY_FOR_UNAVAILABLE_METRIC": "Do not state amounts for a metric this plan does not contain.",
+    "SCENARIO_MISMATCH_UNDISCLOSED": "Name the scenario the result shows.",
+    "REAL_DATA_CLAIM": "This plan is synthetic: never present it as real, actual or live company data.",
+}
+
+
+def retry_feedback(reasons: tuple[str, ...], segments: tuple[int, ...] = ()) -> str:
+    """Deterministic feedback text from rule identifiers and 1-based segment positions only."""
+    known = [reason for reason in dict.fromkeys(reasons) if reason in RETRY_HINTS]
+    positions = sorted({int(p) for p in segments if type(p) is int and 1 <= p <= 99})
+    lines = [RETRY_FEEDBACK_HEADER, "Rejected rules: " + ", ".join(known) + "."]
+    if positions:
+        lines.append("Segments that failed (1-based): " + ", ".join(map(str, positions)) + ".")
+    lines += ["- " + hint for hint in dict.fromkeys(RETRY_HINTS[reason] for reason in known)]
+    lines.append("Write the whole answer again and fix these problems.")
+    return "\n".join(lines)
+
+
+_RETRY_PARSE = re.compile(r"Rejected rules: ([A-Z_, ]+)\.(?:\nSegments that failed \(1-based\): ([0-9, ]+)\.)?")
+
+
+def _retry_suffix_valid(suffix: str) -> bool:
+    match = _RETRY_PARSE.search(suffix)
+    if match is None:
+        return False
+    reasons = tuple(part.strip() for part in match[1].split(","))
+    positions = tuple(int(part) for part in match[2].split(",")) if match[2] else ()
+    return bool(reasons) and all(r in RETRY_HINTS for r in reasons) and suffix == retry_feedback(reasons, positions)
 
 
 class Stage6Rejected(RuntimeError):
@@ -298,9 +356,15 @@ def verify_tool_request(request: PreparedToolRequest) -> None:
                         or any(type(ref) is not str for ref in projected["source_refs"])
                         or "sections" in projected):
                     raise ValueError
-        elif request.phase == "EXPLANATION":
+        elif request.phase in ("EXPLANATION", "EXPLANATION_RETRY"):
             payload = json.loads(input_items[0]["content"])
             instructions, name, schema = _explanation_format(_payload_format(payload))
+            if request.phase == "EXPLANATION_RETRY":
+                # v2 only; the instructions are the v2 instructions plus code-built feedback.
+                if (_payload_format(payload) != "v2" or not body["instructions"].startswith(instructions)
+                        or not _retry_suffix_valid(body["instructions"][len(instructions):])):
+                    raise ValueError
+                instructions = body["instructions"]
             if (body["instructions"] != instructions or body["tools"] != []
                     or body["tool_choice"] != "none"
                     or body["text"] != {"format": {"type": "json_schema", "name": name,
@@ -547,13 +611,23 @@ def prepare_explanation_request(selection_request: PreparedToolRequest,
                     role=selection_request.role, phase="EXPLANATION")
 
 
-def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolRequest,
-                      execution: LocalToolExecution) -> LocalToolAnswer:
-    verify_tool_request(request)
-    if request.phase != "EXPLANATION" or type(execution) is not LocalToolExecution:
+def prepare_explanation_retry_request(explanation_request: PreparedToolRequest,
+                                      reasons: tuple[str, ...],
+                                      segments: tuple[int, ...] = ()) -> PreparedToolRequest:
+    """Same verified input as the explanation turn; instructions carry the code-built feedback (Q2c)."""
+    verify_tool_request(explanation_request)
+    if explanation_request.phase != "EXPLANATION":
         raise Stage6Rejected("REQUEST_INVALID")
-    if json.loads(request.wire)["input"][-1] != execution.as_response_item():
-        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    body = json.loads(explanation_request.wire)
+    if _payload_format(json.loads(body["input"][0]["content"])) != "v2":
+        raise Stage6Rejected("REQUEST_INVALID")
+    known = tuple(reason for reason in reasons if reason in RETRY_HINTS) or ("SHAPE_INVALID",)
+    body["instructions"] = EXPLANATION_V2_INSTRUCTIONS + retry_feedback(known, segments)
+    return _request(body, context_id=explanation_request.context_id,
+                    role=explanation_request.role, phase="EXPLANATION_RETRY")
+
+
+def _explanation_text(response: GenerationHTTPResponse) -> str:
     data = _parse_response(response)
     # Reasoning items are legitimate Responses output (as parse_selection already
     # accepts); everything else must be exactly one assistant message.
@@ -566,27 +640,61 @@ def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolReq
             or len(messages[0]["content"]) != 1
             or messages[0]["content"][0].get("type") != "output_text"):
         raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
-    text = messages[0]["content"][0].get("text")
+    return messages[0]["content"][0].get("text")
+
+
+def v2_depths(payload: dict, execution: LocalToolExecution) -> tuple[str, str]:
+    """(length depth, content depth) for a v2 explanation of one execution."""
+    depth = effective_depth(payload.get("answer_depth"), execution.tool_name,
+                            execution.result.get("section"))
+    # Owner decision 2026-12-06 (item H): risk/capacity sections raise the length allowance, but an
+    # INSIGHT is required only for an analytical question (or a what-if), not for a plain value question.
+    content_depth = effective_depth(payload.get("answer_depth"), execution.tool_name, None)
+    if execution.tool_name == "inspect_synthetic_scenario":
+        content_depth = payload.get("answer_depth") if payload.get("answer_depth") in DEPTHS else "DIRECT"
+    return depth, content_depth
+
+
+def evaluate_explanation_v2(response: GenerationHTTPResponse, request: PreparedToolRequest,
+                            execution: LocalToolExecution) -> StructuredEvaluation:
+    """Parse, repair and validate a v2 explanation (or its retry) without raising on rule failures.
+
+    Transport/format errors of the provider response still raise ``Stage6Rejected``.
+    """
+    verify_tool_request(request)
+    if request.phase not in ("EXPLANATION", "EXPLANATION_RETRY") or type(execution) is not LocalToolExecution:
+        raise Stage6Rejected("REQUEST_INVALID")
+    if json.loads(request.wire)["input"][-1] != execution.as_response_item():
+        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
+    payload = _request_payload(request)
+    if _payload_format(payload) != "v2":
+        raise Stage6Rejected("REQUEST_INVALID")
+    text = _explanation_text(response)
+    try:
+        proposed = json.loads(text)
+    except (ValueError, TypeError):
+        return StructuredEvaluation(None, ("JSON_INVALID",), None, None, ())
+    depth, content_depth = v2_depths(payload, execution)
+    return evaluate_structured_answer((execution,), proposed, question=payload.get("question"),
+                                      depth=depth, content_depth=content_depth,
+                                      reply_language=payload.get("reply_language"))
+
+
+def parse_explanation(response: GenerationHTTPResponse, request: PreparedToolRequest,
+                      execution: LocalToolExecution) -> LocalToolAnswer:
+    verify_tool_request(request)
+    if request.phase != "EXPLANATION" or type(execution) is not LocalToolExecution:
+        raise Stage6Rejected("REQUEST_INVALID")
+    if json.loads(request.wire)["input"][-1] != execution.as_response_item():
+        raise Stage6Rejected("EXPLANATION_SOURCE_INVALID")
     payload = _request_payload(request)
     if _payload_format(payload) == "v2":
-        question = payload.get("question")
-        depth = effective_depth(payload.get("answer_depth"), execution.tool_name,
-                                execution.result.get("section"))
-        try:
-            proposed = json.loads(text)
-        except (ValueError, TypeError):
-            raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=("JSON_INVALID",)) from None
-        # Owner decision 2026-12-06 (item H): risk/capacity sections raise the length allowance, but an
-        # INSIGHT is required only for an analytical question (or a what-if), not for a plain value question.
-        content_depth = effective_depth(payload.get("answer_depth"), execution.tool_name, None)
-        if execution.tool_name == "inspect_synthetic_scenario":
-            content_depth = payload.get("answer_depth") if payload.get("answer_depth") in DEPTHS else "DIRECT"
-        reasons, answer = structured_answer_check((execution,), proposed, question=question,
-                                                  depth=depth, content_depth=content_depth,
-                                                  reply_language=payload.get("reply_language"))
-        if reasons or answer is None:
-            raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED", reasons=reasons or ("SHAPE_INVALID",))
-        return answer
+        evaluation = evaluate_explanation_v2(response, request, execution)
+        if evaluation.answer is None:
+            raise Stage6Rejected("EXPLANATION_VALIDATION_FAILED",
+                                 reasons=evaluation.reasons or ("SHAPE_INVALID",))
+        return evaluation.answer
+    text = _explanation_text(response)
     try:
         proposed = json.loads(text)
         return validate_tool_explanation((execution,), proposed,

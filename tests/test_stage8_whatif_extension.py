@@ -125,7 +125,9 @@ class WhatIfFactScenarioTests(WhatIfExtensionTests):
 
     def test_instructions_state_scenario_and_multiplier_rules(self):
         from src.ai_copilot.stage6_local_validation import EXPLANATION_V2_INSTRUCTIONS as text
-        self.assertIn("Every fact uses the tool result's top-level scenario_id", text)
+        # Coverage redesign Q5 (2026-12-08): code fills scenario_id, so the instruction now names the record kind.
+        self.assertIn("The record kind (for example BASELINE_KPI or KPI_DELTA) identifies Baseline values", text)
+        self.assertIn("never write values into facts", text)
         self.assertIn("never '1.1x'", text)
         self.assertIn("simulation_inputs are not records: never list them in facts", text)
 
