@@ -62,7 +62,7 @@ Owner complaints:
 | --- | --- | --- |
 | Question bank (Q1) | **Done** 2026-12-08 | `evaluation/COPILOT_REALISTIC_BANK_V1.json`: 30 conversations (15 Planner, 15 Buyer), each with follow-ups. |
 | P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
-| P2 (Q4, Q7, Q8) + Q12 | **Released** 2026-12-10: main `9ae440a`, Demo `da0f4f9` | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. Owner Reboot pending. |
+| P2 (Q4, Q7, Q8) + Q12 | **Released** 2026-12-10: main `9ae440a`, Demo `da0f4f9` | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. Owner rebooted 2026-12-10. |
 | P3 (Q6 UI, stale what-if range message) | Not started | |
 | Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
 
@@ -280,6 +280,7 @@ changes the suggested questions.
   exactly two decimals (`_quote_candidates` min_decimals 2), and still accepts an exact copy. Coarser rounding
   (for example 1235 for 1234.5678) is still rejected. The UI rounds any remaining bare number with three or more
   decimals in the answer text to two decimals (`_two_decimals`); dates, identifiers and percentages are untouched.
+- Released 2026-12-10: main `0626f06`, Demo `95f8a8e` (93 files; fresh-clone manifest check 0 mismatches). The Owner rebooted after the P1/P2 releases; this release needs another Reboot.
 - Tests: `tests/test_copilot_option_b_and_decimals.py` (5). The Brief and Copilot modules (468 tests) show no
   new failures against the P2 release run.
 
