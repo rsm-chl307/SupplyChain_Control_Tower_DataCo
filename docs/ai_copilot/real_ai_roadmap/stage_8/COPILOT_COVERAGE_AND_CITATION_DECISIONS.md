@@ -62,7 +62,7 @@ Owner complaints:
 | --- | --- | --- |
 | Question bank (Q1) | **Done** 2026-12-08 | `evaluation/COPILOT_REALISTIC_BANK_V1.json`: 30 conversations (15 Planner, 15 Buyer), each with follow-ups. |
 | P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
-| P2 (Q4, Q7, Q8) + Q12 | **Done; release approved by the Owner** 2026-12-10 | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. |
+| P2 (Q4, Q7, Q8) + Q12 | **Released** 2026-12-10: main `9ae440a`, Demo `da0f4f9` | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. Owner Reboot pending. |
 | P3 (Q6 UI, stale what-if range message) | Not started | |
 | Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
 
@@ -142,7 +142,13 @@ check 0 mismatches.
    reservation (Q7).
 4. **The no-tool path gets a retry in P2.**
 
-### P2 implementation (Owner: release together with Q12 option A, 2026-12-10)
+### P2 implementation (released together with Q12 option A, 2026-12-10)
+
+Release check: full suite in parallel per module, 1,173 tests. Against the P1 baseline, the new failures were
+all `TOOL_TIMEOUT` under parallel load (the 20 s per-call limit while another scenario's Brief is rebuilt),
+plus one P5 Brief build that was BLOCKED under the same load. Each affected module passed when rerun alone. The
+only other failure is `test_unknown_rule_keeps_the_generic_message`, which also fails at `6db0812`. Demo: 93
+files, fresh-clone manifest check 0 mismatches.
 
 - **Q4 all sections and filters.**
   - The v2 Cloud path (`copilot=True` in `local_tool_definitions`, `validate_local_tool_call` and
