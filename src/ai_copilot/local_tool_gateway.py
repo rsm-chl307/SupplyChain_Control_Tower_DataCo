@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import re
+import threading
+import weakref
 
 from src.ai_brief.contract import PROFILE_DATA_MODES, canonical_bytes
 from src.ai_brief.validation import ValidatedBrief
@@ -17,11 +19,33 @@ from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot.decision_prep import build_context
 from src.ai_brief.builder import COPILOT_SECTION_RECORDS
 from src.ai_copilot.local_tool_contracts import (
-    MAX_READ_ROWS, TOOL_RESULT_MAX_BYTES, LocalToolRejected, LocalToolSpec, tool_filters, tool_selection,
+    _SORT_FIELD, MAX_READ_ROWS, TOOL_RESULT_MAX_BYTES, LocalToolRejected, LocalToolSpec, tool_filters,
+    tool_selection,
     validate_local_tool_call, validate_local_tool_result,
 )
 from src.synthetic_context import SyntheticHarness
 from src.ai_copilot.local_whatif import simulate_local_whatif
+
+# Validated Briefs of other scenarios, per harness (live evaluation 2026-12-10, RB05.3): building a full
+# Copilot Brief takes seconds, so a comparison could hit the tool timeout. A Brief is immutable and is still
+# re-verified (review.verify) on every read; the key includes the Run. A build that outlives the timeout still
+# fills the cache, so the next question about that scenario is fast.
+_SCENARIO_REVIEWS: "weakref.WeakKeyDictionary[SyntheticHarness, dict]" = weakref.WeakKeyDictionary()
+_SCENARIO_LOCK = threading.Lock()
+
+
+def _scenario_review(harness: SyntheticHarness, scenario: str, profile: str, run_id: str) -> ValidatedBrief:
+    key = (scenario, profile, run_id)
+    with _SCENARIO_LOCK:
+        cached = _SCENARIO_REVIEWS.get(harness, {}).get(key)
+    if cached is not None:
+        return cached
+    outcome = prepare_brief(harness, harness.issue(scenario), profile=profile)
+    if outcome.status != "VALIDATED" or outcome.review is None:
+        raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
+    with _SCENARIO_LOCK:
+        _SCENARIO_REVIEWS.setdefault(harness, {})[key] = outcome.review
+    return outcome.review
 
 
 @dataclass(frozen=True)
@@ -98,6 +122,8 @@ def selected_records(section: str, records: list[dict], selection: dict) -> tupl
     row can be ranked by that field.
     """
     sort_by, order, limit = selection.get("sort_by"), selection.get("sort_order"), selection.get("limit")
+    if sort_by is not None and not _SORT_FIELD.fullmatch(sort_by):
+        raise LocalToolRejected("SORT_FIELD_UNAVAILABLE")
     default = min(COPILOT_SECTION_RECORDS.get(section, MAX_READ_ROWS), MAX_READ_ROWS)
     limit = min(limit, MAX_READ_ROWS) if type(limit) is int and limit >= 1 else default
     pool = records
@@ -187,11 +213,8 @@ class LocalPlanningToolGateway:
         if spec.name == "inspect_synthetic_scenario":
             if self._harness is None:
                 raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
-            outcome = prepare_brief(self._harness, self._harness.issue(arguments["scenario"]),
-                                    profile=review._draft.profile)
-            if outcome.status != "VALIDATED" or outcome.review is None:
-                raise LocalToolRejected("SCENARIO_SOURCE_UNAVAILABLE")
-            review = outcome.review
+            review = _scenario_review(self._harness, arguments["scenario"], review._draft.profile,
+                                      self._context["planning_run_id"])
         brief = review.verify()
         if (brief["data_scope"]["Data_Mode"] not in PROFILE_DATA_MODES[review._draft.profile]
                 or brief["run_context"]["Run_ID"] != self._context["planning_run_id"]):

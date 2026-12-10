@@ -90,3 +90,71 @@ Other figures:
 | 2 Missing data | Add the existing pool utilization (Allocated / Available) and the product-to-plant mapping to the Copilot Brief | Fixes RP03.1 and RP10.3 types | Small; Brief contract addition |
 | 3 What-if | Put the last what-if parameters in the history summary; add the per-plant shortage summary to what-if results | Fixes RP09.3 and RP08.x types | Small–medium |
 | 2 Fail-closed | Allow two chained calculations | Fixes some `EX_DERIVED_NUMBER_UNVERIFIED` cases | Medium; weaker check |
+
+## Re-run after the live-evaluation fixes (2026-12-10)
+
+App: Demo `28cca83` (main `5532434`: C1 full Brief and code-side sort, plant-week and product-plant data, what-if
+plant impact and history, number-entity binding, CJK alias display), after the Owner's Reboot. Owner-authorized: one
+full run of the same 90 questions. Evidence with a grade for every turn:
+`../evidence/COPILOT_REALISTIC_EVAL_AFTER_FIXES.json`. Grading used the same method: two new grader agents, and
+Claude checked the one wrong-number verdict (RB05.1) against the engine.
+
+| Q10 criterion | Target | First run | Re-run |
+|---|---|---|---|
+| Correct answers (of scorable turns) | ≥ 85 % | 53 % (44 / 83) | **62.5 %** (55 / 88) |
+| Correct or partial | — | 67 % | 81 % |
+| Wrong numbers shown | 0 | 7 turns | **1 turn** (RB05.1) |
+| Cost per question | ≤ 2× baseline | ~US$0.0019 / question | Owner reading pending |
+
+| Verdict | First run | Re-run |
+|---|---|---|
+| CORRECT | 44 | 55 |
+| PARTIAL | 12 | 16 |
+| WRONG_DECLINE | 16 | 15 |
+| WRONG | 11 | 2 |
+| UNSCORABLE | 7 | 2 (RB10.2–.3: browser timeouts after a 135 s turn) |
+
+Outcomes: 83 answered, 5 failed closed and 2 UI errors. Latency: mean 29.6 s, maximum 135.4 s.
+
+**What the fixes changed.**
+- Six of the seven earlier wrong-number turns are now correct (RP07.2, RP08.2, RP08.3, RP11.2, RB01.1) or partial
+  (RB03.2). RP10.2 is now a wrong decline; see below.
+- The what-if plant impact now shows P3 becoming a bottleneck (RP08.x).
+- Fixes overall: 21 turns are newly correct. 10 turns that were correct before are not correct now.
+  - 4 of these are fixable defects, described below: RB05.1, RB05.3, RB11.1 and the RP03 utilization declines.
+  - RB10.2 lost its answer to a UI timeout.
+  - The rest are near the PARTIAL boundary and differ between the two runs' graders (RP02.2, RP05.2, RP12.1).
+
+**Defects found and fixed after the run (not yet released):**
+- **RB05.1, wrong number.** A "respectively" list swapped two products' values. The entity check only tested that
+  each number's product was named somewhere in the clause.
+  - It now also checks the order: when a clause lists as many products as it has product-bound numbers, the i-th
+    number must belong to the i-th product.
+  - This applies when the list is in the previous sentence too ("Their ending inventory is respectively …").
+  - Product names that contain digits ("Daypack 20L") are no longer read as numbers.
+- **RP03.1–.3 and RP10.2, wrong declines.** The model sorted `capacity_analysis` by `Capacity_Utilization`. Only the
+  three plant totals have that field, so it concluded there was no weekly data. The tool description now says
+  weekly ranking uses `Plant_Week_Capacity_Utilization` or `Unmet_Workload`.
+- **RB11.1, failed closed with `ARGUMENTS_SCHEMA_INVALID`.**
+  - The C1 argument check rejected `sort_order` without `sort_by`, which strict function calling makes the model fill.
+  - `sort_order` without `sort_by` is now ignored.
+  - An out-of-range `limit` falls back to the default or to 64.
+  - An unknown `sort_by` returns NOT_AVAILABLE `SORT_FIELD_UNAVAILABLE` instead of failing the question.
+- **RB05.3, failed closed with `TOOL_TIMEOUT`.**
+  - Comparing against another scenario builds that scenario's full Brief: about 7–9 s locally, more on Cloud,
+    against the 20 s tool limit.
+  - Validated Briefs of other scenarios are now cached per harness and Run, and are still re-verified on every read.
+  - A build that outlives the timeout still fills the cache.
+  - The first comparison in a session can still be slow on Cloud.
+
+**Still open (not fixed):**
+- Wrong declines where the data exists but the model did not read it:
+  - product-week rows (RB08.1, RB08.3, RB09.1);
+  - what-if for demand changes (RP09.1–.2, RB06.1: the what-if tool exists, but the model answered "no forecast");
+  - in-week allocation order (RP04.3).
+- Combined what-if follow-ups ("+20 % demand and P1 −10 % at the same time", RP09.3) are run with only one of the two
+  changes.
+- RP05.1: an interpretation sentence ("week-to-week mismatch rather than capacity") was misleading. Interpretation
+  sentences are labelled as AI opinion and are not checked against the data.
+- RB13.1: the Brief does not expose which order statuses are excluded (CANCELED, SUSPECTED_FRAUD). Exposing them is a
+  data-scope decision for the Owner.

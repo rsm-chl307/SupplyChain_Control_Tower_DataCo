@@ -349,8 +349,23 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   - The check does not cover a partial sum called a total (RB01.1) or a wrong ranking claim. C1's code-side sort
     addresses those instead.
 - **Display:** product and plant codes next to Chinese text resolve to names.
-- Tests: `tests/test_copilot_eval_fixes.py` (12). Full suite 1,195 tests: 53 failures, all the same as in the P2 release run (pending UI test updates and the
+- Tests: `tests/test_copilot_eval_fixes.py` (11 at release; 15 after the re-run fixes). Full suite 1,195 tests: 53 failures, all the same as in the P2 release run (pending UI test updates and the
   known message test).
 - **Released** 2026-12-10: main `5532434`, Demo `28cca83` (93 files; fresh-clone manifest check 0 mismatches). Owner
   Reboot pending. A re-run of the realistic bank needs a new Owner authorization.
+
+### Re-run of the realistic bank and follow-up fixes (2026-12-10)
+
+- Owner-authorized re-run of the 90 questions on Demo `28cca83`. Results: 62.5 % correct (55 / 88 scorable), 81 %
+  correct or partial, 1 wrong-number turn (RB05.1). The first run had 53 % correct and 7 wrong-number turns. Details
+  are in `evaluation/COPILOT_REALISTIC_EVAL_REPORT.md`. The Q10 bar is still not met.
+- Follow-up fixes inside the approved items:
+  - "Respectively" lists are checked in order, including a list given in the previous sentence. Names that contain
+    digits are not read as numbers.
+  - The tool description points weekly utilization rankings to `Plant_Week_Capacity_Utilization`.
+  - `sort_order` without `sort_by` is ignored. An out-of-range `limit` falls back. An unknown `sort_by` returns
+    NOT_AVAILABLE instead of `ARGUMENTS_SCHEMA_INVALID`.
+  - Validated Briefs of other scenarios are cached per harness and Run, so comparisons do not hit the 20 s tool
+    timeout twice.
+- Owner preference: later re-runs run first only the questions that did not meet the bar (`--only`).
 

@@ -72,6 +72,28 @@ class FullBriefTests(unittest.TestCase):
             self.read(section="service_analysis", sort_by="Nope")
         self.assertEqual(caught.exception.code, "SORT_FIELD_UNAVAILABLE")
 
+    def test_lenient_selection_arguments(self):
+        # RB11.1: sort_order without sort_by, or an out-of-range limit, must not fail the question.
+        result = self.read(section="inventory_analysis", sort_order="desc", limit=0)
+        self.assertEqual(result["selection"]["returned_rows"], 24)
+        self.assertIsNone(result["selection"]["sort_order"])
+        self.assertEqual(self.read(section="risk_analysis", limit=500)["selection"]["returned_rows"] <= 64, True)
+        with self.assertRaises(LocalToolRejected) as caught:
+            self.read(section="risk_analysis", sort_by="Ending Backlog!")
+        self.assertEqual(caught.exception.code, "SORT_FIELD_UNAVAILABLE")
+
+    def test_other_scenario_brief_is_cached(self):
+        import time
+        args = {"scenario": "Capacity_Disruption", "section": "risk_analysis"}
+        started = time.monotonic()
+        first = self.gateway.execute(call("inspect_synthetic_scenario", args)).result
+        cold = time.monotonic() - started
+        started = time.monotonic()
+        second = self.gateway.execute(call("inspect_synthetic_scenario", args)).result
+        self.assertLess(time.monotonic() - started, cold / 2)  # relative: robust under parallel test load
+        self.assertEqual(first["records"], second["records"])
+        self.assertEqual(second["scenario_id"], "Capacity_Disruption")
+
     def test_plant_week_utilization_and_product_plant_map(self):
         for record in self.brief["capacity_analysis"]["records"]:
             if record["kind"] == "plant_week":
@@ -132,6 +154,25 @@ class EntityBindingTests(unittest.TestCase):
     def test_number_of_another_product_is_rejected(self):
         self.assertEqual(self.check("Running Shorts 為 34.35%；Hiking Boot 為 34.35%。"), ["NUMBER_ENTITY_MISMATCH"])
         self.assertEqual(self.check("PLT-1 in 2017-04-16 had 496.3 EqWU unmet."), ["NUMBER_ENTITY_MISMATCH"])
+
+    def test_respectively_order_is_checked(self):
+        # RB05.1: the values of two products swapped in a "respectively" list.
+        self.assertEqual(self.check("Hiking Boot and Running Shorts are 34.35% and 28.63% respectively."),
+                         ["NUMBER_ENTITY_MISMATCH"])
+
+    def test_respectively_list_in_an_earlier_sentence(self):
+        recs = [("Headlamp", 34.8), ("Daypack 20L", 27), ("Insulated Bottle", 17.4), ("Trekking Poles", 9.9)]
+        execution = SimpleNamespace(tool_name="t", result={"records": [
+            {"source_ref": f"s{i}", "values": {"Product Card Id": f"PRD-{i}", "Product_Name": name,
+                                                "Ending_Inventory": value}} for i, (name, value) in enumerate(recs, 1)]})
+        entities, names = _record_entities((execution,))
+        facts = [{"tool_name": "t", "source_ref": f"s{i}", "field": "Ending_Inventory", "value": value}
+                 for i, (_, value) in enumerate(recs, 1)]
+        lead = "Healthy products: Headlamp, Daypack 20L, {} and {}. Their ending inventory is respectively 34.8, 27, 17.4 and 9.9 units."
+        self.assertEqual(entity_binding_reasons(lead.format("Trekking Poles", "Insulated Bottle"), facts, entities,
+                                                names), ["NUMBER_ENTITY_MISMATCH"])  # RB05.1 as answered
+        self.assertEqual(entity_binding_reasons(lead.format("Insulated Bottle", "Trekking Poles"), facts, entities,
+                                                names), [])
 
     def test_correct_and_respectively_forms_pass(self):
         for text in ("Hiking Boot 為 28.63%。", "Hiking Boot 和 Running Shorts 分別為 28.63% 與 34.35%。",

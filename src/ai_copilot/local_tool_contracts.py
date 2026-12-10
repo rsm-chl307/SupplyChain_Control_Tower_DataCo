@@ -166,14 +166,17 @@ SELECT_FIELDS = ("sort_by", "sort_order", "limit")
 MAX_READ_ROWS = 64
 _SELECT_PROPERTIES = {"sort_by": {"type": ["string", "null"], "maxLength": 64},
                       "sort_order": {"type": ["string", "null"], "enum": ["asc", "desc", None]},
-                      # Larger limits are clamped to MAX_READ_ROWS by the gateway instead of rejected.
-                      "limit": {"type": ["integer", "null"], "minimum": 1}}
+                      # Out-of-range limits fall back to the gateway default or MAX_READ_ROWS instead of
+                      # failing the question (live evaluation 2026-12-10).
+                      "limit": {"type": ["integer", "null"]}}
 _SELECT_DESCRIPTION = (" The section holds every row of the plan; one read returns at most `limit` rows (default about "
                        "24-64, at most 64) and reports matched_rows and returned_rows. For a ranking, a minimum or a "
                        "maximum, set sort_by to the field (for example Ending_Backlog, Unmet_Workload, "
                        "Capacity_Utilization, Demand_Fulfillment_Rate, Lost_Sales_Qty) and sort_order asc or desc: code "
                        "sorts the section's detail rows (summary rows are left out) before the limit, so the first "
-                       "rows are the true extremes. Use filters to read one product, plant or week completely.")
+                       "rows are the true extremes. Use filters to read one product, plant or week completely. In "
+                       "capacity_analysis, Capacity_Utilization is the per-plant horizon total (one row per plant); "
+                       "for weeks use Plant_Week_Capacity_Utilization or Unmet_Workload, which rank plant-week rows.")
 _COPILOT_SECTION_NOTE = (" Sections: root_cause_evidence holds the investigation rows for a selected product, plant "
                          "and week (empty when none was selected); scenario_comparison holds the comparison between "
                          "scenarios when one was prepared; data_quality holds input checks; system_limitations "
@@ -337,9 +340,9 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str,
     if copilot and "product_id" in parsed:
         if ((parsed["product_id"] is not None and not _PRODUCT_TEXT.fullmatch(parsed["product_id"]))
                 or (parsed["plant_id"] is not None and not _PLANT.fullmatch(parsed["plant_id"]))
-                or (parsed["week"] is not None and not _WEEK.fullmatch(parsed["week"]))
-                or (parsed.get("sort_by") is not None and not _SORT_FIELD.fullmatch(parsed["sort_by"]))
-                or (parsed.get("sort_order") is not None and parsed.get("sort_by") is None)):
+                or (parsed["week"] is not None and not _WEEK.fullmatch(parsed["week"]))):
+            # sort_order without sort_by is ignored and an unknown sort_by returns NOT_AVAILABLE
+            # SORT_FIELD_UNAVAILABLE (gateway), so neither fails the question (RB11.1, 2026-12-10).
             raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
     return spec, parsed
 

@@ -645,6 +645,7 @@ _CLAUSE_BREAK = re.compile(r"[。；;!?！？\n]|\.(?=\s|$)")
 _PRODUCT_ALIAS = re.compile(r"(?<![A-Za-z0-9_-])PRD-[1-9][0-9]*(?![A-Za-z0-9_])")
 _PLANT_ALIAS = re.compile(r"(?<![A-Za-z0-9_-])PLT-[1-9][0-9]*(?![A-Za-z0-9_])")
 _DATE = re.compile(r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])")
+_RESPECTIVELY = re.compile(r"respectively|分別|依序|各為", re.IGNORECASE)
 
 
 def _record_entities(executions: tuple[LocalToolExecution, ...]) -> tuple[dict, dict[str, str]]:
@@ -674,17 +675,46 @@ def _clause_mentions(clause: str, names: dict[str, str]) -> dict[str, set[str]]:
     return {"product": products, "plant": set(_PLANT_ALIAS.findall(clause)), "week": set(_DATE.findall(clause))}
 
 
+def _ordered_products(clause: str, names: dict[str, str]) -> list[str]:
+    """Product codes in the order the clause names them (first mention of each)."""
+    lowered, hits = clause.casefold(), []
+    hits += [(m.start(), m.group()) for m in _PRODUCT_ALIAS.finditer(clause)]
+    for name, code in names.items():
+        start = lowered.find(name) if len(name) >= 3 else -1
+        if start >= 0:
+            hits.append((start, code))
+    ordered: list[str] = []
+    for _, code in sorted(hits):
+        if code not in ordered:
+            ordered.append(code)
+    return ordered
+
+
 def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
                            names: dict[str, str]) -> list[str]:
     """``["NUMBER_ENTITY_MISMATCH"]`` when a clause attaches a cited number to another entity, else []."""
     bounds = [0] + [m.end() for m in _CLAUSE_BREAK.finditer(text)] + [len(text)]
+    previous_list: list[str] = []
     for start, end in zip(bounds, bounds[1:]):
         clause = text[start:end].replace("\uff05", "%")
         mentions = _clause_mentions(clause, names)
+        product_order = _ordered_products(clause, names)
         if not any(mentions.values()):
-            continue
+            # "A and B ... . Their values are x and y respectively": the list is in an earlier clause.
+            if len(previous_list) >= 2 and _RESPECTIVELY.search(clause):
+                product_order = previous_list
+                mentions = {"product": set(previous_list), "plant": set(), "week": set()}
+            else:
+                continue
+        elif len(product_order) >= 2:
+            previous_list = product_order
         masked = _DATE.sub(" ", _PLANT_ALIAS.sub(" ", _PRODUCT_ALIAS.sub(" ", clause)))
-        for token in _number_tokens(masked):
+        for name in sorted(names, key=len, reverse=True):  # "Daypack 20L" is a name, not the number 20
+            if len(name) >= 3:
+                masked = re.sub(re.escape(name), " ", masked, flags=re.IGNORECASE)
+        bound: list[set[str]] = []  # products each entity-bound number may belong to, in text order
+        tokens = [token.strip(".-/") for token in _NUMBER_TOKEN.findall(masked)]  # text order, repeats kept
+        for token in tokens:
             match = _NUMERIC_TOKEN.fullmatch(token)
             if match is None:
                 continue
@@ -702,6 +732,14 @@ def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
                            if kind in owner and mentions[kind])
             if not any(consistent(owner) for owner in owners):
                 return ["NUMBER_ENTITY_MISMATCH"]
+            products = {owner["product"] for owner in owners if "product" in owner}
+            if products:
+                bound.append(products)
+        # "A, B and C are x, y and z respectively": when a clause names as many products as it has
+        # product-bound numbers, the i-th number must belong to the i-th product (RB05.1 swapped two values).
+        if len(product_order) >= 2 and len(bound) == len(product_order) and not all(
+                code in owners for code, owners in zip(product_order, bound)):
+            return ["NUMBER_ENTITY_MISMATCH"]
     return []
 
 
