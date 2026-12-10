@@ -142,6 +142,13 @@ class FullBriefTests(unittest.TestCase):
         self.assertEqual(sorted(impact), ["PLT-1", "PLT-2", "PLT-3"])
         self.assertEqual((impact["PLT-3"]["Baseline_Bottleneck_Weeks"], impact["PLT-3"]["Bottleneck_Weeks"]), (1, 14))
         self.assertAlmostEqual(impact["PLT-3"]["Unmet_Workload"], 1328.2)  # RP08.3 truth
+        # RP09.3: the scenario-wide bottleneck count is a scenario KPI, never next to one plant's ID.
+        by_kind = {r["kind"]: r["values"] for r in result["records"]}
+        self.assertNotIn("Bottleneck_Plant_Weeks", by_kind["PLANT_WEEK_CONSTRAINT"])
+        self.assertEqual(by_kind["SIMULATED_SCENARIO_KPI"]["Bottleneck_Plant_Weeks"],
+                         sum(v["Bottleneck_Weeks"] for v in impact.values()))
+        self.assertEqual(by_kind["BASELINE_KPI"]["Bottleneck_Plant_Weeks"],
+                         sum(v["Baseline_Bottleneck_Weeks"] for v in impact.values()))
 
 
 class HistoryTests(unittest.TestCase):

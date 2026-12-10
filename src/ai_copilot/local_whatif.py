@@ -98,6 +98,8 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
                   "Capacity_Utilization", "Ending_Backlog")
         values = {field: float(row[field]) for field in fields}
         records = [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]
+        if copilot:
+            values["Bottleneck_Plant_Weeks"] = int(row["Bottleneck_Plant_Weeks"])
         records += _decision_records(row, base_row, fields, states, pool_results,
                                      table("initial_state"), profile)
         if copilot:
@@ -182,8 +184,14 @@ def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.Dat
         "Allocated_Workload": float(binding["Allocated_Workload"]),
         "Unmet_Workload": float(binding["Unmet_Workload"]),
         "Workload_Shortage": bool(binding["Workload_Shortage"]),
-        "Bottleneck_Plant_Weeks": int(row["Bottleneck_Plant_Weeks"]),
     }
+    if profile == "copilot":
+        # RP09.3 (2026-12-10): the scenario-wide count next to this record's Plant_ID was read as that plant's
+        # count. In the Copilot profile it belongs to the scenario KPI records (s1 what-if, s2 Baseline); each
+        # plant's own count is in its PLANT_IMPACT record.
+        baseline["Bottleneck_Plant_Weeks"] = int(base_row["Bottleneck_Plant_Weeks"])
+    else:
+        constraint["Bottleneck_Plant_Weeks"] = int(row["Bottleneck_Plant_Weeks"])
     dated = states.assign(_date=pd.to_datetime(states["Order_Date"]))
     last = dated[dated["_date"].eq(dated["_date"].max())]
     ending = (last.groupby(["Scenario", "Product Card Id"])["Ending_Backlog"].sum()

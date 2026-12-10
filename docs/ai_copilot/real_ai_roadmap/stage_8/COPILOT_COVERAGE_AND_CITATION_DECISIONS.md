@@ -405,3 +405,13 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - **Released** 2026-12-10: main `0619972`, Demo `7c720ad` (93 files; fresh-clone manifest check 0 mismatches). Full suite
   1,202 tests: no new failures against the previous release run. Owner Reboot pending. Next: re-run of the 18
   conversations that had a turn below the bar (Owner-approved plan; needs the Owner's run authorization after Reboot).
+
+### RP09.3 fix (Owner decision 2026-12-10: fix, then release together with the Secrets fix)
+
+- In the Copilot what-if result, the scenario-wide `Bottleneck_Plant_Weeks` moved from the `PLANT_WEEK_CONSTRAINT`
+  record, which also carries the binding plant's `Plant_ID`, to the scenario KPI records:
+  `SIMULATED_SCENARIO_KPI` for the what-if and `BASELINE_KPI` for Baseline. A plant record now carries only that
+  plant's values. Each plant's own count is in its `PLANT_IMPACT` record, and the counts add up to the scenario
+  value (tested).
+- The compact (Stage 6) profile is unchanged.
+
