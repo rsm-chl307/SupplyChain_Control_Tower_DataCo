@@ -261,3 +261,4 @@ changes the suggested questions.
   `decision_prep.PROFILE_SECTIONS` is untouched; the gateway reads the Brief directly. The evaluation
   bank keeps its Planner and Buyer questions as two personas.
 
+**Owner approval 2026-12-10:** review points 2 (per-request input cap 192,000 bytes on the v2 Copilot path) and 3 (MAX_TOOL_CALLS = 8) are approved as released. Point 1 (row truncation) is still open.
