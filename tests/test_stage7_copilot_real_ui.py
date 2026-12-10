@@ -13,6 +13,7 @@ from tests.test_stage7_cloud_tool_service import FAKE_KEY, FakeTransport
 APP = "dashboard/scenario_planning_app.py"
 SUBMIT = "FormSubmitter:copilot_ai_access-Unlock AI preview"
 TEST_PASSWORD = "offline-test-password-only"
+ANSWER_HEADING = copilot_view.LABELS["ai_tool_answer"][0]
 
 
 class Stage7CopilotRealUITests(unittest.TestCase):
@@ -38,10 +39,12 @@ class Stage7CopilotRealUITests(unittest.TestCase):
                                        side_effect=lambda: self.transport)
         transport_patch.start()
         self.addCleanup(transport_patch.stop)
-        self.app = AppTest.from_file(APP, default_timeout=120).run()
+        self.app = AppTest.from_file(APP, default_timeout=120)
+        self.app.session_state["ui_locale"] = "en"  # default UI language is zh-TW (Owner 2026-12-03); texts below are English
+        self.app.run()
 
     def _ready(self, question="What is the verified service-level risk?"):
-        self.app.button_group(key="ui_workspace").set_value("copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("overview").run()  # Copilot is part of Overview (Owner decision 2026-12-03)
         self.app.text_input(key="copilot_ai_password").set_value(TEST_PASSWORD)
         self.app.button(key=SUBMIT).click().run()
         self.app.button(key="copilot_start").click().run()
@@ -67,7 +70,8 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertEqual(answer.tool_name, "read_planning_section")
         self.assertEqual(len(self.transport.payloads), 2)
         texts = self._texts()
-        self.assertIn("AI answer — numbers source-verified", texts)
+        # Answer heading reworded in the UI/UX localization pass (commit 875150a).
+        self.assertIn(ANSWER_HEADING, [item.value for item in self.app.subheader])
         self.assertIn("read_planning_section", texts)
         self.assertIn("Verified synthetic Planning evidence is shown.", texts)
         state = repr(self.app.session_state)
@@ -75,12 +79,15 @@ class Stage7CopilotRealUITests(unittest.TestCase):
             self.assertNotIn(secret, state)
 
     def test_what_if_answer_shows_the_verified_inputs(self):
+        # The Copilot profile names plants by PLT-n aliases and shows the plant name
+        # (Owner decisions 2026-12-05, commit 6a9f738 "any-plant what-if"; item B display names).
         self.transport = FakeTransport(("simulate_synthetic_what_if", {
-            "plant_id": "P1", "demand_multiplier": 1.1, "capacity_multiplier": 0.8}))
-        self._ready(question="Simulate P1 with demand 1.1 and capacity 0.8.")
+            "plant_id": "PLT-1", "demand_multiplier": 1.1, "capacity_multiplier": 0.8}))
+        self._ready(question="Simulate PLT-1 with demand 1.1 and capacity 0.8.")
         self.app.button(key="copilot_ask_live").click().run()
         self.assertFalse(self.app.exception)
-        self.assertIn("What-if inputs used: plant P1 · demand ×1.1 · capacity ×0.8", self._texts())
+        plant = copilot_view._alias_labels(self.app.session_state["copilot_outcome"].review).get("PLT-1", "PLT-1")
+        self.assertIn(f"What-if inputs used: plant {plant} · demand ×1.1 · capacity ×0.8", self._texts())
 
     def test_read_answer_has_no_what_if_inputs_line(self):
         self._ready()
@@ -88,8 +95,12 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertNotIn("What-if inputs used", self._texts())
 
     def test_fail_closed_answer_shows_rephrase_and_keeps_nothing(self):
+        # Coverage redesign Q5 (2026-12-08): the model cites only source_ref and field, never values,
+        # so the unverifiable answer is one whose every citation is fabricated (see
+        # tests/test_stage7_cloud_tool_service.py test_fabricated_or_numeric_explanations_are_rejected).
         def fabricate(proposed):
-            proposed["facts"][0]["value"] = "fabricated"
+            for fact in proposed["facts"]:
+                fact["source_ref"] = "fabricated"
         self.transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}),
                                        explanation=fabricate)
         self._ready()
@@ -110,7 +121,7 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.assertIn("copilot_ai_tool_answer", self.app.session_state)
         self.app.button_group(key="copilot_tool_role").set_value("BUYER").run()
         self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
-        self.assertNotIn("AI answer — numbers source-verified", self._texts())
+        self.assertNotIn(ANSWER_HEADING, [item.value for item in self.app.subheader])
 
     def test_disabled_flag_keeps_fake_path_without_network(self):
         self.settings["AI_REAL_PROVIDER_ENABLED"] = False

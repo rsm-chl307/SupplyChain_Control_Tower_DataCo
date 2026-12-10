@@ -3,6 +3,7 @@ import unittest
 
 from tests.test_stage7_cloud_tool_service import FakeTransport
 from tests import test_stage7_copilot_real_ui as stage7_ui
+from tests import ui_nav
 
 NOTICE_EN = "AI can make mistakes."
 NOTICE_ZH = "AI 可能會犯錯。"
@@ -20,6 +21,21 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
     test_role_change_clears_previous_answer = None
     test_disabled_flag_keeps_fake_path_without_network = None
 
+    def _overview_in_english(self):
+        # UI redesign: the Copilot panel is part of the Overview page (Owner decision 2026-12-03; no
+        # separate Copilot page) and zh-TW is the default language; the English labels are checked here.
+        self.app.session_state["ui_locale"] = "en"
+        ui_nav.go(self.app, "overview")
+
+    def _ready(self, question="What is the verified service-level risk?"):
+        self._overview_in_english()
+        self.app.text_input(key="copilot_ai_password").set_value(stage7_ui.TEST_PASSWORD)
+        self.app.button(key=stage7_ui.SUBMIT).click().run()
+        self.app.button(key="copilot_start").click().run()
+        self.app.button(key="copilot_prepare").click().run()
+        self.app.text_area(key="copilot_question").set_value(question)
+        self.assertFalse(self.app.exception)
+
     def _markdown(self):
         return "\n".join(item.value for item in self.app.markdown)
 
@@ -27,7 +43,7 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         return "\n".join(item.value for item in self.app.info)
 
     def test_notice_is_shown_before_unlock_in_both_languages(self):
-        self.app.button_group(key="ui_workspace").set_value("copilot").run()
+        self._overview_in_english()
         self.assertIn(NOTICE_EN, self._info())
         self.assertIn("copilot_ai_password", {item.key for item in self.app.text_input})
         self.app.session_state["ui_locale"] = "zh-TW"
@@ -46,8 +62,9 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         self.assertIn("(Interpretation) This suggests the plan needs attention.", plain)
         self.assertNotIn("*This suggests", plain)                # No italics (Owner request)
         texts = self._texts()
-        self.assertIn("AI answer — numbers source-verified", texts)
-        self.assertIn("Sentences marked (Interpretation) are AI interpretation", texts)
+        # Labels reworded in plain language (875150a) and for the Sources panel (Q6, P3).
+        self.assertIn("AI answer", [item.value for item in self.app.subheader])
+        self.assertIn("Sentences marked (Interpretation) are the AI's reading", texts)
         self.assertNotIn("Italics", texts)
         self.assertIn(NOTICE_EN, texts)                         # Repeated under the answer
         self.assertNotIn("Suggested next steps", markdown)      # Analytical tier: no recommendation
@@ -60,11 +77,12 @@ class Stage8AnswerUITests(stage7_ui.Stage7CopilotRealUITests):
         self.app.button(key="copilot_ask_live").click().run()
         self.assertFalse(self.app.exception)
         self.assertIn("（解讀） This suggests", self._markdown().replace("\\", ""))
-        self.assertIn("標示（解讀）的句子為 AI 的解讀", self._texts())
+        self.assertIn("標示（解讀）的句子是 AI 的看法", self._texts())  # Reworded in 875150a.
 
     def test_decision_answer_lists_recommendations_as_not_verified(self):
+        # Copilot what-if takes the plan's plant alias PLT-n (Owner decision 2026-12-05, 6a9f738).
         self.transport = FakeTransport(("simulate_synthetic_what_if", {
-            "plant_id": "P1", "demand_multiplier": 1.1, "capacity_multiplier": 0.8}))
+            "plant_id": "PLT-1", "demand_multiplier": 1.1, "capacity_multiplier": 0.8}))
         self._ready(question="Simulate P1 with demand 1.1 and capacity 0.8.")
         self.app.button(key="copilot_ask_live").click().run()
         self.assertFalse(self.app.exception)

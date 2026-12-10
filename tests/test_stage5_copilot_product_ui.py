@@ -27,8 +27,12 @@ class Stage5RoleContextUITests(unittest.TestCase):
         setting_patch = patch.object(copilot_view, "ai_settings", return_value=settings)
         setting_patch.start()
         self.addCleanup(setting_patch.stop)
-        self.app = AppTest.from_file(APP, default_timeout=60).run()
-        self.app.button_group(key="ui_workspace").set_value("copilot").run()
+        self.app = AppTest.from_file(APP, default_timeout=60)
+        # UI redesign: the Copilot panel is part of the Overview start page (Owner decision 2026-12-03;
+        # no separate Copilot page) and zh-TW is the default language; these checks use English labels.
+        self.app.session_state["ui_locale"] = "en"
+        self.app.run()
+        self.assertEqual(self.app.button_group(key="ui_workspace").value, "overview")
 
     def authenticate(self):
         self.app.text_input(key="copilot_ai_password").set_value(PASSWORD)
@@ -73,7 +77,8 @@ class Stage5RoleContextUITests(unittest.TestCase):
         self.app.session_state["copilot_tool_result"] = "old-result"
         self.app.run()
         self.assertNotIn("copilot_tool_result", self.app.session_state)
-        self.assertTrue(any("validation failed" in item.value for item in self.app.error))
+        # Label rewritten in plain language (875150a); same blocked state.
+        self.assertTrue(any("data check failed" in item.value for item in self.app.error))
 
     def test_planner_tool_result_is_source_backed_and_question_bound(self):
         self.prepare()
@@ -96,14 +101,17 @@ class Stage5RoleContextUITests(unittest.TestCase):
         self.app.button(key="copilot_tool_preview").click().run()
         self.assertEqual(self.app.session_state["copilot_tool_result"].executions[0]
                          .result["section"], "inventory_analysis")
+        # Q12 option A (Owner decision, 9ae440a; COPILOT_COVERAGE_AND_CITATION_DECISIONS.md): on the Copilot
+        # path the Buyer has the Planner's sections, so capacity_analysis is no longer ROLE_FORBIDDEN.
         self.app.text_area(key="copilot_question").set_value("Capacity bottleneck")
         self.app.button(key="copilot_tool_preview").click().run()
-        self.assertNotIn("copilot_tool_result", self.app.session_state)
-        self.assertTrue(any("ROLE_FORBIDDEN" in item.value for item in self.app.error))
+        self.assertEqual(self.app.session_state["copilot_tool_result"].executions[0]
+                         .result["section"], "capacity_analysis")
+        self.assertFalse(any("ROLE_FORBIDDEN" in item.value for item in self.app.error))
         self.app.text_area(key="copilot_question").set_value("Hello")
         self.app.button(key="copilot_tool_preview").click().run()
         self.assertEqual(self.app.session_state["copilot_tool_result"].executions, ())
-        self.assertTrue(any("No supported Planning lookup" in item.value
+        self.assertTrue(any("No direct lookup matches" in item.value
                             for item in self.app.info))
 
 

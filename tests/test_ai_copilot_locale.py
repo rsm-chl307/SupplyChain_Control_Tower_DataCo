@@ -22,14 +22,15 @@ st.header("Locale: " + current_locale())
         with patch.object(socket.socket, "connect", side_effect=AssertionError("No network")):
             app = AppTest.from_string(source).run()
             self.assertFalse(app.exception)
-            self.assertEqual(app.selectbox(key="ui_language_request").value, "en")
-            self.assertEqual(app.header[0].value, "Locale: en")
-            app.selectbox(key="ui_language_request").set_value("zh-TW").run()
-            self.assertFalse(app.exception)
-            self.assertEqual(app.header[0].value, "Locale: zh-TW")
-            self.assertEqual(app.session_state["ui_locale"], "zh-TW")
-            app.run()
+            # zh-TW is the default interface language (Owner request 2026-12-03, dashboard/i18n.py).
             self.assertEqual(app.selectbox(key="ui_language_request").value, "zh-TW")
+            self.assertEqual(app.header[0].value, "Locale: zh-TW")
+            app.selectbox(key="ui_language_request").set_value("en").run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.header[0].value, "Locale: en")
+            self.assertEqual(app.session_state["ui_locale"], "en")
+            app.run()
+            self.assertEqual(app.selectbox(key="ui_language_request").value, "en")
 
 
 if __name__ == "__main__":

@@ -23,27 +23,29 @@ from dashboard import copilot_view
 from src.run_planning import run_csv_planning
 from dashboard.cloud_paths import load_packaged_config
 
+# UI redesign: the app opens on the Overview with the demo plan loaded, and the Copilot panel (password form)
+# is part of the Overview. Rendering it without an unlock must not read AI Secrets.
 with patch.object(copilot_view, "ai_settings", side_effect=AssertionError("Planning read AI Secrets")):
     app = AppTest.from_file(str(root / "dashboard/scenario_planning_app.py"), default_timeout=90).run()
     assert not app.exception, app.exception
+    assert app.button_group(key="ui_workspace").value == "overview"
+    if not app.session_state["sequential_run_dir"] if "sequential_run_dir" in app.session_state else True:
+        app.button(key="ui_load_demo").click().run()  # Empty state: one-click synthetic demo plan
+        assert not app.exception, app.exception
+    assert app.session_state["sequential_run_dir"]
+    assert app.button_group(key="sequential_scenario").value == "Baseline"
+    assert any(item.key == "copilot_ai_password" for item in app.text_input)
+    assert not any(item.key == "copilot_start" for item in app.button)
 
-app.button_group(key="ui_workspace").set_value("copilot").run()
-assert not app.exception, app.exception
-assert any(item.key == "copilot_ai_password" for item in app.text_input)
-assert not any(item.key == "copilot_start" for item in app.button)
+# Submitting a password reads the (empty) Cloud settings: AI stays locked and reports "not configured".
+submit = next(item.key for item in app.button if str(item.key).startswith("FormSubmitter:copilot_ai_access-"))
 app.text_input(key="copilot_ai_password").set_value("offline-test-only")
-app.button(key="FormSubmitter:copilot_ai_access-Unlock AI preview").click().run()
+app.button(key=submit).click().run()
 assert not app.exception, app.exception
 assert not any(item.key == "copilot_start" for item in app.button)
-assert any("not configured" in str(item.value).lower() for item in app.warning)
+assert any("AI access is not set up" in str(item.value) or "AI 存取尚未設定" in str(item.value)
+           for item in app.warning), [item.value for item in app.warning]
 
-app.button_group(key="ui_workspace").set_value("overview").run()
-assert not app.exception, app.exception
-assert app.button_group(key="ui_workspace").value == "overview"
-app.button(key="ui_load_demo").click().run()          # Empty state: one-click synthetic demo plan
-assert not app.exception, app.exception
-assert app.session_state["sequential_run_dir"]
-assert app.button_group(key="sequential_scenario").value == "Baseline"
 app.button_group(key="ui_workspace").set_value("scenarios").run()
 assert not app.exception, app.exception
 assert any(item.key == "wp2_reference" for item in app.selectbox)

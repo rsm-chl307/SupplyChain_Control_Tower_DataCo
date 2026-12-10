@@ -280,13 +280,15 @@ class Stage6CloudUITests(unittest.TestCase):
         provider_patch = patch.object(copilot_view, "CloudOpenAIProvider", side_effect=factory)
         provider_patch.start()
         self.addCleanup(provider_patch.stop)
-        self.app = AppTest.from_file("dashboard/scenario_planning_app.py", default_timeout=60).run()
+        self.app = AppTest.from_file("dashboard/scenario_planning_app.py", default_timeout=60)
+        self.app.session_state["ui_locale"] = "en"  # default UI language is zh-TW (Owner 2026-12-03); texts below are English
+        self.app.run()
 
     # Stage 7 WP7.5 (Owner decision A, 2026-12-01): with the real provider enabled the
     # Copilot uses the source-verified tool loop (see tests/test_stage7_copilot_real_ui.py).
     # These UI tests now assert that the superseded single-turn path is not used.
     def _unlock_and_prepare(self):
-        self.app.button_group(key="ui_workspace").set_value("copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("overview").run()  # Copilot is part of Overview (Owner decision 2026-12-03)
         self.assertFalse(any(button.key.startswith("copilot_ask") for button in self.app.button))
         self.app.text_input(key="copilot_ai_password").set_value("fake-password")
         self.app.button(key="FormSubmitter:copilot_ai_access-Unlock AI preview").click().run()

@@ -58,7 +58,8 @@ class FriendlyMessageTests(unittest.TestCase):
 
     def test_unknown_rule_keeps_the_generic_message(self):
         message = self.message("ANSWER_REJECTED", "EX_FACT_VALUE_MISMATCH")
-        self.assertTrue(message.startswith("Could not produce a source-verified answer"))
+        # Generic text reworded in plain language in 875150a (UI/UX plan 10.x); still no rule-specific prefix.
+        self.assertTrue(message.startswith("Could not give an answer with checked sources"))
         self.assertNotIn("ref:", self.message("ACCESS_DENIED", "EX_PERIOD_MISMATCH"))
 
 

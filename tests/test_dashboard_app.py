@@ -18,6 +18,29 @@ from dashboard.scenario_planning_app import (
 ROOT = Path(__file__).parents[1]
 
 
+def as_displayed(frame: pd.DataFrame) -> pd.DataFrame:
+    """The display copy the app shows for a published table (UI/UX U1, Owner request 2026-12-03).
+
+    Display-only changes in dashboard.scenario_planning_app._display_dataframe: scenario names and
+    risk texts in the interface language, midnight date strings as dates. Other values are unchanged.
+    """
+    from dashboard import risk_text, ui_shell
+    from dashboard.i18n import localize
+
+    view = frame.copy(deep=True)
+    for column in view.columns:
+        name = str(column)
+        if ui_shell.is_date_column(name) and view[column].dtype == object:
+            view[column] = view[column].map(lambda v: v[:-9] if isinstance(v, str) and v.endswith(" 00:00:00") else v)
+        if name == "Scenario" or name.endswith("_Scenario"):
+            view[column] = view[column].map(lambda v: v if pd.isna(v) else ui_shell.scenario_label(v))
+        if name in ("Risk_Reason", "Risk_Signals"):
+            view[column] = view[column].map(risk_text.translate)
+        if name.startswith("Risk_Category"):
+            view[column] = view[column].map(lambda v: v if pd.isna(v) else localize(v))
+    return view
+
+
 @unittest.skipUnless(all((ROOT / "data/processed" / name).is_file() for name in ["performance_result.csv", "allocation_result.csv", "scenario_snapshot.csv"]), "optional legacy reference dashboard artifacts unavailable")
 class DashboardIntegrationTests(unittest.TestCase):
     @classmethod
@@ -84,12 +107,25 @@ class InvestigationAppTests(unittest.TestCase):
             paths = run_csv_planning(config, inputs_dir=directory, output_root=cls.temporary.name)
             cls.runs[mode] = paths["run_manifest"].parent
 
+    def setUp(self):
+        from unittest.mock import patch
+
+        # The default UI language is zh-TW since 2026-12-03 and display tables translate scenario
+        # names and risk texts (display copies only). Compare in English, where the displayed
+        # evidence equals the published rows; the patched default keeps AppTest's own format_func
+        # calls, made outside a script run, in English too.
+        patcher = patch("dashboard.i18n.DEFAULT_LOCALE", "en")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def open_run(self, directory):
         from streamlit.testing.v1 import AppTest
 
         from tests.ui_nav import load_run
 
-        app = AppTest.from_file(str(ROOT / "dashboard/scenario_planning_app.py"), default_timeout=60).run()
+        app = AppTest.from_file(str(ROOT / "dashboard/scenario_planning_app.py"), default_timeout=60)
+        app.session_state["ui_locale"] = "en"
+        app.run()
         load_run(app, directory, "risks")   # UI/UX U1: investigation lives on the Risks page
         self.assertFalse(app.exception)
         return app
@@ -121,7 +157,7 @@ class InvestigationAppTests(unittest.TestCase):
                             expected = investigation_views(tables["allocation"], tables["pools"], **key)
                             frames = [item.value for item in app.dataframe]
                             for name in ["selected_week", "shared_capacity", "adjacent_weeks", "allocation_peers"]:
-                                self.assertTrue(any(frame.reset_index(drop=True).equals(expected[name].reset_index(drop=True))
+                                self.assertTrue(any(frame.reset_index(drop=True).equals(as_displayed(expected[name]).reset_index(drop=True))
                                                     for frame in frames), (mode, scenario, week_index, name))
                             self.assertIn("Download selected_week investigation evidence",
                                           [item.label for item in app.get("download_button")])

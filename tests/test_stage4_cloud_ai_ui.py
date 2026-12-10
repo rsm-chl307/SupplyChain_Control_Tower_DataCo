@@ -27,10 +27,12 @@ class Stage4CloudAITests(unittest.TestCase):
         setting_patch = patch.object(copilot_view, "ai_settings", return_value=settings)
         setting_patch.start()
         self.addCleanup(setting_patch.stop)
-        self.app = AppTest.from_file(APP, default_timeout=60).run()
+        self.app = AppTest.from_file(APP, default_timeout=60)
+        self.app.session_state["ui_locale"] = "en"  # default UI language is zh-TW (Owner 2026-12-03); texts below are English
+        self.app.run()
 
     def _enter(self):
-        self.app.button_group(key="ui_workspace").set_value("copilot").run()
+        self.app.button_group(key="ui_workspace").set_value("overview").run()  # Copilot is part of Overview (Owner decision 2026-12-03)
         self.assertFalse(self.app.exception)
 
     def _submit(self, password):
@@ -77,8 +79,10 @@ class Stage4CloudAITests(unittest.TestCase):
         self.assertFalse(any(button.key == "copilot_ask" for button in self.app.button))
         self.assertNotIn("incorrect", repr(self.app.session_state))
         # A fresh browser session is not authenticated either.
-        fresh = AppTest.from_file(APP, default_timeout=60).run()
-        fresh.button_group(key="ui_workspace").set_value("copilot").run()
+        fresh = AppTest.from_file(APP, default_timeout=60)
+        fresh.session_state["ui_locale"] = "en"  # default UI language is zh-TW (Owner 2026-12-03); texts below are English
+        fresh.run()
+        fresh.button_group(key="ui_workspace").set_value("overview").run()  # Copilot is part of Overview (Owner decision 2026-12-03)
         self.assertFalse(any(button.key == "copilot_start" for button in fresh.button))
 
     def test_missing_config_and_session_expiration(self):

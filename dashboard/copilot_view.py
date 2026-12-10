@@ -596,7 +596,10 @@ def _render_structured_answer(answer, labels: dict | None = None) -> None:
 
 def _ai_access() -> bool:
     now = time.time()
-    if ai_access_authorized(st.session_state, ai_settings(), now=now):
+    # Secrets are read only once this session holds an unlock grant (ai_settings: "only after a user submits the
+    # password"). Without a grant the check is False anyway; skipping the read keeps the planning pages, which
+    # show the Copilot panel since the UI redesign, from touching Cloud Secrets (test_stage8_local_runtime).
+    if '_ai_access_grant' in st.session_state and ai_access_authorized(st.session_state, ai_settings(), now=now):
         return True
     if any(key in st.session_state for key in ('copilot_harness', 'copilot_chat', 'copilot_result')):
         _clear_expired_ai_context()

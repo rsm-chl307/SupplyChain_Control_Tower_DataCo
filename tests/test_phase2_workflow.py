@@ -123,15 +123,24 @@ class WorkflowTests(unittest.TestCase):
     def test_global_language_round_trip_and_model_labels_keep_machine_values(self):
         from dashboard.scenario_planning_app import _planning_model_label, _planning_model_help
         from dashboard.i18n import t
+        # Commit 875150a (Owner request 2026-12-03): zh-TW is the default language and the language
+        # menu always shows its "語言選單/Select Language" placeholder; the choice lives in ui_locale.
         selector = self.app.selectbox(key='ui_language_request')
-        self.assertEqual(selector.value, 'en')
+        self.assertIsNone(selector.value)
+        self.assertEqual(self.app.session_state['ui_locale'] if 'ui_locale' in self.app.session_state
+                         else 'zh-TW', 'zh-TW')
+        self.form_locale('en')
+        self.assertEqual(self.app.session_state['ui_locale'], 'en')
+        self.assertIsNone(self.app.selectbox(key='ui_language_request').value)
+        self.assertIn('Plan overview', self.texts())
         self.form_locale('zh-TW')
         self.assertEqual(self.app.session_state['ui_locale'], 'zh-TW')
         self.assertIn('計畫總覽', self.texts())
         self.assertEqual(_planning_model_label('Sequential workload', 'zh-TW'), '連續週次規劃')
         self.assertEqual(_planning_model_label('Legacy independent weeks', 'zh-TW'), '單週獨立分析')
-        self.assertIn('carrying ending inventory and unfulfilled orders', _planning_model_help('Sequential workload'))
-        self.assertIn('each week separately', _planning_model_help('Legacy independent weeks'))
+        with patch('dashboard.i18n.DEFAULT_LOCALE', 'en'):   # helper uses the session locale; English text here
+            self.assertIn('carrying ending inventory and unfulfilled orders', _planning_model_help('Sequential workload'))
+            self.assertIn('each week separately', _planning_model_help('Legacy independent weeks'))
         self.assertEqual(t('model.sequential.label', locale='en'), 'Sequential weekly planning')
         go(self.app, 'data')
         self.assertEqual(self.app.selectbox(key='ui_planning_model').value, 'Sequential workload')

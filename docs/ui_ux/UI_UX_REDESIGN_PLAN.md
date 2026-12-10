@@ -283,7 +283,24 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (Copilot coverage redesign P3: Sources panel, what-if range message):** main `c710765`, Demo `49a5455` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
 - **Release (Copilot live-evaluation fixes: C1 full Brief and sort, plant-week and product-plant data, what-if plant impact, number-entity binding, CJK alias display):** main `5532434`, Demo `28cca83` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
 - **Release (Copilot re-run follow-up fixes: ordered respectively check, weekly utilization hint, lenient sort arguments, cached scenario Briefs):** main `dc8c6a0`, Demo `deca706` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
-- **Release (Copilot wrong-decline fixes: product-week and weekly-trend data, data map, what-if for hypothetical demand, list markers):** main `0619972`, Demo `7c720ad` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (Copilot wrong-decline fixes: product-week and weekly-trend data, data map, what-if for hypothetical demand, list markers):** main `0619972`, Demo `7c720ad` (93 files; fresh-clone manifest check: 0 mismatches). Owner rebooted 2026-12-10.
+- **Test suite brought up to the redesigned UI (2026-12-10):**
+  - 52 outdated UI tests were updated, with no test deleted. The causes:
+    - The Copilot page was merged into the Overview (2026-12-03).
+    - zh-TW is the default locale, and the language menu shows a placeholder.
+    - Labels were rewritten in plain language (`875150a`).
+    - Copilot what-if takes plant codes `PLT-n` (`6a9f738`).
+    - The Buyer has the same tool access as the Planner (Q12 option A, `9ae440a`).
+    - Facts cite only source and field (Coverage Q5).
+  - **Bug fixed:** the Overview read AI Secrets on every page load while Copilot was still locked. The cause: since
+    the Copilot panel moved onto the Overview, `_ai_access` resolved `ai_settings()` before any password was
+    submitted. This broke the rule that Secrets are not read until a password is accepted. `_ai_access` now reads
+    Secrets only when the session holds an unlock grant. Without a grant the result was already "not authorized",
+    so behavior is unchanged.
+  - Covered by `test_stage8_local_runtime` and `test_ui_overview_copilot`. Both fail without the fix.
+  - Full suite 1,202 tests: 0 failures when each module runs alone. Under 8-way parallel load, one cold scenario
+    Brief build can hit the 20 s tool timeout.
+  - Demo release of the fix: after the 18-conversation live run finishes.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 

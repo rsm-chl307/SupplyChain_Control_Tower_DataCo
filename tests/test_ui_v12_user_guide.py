@@ -106,8 +106,12 @@ class UserGuideAppTests(unittest.TestCase):
         self.app.selectbox(key="ui_planning_model").set_value("Legacy independent weeks").run()
         run_button = self.app.button(key="ui_run_controls_button_7")
         self.assertTrue(run_button.disabled)
-        self.assertTrue(any("output folder" in str(item.value).lower()
-                            for item in self.app.warning))
+        # The warning text comes from the catalog in the interface language (default zh-TW since 2026-12-03).
+        from dashboard.i18n import SUPPORTED, t
+        from dashboard.scenario_planning_app import PROCESSED_ROOT
+        output_dir = PROCESSED_ROOT / "scenario_runs" / "20170101_20171231"
+        expected = {t("ui.run_controls.output_exists", locale=locale, path=output_dir) for locale in SUPPORTED}
+        self.assertTrue(any(str(item.value) in expected for item in self.app.warning))
 
 
 class PlanningCopyTests(unittest.TestCase):

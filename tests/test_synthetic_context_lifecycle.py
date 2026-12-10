@@ -22,9 +22,12 @@ class SyntheticLifecycleTests(unittest.TestCase):
         settings = {'AI_ACCESS_SALT_HEX': salt.hex(),
                     'AI_ACCESS_SCRYPT_HEX': password_verifier('offline-test-password-only', salt).hex()}
         with patch.object(copilot_view, 'ai_settings', return_value=settings):
-            app = AppTest.from_file(str(ROOT / 'dashboard/scenario_planning_app.py'), default_timeout=60).run()
-            app.button_group(key='ui_workspace').set_value('copilot').run()
-            app.text_input[0].set_value('offline-test-password-only')
+            app = AppTest.from_file(str(ROOT / 'dashboard/scenario_planning_app.py'), default_timeout=60)
+            # UI redesign: the Copilot panel is on the Overview start page (no Copilot page) and
+            # zh-TW is the default language; the English submit label is used here.
+            app.session_state['ui_locale'] = 'en'
+            app.run()
+            app.text_input(key='copilot_ai_password').set_value('offline-test-password-only')
             app.button(key='FormSubmitter:copilot_ai_access-Unlock AI preview').click().run()
             app.button(key='copilot_start').click().run()
             self.assertFalse(app.exception)

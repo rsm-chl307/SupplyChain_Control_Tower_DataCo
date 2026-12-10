@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -14,8 +15,18 @@ APP = ROOT / "dashboard" / "scenario_planning_app.py"
 
 
 class DashboardUploadWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        # The default UI language is zh-TW since 2026-12-03; these checks use the English texts
+        # (form submit keys are derived from button labels). Patching the default also keeps
+        # AppTest's own format_func calls, made outside a script run, in English.
+        patcher = patch("dashboard.i18n.DEFAULT_LOCALE", "en")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def app_with_user_example(self):
-        app = AppTest.from_file(str(APP), default_timeout=60).run()
+        app = AppTest.from_file(str(APP), default_timeout=60)
+        app.session_state["ui_locale"] = "en"
+        app.run()
         go(app, "data")   # UI/UX U1: uploads live on the Data page
         filenames = {
             "products": "products.csv",

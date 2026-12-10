@@ -29,6 +29,10 @@ if APP.is_symlink():
     raise AssertionError('P4 Dashboard entrypoint cannot be a symlink')
 
 
+# Owner approval form submit key (button label reworded in commit 875150a).
+OWNER_SUBMIT = 'FormSubmitter:copilot_owner_form-' + copilot_view.LABELS['approve'][0]
+
+
 class CopilotUITests(unittest.TestCase):
     def setUp(self):
         from streamlit.testing.v1 import AppTest
@@ -41,13 +45,15 @@ class CopilotUITests(unittest.TestCase):
         settings_patch = patch.object(copilot_view, 'ai_settings', return_value=fake_settings)
         settings_patch.start()
         self.addCleanup(settings_patch.stop)
-        self.app = AppTest.from_file(str(APP), default_timeout=60).run()
+        self.app = AppTest.from_file(str(APP), default_timeout=60)
+        self.app.session_state["ui_locale"] = "en"  # default UI language is zh-TW (Owner 2026-12-03); texts below are English
+        self.app.run()
         self.assertFalse(self.app.exception)
 
     def enter(self):
-        self.app.button_group(key='ui_workspace').set_value('copilot').run()
+        self.app.button_group(key='ui_workspace').set_value('overview').run()  # Copilot is part of Overview (Owner decision 2026-12-03)
         if '_ai_access_until' not in self.app.session_state:
-            self.app.text_input[0].set_value('offline-test-password-only')
+            self.app.text_input(key='copilot_ai_password').set_value('offline-test-password-only')
             self.app.button(key='FormSubmitter:copilot_ai_access-Unlock AI preview').click().run()
         self.assertFalse(self.app.exception)
 
@@ -96,14 +102,16 @@ class CopilotUITests(unittest.TestCase):
         self.app.run()
         self.assertFalse(self.app.exception)
         self.assertFalse(any('Validated advisory preview' in x.value for x in self.app.success))
-        self.assertTrue(any('Fake response failed validation' in x.value for x in self.app.error))
+        # Label reworded in the UI/UX localization pass (commit 875150a); English text from the catalog.
+        self.assertTrue(any(copilot_view.LABELS['invalid'][0] in x.value for x in self.app.error))
 
     def test_human_review_result_never_renders_advisory(self):
         self.prepare()
         self.app.session_state['copilot_result'] = ResponseOutcome('HUMAN_REVIEW_REQUIRED', reason='test')
         self.app.run()
         self.assertFalse(any('Validated advisory preview' in x.value for x in self.app.success))
-        self.assertTrue(any('requires human review' in x.value for x in self.app.warning))
+        # Label reworded in the UI/UX localization pass (commit 875150a); English text from the catalog.
+        self.assertTrue(any(copilot_view.LABELS['review_required'][0] in x.value for x in self.app.warning))
 
     def test_synthetic_scenario_change_clears_brief_and_approval(self):
         self.prepare()
@@ -125,7 +133,7 @@ class CopilotUITests(unittest.TestCase):
         with patch.dict(os.environ, {'COPILOT_LOCAL_OWNER_MODE': '1',
                                      'STREAMLIT_SHARING_MODE': 'cloud'}, clear=True):
             self.assertIsNone(local_owner_gate())
-        self.assertFalse(any('Approve exact request' in b.label for b in self.app.button))
+        self.assertFalse(any(copilot_view.LABELS['approve'][0] in b.label for b in self.app.button))
 
     def test_local_owner_explicit_approval_and_stale_digest(self):
         tmp = tempfile.TemporaryDirectory()
@@ -143,10 +151,10 @@ class CopilotUITests(unittest.TestCase):
             self.app.run()
             self.assertNotIn('copilot_approval_ref', self.app.session_state)
             self.app.text_input(key='copilot_owner_password').set_value('shared-demo-password')
-            self.app.button(key='FormSubmitter:copilot_owner_form-Approve exact request').click().run()
+            self.app.button(key=OWNER_SUBMIT).click().run()
             self.assertNotIn('copilot_approval_ref', self.app.session_state)
             self.app.text_input(key='copilot_owner_password').set_value('owner-only-test-password')
-            self.app.button(key='FormSubmitter:copilot_owner_form-Approve exact request').click().run()
+            self.app.button(key=OWNER_SUBMIT).click().run()
             ref = self.app.session_state['copilot_approval_ref']
             self.assertIsNotNone(LocalExecutionGate(env['COPILOT_LEDGER_PATH'], verifier).ledger.approvals.get(ref))
             with patch.dict(os.environ, {'COPILOT_OFFLINE_TEST_SNAPSHOT': 'changed-test-snapshot'}):
@@ -178,7 +186,7 @@ class CopilotUITests(unittest.TestCase):
             gate.ledger.transition(CAMPAIGN_ID, 'IN_PROGRESS', 'UNKNOWN')
             self.app.run()
             self.assertFalse(self.app.exception)
-            self.assertTrue(any('Durable ledger status: UNKNOWN' in x.value for x in self.app.caption))
+            self.assertTrue(any(copilot_view.LABELS['ledger'][0] + ': UNKNOWN' in x.value for x in self.app.caption))
             self.assertNotIn('copilot_approval_ref', self.app.session_state)
 
     def test_public_bind_cannot_enable_local_owner_controls(self):

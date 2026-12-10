@@ -15,8 +15,22 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'dashboard/scenario_planning_app.py'
 
 
+def use_english(test):
+    """Run the app in English (the default UI language is zh-TW since 2026-12-03).
+
+    The session locale drives the app; the patched default keeps AppTest's own
+    format_func calls (made outside a script run) in the same language.
+    """
+    patcher = patch('dashboard.i18n.DEFAULT_LOCALE', 'en')
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class CandidateSelectionSyncTests(unittest.TestCase):
     """Exercise only WP2 selectors; no planning, artifacts or Run creation."""
+
+    def setUp(self):
+        use_english(self)
 
     def open_selectors(self):
         app = AppTest.from_string('''
@@ -29,7 +43,9 @@ manifest = {"Run_ID": "selector-test", "Configuration": {"scenarios": [
 ]}}
 with patch("src.comparison_io.load_comparison_input", side_effect=ValueError("Selector-only test")):
     _scenario_tradeoff_analysis(Path("unused-selector-test"), manifest)
-''', default_timeout=30).run()
+''', default_timeout=30)
+        app.session_state['ui_locale'] = 'en'
+        app.run()
         self.assertFalse(app.exception)
         return app
 
@@ -82,8 +98,13 @@ class ComparisonDashboardTests(unittest.TestCase):
         paths = run_csv_planning(config, inputs_dir=folder, output_root=cls.temp.name)
         cls.policy_run = paths['run_manifest'].parent
 
+    def setUp(self):
+        use_english(self)
+
     def open_run(self, directory):
-        app = AppTest.from_file(str(APP), default_timeout=60).run()
+        app = AppTest.from_file(str(APP), default_timeout=60)
+        app.session_state['ui_locale'] = 'en'
+        app.run()
         load_run(app, directory, 'scenarios')   # UI/UX U1: Data page → Scenarios page
         self.assertFalse(app.exception)
         return app
