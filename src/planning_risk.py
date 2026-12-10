@@ -234,6 +234,21 @@ def plant_week_utilization(capacity_pools: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+def product_week_detail(allocation: pd.DataFrame) -> pd.DataFrame:
+    """Each product-week allocation row with the product name (Copilot Brief, Owner decision 2026-12-10).
+
+    The engine's own row values (demand, delivered, short, inventory, backlog, allocated workload and allocation
+    order); only ``Product Name`` is also given as ``Product_Name``. Rows keep the input order.
+    """
+    required = ["Scenario", "Plant_ID", "Product Card Id", "Product Name", "Order_Date", "Scenario_Qualified_Demand",
+                "Fulfilled_Current_Qty", "Current_Unfulfilled_Qty", "Ending_Inventory", "Ending_Backlog",
+                "Allocated_Workload", "Unmet_Workload", "Allocation_Order"]
+    _require_columns(allocation, required, "allocation")
+    result = allocation.copy()
+    result["Product_Name"] = result["Product Name"]
+    return result
+
+
 def product_plant_map(allocation: pd.DataFrame) -> pd.DataFrame:
     """One row per product of a scenario: its plant, name and Planning_Priority (Copilot Brief, 2026-12-10).
 

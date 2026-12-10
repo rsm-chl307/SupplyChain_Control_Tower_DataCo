@@ -16,10 +16,10 @@ def _kept(brief: dict, section: str, kind: str) -> list[dict]:
 class ProblemRowsFirstTests(unittest.TestCase):
     def test_ordering_is_stable_and_keeps_summary_rows_first(self):
         rows = [("terminal", {}, "a", "", 0, None, "", ()),
-                ("inventory", {"Ending_Backlog": 0}, "a", "", 1, None, "", ()),
-                ("inventory", {"Ending_Backlog": 5}, "a", "", 2, None, "", ()),
-                ("inventory", {"Ending_Backlog": 0}, "a", "", 3, None, "", ()),
-                ("inventory", {"Ending_Backlog": 9}, "a", "", 4, None, "", ())]
+                ("product_week", {"Ending_Backlog": 0}, "a", "", 1, None, "", ()),
+                ("product_week", {"Ending_Backlog": 5}, "a", "", 2, None, "", ()),
+                ("product_week", {"Ending_Backlog": 0}, "a", "", 3, None, "", ()),
+                ("product_week", {"Ending_Backlog": 9}, "a", "", 4, None, "", ())]
         self.assertEqual([c[4] for c in builder._problem_rows_first("inventory_analysis", rows)], [0, 4, 2, 1, 3])
         checks = [("quality", {}, "", "", 0, None, "", ()), ("check", {"Passed": True}, "", "", 1, None, "", ()),
                   ("check", {"Passed": False}, "", "", 2, None, "", ()), ("source", {}, "", "", 3, None, "", ())]
@@ -34,7 +34,7 @@ class ProblemRowsFirstTests(unittest.TestCase):
         finally:
             harness.close()
         self.assertEqual(json.dumps(first, sort_keys=True), json.dumps(again, sort_keys=True))  # Deterministic.
-        inventory = _kept(first, "inventory_analysis", "inventory")
+        inventory = _kept(first, "inventory_analysis", "product_week")
         backlogs = [v["Ending_Backlog"] for v in inventory]
         self.assertEqual(backlogs, sorted(backlogs, reverse=True))
         self.assertGreater(sum(b > 0 for b in backlogs), 20)  # Was 0 of 23 before option B.

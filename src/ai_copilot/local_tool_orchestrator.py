@@ -515,7 +515,7 @@ def _derived_candidates(cited: list[tuple[str, str, float]]) -> list[_Candidate]
     """Results of one allowed operation on facts cited in the same segment (plan §2.1)."""
     found: list[_Candidate] = []
     usable = [(ref, field, value) for ref, field, value in cited
-              if field in METRICS and METRICS[field].unit != "PRIORITY"]
+              if field in METRICS and METRICS[field].unit not in ("PRIORITY", "ORDER")]
     for i, (ra, fa, a) in enumerate(usable):
         for j, (rb, fb, b) in enumerate(usable):
             if i == j:
@@ -589,7 +589,7 @@ def _group_candidates(cited_facts: list[tuple[str, dict]]) -> list[_Candidate]:
         for ref in refs:
             for field, value in records[ref].items():
                 number = _num(value)
-                if (number is not None and field in METRICS and METRICS[field].unit != "PRIORITY"):
+                if (number is not None and field in METRICS and METRICS[field].unit not in ("PRIORITY", "ORDER")):
                     out.setdefault(field, []).append(number)
         return out
 
@@ -696,7 +696,7 @@ def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
     bounds = [0] + [m.end() for m in _CLAUSE_BREAK.finditer(text)] + [len(text)]
     previous_list: list[str] = []
     for start, end in zip(bounds, bounds[1:]):
-        clause = text[start:end].replace("\uff05", "%")
+        clause = strip_list_markers(text[start:end].replace("\uff05", "%"))
         mentions = _clause_mentions(clause, names)
         product_order = _ordered_products(clause, names)
         if not any(mentions.values()):
@@ -743,6 +743,17 @@ def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
     return []
 
 
+# List markers ("1. ", "2) ", "（3）", "#4 ") at the start of a line or after a list separator only number the
+# items; they are not values (RB03.1 "top 10 lowest fill rate products" failed closed on them). A marker is at
+# most two digits and is never followed by another digit, so "1.5" or "12.3%" stays a number.
+_LIST_MARKER = re.compile(r"(?:(?<=^)|(?<=[\n；;：:]))(\s*)(?:#|[(（])?[1-9][0-9]?[.)）、](?![0-9])")
+
+
+def strip_list_markers(text: str) -> str:
+    """``text`` with item-numbering markers replaced by a space (see _LIST_MARKER)."""
+    return _LIST_MARKER.sub(lambda m: m.group(1) + " ", text)
+
+
 def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
                             implicit: list[tuple[str, str, float]],
                             question_values: list[float], identifiers: set[str],
@@ -753,7 +764,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
     notes: list[str] = []
     if any(char.isdigit() and char not in "0123456789" for char in text):
         return ["DERIVED_NUMBER_UNVERIFIED"], notes
-    text = text.replace("\uff05", "%")
+    text = strip_list_markers(text.replace("\uff05", "%"))
     quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
     derived = _derived_candidates(cited) + list(group or ())
     for token in _number_tokens(text):

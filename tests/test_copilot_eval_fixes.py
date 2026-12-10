@@ -53,10 +53,10 @@ class FullBriefTests(unittest.TestCase):
         self.assertEqual([r["values"]["Plant_Week_Capacity_Utilization"] for r in low["records"]], p3[:2])
         self.assertEqual(low["records"][0]["values"]["Order_Date"], "2017-04-23")  # RP10.2: lowest P3 week
         high = self.read(section="inventory_analysis", sort_by="Ending_Backlog", limit=3)
-        self.assertEqual({r["kind"] for r in high["records"]}, {"inventory"})  # Summary row left out.
+        self.assertEqual({r["kind"] for r in high["records"]}, {"product_week"})  # Summary row left out.
         backlogs = [r["values"]["Ending_Backlog"] for r in high["records"]]
         everything = sorted((r["values"]["Ending_Backlog"] for r in self.brief["inventory_analysis"]["records"]
-                             if r["kind"] == "inventory"), reverse=True)
+                             if r["kind"] == "product_week"), reverse=True)
         self.assertEqual(backlogs, everything[:3])
 
     def test_filters_reach_every_product_week(self):
@@ -94,6 +94,29 @@ class FullBriefTests(unittest.TestCase):
         self.assertEqual(first["records"], second["records"])
         self.assertEqual(second["scenario_id"], "Capacity_Disruption")
 
+    def test_product_week_weekly_trend_and_plant_week_products(self):
+        # RB08.1, RB09.1 / RP11.1 and RP04.3 truths (re-run follow-up).
+        week = self.read(section="inventory_analysis", product_id="Hiking Boot", week="2017-02-05")["records"][0]
+        values = week["values"]
+        self.assertEqual(week["kind"], "product_week")
+        self.assertEqual((values["Scenario_Qualified_Demand"], values["Fulfilled_Current_Qty"]), (17.0, 13.28))
+        self.assertAlmostEqual(values["Current_Unfulfilled_Qty"], 3.72)
+        weekly = {r["values"]["Order_Date"]: r["values"] for r in self.read(section="service_analysis")["records"]
+                  if r["kind"] == "service_week"}
+        self.assertEqual(len(weekly), 16)
+        self.assertAlmostEqual(weekly["2017-01-29"]["Ending_Backlog"], 44.36)
+        self.assertEqual(weekly["2017-01-08"]["Ending_Inventory"], 155.0)
+        users = self.read(section="risk_analysis", plant_id="PLT-1", week="2017-04-23",
+                          sort_by="Product_Allocated_Workload", limit=4)["records"]
+        self.assertEqual([r["values"]["Product_Allocated_Workload"] for r in users], [94.5, 85.5, 84.0, 30.0])
+
+    def test_what_if_description_says_demand_applies_everywhere(self):
+        from src.ai_copilot.local_tool_contracts import local_tool_definitions
+        tools = local_tool_definitions("PLANNER", (("PLT-1", "P1"),), copilot=True)
+        what_if = next(t for t in tools if t["name"] == "simulate_synthetic_what_if")
+        self.assertIn("applies to every product at every plant", what_if["description"])
+        self.assertIn("not a forecast", what_if["description"])
+
     def test_plant_week_utilization_and_product_plant_map(self):
         for record in self.brief["capacity_analysis"]["records"]:
             if record["kind"] == "plant_week":
@@ -130,6 +153,16 @@ class HistoryTests(unittest.TestCase):
                                  summary="", executions=(execution,))
         self.assertTrue(_history_summary(answer).startswith(
             "[What-if run: plant_id PLT-1, demand_multiplier 1.2, capacity_multiplier 1.0]"))
+
+
+class ListMarkerTests(unittest.TestCase):
+    def test_list_markers_are_not_values(self):
+        from src.ai_copilot.local_tool_orchestrator import strip_list_markers
+        self.assertEqual(strip_list_markers("1. Kids Sandal 16.2%\n2. Thermal 17.9%"),
+                         "  Kids Sandal 16.2%\n  Thermal 17.9%")
+        self.assertEqual(strip_list_markers("Top: 1) A 12.3%; 10) B 1.5"), "Top:   A 12.3%;   B 1.5")
+        for text in ("12 units at P1", "1.5 units", "Total 12.", "496.3 EqWU"):
+            self.assertEqual(strip_list_markers(text), text)
 
 
 class EntityBindingTests(unittest.TestCase):

@@ -6,7 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
-from src.planning_risk import plant_bottleneck_summary,plant_week_utilization,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -62,7 +62,7 @@ def _problem_rows_first(section,candidates):
     unmet workload (largest first), and failed data checks. risk_analysis already follows the engine's risk order. Summary rows keep their leading position; ties keep the source order, so
     the selection stays deterministic. Values and source_ref indexes are unchanged.
     """
-    keys={'inventory_analysis':('inventory',lambda r:(-_number(r,'Ending_Backlog'),-_number(r,'Ending_Horizon_Backlog'))),
+    keys={'inventory_analysis':('product_week',lambda r:(-_number(r,'Ending_Backlog'),-_number(r,'Ending_Horizon_Backlog'))),
           'capacity_analysis':('plant_week',lambda r:(not bool(r.get('Workload_Shortage')),-_number(r,'Unmet_Workload'),
                                                 _number(r,'Remaining_Workload_Capacity'))),
           'data_quality':('check',lambda r:(r.get('Passed') is not False,))}
@@ -218,9 +218,18 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     else:
         frame('capacity_analysis','pool',pools,'capacity_pools','Scenario × Plant × Week')
     frame('service_analysis','service',summary,'performance_result','Scenario')
-    frame('service_analysis','service',perf.loc[perf.Aggregation_Level.eq('Scenario × Week')],'performance_result','Scenario × Week')
+    weekly=perf.loc[perf.Aggregation_Level.eq('Scenario × Week')]
+    # Copilot (2026-12-10 re-run follow-up): weekly rows also carry the week's ending inventory and backlog, and
+    # product-week rows carry demand, delivered and short quantities and the allocation order.
+    frame('service_analysis','service_week' if profile=='copilot' else 'service',weekly,'performance_result','Scenario × Week')
     frame('inventory_analysis','terminal',summary,'performance_result','Scenario')
-    frame('inventory_analysis','inventory',selected,'allocation_result','Scenario × Plant × Product × Week')
+    if profile=='copilot':
+        detail=product_week_detail(selected).reset_index(drop=True)
+        source_rows['product_week']=len(detail)
+        for idx in range(len(detail)):
+            add('inventory_analysis','product_week',detail.iloc[idx],'product_week','Scenario × Plant × Product × Week',idx,None,'planning_risk',('allocation_result',))
+    else:
+        frame('inventory_analysis','inventory',selected,'allocation_result','Scenario × Plant × Product × Week')
     product=product_risk_ranking(selected).reset_index(drop=True)
     drivers=risk_driver_details(selected,pools).reset_index(drop=True)
     source_rows.update(product_risk=len(product),risk_driver=len(drivers))

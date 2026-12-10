@@ -127,7 +127,15 @@ METRICS = MappingProxyType({
     "Baseline_Ending_Backlog": _m("EA", "HORIZON_END", "Baseline ending backlog", "Baseline 期末積壓",
         "Product ending backlog in Baseline at the horizon end.", "Baseline 情境下該產品的期末積壓。"),
     "WhatIf_Ending_Backlog": _m("EA", "HORIZON_END", "what-if ending backlog", "模擬期末積壓",
-        "Product ending backlog in the what-if at the horizon end.", "模擬情境下該產品的期末積壓。"),    # Copilot plant summary and what-if plant impact (Owner decisions 2026-12-06 item F, 2026-12-10).
+        "Product ending backlog in the what-if at the horizon end.", "模擬情境下該產品的期末積壓。"),    # Copilot product-week rows (re-run follow-up 2026-12-10).
+    "Fulfilled_Backlog_Qty": _m("EA", "WEEK", "backlog delivered in the week", "當週補交的積壓量",
+        "Earlier backlog delivered in this week.", "本週補交的先前積壓數量。"),
+    "Current_Unfulfilled_Qty": _m("EA", "WEEK", "demand not delivered in its week", "當週未交量",
+        "This week's demand not delivered in this week.", "本週需求中未於本週交付的數量。"),
+    "Allocation_Order": _m("ORDER", "WEEK", "allocation order in the plant-week", "廠週內分配順序",
+        "Position of the product in the plant-week's capacity allocation (lowest is served first).",
+        "該產品在該廠週產能分配中的順序（數值最小者最先分配）。"),
+    # Copilot plant summary and what-if plant impact (Owner decisions 2026-12-06 item F, 2026-12-10).
     "Bottleneck_Weeks": _m("WEEKS", "HORIZON_TOTAL", "bottleneck weeks of the plant", "工廠瓶頸週數",
         "Weeks in which the plant had a capacity shortage.", "該工廠產能不足的週數。"),
     "Plant_Weeks": _m("WEEKS", "HORIZON_TOTAL", "plant weeks in the plan", "工廠週數",
@@ -152,6 +160,7 @@ UNIT_TEXT = MappingProxyType({
     "RATIO": ("ratio; multiply by 100 to show it as a percentage", "比率；乘以 100 即為百分比"),
     "WEEKS": ("count of plant-weeks", "廠週數（計數）"),
     "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
+    "ORDER": ("position in an order (first is served first)", "順序位置（越前面越先分配）"),
     "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),
     "RATIO_CHANGE": ("change of a ratio; multiply by 100 to show it in percentage points",
                      "比率的變化；乘以 100 即為百分點"),

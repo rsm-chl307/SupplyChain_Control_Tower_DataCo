@@ -177,7 +177,21 @@ _SELECT_DESCRIPTION = (" The section holds every row of the plan; one read retur
                        "rows are the true extremes. Use filters to read one product, plant or week completely. In "
                        "capacity_analysis, Capacity_Utilization is the per-plant horizon total (one row per plant); "
                        "for weeks use Plant_Week_Capacity_Utilization or Unmet_Workload, which rank plant-week rows.")
-_COPILOT_SECTION_NOTE = (" Sections: root_cause_evidence holds the investigation rows for a selected product, plant "
+_COPILOT_SECTION_NOTE = (" Where data is (re-run follow-up 2026-12-10): planning_summary = scenario totals, "
+                         "configuration and product_plant rows (which plant makes each product, name, priority); "
+                         "service_analysis = the scenario total and one service_week row per week (fulfillment rate, "
+                         "demand, delivered, and the week's total Ending_Inventory and Ending_Backlog, so use it for "
+                         "weekly trends of inventory or backlog); inventory_analysis = one product_week row per "
+                         "product and week (Scenario_Qualified_Demand, Fulfilled_Current_Qty delivered in the week, "
+                         "Current_Unfulfilled_Qty short in the week, Fulfilled_Backlog_Qty, Ending_Inventory, "
+                         "Ending_Backlog, Allocated_Workload, Allocation_Order within the plant-week): filter "
+                         "product_id and week for one product's week, or product_id alone for its weekly history; "
+                         "risk_analysis = one risk_detail row per product (risk rank, fill rate, backlog) and driver "
+                         "rows per product and plant-week (Product_Allocated_Workload: which products used a "
+                         "plant-week's capacity; filter plant_id and week); capacity_analysis = plant totals and "
+                         "plant_week rows. A week number such as 'week 6' counts plan weeks from the first week of "
+                         "planning_summary's planning_start_week; state the date you use."
+                         " Sections: root_cause_evidence holds the investigation rows for a selected product, plant "
                          "and week (empty when none was selected); scenario_comparison holds the comparison between "
                          "scenarios when one was prepared; data_quality holds input checks; system_limitations "
                          "holds the plan's assumptions, warnings and limitations.")
@@ -245,8 +259,13 @@ def _whatif_spec(plants: tuple[tuple[str, str], ...]) -> LocalToolSpec:
         raise LocalToolRejected("PLANTS_INVALID")
     base = _REGISTRY["simulate_synthetic_what_if"]
     mapping = "; ".join(f"{alias} is plant {raw}" for alias, raw in plants)
-    description = (base.description + " demand_multiplier 0.0 to 1.5 (1.0 = unchanged, 0.8 = demand down 20 %); "
-                   "capacity_multiplier 0.0 to 1.0 for the chosen plant." + " Plant codes: " + mapping + ".")
+    description = (base.description + " demand_multiplier 0.0 to 1.5 (1.0 = unchanged, 0.8 = demand down 20 %) "
+                   "applies to every product at every plant; capacity_multiplier 0.0 to 1.0 applies to the chosen "
+                   "plant only. For a demand-only change use any plant with capacity_multiplier 1.0; for demand and "
+                   "one plant's capacity together set both in one call. Use it for any hypothetical demand or "
+                   "capacity change the user describes ('if demand rises 20 %', 'sales expects +15 % next month', "
+                   "'can we cope'): the result replays the plan's weeks with the change; it is a simulation, not a "
+                   "forecast." + " Plant codes: " + mapping + ".")
     schema = _input({"plant_id": {"type": "string", "enum": [alias for alias, _ in plants]},
                      "demand_multiplier": {"type": "number", "minimum": WHATIF_DEMAND_BOUNDS[0],
                                            "maximum": WHATIF_DEMAND_BOUNDS[1]},

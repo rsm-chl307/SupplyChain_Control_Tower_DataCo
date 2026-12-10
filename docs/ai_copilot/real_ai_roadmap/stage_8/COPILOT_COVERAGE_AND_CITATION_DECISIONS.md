@@ -371,3 +371,35 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - **Released** 2026-12-10: main `dc8c6a0`, Demo `deca706` (93 files; fresh-clone manifest check 0 mismatches). Owner
   Reboot pending. Tests: Copilot/Brief modules show no new failures against the P3 baseline.
 
+### Fixes for the open wrong-decline categories (Owner request 2026-12-10, before the 18-conversation re-run)
+
+- **Product-week data (RB08.1, RB08.3, RP04.3).** The Copilot `inventory_analysis` rows are now `product_week`
+  records (`planning_risk.product_week_detail`), the engine's allocation row with the product name. Each record adds
+  the week's demand (`Scenario_Qualified_Demand`), delivered (`Fulfilled_Current_Qty`), short
+  (`Current_Unfulfilled_Qty`), backlog delivered (`Fulfilled_Backlog_Qty`), `Lost_Sales_Qty`, `Allocated_Workload`,
+  `Unmet_Workload` and `Allocation_Order`. The compact profile keeps `inventory`.
+- **Weekly trends (RB09.1, RP11.1).** Copilot weekly service rows are now `service_week` records. They add the
+  week's `Scenario_Qualified_Demand`, `Ending_Inventory`, `Ending_Backlog` and `Ending_Horizon_Backlog`, from the
+  published `performance_result` rows.
+- **Where the data is.** The Copilot tool description now lists what each section holds:
+  - the product-week history: `inventory_analysis` filtered by product;
+  - the products that used a plant-week's capacity: risk drivers filtered by plant and week, sorted by
+    `Product_Allocated_Workload`;
+  - weekly totals: `service_analysis`.
+
+  It also says to state the date used for a "week N" reference, counting plan weeks from the planning start week.
+- **Hypothetical demand changes (RP09.1–.2, RB06.1).** The what-if description and the answer instruction now say
+  that a hypothetical demand or capacity change is a what-if, not a forecast request:
+  - `demand_multiplier` applies to every product at every plant;
+  - for a demand-only change, use any plant with capacity ×1.0;
+  - when the question names a future period or only some products, answer PARTIAL.
+
+  Combined follow-ups ("and P1 −10 % at the same time", RP09.3) set both multipliers in one call and build on the
+  `[What-if run: …]` history.
+- **Numbered lists (RB03.1).** Item markers such as "1." or "2)" at a line start or after a list separator are no
+  longer checked as numbers. Ranks written in text are still checked.
+- New catalog entries: `Fulfilled_Backlog_Qty`, `Current_Unfulfilled_Qty` and `Allocation_Order`. The new unit ORDER
+  is excluded from arithmetic, like PRIORITY.
+- Not addressed: why RP09.1 failed closed with `EX_DERIVED_NUMBER_UNVERIFIED`. The rejected draft is not captured,
+  so the cause is unknown; the re-run will show whether it recurs.
+

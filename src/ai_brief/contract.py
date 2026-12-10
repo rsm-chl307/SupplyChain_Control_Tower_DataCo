@@ -71,6 +71,23 @@ KINDS={
          'Workload_Shortage':{'type':'boolean'}},
  'product_plant':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Product_Name':TEXT,'Plant_ID':ALIAS,
          'Planning_Priority':enum(1,2,3)},
+ # Copilot record profile only (Owner decision 2026-12-10, re-run follow-up): the product-week allocation row with
+ # demand, delivered and short quantities, workload and allocation order (planning_risk.product_week_detail), and
+ # the weekly scenario rows with their ending inventory and backlog (performance_result).
+ 'product_week':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Product Card Id':ALIAS,'Product_Name':TEXT,'Order_Date':DATE,
+         'Planning_Priority':enum(1,2,3),'Backlog_Policy':POLICY,'Quantity_Unit':TEXT,
+         **{k:NUMBER for k in ['Scenario_Qualified_Demand','Beginning_Inventory','Beginning_Backlog',
+                               'External_Receipts_Qty','Fulfilled_Current_Qty','Fulfilled_Backlog_Qty',
+                               'Current_Unfulfilled_Qty','Ending_Inventory','Ending_Backlog','Ending_Opening_Backlog',
+                               'Ending_Horizon_Backlog','Lost_Sales_Qty','Allocated_Workload','Unmet_Workload']},
+         'Allocation_Order':{'type':'integer','minimum':0,'maximum':1000000}},
+ 'service_week':{'Aggregation_Level':enum('Scenario × Week'),'Scenario':SCENARIO,'Order_Date':DATE,
+         'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
+         'Ratio_Zero_Policy':enum('UNDEFINED_WHEN_DENOMINATOR_ZERO'),
+         **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Demand_Fulfillment_Numerator','Demand_Fulfillment_Denominator',
+                               'Production_Coverage_Rate','Scenario_Qualified_Demand','Fulfilled_Current_Qty',
+                               'Fulfilled_Horizon_Backlog_Qty','Fulfilled_Opening_Backlog_Qty','Lost_Sales_Qty',
+                               'Ending_Inventory','Ending_Backlog','Ending_Horizon_Backlog']}},
  'capacity':{'Aggregation_Level':enum('Scenario'),'Scenario':SCENARIO,**{k:NUMBER for k in ['Capacity_Utilization','Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity','Bottleneck_Plant_Weeks']}},
  'service':{'Aggregation_Level':enum('Scenario','Scenario × Week'),'Scenario':SCENARIO,
          'Order_Date':{'anyOf':[DATE,{'type':'null'}]},'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
