@@ -368,4 +368,6 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   - Validated Briefs of other scenarios are cached per harness and Run, so comparisons do not hit the 20 s tool
     timeout twice.
 - Owner preference: later re-runs run first only the questions that did not meet the bar (`--only`).
+- **Released** 2026-12-10: main `dc8c6a0`, Demo `deca706` (93 files; fresh-clone manifest check 0 mismatches). Owner
+  Reboot pending. Tests: Copilot/Brief modules show no new failures against the P3 baseline.
 
