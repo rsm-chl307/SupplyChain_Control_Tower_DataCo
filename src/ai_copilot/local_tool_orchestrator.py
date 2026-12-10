@@ -500,7 +500,8 @@ def _quote_candidates(field: str, value: float, ref: str) -> list[_Candidate]:
     """A cited value as written, or a ratio as a rounded decimal or percentage."""
     unit = _unit(field)
     if not _is_ratio(unit):
-        return [_Candidate(value, False, -1)]
+        # Owner request 2026-12-10: a quantity may be written rounded to two decimals.
+        return [_Candidate(value, False, 2)]
     found = [_Candidate(value, False, 2), _Candidate(value * 100, True, 0),
              _Candidate(value * 100, False, 0)]
     if unit == "MULTIPLIER":

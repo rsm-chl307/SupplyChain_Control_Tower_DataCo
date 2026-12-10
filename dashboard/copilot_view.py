@@ -472,6 +472,16 @@ def _resolve_aliases(text: str, labels: dict) -> str:
     return _ALIAS_TOKEN.sub(lambda match: labels.get(match.group(0), match.group(0)), text) if labels else text
 
 
+# Owner request 2026-12-10: answer text shows at most two decimals. A bare decimal number with more decimals
+# (not part of a date, identifier or version) is rounded for display; validation already passed on the full value.
+_LONG_DECIMAL = re.compile(r"(?<![\w.\-/])(-?[0-9]+\.[0-9]{3,})(?![\w\-/]|\.[0-9A-Za-z])")
+
+
+def _two_decimals(text: str) -> str:
+    """Round bare numbers with three or more decimals to two decimals, keeping the rest of the text."""
+    return _LONG_DECIMAL.sub(lambda m: f"{float(m.group(1)):.2f}", text)
+
+
 def _render_structured_answer(answer, labels: dict | None = None) -> None:
     """Prose answer (Stage 8 v2): facts plain, interpretation prefixed with a text label
     (no italics, Owner request 2026-12-02), [n] fact markers,
@@ -493,7 +503,7 @@ def _render_structured_answer(answer, labels: dict | None = None) -> None:
     recommendations = []
     for segment in answer.segments:
         markers = ''.join('\\[' + str(i) + '\\]' for i in segment['fact_ids'])
-        text = _md(_resolve_aliases(segment['text'], labels))
+        text = _md(_resolve_aliases(_two_decimals(segment['text']), labels))
         if segment['type'] == 'RECOMMENDATION':
             recommendations.append(text + (' ' + markers if markers else ''))
         elif segment['type'] == 'INSIGHT':

@@ -43,6 +43,39 @@ COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':3,'capacity_analysi
                          'system_limitations':7}
 
 
+def _number(row,key):
+    """A finite float from a record row, or 0.0 when missing."""
+    try:
+        x=float(row.get(key))
+    except (TypeError,ValueError):
+        return 0.0
+    return x if x==x and x not in (float('inf'),float('-inf')) else 0.0
+
+
+def _problem_rows_first(section,candidates):
+    """Copilot profile only (Owner decision 2026-12-10, truncation option B).
+
+    Before the per-section row limit applies, the detail rows a planner or buyer is most likely to ask about
+    come first: inventory rows by ending backlog (largest first), capacity pools with a workload shortage by
+    unmet workload (largest first), and failed data checks. risk_analysis already follows the engine's risk order. Summary rows keep their leading position; ties keep the source order, so
+    the selection stays deterministic. Values and source_ref indexes are unchanged.
+    """
+    keys={'inventory_analysis':('inventory',lambda r:(-_number(r,'Ending_Backlog'),-_number(r,'Ending_Horizon_Backlog'))),
+          'capacity_analysis':('pool',lambda r:(not bool(r.get('Workload_Shortage')),-_number(r,'Unmet_Workload'),
+                                                _number(r,'Remaining_Workload_Capacity'))),
+          'data_quality':('check',lambda r:(r.get('Passed') is not False,))}
+    if section not in keys:
+        return candidates
+    kind,key=keys[section]
+    # Detail rows are sorted in place of the first one, so rows before and after them keep their position.
+    first=next((i for i,c in enumerate(candidates) if c[0]==kind),None)
+    if first is None:
+        return candidates
+    detail=sorted((c for c in candidates if c[0]==kind),key=lambda c:key(c[1]))  # sorted() is stable.
+    rest=[c for c in candidates if c[0]!=kind]
+    return rest[:first]+detail+rest[first:]
+
+
 def identifier_aliases(initial_state: pd.DataFrame, profile: str='compact') -> dict[str,str]:
     """Private aliases for raw plant and product identifiers.
 
@@ -210,6 +243,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
             limit=COPILOT_SECTION_RECORDS[section]
             if section=='risk_analysis':
                 candidates=[c for c in candidates if c[0]=='risk_detail']+[c for c in candidates if c[0]!='risk_detail']
+            candidates=_problem_rows_first(section,candidates)
         for kind,row,artifact,grain,index,pointer,definition,upstreams in candidates[:limit]:
             values={k:value(k,row.get(k)) for k in KINDS[kind]}
             states={k:('UNDEFINED_DENOMINATOR' if any(x in k for x in ['Rate','Utilization','Numerator','Denominator','Value','Delta']) else 'NOT_APPLICABLE' if k in ['Order_Date','Plant_ID'] else 'SOURCE_MISSING') for k,v in values.items() if v is None}

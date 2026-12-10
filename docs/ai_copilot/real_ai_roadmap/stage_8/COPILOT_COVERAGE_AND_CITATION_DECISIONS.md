@@ -262,3 +262,24 @@ changes the suggested questions.
   bank keeps its Planner and Buyer questions as two personas.
 
 **Owner approval 2026-12-10:** review points 2 (per-request input cap 192,000 bytes on the v2 Copilot path) and 3 (MAX_TOOL_CALLS = 8) are approved as released. Point 1 (row truncation) is still open.
+
+### Row truncation option B and two-decimal numbers (Owner decisions 2026-12-10)
+
+- **Option B (review point 1).** The Owner asked what lifting the truncation is for. The practical problem:
+  questions about a specific product, or a ranking, fail or mislead when the row is not in the Brief, and the
+  rows kept were in source order, not by importance. Options: A disclose only, B problem rows first, C a new
+  verified query path (architecture change). The Owner chose **B**. `builder._problem_rows_first` (Copilot
+  profile only) orders detail rows before the per-section limit: inventory rows by `Ending_Backlog` and
+  `Ending_Horizon_Backlog` (largest first), capacity pools with `Workload_Shortage` by `Unmet_Workload`, failed
+  data checks first. Summary rows keep their position; ties keep source order; values and `source_ref` indexes
+  are unchanged. risk_analysis already follows the engine's risk order. Extended demo, Baseline: inventory rows
+  with ending backlog kept went from 0 of 23 to 23 of 23. Capacity pools (52) are not truncated, so only their
+  order changes. Option C stays open for a future decision.
+- **Two decimals (Owner request).** Answers showed numbers with many decimals. The v2 instructions now ask for
+  any number with more than two decimals to be rounded to two. The segment check accepts a quantity rounded to
+  exactly two decimals (`_quote_candidates` min_decimals 2), and still accepts an exact copy. Coarser rounding
+  (for example 1235 for 1234.5678) is still rejected. The UI rounds any remaining bare number with three or more
+  decimals in the answer text to two decimals (`_two_decimals`); dates, identifiers and percentages are untouched.
+- Tests: `tests/test_copilot_option_b_and_decimals.py` (5). The Brief and Copilot modules (468 tests) show no
+  new failures against the P2 release run.
+
