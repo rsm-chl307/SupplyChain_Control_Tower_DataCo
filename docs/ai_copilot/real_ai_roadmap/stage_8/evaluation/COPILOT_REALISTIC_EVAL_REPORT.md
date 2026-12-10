@@ -158,3 +158,52 @@ Outcomes: 83 answered, 5 failed closed and 2 UI errors. Latency: mean 29.6 s, ma
   sentences are labelled as AI opinion and are not checked against the data.
 - RB13.1: the Brief does not expose which order statuses are excluded (CANCELED, SUSPECTED_FRAUD). Exposing them is a
   data-scope decision for the Owner.
+
+## Re-run of the 18 conversations below the bar (2026-12-10)
+
+App: Demo `7c720ad` (main `0619972`): the open wrong-decline fixes plus the follow-up fixes after the 90-question
+re-run, after the Owner's Reboot. Owner-authorized: re-run of the 18 conversations that had a turn below the bar
+(54 questions; Owner preference: re-run failing items first). Evidence with grades:
+`../evidence/COPILOT_REALISTIC_EVAL_RERUN18.json`. Grading: two new grader agents checked every number against the
+engine and re-ran the what-ifs. Claude checked the one wrong-number turn (RP09.3).
+
+| Same 54 turns | Previous run | This run |
+|---|---|---|
+| CORRECT | 19 | **38** |
+| PARTIAL | 16 | 10 |
+| WRONG_DECLINE | 15 | 4 |
+| WRONG | 2 | 2 |
+| UNSCORABLE | 2 | 0 |
+
+Outcomes: 51 answered and 3 failed closed (RP02.2 and RP05.3 `EX_DERIVED_NUMBER_UNVERIFIED`, RP10.2
+`EX_UNVERIFIED_IDENTIFIER`). There were no UI errors. 21 turns became correct and 2 that were correct are not now
+(RP05.3, RB09.2).
+
+**Estimate for the whole bank.** Here the 36 turns not re-run keep their CORRECT grade from the previous run. The
+result is 74 / 90 correct (**82 %**), 93 % correct or partial, and **1 wrong-number turn** (RP09.3). This is an
+estimate: those 36 turns were not run again on the new version. The Q10 bar (≥ 85 % correct, 0 wrong numbers) is
+close but not met.
+
+**Fixed by the release (verified in this run):**
+- product-week data: RB08.1–.3, RP04.3;
+- weekly trends: RB09.1, RP11.1;
+- hypothetical demand as a what-if: RP09.1–.2, RB06.1;
+- weekly utilization ranking: RP03.1–.3;
+- respectively order: RB03.x, with no swapped values;
+- scenario comparison: RB05.3, with no timeout.
+
+**Remaining issues:**
+- **RP09.3, wrong number.** The what-if `PLANT_WEEK_CONSTRAINT` record carries the scenario-wide
+  `Bottleneck_Plant_Weeks` (27) next to `Plant_ID` PLT-1, and the answer presented 27 as P1's count (P1 has 15).
+  Proposed fix: move the scenario-wide count to the scenario KPI record, so a plant record carries only that
+  plant's values. P1's own count is in its `PLANT_IMPACT` record.
+- **RB05.1, misleading.** It says that no Baseline-healthy item runs out in Demand_Surge, judging by stock at the
+  end of the horizon. Two items have in-week shortfalls. This is an interpretation sentence, which is not checked
+  against the data.
+- **Withheld by the number check:** RP02.2, RP05.3, RP10.2. The rejected drafts are not captured, so the cause is
+  unknown.
+- **Partial:**
+  - recommendation questions answered without a recommendation (RP12.1);
+  - lists cut short (RB09.2);
+  - "this week" read as the first plan week (RB11.1);
+  - RB06.2 shows only the partial-answer caption, with no text.
