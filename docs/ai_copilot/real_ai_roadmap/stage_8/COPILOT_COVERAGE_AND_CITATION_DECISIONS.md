@@ -64,7 +64,7 @@ Owner complaints:
 | P1 (Q5, Q2, Q9) | **Released** 2026-12-10: main `6b62ed3`, Demo `dd0fabb` | See below. Owner Reboot pending. |
 | P2 (Q4, Q7, Q8) + Q12 | **Released** 2026-12-10: main `9ae440a`, Demo `da0f4f9` | See below. Includes the no-tool retry (P1 point 4) and Q12 option A. Owner rebooted 2026-12-10. |
 | P3 (Q6 UI, stale what-if range message) | **Released** 2026-12-10: main `c710765`, Demo `49a5455` | See "P3 implementation" below. Owner Reboot pending. |
-| Live evaluation (Q10) | Not started | Each live run needs a fresh Owner authorization. |
+| Live evaluation (Q10) | **Run 2026-12-10; bar not met** | 53 % correct of 83 scorable turns, 7 turns with a wrong number. See `evaluation/COPILOT_REALISTIC_EVAL_REPORT.md`. Owner decisions pending. |
 
 ### P1 implementation (released 2026-12-10)
 
