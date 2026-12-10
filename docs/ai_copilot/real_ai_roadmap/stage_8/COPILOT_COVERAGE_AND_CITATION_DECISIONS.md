@@ -414,4 +414,5 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   plant's values. Each plant's own count is in its `PLANT_IMPACT` record, and the counts add up to the scenario
   value (tested).
 - The compact (Stage 6) profile is unchanged.
-
+- **Released** 2026-12-10 with the Secrets fix: main `26ab54e`, Demo `fc32018` (93 files; fresh-clone manifest check 0
+  mismatches). Owner Reboot pending.
