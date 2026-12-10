@@ -6,7 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
-from src.planning_risk import plant_bottleneck_summary,product_risk_ranking,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_utilization,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -34,11 +34,13 @@ def scalar(value):
     return value
 
 
+# C1 (Owner decision 2026-12-10): the Copilot Brief keeps every row; these numbers are now the rows one unfiltered
+# read returns (local_tool_gateway), in the Brief's problem-first order.
 # Owner decision 2026-12-05 (Copilot items 9a/10): records per section for the Copilot profile. The compact
 # profile (default) keeps max_records (1..4) for every section, so offline evaluation cases are unchanged.
 # risk_analysis lists every product's risk row before driver rows. capacity_analysis (2026-12-06, item F): the
 # scenario total, one summary per plant, then plant-week pools (64 = 1 + 15 plants + 48 pools).
-COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':3,'capacity_analysis':64,'service_analysis':17,
+COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':40,'capacity_analysis':64,'service_analysis':17,
                          'inventory_analysis':24,'risk_analysis':48,'root_cause_evidence':8,'scenario_comparison':12,
                          'system_limitations':7}
 
@@ -61,7 +63,7 @@ def _problem_rows_first(section,candidates):
     the selection stays deterministic. Values and source_ref indexes are unchanged.
     """
     keys={'inventory_analysis':('inventory',lambda r:(-_number(r,'Ending_Backlog'),-_number(r,'Ending_Horizon_Backlog'))),
-          'capacity_analysis':('pool',lambda r:(not bool(r.get('Workload_Shortage')),-_number(r,'Unmet_Workload'),
+          'capacity_analysis':('plant_week',lambda r:(not bool(r.get('Workload_Shortage')),-_number(r,'Unmet_Workload'),
                                                 _number(r,'Remaining_Workload_Capacity'))),
           'data_quality':('check',lambda r:(r.get('Passed') is not False,))}
     if section not in keys:
@@ -195,13 +197,26 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         if row['Scenario']==scenario:add('planning_summary','scenario_config',row,'run_manifest','Scenario',pointer=f'Configuration.scenarios.{idx}')
     frame('planning_summary','summary',summary,'performance_result','Scenario')
     add('planning_summary','config',m['Configuration'],'run_manifest','Run',pointer='Configuration')
+    if profile=='copilot':
+        # Owner decision 2026-12-10: which plant makes each product, and its priority.
+        mapping=product_plant_map(selected).reset_index(drop=True)
+        source_rows['product_plant']=len(mapping)
+        for idx in range(len(mapping)):
+            add('planning_summary','product_plant',mapping.iloc[idx],'product_plant','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
     frame('capacity_analysis','capacity',summary,'performance_result','Scenario')
     if profile=='copilot':
         plants=plant_bottleneck_summary(pools).reset_index(drop=True)
         source_rows['plant_summary']=len(plants)
         for idx in range(len(plants)):
             add('capacity_analysis','plant_summary',plants.iloc[idx],'plant_summary','Scenario × Plant',idx,None,'planning_risk',('capacity_pools',))
-    frame('capacity_analysis','pool',pools,'capacity_pools','Scenario × Plant × Week')
+    if profile=='copilot':
+        # Owner decision 2026-12-10: plant-week pools carry their utilization (same pools, same order).
+        weeks=plant_week_utilization(pools).reset_index(drop=True)
+        source_rows['plant_week']=len(weeks)
+        for idx in range(len(weeks)):
+            add('capacity_analysis','plant_week',weeks.iloc[idx],'plant_week','Scenario × Plant × Week',idx,None,'planning_risk',('capacity_pools',))
+    else:
+        frame('capacity_analysis','pool',pools,'capacity_pools','Scenario × Plant × Week')
     frame('service_analysis','service',summary,'performance_result','Scenario')
     frame('service_analysis','service',perf.loc[perf.Aggregation_Level.eq('Scenario × Week')],'performance_result','Scenario × Week')
     frame('inventory_analysis','terminal',summary,'performance_result','Scenario')
@@ -240,7 +255,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         records=[]
         limit=max_records
         if profile=='copilot':
-            limit=COPILOT_SECTION_RECORDS[section]
+            limit=None  # C1 (Owner decision 2026-12-10): every row; the gateway bounds what one read returns.
             if section=='risk_analysis':
                 candidates=[c for c in candidates if c[0]=='risk_detail']+[c for c in candidates if c[0]!='risk_detail']
             candidates=_problem_rows_first(section,candidates)

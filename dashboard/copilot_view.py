@@ -256,7 +256,7 @@ _REASON_GROUPS = {
     "level": ({"AGGREGATION_UNDISCLOSED"},
               ("The answer did not match the level you asked for (plant, product or week).",
                "回答與您詢問的層級（工廠、產品或週）不符。")),
-    "number": ({"DERIVED_NUMBER_UNVERIFIED", "SUMMARY_UNVERIFIED_NUMBER",
+    "number": ({"DERIVED_NUMBER_UNVERIFIED", "SUMMARY_UNVERIFIED_NUMBER", "NUMBER_ENTITY_MISMATCH",
                 "DERIVED_NUMBER_IN_RECOMMENDATION", "UNVERIFIED_IDENTIFIER"},
                ("A number in the answer could not be verified against the Planning results, so the "
                 "answer was withheld.",
@@ -399,6 +399,14 @@ def _history_summary(answer) -> str:
     else:
         text = answer.summary
     text = ' '.join(text.split())
+    # Owner decision 2026-12-10: a what-if answer records its verified parameters first, so a follow-up
+    # ("and P1 at -10% at the same time") can build on them instead of starting from ×1.0.
+    inputs = [e.result['simulation_inputs'] for e in getattr(answer, 'executions', ())
+              if isinstance(e.result.get('simulation_inputs'), dict)]
+    if inputs:
+        prefix = ' '.join(f"[What-if run: plant_id {i['plant_id']}, demand_multiplier {i['demand_multiplier']}, "
+                          f"capacity_multiplier {i['capacity_multiplier']}]" for i in inputs[-2:])
+        text = prefix + ' ' + text
     return text if len(text) <= _HISTORY_ANSWER_CHARS else text[:_HISTORY_ANSWER_CHARS - 1].rstrip() + '…'
 
 
@@ -470,7 +478,8 @@ def _md(text: str) -> str:
     return ''.join('\\' + char if char in _MARKDOWN_SPECIAL else char for char in text)
 
 
-_ALIAS_TOKEN = re.compile(r'\b(?:PRD|PLT)-[1-9][0-9]*\b')
+# ASCII boundaries: \b fails next to CJK text ("PLT-1有…"), found in the live evaluation 2026-12-10.
+_ALIAS_TOKEN = re.compile(r'(?<![A-Za-z0-9_-])(?:PRD|PLT)-[1-9][0-9]*(?![A-Za-z0-9_])')
 
 
 def _alias_labels(review) -> dict:

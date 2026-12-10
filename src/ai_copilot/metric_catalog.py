@@ -127,7 +127,18 @@ METRICS = MappingProxyType({
     "Baseline_Ending_Backlog": _m("EA", "HORIZON_END", "Baseline ending backlog", "Baseline 期末積壓",
         "Product ending backlog in Baseline at the horizon end.", "Baseline 情境下該產品的期末積壓。"),
     "WhatIf_Ending_Backlog": _m("EA", "HORIZON_END", "what-if ending backlog", "模擬期末積壓",
-        "Product ending backlog in the what-if at the horizon end.", "模擬情境下該產品的期末積壓。"),
+        "Product ending backlog in the what-if at the horizon end.", "模擬情境下該產品的期末積壓。"),    # Copilot plant summary and what-if plant impact (Owner decisions 2026-12-06 item F, 2026-12-10).
+    "Bottleneck_Weeks": _m("WEEKS", "HORIZON_TOTAL", "bottleneck weeks of the plant", "工廠瓶頸週數",
+        "Weeks in which the plant had a capacity shortage.", "該工廠產能不足的週數。"),
+    "Plant_Weeks": _m("WEEKS", "HORIZON_TOTAL", "plant weeks in the plan", "工廠週數",
+        "Number of weeks of the plant in the plan.", "計畫中該工廠的週數。"),
+    "Baseline_Bottleneck_Weeks": _m("WEEKS", "HORIZON_TOTAL", "Baseline bottleneck weeks of the plant",
+        "Baseline 工廠瓶頸週數", "The plant's shortage weeks in Baseline.", "Baseline 情境下該工廠產能不足的週數。"),
+    "Baseline_Unmet_Workload": _m("EqWU", "HORIZON_TOTAL", "Baseline unmet workload of the plant",
+        "Baseline 工廠未滿足工作負荷", "The plant's unmet workload in Baseline.", "Baseline 情境下該工廠的未滿足工作負荷。"),
+    "Baseline_Capacity_Utilization": _m("RATIO", "HORIZON_TOTAL", "Baseline capacity utilization of the plant",
+        "Baseline 工廠產能利用率", "The plant's allocated workload divided by available capacity in Baseline.",
+        "Baseline 情境下該工廠已分配負荷除以可用產能。"),
 })
 
 RATIO_UNITS = frozenset({"RATIO", "MULTIPLIER"})

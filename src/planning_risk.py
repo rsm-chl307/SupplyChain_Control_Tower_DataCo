@@ -218,6 +218,36 @@ def plant_bottleneck_summary(capacity_pools: pd.DataFrame) -> pd.DataFrame:
     ).reset_index(drop=True)
 
 
+def plant_week_utilization(capacity_pools: pd.DataFrame) -> pd.DataFrame:
+    """Each plant-week pool with its capacity utilization (Copilot Brief, Owner decision 2026-12-10).
+
+    Plant_Week_Capacity_Utilization = Allocated_Workload / Available_Workload_Capacity, the same definition as
+    the plant summary's Capacity_Utilization, for one pool; undefined (NaN) when nothing was available.
+    Rows keep the input order.
+    """
+    required = ["Scenario", "Plant_ID", "Order_Date", "Available_Workload_Capacity", "Allocated_Workload",
+                "Remaining_Workload_Capacity", "Unmet_Workload"]
+    _require_columns(capacity_pools, required, "capacity_pools")
+    result = capacity_pools.copy()
+    available = result.Available_Workload_Capacity.astype(float)
+    result["Plant_Week_Capacity_Utilization"] = result.Allocated_Workload.astype(float).div(available.where(available.ne(0)))
+    return result
+
+
+def product_plant_map(allocation: pd.DataFrame) -> pd.DataFrame:
+    """One row per product of a scenario: its plant, name and Planning_Priority (Copilot Brief, 2026-12-10).
+
+    Taken as is from the allocation rows; a product with more than one plant or priority is rejected.
+    """
+    required = ["Scenario", "Product Card Id", "Product Name", "Plant_ID", "Planning_Priority"]
+    _require_columns(allocation, required, "allocation")
+    rows = allocation[required].drop_duplicates()
+    if rows.duplicated(["Scenario", "Product Card Id"]).any():
+        raise ValueError("A product must map to one plant and one priority per scenario")
+    rows = rows.rename(columns={"Product Name": "Product_Name"})
+    return rows.sort_values(["Scenario", "Plant_ID", "Product Card Id"], kind="mergesort").reset_index(drop=True)
+
+
 def risk_driver_details(allocation: pd.DataFrame, capacity_pools: pd.DataFrame) -> pd.DataFrame:
     """Join product-week outcomes to shared plant-week context for drill-down."""
     allocation_fields = ["Scenario", "Plant_ID", "Product Card Id", "Order_Date", "Product Name",

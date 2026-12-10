@@ -5,7 +5,8 @@ from src.ai_brief.validation import ValidatedBrief
 
 MAX_PREVIEW_BYTES=65536
 # Copilot record profile (Owner decision 2026-12-05): the exact content is larger (brief limit 256 KiB).
-PROFILE_PREVIEW_BYTES={'compact':MAX_PREVIEW_BYTES,'copilot':786432}
+# C1 (2026-12-10): the full Copilot Brief is up to 16 MiB; its indented preview is about three times larger.
+PROFILE_PREVIEW_BYTES={'compact':MAX_PREVIEW_BYTES,'copilot':64*1024*1024}
 
 def preview(review: ValidatedBrief) -> str:
     if type(review) is not ValidatedBrief:raise BriefRejected('Validator-issued Brief required')

@@ -460,7 +460,8 @@ STRUCTURED_REJECTION_REASONS = (
     "FACT_DUPLICATE", "FACT_SOURCE_NOT_FOUND", "FACT_NUMERIC_TYPE_MISMATCH", "FACT_VALUE_MISMATCH",
     "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
-    "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "PERIOD_MISMATCH",
+    "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
+    "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
@@ -631,6 +632,77 @@ def _matches(shown: float, decimals: int, percent: bool, candidate: _Candidate) 
     if decimals > (2 if percent else 4):
         return False
     return abs(shown - target) <= 0.5 * 10 ** -decimals + 1e-9
+
+
+# --- Number-entity binding (Owner decision 2026-12-10, live evaluation item 1) -----------------------------
+# The number check proves that a number equals a fact cited in the segment; it does not prove that the sentence
+# attaches it to that fact's product, plant or week (RP07.2 gave one product's rate to another). Within one clause
+# (split at 。；;!?！？, line breaks and sentence-ending periods), when the clause names products, plants or weeks,
+# a number that quotes a cited fact must belong to an entity the clause names. Clauses that list several entities
+# ("A and B are 81 and 75 respectively") pass when each number's entity is among them. Derived numbers, question
+# numbers and facts without that entity type are not checked.
+_CLAUSE_BREAK = re.compile(r"[。；;!?！？\n]|\.(?=\s|$)")
+_PRODUCT_ALIAS = re.compile(r"(?<![A-Za-z0-9_-])PRD-[1-9][0-9]*(?![A-Za-z0-9_])")
+_PLANT_ALIAS = re.compile(r"(?<![A-Za-z0-9_-])PLT-[1-9][0-9]*(?![A-Za-z0-9_])")
+_DATE = re.compile(r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])")
+
+
+def _record_entities(executions: tuple[LocalToolExecution, ...]) -> tuple[dict, dict[str, str]]:
+    """(tool_name, source_ref) -> {product, plant, week} of the record, and product name -> code."""
+    entities: dict[tuple[str, str], dict[str, str]] = {}
+    names: dict[str, str] = {}
+    for execution in executions:
+        for record in execution.result.get("records", ()):
+            values = record.get("values", {})
+            found = {}
+            if isinstance(values.get("Product Card Id"), str):
+                found["product"] = values["Product Card Id"]
+                if isinstance(values.get("Product_Name"), str):
+                    names[values["Product_Name"].strip().casefold()] = values["Product Card Id"]
+            if isinstance(values.get("Plant_ID"), str):
+                found["plant"] = values["Plant_ID"]
+            if isinstance(values.get("Order_Date"), str) and values.get("Aggregation_Level") != "Scenario":
+                found["week"] = values["Order_Date"]
+            entities[(execution.tool_name, record.get("source_ref"))] = found
+    return entities, names
+
+
+def _clause_mentions(clause: str, names: dict[str, str]) -> dict[str, set[str]]:
+    lowered = clause.casefold()
+    products = set(_PRODUCT_ALIAS.findall(clause))
+    products |= {code for name, code in names.items() if len(name) >= 3 and name in lowered}
+    return {"product": products, "plant": set(_PLANT_ALIAS.findall(clause)), "week": set(_DATE.findall(clause))}
+
+
+def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
+                           names: dict[str, str]) -> list[str]:
+    """``["NUMBER_ENTITY_MISMATCH"]`` when a clause attaches a cited number to another entity, else []."""
+    bounds = [0] + [m.end() for m in _CLAUSE_BREAK.finditer(text)] + [len(text)]
+    for start, end in zip(bounds, bounds[1:]):
+        clause = text[start:end].replace("\uff05", "%")
+        mentions = _clause_mentions(clause, names)
+        if not any(mentions.values()):
+            continue
+        masked = _DATE.sub(" ", _PLANT_ALIAS.sub(" ", _PRODUCT_ALIAS.sub(" ", clause)))
+        for token in _number_tokens(masked):
+            match = _NUMERIC_TOKEN.fullmatch(token)
+            if match is None:
+                continue
+            shown = float(match[1])
+            decimals = len(match[1].split(".")[1]) if "." in match[1] else 0
+            percent = (match[2] or "").lower() in ("%", "pp")
+            owners = [entities.get((fact.get("tool_name"), fact.get("source_ref")), {}) for fact in cited_facts
+                      if _num(fact.get("value")) is not None and any(
+                          _matches(shown, decimals, percent, candidate)
+                          for candidate in _quote_candidates(fact["field"], _num(fact["value"]), ""))]
+            if not owners:
+                continue  # Derived, question or simulation-input number: not an entity value.
+            def consistent(owner: dict[str, str]) -> bool:
+                return all(owner[kind] in mentions[kind] for kind in ("product", "plant", "week")
+                           if kind in owner and mentions[kind])
+            if not any(consistent(owner) for owner in owners):
+                return ["NUMBER_ENTITY_MISMATCH"]
+    return []
 
 
 def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
@@ -817,6 +889,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]]))
         reasons.update(found)
+        reasons.update(entity_binding_reasons(seg["text"], [facts[i] for i in seg["fact_ids"]],
+                                              *_record_entities(executions)))
         derivations += notes
         if seg["type"] == "FACT":
             cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
@@ -1142,6 +1216,7 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
             seg["text"], cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
+        found += entity_binding_reasons(seg["text"], [facts[i] for i in ids], *_record_entities(executions))
         if found:
             failing.append(position)
     return failing, facts

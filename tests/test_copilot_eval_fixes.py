@@ -1,0 +1,144 @@
+"""Fixes after the 2026-12-10 live evaluation (Owner decisions): C1 full Brief with code-side sort, plant-week
+utilization, product-to-plant map, what-if plant impact and history, and number-entity binding."""
+import json
+import unittest
+from types import SimpleNamespace
+
+from src.ai_brief.workflow import prepare_brief
+from src.ai_copilot.local_tool_contracts import TOOL_RESULT_MAX_BYTES, LocalToolRejected
+from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
+from src.ai_copilot.local_tool_orchestrator import _record_entities, entity_binding_reasons
+from src.ai_brief.contract import canonical_bytes
+from src.synthetic_context import SyntheticHarness
+
+
+def call(name, args, n=[0]):
+    n[0] += 1
+    return {"type": "function_call", "name": name, "call_id": f"call_{n[0]}", "arguments": json.dumps(args)}
+
+
+class FullBriefTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.harness = SyntheticHarness(fixture_id="extended_v1")
+        cls.review = prepare_brief(cls.harness, cls.harness.issue("Baseline"), profile="copilot").review
+        cls.brief = cls.review.verify()
+        cls.gateway = LocalPlanningToolGateway(cls.review, role="PLANNER", harness=cls.harness, copilot=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.harness.close()
+
+    def read(self, **args):
+        return self.gateway.execute(call("read_planning_section", args)).result
+
+    def test_brief_keeps_every_row(self):
+        for section in ("inventory_analysis", "risk_analysis", "capacity_analysis"):
+            selection = self.brief[section]["selection"]
+            self.assertEqual(selection["returned_rows"], selection["total_rows"], section)
+            self.assertFalse(selection["truncated"])
+        self.assertEqual(self.brief["inventory_analysis"]["selection"]["total_rows"], 385)
+
+    def test_unfiltered_read_is_bounded_and_reports_it(self):
+        result = self.read(section="inventory_analysis")
+        self.assertEqual(result["selection"], {"matched_rows": 385, "returned_rows": 24,
+                                               "sort_by": None, "sort_order": None})
+        self.assertEqual(result["records"][0]["kind"], "terminal")
+
+    def test_sort_returns_the_true_extremes(self):
+        weeks = [r["values"] for r in self.brief["capacity_analysis"]["records"] if r["kind"] == "plant_week"]
+        p3 = sorted(v["Plant_Week_Capacity_Utilization"] for v in weeks if v["Plant_ID"] == "PLT-3")
+        low = self.read(section="capacity_analysis", plant_id="PLT-3", sort_by="Plant_Week_Capacity_Utilization",
+                        sort_order="asc", limit=2)
+        self.assertEqual([r["values"]["Plant_Week_Capacity_Utilization"] for r in low["records"]], p3[:2])
+        self.assertEqual(low["records"][0]["values"]["Order_Date"], "2017-04-23")  # RP10.2: lowest P3 week
+        high = self.read(section="inventory_analysis", sort_by="Ending_Backlog", limit=3)
+        self.assertEqual({r["kind"] for r in high["records"]}, {"inventory"})  # Summary row left out.
+        backlogs = [r["values"]["Ending_Backlog"] for r in high["records"]]
+        everything = sorted((r["values"]["Ending_Backlog"] for r in self.brief["inventory_analysis"]["records"]
+                             if r["kind"] == "inventory"), reverse=True)
+        self.assertEqual(backlogs, everything[:3])
+
+    def test_filters_reach_every_product_week(self):
+        row = self.read(section="inventory_analysis", product_id="Hiking Boot", week="2017-02-12")["records"]
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row[0]["values"]["Ending_Backlog"], 0.0)  # RB08.2 truth: fully delivered that week
+
+    def test_results_fit_the_byte_cap_and_bad_sort_is_not_available(self):
+        result = self.read(section="risk_analysis", limit=64)
+        self.assertLessEqual(len(canonical_bytes(result)), TOOL_RESULT_MAX_BYTES)
+        self.assertEqual(result["selection"]["returned_rows"], len(result["records"]))
+        with self.assertRaises(LocalToolRejected) as caught:
+            self.read(section="service_analysis", sort_by="Nope")
+        self.assertEqual(caught.exception.code, "SORT_FIELD_UNAVAILABLE")
+
+    def test_plant_week_utilization_and_product_plant_map(self):
+        for record in self.brief["capacity_analysis"]["records"]:
+            if record["kind"] == "plant_week":
+                values = record["values"]
+                self.assertAlmostEqual(values["Plant_Week_Capacity_Utilization"],
+                                       values["Allocated_Workload"] / values["Available_Workload_Capacity"])
+        mapping = [r["values"] for r in self.brief["planning_summary"]["records"] if r["kind"] == "product_plant"]
+        self.assertEqual(len(mapping), 24)
+        self.assertEqual(sum(v["Plant_ID"] == "PLT-3" for v in mapping), 6)  # RP10.3 truth
+
+    def test_routing_context_sends_no_source_list(self):
+        from src.ai_copilot import stage6_local_validation as s6
+        wire = s6.prepare_selection_request(self.review, role="PLANNER", question="How is service?",
+                                            answer_format="v2").wire
+        context = json.loads(json.loads(wire)["input"][0]["content"])["planning_context"]
+        self.assertEqual(context["source_refs"], [])
+        self.assertLess(len(wire), 20_000)
+
+    def test_what_if_lists_each_plant_against_baseline(self):
+        result = self.gateway.execute(call("simulate_synthetic_what_if", {
+            "plant_id": "PLT-3", "demand_multiplier": 1.0, "capacity_multiplier": 0.5})).result
+        impact = {r["values"]["Plant_ID"]: r["values"] for r in result["records"] if r["kind"] == "PLANT_IMPACT"}
+        self.assertEqual(sorted(impact), ["PLT-1", "PLT-2", "PLT-3"])
+        self.assertEqual((impact["PLT-3"]["Baseline_Bottleneck_Weeks"], impact["PLT-3"]["Bottleneck_Weeks"]), (1, 14))
+        self.assertAlmostEqual(impact["PLT-3"]["Unmet_Workload"], 1328.2)  # RP08.3 truth
+
+
+class HistoryTests(unittest.TestCase):
+    def test_what_if_parameters_lead_the_history_summary(self):
+        from dashboard.copilot_view import _history_summary
+        execution = SimpleNamespace(result={"simulation_inputs": {"plant_id": "PLT-1", "demand_multiplier": 1.2,
+                                                                  "capacity_multiplier": 1.0}})
+        answer = SimpleNamespace(segments=({"type": "FACT", "text": "Fulfillment falls.", "fact_ids": [1]},),
+                                 summary="", executions=(execution,))
+        self.assertTrue(_history_summary(answer).startswith(
+            "[What-if run: plant_id PLT-1, demand_multiplier 1.2, capacity_multiplier 1.0]"))
+
+
+class EntityBindingTests(unittest.TestCase):
+    def setUp(self):
+        execution = SimpleNamespace(tool_name="read_planning_section", result={"records": [
+            {"source_ref": "s1", "values": {"Product Card Id": "PRD-3", "Product_Name": "Hiking Boot",
+                                            "Demand_Fulfillment_Rate": 0.2863}},
+            {"source_ref": "s2", "values": {"Product Card Id": "PRD-7", "Product_Name": "Running Shorts",
+                                            "Demand_Fulfillment_Rate": 0.3435}},
+            {"source_ref": "s3", "values": {"Plant_ID": "PLT-1", "Order_Date": "2017-04-23", "Unmet_Workload": 496.3}},
+            {"source_ref": "s4", "values": {"Aggregation_Level": "Scenario", "Demand_Fulfillment_Rate": 0.9414}}]})
+        self.entities, self.names = _record_entities((execution,))
+        self.facts = [{"tool_name": "read_planning_section", "source_ref": ref, "field": field, "value": value}
+                      for ref, field, value in (("s1", "Demand_Fulfillment_Rate", 0.2863),
+                                                ("s2", "Demand_Fulfillment_Rate", 0.3435),
+                                                ("s3", "Unmet_Workload", 496.3),
+                                                ("s4", "Demand_Fulfillment_Rate", 0.9414))]
+
+    def check(self, text):
+        return entity_binding_reasons(text, self.facts, self.entities, self.names)
+
+    def test_number_of_another_product_is_rejected(self):
+        self.assertEqual(self.check("Running Shorts 為 34.35%；Hiking Boot 為 34.35%。"), ["NUMBER_ENTITY_MISMATCH"])
+        self.assertEqual(self.check("PLT-1 in 2017-04-16 had 496.3 EqWU unmet."), ["NUMBER_ENTITY_MISMATCH"])
+
+    def test_correct_and_respectively_forms_pass(self):
+        for text in ("Hiking Boot 為 28.63%。", "Hiking Boot 和 Running Shorts 分別為 28.63% 與 34.35%。",
+                     "PLT-1有496.3 EqWU未滿足（2017-04-23）。", "Overall fulfillment is 94.14%.",
+                     "Hiking Boot is at risk. Overall fulfillment is 94.14%."):
+            self.assertEqual(self.check(text), [], text)
+
+
+if __name__ == "__main__":
+    unittest.main()

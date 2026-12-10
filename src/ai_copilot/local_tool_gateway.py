@@ -15,9 +15,10 @@ from src.ai_brief.contract import PROFILE_DATA_MODES, canonical_bytes
 from src.ai_brief.validation import ValidatedBrief
 from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot.decision_prep import build_context
+from src.ai_brief.builder import COPILOT_SECTION_RECORDS
 from src.ai_copilot.local_tool_contracts import (
-    LocalToolRejected, LocalToolSpec, tool_filters, validate_local_tool_call,
-    validate_local_tool_result,
+    MAX_READ_ROWS, TOOL_RESULT_MAX_BYTES, LocalToolRejected, LocalToolSpec, tool_filters, tool_selection,
+    validate_local_tool_call, validate_local_tool_result,
 )
 from src.synthetic_context import SyntheticHarness
 from src.ai_copilot.local_whatif import simulate_local_whatif
@@ -79,13 +80,60 @@ def filtered_records(brief: dict, section: str, filters: dict) -> list[dict]:
     return kept
 
 
-def _projection(spec_name: str, context: dict, section: str, filters: dict, records: list[dict]) -> dict:
+def _sort_key(value):
+    """Numbers and dates sort by value; anything else cannot be ranked."""
+    if type(value) in (int, float):
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return value
+    return None
+
+
+def selected_records(section: str, records: list[dict], selection: dict) -> tuple[list[dict], dict]:
+    """C1 (Owner decision 2026-12-10): a bounded, optionally code-sorted subset of the matching records.
+
+    Without sort_by the records keep the Brief order (problem rows first, option B). With sort_by only the
+    detail rows are ranked: the most common record kind that has the field with a rankable value (summary rows
+    such as the scenario total are left out). Ties keep the Brief order. Raises SORT_FIELD_UNAVAILABLE when no
+    row can be ranked by that field.
+    """
+    sort_by, order, limit = selection.get("sort_by"), selection.get("sort_order"), selection.get("limit")
+    default = min(COPILOT_SECTION_RECORDS.get(section, MAX_READ_ROWS), MAX_READ_ROWS)
+    limit = min(limit, MAX_READ_ROWS) if type(limit) is int and limit >= 1 else default
+    pool = records
+    if sort_by is not None:
+        counts: dict[str, int] = {}
+        for record in records:
+            if _sort_key(record["values"].get(sort_by)) is not None:
+                counts[record["kind"]] = counts.get(record["kind"], 0) + 1
+        if not counts:
+            raise LocalToolRejected("SORT_FIELD_UNAVAILABLE")
+        kind = max(sorted(counts), key=lambda name: counts[name])
+        pool = [r for r in records if r["kind"] == kind and _sort_key(r["values"].get(sort_by)) is not None]
+        pool = sorted(pool, key=lambda r: _sort_key(r["values"][sort_by]), reverse=order != "asc")
+    return pool[:limit], {"matched_rows": len(pool), "sort_by": sort_by,
+                          "sort_order": (order or "desc") if sort_by is not None else None}
+
+
+def _projection(spec_name: str, context: dict, section: str, filters: dict, records: list[dict],
+                selection: dict | None = None) -> dict:
+    """The tool result. With ``selection`` (Copilot profile, C1) rows are bounded and the result reports how;
+    trailing rows are dropped until the result fits TOOL_RESULT_MAX_BYTES (deterministic)."""
+    meta = None
+    if selection is not None:
+        records, meta = selected_records(section, records, selection)
     result = {"tool_name": spec_name, "run_id": context["planning_run_id"],
               "scenario_id": context["scenario_id"], "context_id": context["context_id"],
               "section": section, "records": [{"kind": item["kind"], "source_ref": item["source_ref"],
                                                "values": item["values"]} for item in records]}
     if filters:
         result["filters"] = dict(filters)
+    if meta is not None:
+        while len(result["records"]) > 1 and len(canonical_bytes(
+                {**result, "selection": {**meta, "returned_rows": len(result["records"])}})) > TOOL_RESULT_MAX_BYTES:
+            result["records"].pop()
+        result["selection"] = {"matched_rows": meta["matched_rows"], "returned_rows": len(result["records"]),
+                               "sort_by": meta["sort_by"], "sort_order": meta["sort_order"]}
     return result
 
 
@@ -151,11 +199,13 @@ class LocalPlanningToolGateway:
         context = build_context(review, role=self._role, now=datetime.now(timezone.utc))
         section = arguments["section"]
         records = brief[section]["records"]
-        # Compact profile: at most 4 records; Copilot profile (Owner decision 2026-12-05): one full section.
-        if not records or len(records) > (4 if review._draft.profile == "compact" else 64):
+        # Compact profile: at most 4 records. Copilot profile (C1, 2026-12-10): every row; the read is bounded.
+        copilot_profile = review._draft.profile == "copilot"
+        if not records or (not copilot_profile and len(records) > 4):
             raise LocalToolRejected("SOURCE_EMPTY_OR_OVERSIZED")
         filters = tool_filters(arguments)
-        result = _projection(spec.name, context, section, filters, filtered_records(brief, section, filters))
+        result = _projection(spec.name, context, section, filters, filtered_records(brief, section, filters),
+                             tool_selection(arguments) if copilot_profile else None)
         return _SourceResult(review, json.loads(canonical_bytes(result)))
 
     def _verify_source_result(self, spec: LocalToolSpec, arguments: dict,
@@ -194,7 +244,8 @@ class LocalPlanningToolGateway:
                 raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
             filters = tool_filters(arguments)
             expected = _projection(spec.name, context, arguments["section"], filters,
-                                   filtered_records(brief, arguments["section"], filters))
+                                   filtered_records(brief, arguments["section"], filters),
+                                   tool_selection(arguments) if review._draft.profile == "copilot" else None)
             if canonical_bytes(result) != canonical_bytes(expected):
                 raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
         except LocalToolRejected:

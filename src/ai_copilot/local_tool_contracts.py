@@ -74,6 +74,13 @@ _OUTPUT = canonical_bytes({
         "filters": {"type": "object", "additionalProperties": False, "minProperties": 1,
                     "properties": {"product_id": {"type": "string"}, "plant_id": {"type": "string"},
                                    "week": {"type": "string"}}},
+        # C1: how the Copilot gateway bounded the read (Copilot profile only).
+        "selection": {"type": "object", "additionalProperties": False,
+                      "required": ["matched_rows", "returned_rows", "sort_by", "sort_order"],
+                      "properties": {"matched_rows": {"type": "integer", "minimum": 1},
+                                     "returned_rows": {"type": "integer", "minimum": 1},
+                                     "sort_by": {"type": ["string", "null"]},
+                                     "sort_order": {"type": ["string", "null"], "enum": ["asc", "desc", None]}}},
         "records": {"type": "array", "maxItems": 64, "items": {  # profile bound enforced by the gateway
             "type": "object", "properties": {
                 "kind": {"type": "string"},
@@ -101,7 +108,8 @@ _SIM_OUTPUT = canonical_bytes({
         "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         # Stage 8 P2-1: s1 simulated KPIs, then Baseline KPIs, engine deltas, the binding
         # plant-week and the most affected product (all from the same engine run).
-        "records": {"type": "array", "minItems": 1, "maxItems": 5,
+        # Copilot (2026-12-10): PLANT_IMPACT records follow, one per plant (s6, s7, ...).
+        "records": {"type": "array", "minItems": 1, "maxItems": 64,
             "prefixItems": [{"properties": {"kind": {"const": kind}, "source_ref": {"const": ref}}}
                             for kind, ref in (("SIMULATED_SCENARIO_KPI", "s1"), ("BASELINE_KPI", "s2"),
                                               ("KPI_DELTA", "s3"), ("PLANT_WEEK_CONSTRAINT", "s4"),
@@ -109,7 +117,7 @@ _SIM_OUTPUT = canonical_bytes({
             "items": {
             "type": "object", "additionalProperties": False,
             "properties": {"kind": {"type": "string"},
-                "source_ref": {"type": "string", "pattern": "^s[1-5]$"}, "values": {"type": "object"}},
+                "source_ref": {"type": "string", "pattern": "^s[1-9][0-9]?$"}, "values": {"type": "object"}},
             "required": ["kind", "source_ref", "values"]}},
     },
     "required": ["tool_name", "run_id", "scenario_id", "context_id", "section",
@@ -152,6 +160,20 @@ _FILTER_DESCRIPTION = (" Optional filters (null for none): product_id is a produ
                        "Product_Name; plant_id is a plant code such as PLT-1; week is an Order_Date such as "
                        "2017-01-08. A filter keeps only the section rows that have that product, plant or week; "
                        "it never adds rows the section does not hold.")
+# C1 (Owner decision 2026-12-10): the Copilot Brief holds every row; one read returns a bounded subset, optionally
+# sorted by code. sort_by names a field of the section's rows; limit is 1..64 (default: the section's usual rows).
+SELECT_FIELDS = ("sort_by", "sort_order", "limit")
+MAX_READ_ROWS = 64
+_SELECT_PROPERTIES = {"sort_by": {"type": ["string", "null"], "maxLength": 64},
+                      "sort_order": {"type": ["string", "null"], "enum": ["asc", "desc", None]},
+                      # Larger limits are clamped to MAX_READ_ROWS by the gateway instead of rejected.
+                      "limit": {"type": ["integer", "null"], "minimum": 1}}
+_SELECT_DESCRIPTION = (" The section holds every row of the plan; one read returns at most `limit` rows (default about "
+                       "24-64, at most 64) and reports matched_rows and returned_rows. For a ranking, a minimum or a "
+                       "maximum, set sort_by to the field (for example Ending_Backlog, Unmet_Workload, "
+                       "Capacity_Utilization, Demand_Fulfillment_Rate, Lost_Sales_Qty) and sort_order asc or desc: code "
+                       "sorts the section's detail rows (summary rows are left out) before the limit, so the first "
+                       "rows are the true extremes. Use filters to read one product, plant or week completely.")
 _COPILOT_SECTION_NOTE = (" Sections: root_cause_evidence holds the investigation rows for a selected product, plant "
                          "and week (empty when none was selected); scenario_comparison holds the comparison between "
                          "scenarios when one was prepared; data_quality holds input checks; system_limitations "
@@ -159,6 +181,7 @@ _COPILOT_SECTION_NOTE = (" Sections: root_cause_evidence holds the investigation
 _PRODUCT_TEXT = re.compile(r"[^\x00-\x1f]{1,64}")
 _PLANT = re.compile(r"PLT-[1-9][0-9]*|P1")
 _WEEK = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_SORT_FIELD = re.compile(r"[A-Za-z][A-Za-z0-9_ ]{0,63}")
 
 
 def _copilot_input(name: str) -> bytes:
@@ -166,6 +189,7 @@ def _copilot_input(name: str) -> bytes:
     if name == "inspect_synthetic_scenario":
         properties = {"scenario": {"type": "string", "enum": list(SCENARIOS)}, **properties}
     properties.update({field: dict(_FILTER_TEXT) for field in FILTER_FIELDS})
+    properties.update({field: dict(schema) for field, schema in _SELECT_PROPERTIES.items()})
     return canonical_bytes({"type": "object", "properties": properties, "required": list(properties),
                             "additionalProperties": False})
 
@@ -175,11 +199,16 @@ def _copilot_spec(spec: LocalToolSpec) -> LocalToolSpec:
     if spec.name not in ("read_planning_section", "inspect_synthetic_scenario"):
         return LocalToolSpec(spec.name, spec.description, spec.input_schema_bytes, spec.output_schema_bytes,
                              ("PLANNER", "BUYER"))
-    description = spec.description + _COPILOT_SECTION_NOTE + _FILTER_DESCRIPTION
+    description = spec.description + _COPILOT_SECTION_NOTE + _FILTER_DESCRIPTION + _SELECT_DESCRIPTION
     if spec.name == "read_planning_section":
         description += _BUYER_ROUTING_NOTE
     return LocalToolSpec(spec.name, description, _copilot_input(spec.name), spec.output_schema_bytes,
                          ("PLANNER", "BUYER"))
+
+
+def tool_selection(arguments: dict) -> dict:
+    """C1: sort_by, sort_order and limit of validated arguments (None when not given)."""
+    return {field: arguments.get(field) for field in SELECT_FIELDS}
 
 
 def tool_filters(arguments: dict) -> dict:
@@ -300,7 +329,7 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str,
         if (spec.name in ("read_planning_section", "inspect_synthetic_scenario") and isinstance(parsed, dict)
                 and isinstance(parsed.get("section"), str)):
             # Stage 6-style calls without filters stay valid: a missing filter is the same as null.
-            parsed = {**{field: None for field in FILTER_FIELDS}, **parsed}
+            parsed = {**{field: None for field in FILTER_FIELDS + SELECT_FIELDS}, **parsed}
     if not Draft202012Validator(spec.input_schema()).is_valid(parsed):
         raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
     if role == "BUYER" and parsed.get("section") == "capacity_analysis" and not copilot:
@@ -308,7 +337,9 @@ def validate_local_tool_call(name: object, arguments: object, *, role: str,
     if copilot and "product_id" in parsed:
         if ((parsed["product_id"] is not None and not _PRODUCT_TEXT.fullmatch(parsed["product_id"]))
                 or (parsed["plant_id"] is not None and not _PLANT.fullmatch(parsed["plant_id"]))
-                or (parsed["week"] is not None and not _WEEK.fullmatch(parsed["week"]))):
+                or (parsed["week"] is not None and not _WEEK.fullmatch(parsed["week"]))
+                or (parsed.get("sort_by") is not None and not _SORT_FIELD.fullmatch(parsed["sort_by"]))
+                or (parsed.get("sort_order") is not None and parsed.get("sort_by") is None)):
             raise LocalToolRejected("ARGUMENTS_SCHEMA_INVALID")
     return spec, parsed
 

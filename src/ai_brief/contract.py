@@ -12,7 +12,10 @@ PRIVACY='synthetic-minimized-1'
 MAX_BYTES=32768
 # Owner decision 2026-12-05 (Copilot items 9a/10): the Copilot record profile carries every product's risk row
 # and more rows per section. Its brief may be larger; each tool call still returns one section only.
-PROFILE_LIMITS={'compact':(MAX_BYTES,100),'copilot':(262144,256)}  # profile -> (max bytes, max source entries)
+# Truncation option C1 (Owner decision 2026-12-10): the Copilot Brief keeps every row of the Run, so its caps are
+# sized for a Run instead of a hand-picked selection. The gateway returns bounded, filtered or sorted subsets.
+COPILOT_MAX_SECTION_RECORDS=20000
+PROFILE_LIMITS={'compact':(MAX_BYTES,100),'copilot':(16*1024*1024,60000)}  # profile -> (max bytes, max source entries)
 # Data modes per profile: the Copilot may also read a published user upload (Owner decision 2026-12-05, item 9c).
 PROFILE_DATA_MODES={'compact':('SYNTHETIC_DEMO',),'copilot':('SYNTHETIC_DEMO','USER_DATA')}
 SECTIONS=('data_quality','planning_summary','capacity_analysis','service_analysis',
@@ -60,6 +63,14 @@ KINDS={
  'plant_summary':{'Scenario':SCENARIO,'Plant_ID':ALIAS,
          **{k:NUMBER for k in ['Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity',
                                'Unmet_Workload','Bottleneck_Weeks','Plant_Weeks','Capacity_Utilization']}},
+ # Copilot record profile only (Owner decision 2026-12-10): plant-week pools with their utilization
+ # (planning_risk.plant_week_utilization) and the product-to-plant map (planning_risk.product_plant_map).
+ 'plant_week':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Order_Date':DATE,'Workload_Unit':TEXT,
+         **{k:NUMBER for k in ['Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity',
+                               'Unmet_Workload','Plant_Week_Capacity_Utilization']},
+         'Workload_Shortage':{'type':'boolean'}},
+ 'product_plant':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Product_Name':TEXT,'Plant_ID':ALIAS,
+         'Planning_Priority':enum(1,2,3)},
  'capacity':{'Aggregation_Level':enum('Scenario'),'Scenario':SCENARIO,**{k:NUMBER for k in ['Capacity_Utilization','Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity','Bottleneck_Plant_Weeks']}},
  'service':{'Aggregation_Level':enum('Scenario','Scenario × Week'),'Scenario':SCENARIO,
          'Order_Date':{'anyOf':[DATE,{'type':'null'}]},'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
@@ -129,6 +140,18 @@ SCHEMA={'$schema':'https://json-schema.org/draft/2020-12/schema',**obj({
     **{k:SECTION for k in SECTIONS},'source_manifest':{'type':'array','items':SOURCE,'maxItems':256}})}
 VALIDATOR=Draft202012Validator(SCHEMA,format_checker=FormatChecker())
 
+# C1: the Copilot profile validator. Same schema with Run-sized caps, and the record oneOf dispatched on its kind:
+# every oneOf branch requires its own kind constant, so a record matches exactly one branch iff it matches the
+# branch of its kind; the dispatch is the same rule without testing all 20+ branches per record.
+COPILOT_RECORD={'type':'object','required':['kind'],'properties':{'kind':enum(*KINDS)},
+                'allOf':[{'if':{'properties':{'kind':{'const':k}}},'then':record_schema(k,v)} for k,v in KINDS.items()]}
+COPILOT_SECTION=obj({'availability':enum(*AVAILABILITY),'reason':TEXT,'selection':SELECTION,
+             'records':{'type':'array','items':COPILOT_RECORD,'maxItems':COPILOT_MAX_SECTION_RECORDS},
+             'source_refs':{'type':'array','items':TEXT,'maxItems':COPILOT_MAX_SECTION_RECORDS}})
+COPILOT_SCHEMA={**SCHEMA,'properties':{**SCHEMA['properties'],**{k:COPILOT_SECTION for k in SECTIONS},
+    'source_manifest':{'type':'array','items':SOURCE,'maxItems':PROFILE_LIMITS['copilot'][1]}}}
+COPILOT_VALIDATOR=Draft202012Validator(COPILOT_SCHEMA,format_checker=FormatChecker())
+
 
 class BriefRejected(ValueError):pass
 
@@ -158,7 +181,7 @@ def validate_structure(brief,profile='compact'):
     if len(raw)>max_bytes:raise BriefRejected('Brief exceeds its size limit; select fewer bounded records')
     if isinstance(brief,dict) and len(brief.get('source_manifest',[]))>max_sources:
         raise BriefRejected('Brief exceeds its source reference limit')
-    errors=list(VALIDATOR.iter_errors(brief))
+    errors=list((COPILOT_VALIDATOR if profile=='copilot' else VALIDATOR).iter_errors(brief))
     if errors:raise BriefRejected('Brief schema rejected: '+'.'.join(map(str,errors[0].absolute_path)))
     for section in SECTIONS:
         s=brief[section];selected=s['selection']

@@ -14,6 +14,7 @@ from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS,
 )
 from src.kpi_engine import calculate_sequential_kpis
+from src.planning_risk import plant_bottleneck_summary
 from src.scenario_generator import generate_sequential_scenarios
 from src.sequential_planner import simulate_sequential
 from src.sequential_validator import validate_sequential_results
@@ -99,6 +100,8 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         records = [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]
         records += _decision_records(row, base_row, fields, states, pool_results,
                                      table("initial_state"), profile)
+        if copilot:
+            records += _plant_impact_records(pool_results, table("initial_state"), profile)
         if not all(math.isfinite(value) for record in records
                    for value in record["values"].values() if type(value) is float):
             raise LocalToolRejected("SCENARIO_RESULT_INVALID")
@@ -126,6 +129,35 @@ DELTA_FIELDS = ("Demand_Fulfillment_Rate_Change", "Capacity_Utilization_Change",
 def _aliases(initial_state: pd.DataFrame, profile: str = "compact") -> dict[str, str]:
     """Same private identifier aliases as the Planning Brief builder for the Brief's record profile."""
     return identifier_aliases(initial_state, profile)
+
+
+def _ratio(value) -> float | None:
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _plant_impact_records(pools: pd.DataFrame, initial_state: pd.DataFrame, profile: str) -> list[dict]:
+    """Copilot (Owner decision 2026-12-10): one PLANT_IMPACT record per plant, what-if against Baseline.
+
+    Values come from the engine's plant summary (planning_risk.plant_bottleneck_summary) of the same run, so a
+    plant that becomes a new bottleneck in the what-if is visible. Plants are in plant-code order; s6, s7, ...
+    """
+    alias = _aliases(initial_state, profile)
+    summary = plant_bottleneck_summary(pools).set_index(["Scenario", "Plant_ID"])
+    plants = sorted({plant for _, plant in summary.index}, key=lambda raw: alias[str(raw)])
+    records = []
+    for number, plant in enumerate(plants, 6):
+        what_if, base = summary.loc[("Stage6_WhatIf", plant)], summary.loc[("Baseline", plant)]
+        values = {"Plant_ID": alias[str(plant)],
+                  "Bottleneck_Weeks": int(what_if["Bottleneck_Weeks"]),
+                  "Baseline_Bottleneck_Weeks": int(base["Bottleneck_Weeks"]),
+                  "Unmet_Workload": float(what_if["Unmet_Workload"]),
+                  "Baseline_Unmet_Workload": float(base["Unmet_Workload"]),
+                  # Undefined (null) when the plant has no available capacity, e.g. capacity ×0.
+                  "Capacity_Utilization": _ratio(what_if["Capacity_Utilization"]),
+                  "Baseline_Capacity_Utilization": _ratio(base["Capacity_Utilization"])}
+        records.append({"kind": "PLANT_IMPACT", "source_ref": f"s{number}", "values": values})
+    return records
 
 
 def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.DataFrame,

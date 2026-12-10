@@ -58,6 +58,16 @@ class SourceGroupTests(unittest.TestCase):
         self.assertIn("sec_simulation", view.LABELS)
 
 
+class AliasNextToChineseTests(unittest.TestCase):
+    def test_aliases_resolve_next_to_cjk_text(self):
+        labels = {"PLT-1": "P1", "PLT-12": "P12", "PRD-6": "Performance T-Shirt (1006)"}
+        self.assertEqual(view._resolve_aliases("PLT-1有496.3", labels), "P1有496.3")
+        self.assertEqual(view._resolve_aliases("PRD-6的庫存", labels), "Performance T-Shirt (1006)的庫存")
+        self.assertEqual(view._resolve_aliases("PLT-12、PLT-1。", labels), "P12、P1。")
+        for kept in ("XPLT-1", "PLT-1a"):
+            self.assertEqual(view._resolve_aliases(kept, labels), kept)
+
+
 class P3TextTests(unittest.TestCase):
     def test_answer_has_no_marker_legend_and_every_section_has_a_label(self):
         for text in view.LABELS["ai_legend"]:

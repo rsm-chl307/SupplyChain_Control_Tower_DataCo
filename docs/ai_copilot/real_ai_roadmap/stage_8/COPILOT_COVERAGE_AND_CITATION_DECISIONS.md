@@ -304,3 +304,50 @@ changes the suggested questions.
   note; that module is among the known pending UI test updates (§10.x). An AppTest render of the answer and the
   panel in zh-TW showed no exception.
 
+### Fixes after the live evaluation (Owner decisions 2026-12-10: items 1, 2 and 3 = C1; release together)
+
+Cost note for the Owner: one question makes several provider requests by design (P1/P2): one selection turn, up to
+three further tool rounds, one answer turn and up to one retry. The evaluation used 252 requests for 90 questions
+(about 2.8 per question; Owner's dashboard: 293 → 545 requests, US$0.42 → US$0.59). So the cost was about US$0.0019 per
+question and US$0.0007 per request, against about US$0.0014 per request before. The Q10 cost criterion
+(≤ 2× baseline per question) holds.
+
+- **C1: the Copilot Brief keeps every row.** `builder` keeps all candidates for the Copilot profile (option B order
+  kept). The contract has a Copilot validator with Run-sized caps (20,000 records per section, 60,000 sources,
+  16 MiB) and the record `oneOf` dispatched on `kind`. The dispatch is equivalent to the `oneOf`, because every
+  branch requires its own kind constant. Brief build plus validation on the extended demo: about 7 s for 942
+  sources and about 1 MB, faster than the truncated Brief before (about 10 s).
+  - The Copilot routing context no longer lists every source ref (`source_refs: []`); tool results carry their own.
+  - The preview size cap follows the Brief cap.
+- **C1: bounded, code-sorted reads.** `read_planning_section` and `inspect_synthetic_scenario` take `sort_by`,
+  `sort_order` and `limit`. Without them a read returns the section's usual row count (`COPILOT_SECTION_RECORDS`,
+  at most 64) in Brief order. With `sort_by`, code ranks the most common record kind that has the field, so
+  summary rows are left out; ties keep Brief order. A `limit` above 64 is clamped.
+  - Every Copilot result reports `selection` {matched_rows, returned_rows, sort_by, sort_order}.
+  - Trailing rows are dropped until the result fits 40,960 bytes.
+  - A field that cannot be ranked returns NOT_AVAILABLE `SORT_FIELD_UNAVAILABLE`.
+  - The gateway re-derives the same projection when it verifies a result.
+- **Item 2: more data.**
+  - Copilot `capacity_analysis` pools are now `plant_week` records with `Plant_Week_Capacity_Utilization`
+    (Allocated / Available, the plant summary's definition, from `planning_risk.plant_week_utilization`).
+  - `planning_summary` adds one `product_plant` record per product (plant, name and priority, from
+    `planning_risk.product_plant_map`).
+  - Copilot what-if results add one `PLANT_IMPACT` record per plant. Each gives what-if and Baseline bottleneck
+    weeks, unmet workload and utilization, from the engine's plant summary of the same run. Utilization is null
+    when a plant has no capacity.
+  - The history summary of a what-if answer starts with `[What-if run: plant_id …, demand_multiplier …,
+    capacity_multiplier …]`. The history instruction says follow-ups keep the parameters they don't change and are
+    not forecasts.
+  - New catalog entries: `Bottleneck_Weeks`, `Plant_Weeks`, `Baseline_Bottleneck_Weeks`, `Baseline_Unmet_Workload`,
+    `Baseline_Capacity_Utilization`.
+- **Item 1: number-entity binding.** `entity_binding_reasons` checks each clause, split at 。；;!?！？, line breaks
+  and sentence-ending periods. When the clause names products (code or exact name), plants or weeks, every number
+  that quotes a cited fact must belong to one of the entities that clause names. Otherwise the reason is
+  `NUMBER_ENTITY_MISMATCH`, which gets one retry with a hint and then drops the segment (Q9).
+  - "A and B are x and y respectively" passes.
+  - Derived numbers, question numbers and facts without that entity type are not checked.
+  - The check does not cover a partial sum called a total (RB01.1) or a wrong ranking claim. C1's code-side sort
+    addresses those instead.
+- **Display:** product and plant codes next to Chinese text resolve to names.
+- Tests: `tests/test_copilot_eval_fixes.py` (12).
+

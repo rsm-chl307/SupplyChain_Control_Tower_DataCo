@@ -221,7 +221,10 @@ COPILOT_TOOL_SENTENCE = (
 COPILOT_HISTORY_SENTENCE = (
     " conversation_history in the user input, when present, lists earlier questions in this chat with a "
     "short answer. Use it only to understand what the current question refers to (for example 'that "
-    "product'); never repeat a number from it as a fact: read every value again with a function.")
+    "product'); never repeat a number from it as a fact: read every value again with a function. An answer "
+    "that starts with [What-if run: ...] used those simulation parameters; a follow-up that changes or adds "
+    "to that what-if (for example 'and P1 capacity -10% at the same time') keeps the parameters it does not "
+    "change. A follow-up about a what-if result is not a forecast: run the what-if again.")
 EXPLANATION_V2_MULTI_SENTENCE = (
     " The results may come from several function calls. A function output with status NOT_AVAILABLE "
     "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
@@ -233,6 +236,7 @@ EXPLANATION_V2_TOOLS_SUFFIX = (
 NOT_AVAILABLE_REASONS = frozenset({
     "SOURCE_EMPTY_OR_OVERSIZED", "NO_MATCHING_RECORDS", "SCENARIO_SOURCE_UNAVAILABLE",
     "DUPLICATE_CALL", "TOOL_CALL_LIMIT_REACHED", "TOOL_RESULT_LIMIT_REACHED",
+    "SORT_FIELD_UNAVAILABLE",  # C1: sort_by names no numeric or date field of the section's detail rows.
 })
 
 
@@ -308,6 +312,9 @@ RETRY_HINTS = {
     "DERIVED_NUMBER_UNVERIFIED": ("Every number must be copied from a fact cited in the same segment, or be one "
                                   "simple calculation on facts cited in that segment; cite the facts you use "
                                   "or remove the number."),
+    "NUMBER_ENTITY_MISMATCH": ("A number was written next to a product, plant or week it does not belong to. In "
+                               "each sentence, put every number next to the product, plant or week of the fact "
+                               "it comes from."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
     "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
     "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",
@@ -599,7 +606,8 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
             routing_context = {key: context[key] for key in (
                 "context_schema_version", "context_id", "role", "planning_run_id",
                 "scenario_id", "brief_digest", "data_status")}
-            routing_context["source_refs"] = sorted(
+            # C1 (2026-12-10): a full Copilot Brief has hundreds of sources; tool results carry their own refs.
+            routing_context["source_refs"] = [] if review._draft.profile == "copilot" else sorted(
                 item["source_ref_id"] for item in context["source_manifest"])
         else:
             routing_context = context

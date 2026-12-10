@@ -90,7 +90,7 @@ def _unit(record, field, brief):
         return "ratio"
     if "Workload" in field or field == "Capacity_Reduction_From_Baseline":
         units = {r["values"]["Workload_Unit"] for r in brief["capacity_analysis"]["records"]
-                 if r["kind"] == "pool"}
+                 if r["kind"] in ("pool", "plant_week")}
         return values.get("Workload_Unit") or (next(iter(units)) if len(units) == 1 else None)
     return values.get("Quantity_Unit") or brief["data_scope"]["Quantity_Unit"]
 
