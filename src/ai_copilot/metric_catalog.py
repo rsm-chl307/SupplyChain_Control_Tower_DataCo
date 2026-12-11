@@ -137,6 +137,11 @@ METRICS = MappingProxyType({
         "Earlier backlog delivered in this week.", "本週補交的先前積壓數量。"),
     "Current_Unfulfilled_Qty": _m("EA", "WEEK", "demand not delivered in its week", "當週未交量",
         "This week's demand not delivered in this week.", "本週需求中未於本週交付的數量。"),
+    # Product total over the horizon (risk_detail; debug-view finding RB05.2, 2026-12-11).
+    "Current_Demand_Unfulfilled_Qty": _m("EA", "HORIZON_TOTAL", "demand not delivered in its week (horizon total)",
+        "當週未交量（規劃期合計）",
+        "Sum over the horizon of each week's demand not delivered in that week.",
+        "規劃期內各週需求中未於當週交付的數量合計。"),
     "Allocation_Order": _m("ORDER", "WEEK", "allocation order in the plant-week", "廠週內分配順序",
         "Position of the product in the plant-week's capacity allocation (lowest is served first).",
         "該產品在該廠週產能分配中的順序（數值最小者最先分配）。"),

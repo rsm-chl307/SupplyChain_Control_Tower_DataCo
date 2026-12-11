@@ -200,6 +200,16 @@ class RejectedDraftViewTests(unittest.TestCase):
         self.assertIn("failing: 989.65", debug.code[0].value)
 
 
+class CatalogCoverageTests(unittest.TestCase):
+    def test_product_unfulfilled_total_can_be_summed(self):
+        """Debug-view finding RB05.2 (2026-12-11): 20.9 + 9.6 = 30.5 over two cited products was refused because
+        Current_Demand_Unfulfilled_Qty was not in the catalog."""
+        from src.ai_copilot.local_tool_orchestrator import _derived_candidates
+        cited = [("[1]", "Current_Demand_Unfulfilled_Qty", 20.900000000000002),
+                 ("[2]", "Current_Demand_Unfulfilled_Qty", 9.600000000000016)]
+        self.assertTrue(any(abs(c.value - 30.5) < 1e-6 for c in _derived_candidates(cited)))
+
+
 class ListMarkerTests(unittest.TestCase):
     def test_list_markers_are_not_values(self):
         from src.ai_copilot.local_tool_orchestrator import strip_list_markers

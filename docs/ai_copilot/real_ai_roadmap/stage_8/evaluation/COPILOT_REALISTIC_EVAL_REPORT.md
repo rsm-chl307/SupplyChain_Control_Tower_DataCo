@@ -252,3 +252,49 @@ RP10.2 and RB12.1.
   - recommendation questions answered without a recommendation (RP12.1, RP12.3);
   - answers that widen the scope after an earlier turn failed (RB03.2);
   - RB09.2 returned only the tool-limit notice.
+
+## Re-run of the 9 conversations below the bar, debug mode (2026-12-11)
+
+**Setup.** Demo `5e88e72`: fill rate option C, plus rejected-draft diagnostics. Runner flag `--debug-drafts`.
+Conversations RP02, RP05, RP12, RB03, RB05, RB06, RB09, RB11 and RB12: 27 turns, upper bound US$1.08.
+Evidence: `../evidence/COPILOT_REALISTIC_EVAL_RERUN9_DEBUG.json`, with grades. Two graders checked the answers
+against engine truth and local what-if runs.
+
+**Outcome.**
+
+- Outcomes: 25 ANSWERED, 1 FAIL_CLOSED (previously 4), 1 OUTPUT_LIMIT.
+- Grades: 15 CORRECT (previously 13 of these 27), 8 PARTIAL, 1 WRONG, 3 WRONG_DECLINE.
+- Wrong-number turns: 0.
+- **Estimated bank total: 78/90 correct (86.7%)**, previously 76/90. Run-to-run noise is about ±5 turns.
+
+| Turn | Before → now | Note |
+|---|---|---|
+| RB03.1 fill rate | WRONG_DECLINE → CORRECT | Uses In_Week_Fill_Rate; all 10 products and both rates are right. |
+| RP12.1 / RP12.2 | PARTIAL → CORRECT | They now recommend, and the numbers are right. |
+| RP02.2 | WRONG_DECLINE → PARTIAL | Answers with in-week fill (87.11%) and backlog, but says the on-time shortfall is unavailable. The plan has it: 989.65. |
+| RB11.1 | WRONG_DECLINE → PARTIAL | No longer fail-closed. The advice ignores the At Risk ranking. |
+| RB05.2 | WRONG_DECLINE (same) | See the debug finding below. |
+| RB09.2 | PARTIAL → WRONG_DECLINE | OUTPUT_LIMIT_EXCEEDED: the provider response body was over 128 KB. The cause cannot be seen without server logs. |
+| RB05.1 | WRONG (same) | "None of the Healthy items runs out." This is misleading: in Demand_Surge, Trekking Poles and Sports Cap become At Risk with 20.9 and 9.6 units short in-week. Interpretation sentences are not checked. |
+
+**Debug-view finding (RB05.2), fixed on main.**
+
+- **Attempt 1** cited the wrong records for Sports Cap (Yoga Mat and Cooler Box), so the refusal was correct.
+- **Attempt 2** wrote "20.9 + 9.6 = 30.5", citing both values correctly, and was still refused. The cause was
+  that `Current_Demand_Unfulfilled_Qty`, the product horizon total on `risk_detail`, was missing from the metric
+  catalog, so it was left out of the arithmetic checks.
+- **Fix:** added it to the catalog, with a regression test.
+- **Scan:** a check of every numeric field in the Copilot tool results found no other quantity field missing.
+  Rank, row counts and configuration steps are excluded on purpose.
+- **Status:** not yet released.
+
+**Still open.**
+
+- Answers say a value is "not available" when the plan has it (RP02.2 on-time shortfall; RB03.2
+  Opening_Inventory_Qty).
+- Interpretation sentences are not checked (RB05.1).
+- A unit was mislabelled: EqWU workload written as "件" (RB06.1).
+- Product-level detail is missing (RB06.2, RB09.3).
+- The PARTIAL banner shows "missing interpretation" even when an interpretation is present (RB06.2, RB06.3).
+- RB09.2 output limit.
+
