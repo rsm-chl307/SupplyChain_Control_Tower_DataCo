@@ -34,7 +34,7 @@ from src.ai_copilot.local_tool_contracts import LocalToolRejected
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.local_tool_orchestrator import (
     LocalToolAnswer, SAFETY_REASONS, namespace_execution, no_tool_rejection_reasons, real_data_claim,
-    salvage_structured_answer, validate_tool_explanation, _segment_failures,
+    rejection_diagnostics, salvage_structured_answer, validate_tool_explanation, _segment_failures,
 )
 from src.ai_copilot.stage6_local_validation import (
     MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, MAX_TOOL_CALLS, MAX_TOOL_ROUNDS, NOT_AVAILABLE_REASONS,
@@ -120,6 +120,9 @@ class CloudAIRejected(RuntimeError):
     def __init__(self, code: str, ref: str | None = None) -> None:
         self.code = code
         self.ref = ref if isinstance(ref, str) and _SAFE_REF.fullmatch(ref) else None
+        # Rejected-draft diagnostics (Owner request 2026-12-11): kept in memory for the debug view only;
+        # never logged, never part of the message.
+        self.diagnostics: tuple[dict, ...] = ()
         super().__init__(code)
 
 
@@ -727,5 +730,11 @@ class _ToolLoop:
             safety = [reason for candidate in candidates for reason in candidate.reasons
                       if reason in SAFETY_REASONS]
             _LOG.warning("Cloud AI explanation refused reasons=%s retried=%s", ",".join(final), self.retried)
-            raise CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", (safety or final)[0]))
+            refused = CloudAIRejected("ANSWER_REJECTED", phase_ref("EX_", (safety or final)[0]))
+            try:  # Attempts in order (first, then the retry); diagnostics never block the refusal.
+                refused.diagnostics = tuple(rejection_diagnostics(executions, candidate, question_text)
+                                            for candidate in reversed(candidates))
+            except Exception:  # noqa: BLE001
+                refused.diagnostics = ()
+            raise refused
         return answer

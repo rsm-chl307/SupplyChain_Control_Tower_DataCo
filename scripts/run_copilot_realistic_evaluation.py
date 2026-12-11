@@ -66,6 +66,25 @@ def read_answer(frame) -> dict:
             "no_planning_data": "這個回答沒有使用計畫資料" in data["all"]}
 
 
+DRAFTS_LABEL = "未通過檢查的草稿"
+
+
+def ask_with_drafts(frame, question: str) -> dict:
+    """base.ask, plus the rejected-draft diagnostics the app shows in its debug view (copilot_debug=1)."""
+    record = _base_ask(frame, question)
+    if record["outcome"] == "FAIL_CLOSED":
+        try:
+            texts = frame.evaluate("""(label) => [...document.querySelectorAll('[data-testid="stExpander"]')]
+                .filter(e => e.innerText.includes(label)).map(e => e.textContent.trim())""", DRAFTS_LABEL)
+            record["rejected_drafts"] = "\n".join(texts) or None
+        except Exception:  # Diagnostics only; never fail the turn.
+            record["rejected_drafts"] = None
+    return record
+
+
+_base_ask = base.ask
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", required=True)
@@ -75,11 +94,16 @@ def main() -> int:
     parser.add_argument("--usd-limit", default="3.60")
     parser.add_argument("--bank", type=Path, default=BANK)
     parser.add_argument("--snapshots", type=Path, help="Folder for timeout screenshots (outside docs/).")
+    parser.add_argument("--debug-drafts", action="store_true",
+                        help="Open the app with copilot_debug=1 and record rejected-draft diagnostics.")
     args = parser.parse_args()
     if args.snapshots:
         args.snapshots.mkdir(parents=True, exist_ok=True)
         base.SNAPSHOT_DIR = args.snapshots
     base.read_answer = read_answer  # base.ask() reads answers through this name.
+    if args.debug_drafts:
+        base.URL = base.URL + ("&" if "?" in base.URL else "?") + "copilot_debug=1"
+        base.ask = ask_with_drafts
     password = os.environ["APP_TEST_PASSWORD"]
     bank = json.loads(args.bank.read_text(encoding="utf-8"))
     evidence = (json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else

@@ -83,6 +83,9 @@ LABELS = {
         '已檢查的建議預覽（不含數字）'),
     'invalid': ('The simulated answer did not pass the checks, so it is not shown.',
         '模擬回答未通過檢查，因此不顯示。'),
+    'ai_rejected_drafts': ('Rejected drafts (diagnostics, not an answer)', '未通過檢查的草稿（診斷用，不是答案）'),
+    'ai_rejected_drafts_note': ('Debug view only. These drafts failed the checks; their numbers are not verified.',
+        '僅供除錯檢視。這些草稿未通過檢查，其中的數字未經核對。'),
     'ai_password': ('AI Access Password',
         'AI 存取密碼'),
     'ai_unlock': ('Unlock AI preview',
@@ -284,6 +287,41 @@ def _reason_explanation(ref: str | None) -> str | None:
     return None
 
 
+def _debug_view() -> bool:
+    """Rejected-draft diagnostics are shown only with the ``copilot_debug=1`` URL parameter (Owner request
+    2026-12-11, for evaluation runs); the caller is already behind the AI unlock."""
+    try:
+        return st.query_params.get('copilot_debug') == '1'
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def rejection_diagnostic_lines(diagnostics) -> list[str]:
+    """Plain text lines for the debug view: per attempt the reasons, then per segment the failing tokens."""
+    lines = []
+    for attempt, item in enumerate(diagnostics, 1):
+        lines.append(f"Attempt {attempt}: reasons {', '.join(item.get('reasons') or []) or '-'}"
+                     f" · claimed {item.get('claimed_status')}")
+        for number, seg in enumerate(item.get('segments') or [], 1):
+            verdict = ', '.join(seg['reasons']) or 'ok'
+            lines.append(f"  [{number}] {seg['type']} · {verdict}"
+                         + (f" · failing: {', '.join(seg['offending'])}" if seg['offending'] else '')
+                         + (f" · unknown fact ids: {seg['unknown_fact_ids']}" if seg['unknown_fact_ids'] else ''))
+            lines.append(f"      text: {seg['text']}")
+            if seg['cited']:
+                lines.append(f"      cited: {'; '.join(seg['cited'])}")
+    return lines
+
+
+def _render_rejection_diagnostics(exc: CloudAIRejected) -> None:
+    diagnostics = getattr(exc, 'diagnostics', ())
+    if not diagnostics or not _debug_view():
+        return
+    with st.expander(label('ai_rejected_drafts')):
+        st.caption(label('ai_rejected_drafts_note'))
+        st.code('\n'.join(rejection_diagnostic_lines(diagnostics)), language=None, wrap_lines=True)
+
+
 def _ai_failure_message(exc: CloudAIRejected) -> str:
     """User-facing failure text plus the safe rule identifier (never content)."""
     message = _ai_failure_label(exc.code)
@@ -442,6 +480,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                     {'key': (context.signature, role), 'question': question.strip()[:500], 'summary': summary}]
         except CloudAIRejected as exc:
             st.error(_ai_failure_message(exc))
+            _render_rejection_diagnostics(exc)
     answer = st.session_state.get('copilot_ai_tool_answer')
     if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
         return

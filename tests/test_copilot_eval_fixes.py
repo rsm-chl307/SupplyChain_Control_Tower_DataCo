@@ -162,6 +162,30 @@ class HistoryTests(unittest.TestCase):
             "[What-if run: plant_id PLT-1, demand_multiplier 1.2, capacity_multiplier 1.0]"))
 
 
+def _diagnostics_script():
+    from dashboard import copilot_view
+    from src.ai_copilot.cloud_ai_service import CloudAIRejected
+    refused = CloudAIRejected("ANSWER_REJECTED", "EX_DERIVED_NUMBER_UNVERIFIED")
+    refused.diagnostics = ({"reasons": ["DERIVED_NUMBER_UNVERIFIED"], "claimed_status": "ANSWERED", "segments": [
+        {"type": "FACT", "text": "Backlog is 989.65.", "cited": [], "unknown_fact_ids": [],
+         "reasons": ["DERIVED_NUMBER_UNVERIFIED"], "offending": ["989.65"]}]},)
+    copilot_view._render_rejection_diagnostics(refused)
+
+
+class RejectedDraftViewTests(unittest.TestCase):
+    def test_shown_only_with_the_debug_parameter(self):
+        from streamlit.testing.v1 import AppTest
+        plain = AppTest.from_function(_diagnostics_script).run()
+        self.assertFalse(plain.exception)
+        self.assertEqual(len(plain.expander), 0)
+        debug = AppTest.from_function(_diagnostics_script)
+        debug.query_params["copilot_debug"] = "1"
+        debug.run()
+        self.assertFalse(debug.exception)
+        self.assertEqual(len(debug.expander), 1)
+        self.assertIn("failing: 989.65", debug.code[0].value)
+
+
 class ListMarkerTests(unittest.TestCase):
     def test_list_markers_are_not_values(self):
         from src.ai_copilot.local_tool_orchestrator import strip_list_markers

@@ -416,3 +416,19 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - The compact (Stage 6) profile is unchanged.
 - **Released** 2026-12-10 with the Secrets fix: main `26ab54e`, Demo `fc32018` (93 files; fresh-clone manifest check 0
   mismatches). Owner Reboot pending.
+
+### Rejected-draft diagnostics (Owner request 2026-12-11)
+
+- When an answer is refused after the retry, the refusal (`CloudAIRejected`) keeps `diagnostics` in memory, one
+  entry per attempt (first, then the retry). Each entry holds:
+  - the rejection reasons and the model's claimed status;
+  - per segment: type, text (up to 600 characters), cited source fields, unknown fact ids, and the segment's own
+    failing reasons and tokens.
+
+  `_segment_number_reasons` collects the failing tokens; `rejection_diagnostics` builds the entries.
+- Logs keep only reason codes, as before. The text is never logged and never part of the error message (tested).
+- **Shown only in a debug view:** the AI must be unlocked and the URL must have `copilot_debug=1`. The view is an
+  expander labelled "Rejected drafts (diagnostics, not an answer)". Without the parameter nothing is shown (tested).
+- The realistic-bank runner's `--debug-drafts` opens the app with the parameter and stores the expander text as
+  `rejected_drafts` for FAIL_CLOSED turns.
+

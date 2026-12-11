@@ -758,11 +758,14 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
                             implicit: list[tuple[str, str, float]],
                             question_values: list[float], identifiers: set[str],
                             allow_derived: bool,
-                            group: list[_Candidate] | None = None) -> tuple[list[str], list[str]]:
-    """(reasons, derivation notes) for one segment's numbers."""
+                            group: list[_Candidate] | None = None,
+                            offending: list[str] | None = None) -> tuple[list[str], list[str]]:
+    """(reasons, derivation notes) for one segment's numbers; ``offending`` collects the failing tokens."""
     reasons: list[str] = []
+    offending = [] if offending is None else offending
     notes: list[str] = []
     if any(char.isdigit() and char not in "0123456789" for char in text):
+        offending.append("non-ASCII digit")
         return ["DERIVED_NUMBER_UNVERIFIED"], notes
     text = strip_list_markers(text.replace("\uff05", "%"))
     quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
@@ -772,6 +775,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
         if match is None:
             if token not in identifiers:
                 reasons.append("UNVERIFIED_IDENTIFIER")
+                offending.append(token)
             continue
         shown = float(match[1])
         decimals = len(match[1].split(".")[1]) if "." in match[1] else 0
@@ -789,6 +793,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
             continue
         reasons.append("DERIVED_NUMBER_IN_RECOMMENDATION" if hit is not None
                        else "DERIVED_NUMBER_UNVERIFIED")
+        offending.append(token)
     exact = [abs(c.value) for c in quotes if not c.percent] + question_values
     for value in _spelled_numbers(text):
         if any(abs(value - known) <= 1e-9 for known in exact):
@@ -800,6 +805,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
             continue
         reasons.append("DERIVED_NUMBER_IN_RECOMMENDATION" if hit is not None
                        else "DERIVED_NUMBER_UNVERIFIED")
+        offending.append(f"spelled number {value:g}")
     return reasons, notes
 
 
@@ -1269,6 +1275,55 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
         if found:
             failing.append(position)
     return failing, facts
+
+
+MAX_DIAGNOSTIC_TEXT = 600
+
+
+def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation: "StructuredEvaluation",
+                          question: str | None) -> dict:
+    """Why a draft answer was rejected, for local diagnosis only (Owner request 2026-12-11).
+
+    The draft is never shown as an answer: the UI shows this only in a debug view (AI unlocked and the
+    ``copilot_debug=1`` URL parameter). Per segment: type, text (truncated), cited fields and the tokens that
+    failed the number or entity checks. Returns the overall reasons even when the draft had no segments.
+    """
+    proposed = evaluation.proposed
+    out = {"reasons": list(evaluation.reasons), "claimed_status": evaluation.claimed_status, "segments": []}
+    if not isinstance(proposed, dict) or not isinstance(proposed.get("segments"), list):
+        return out
+    index = _source_facts(executions)
+    facts: dict[int, dict] = {}
+    for fact in proposed.get("facts") or []:
+        if type(fact) is dict and set(fact) >= {"id", "source_ref", "field"} and type(fact["id"]) is int:
+            found = index.get((fact["source_ref"], fact["field"]), [])
+            facts[fact["id"]] = ({"id": fact["id"], **found[0]} if found else {**fact, "_unknown_source": True})
+    identifiers = verifiable_number_tokens(executions, question)
+    question_values = _numeric_values((), question) if isinstance(question, str) else []
+    implicit = [("[inputs]", key, float(value)) for execution in executions
+                for key, value in (execution.result.get("simulation_inputs") or {}).items()
+                if _num(value) is not None]
+    entities = _record_entities(executions)
+    for seg in proposed["segments"]:
+        if type(seg) is not dict or type(seg.get("text")) is not str:
+            continue
+        ids = [i for i in seg.get("fact_ids") or [] if i in facts]
+        cited = [(f"[{i}]", facts[i]["field"], _num(facts[i].get("value"))) for i in ids
+                 if _num(facts[i].get("value")) is not None and not facts[i].get("_unknown_source")]
+        offending: list[str] = []
+        found, _ = _segment_number_reasons(
+            seg["text"], cited, implicit, question_values, identifiers,
+            allow_derived=seg.get("type") != "RECOMMENDATION",
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")]),
+            offending=offending)
+        found += entity_binding_reasons(seg["text"], [facts[i] for i in ids], *entities)
+        out["segments"].append({
+            "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
+            "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"
+                      + (" (unknown source)" if facts[i].get("_unknown_source") else "") for i in ids],
+            "unknown_fact_ids": [i for i in seg.get("fact_ids") or [] if i not in facts],
+            "reasons": sorted(set(found)), "offending": offending})
+    return out
 
 
 def salvage_structured_answer(executions: tuple[LocalToolExecution, ...], evaluation: StructuredEvaluation, *,

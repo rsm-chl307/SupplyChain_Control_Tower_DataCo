@@ -133,6 +133,7 @@ class CloudToolServiceTests(unittest.TestCase):
         with self.assertRaises(CloudAIRejected) as caught:
             self.ask(transport, **kwargs)
         self.assertEqual(caught.exception.code, code)
+        return caught.exception
 
     # -- successful loops -------------------------------------------------------------
 
@@ -287,6 +288,28 @@ class CloudToolServiceTests(unittest.TestCase):
                 self.assertIn("Your previous answer to this request was rejected",
                               transport.payloads[2]["instructions"])
                 self.assertNotIn("fabricated", "\n".join(logs.output))
+
+    def test_refusal_carries_rejected_draft_diagnostics_but_logs_do_not(self):
+        """Owner request 2026-12-11: the refusal keeps per-attempt diagnostics in memory for the debug view
+        (failing tokens and segment text); the logs keep only reason codes."""
+        def numbers_in_summary(proposed):
+            proposed["summary"] = "Service fell to 12 percent."
+        transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}),
+                                  explanation=numbers_in_summary)
+        with self.assertLogs(service_module._LOG, level="WARNING") as logs:
+            refused = self.rejected("ANSWER_REJECTED", transport, question="Explain service risk D.")
+        self.assertEqual(len(refused.diagnostics), 2)  # First attempt and the retry.
+        first = refused.diagnostics[0]
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", first["reasons"])
+        failing = [seg for seg in first["segments"] if seg["offending"]]
+        self.assertEqual(failing[0]["offending"], ["12"])
+        self.assertEqual(failing[0]["text"], "Service fell to 12 percent.")
+        self.assertNotIn("Service fell to 12 percent", "\n".join(logs.output))
+        self.assertNotIn("Service fell", str(refused))
+        from dashboard.copilot_view import rejection_diagnostic_lines
+        lines = rejection_diagnostic_lines(refused.diagnostics)
+        self.assertTrue(lines[0].startswith("Attempt 1: reasons "))
+        self.assertTrue(any("failing: 12" in line for line in lines))
 
     def test_one_fabricated_fact_is_dropped_not_shown(self):
         """Q5: a slim fact that is not in the tool result is dropped; no value is ever taken from the model."""
