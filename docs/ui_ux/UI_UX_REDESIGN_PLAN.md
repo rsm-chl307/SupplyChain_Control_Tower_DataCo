@@ -303,6 +303,7 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (Secrets not read on the Overview before unlock; what-if scenario-wide bottleneck count moved to the scenario KPI records, RP09.3):** main `26ab54e`, Demo `fc32018` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 - **Release (fill rate option C: in-week fill rate shown alongside the demand fulfillment rate; rejected-draft diagnostics in a debug-only view, copilot_debug=1):** main `66c234b`, Demo `5e88e72` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 - **Release (Current_Demand_Unfulfilled_Qty catalog fix; on-time shortfall on service rows; opening inventory/backlog on product risk rows; NUMBER_UNIT_MISMATCH for EqWU written as units):** main `0a30a3a` (with `357d688`), Demo `0a2cddf` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (Copilot chat room with a 10-question Demo limit; fixed options for ambiguous terms (out of stock, fill rate); plain-language plan rules; distinct product/plant/week counts; Owner doc updates):** main `662a1fc`, Demo `84685d2` (94 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 
