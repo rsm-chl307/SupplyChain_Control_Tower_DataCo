@@ -432,3 +432,25 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - The realistic-bank runner's `--debug-drafts` opens the app with the parameter and stores the expander text as
   `rejected_drafts` for FAIL_CLOSED turns.
 
+### Fill rate: option C (Owner decision 2026-12-11)
+
+- **Before:** "fill rate" was RELATED to Demand_Fulfillment_Rate (decision 2026-12-02). An answer that claimed
+  ANSWERED was rejected (METRIC_SUBSTITUTION), so fill-rate questions were refused or only partly answered.
+- **Why not equate them:** Demand_Fulfillment_Rate (HORIZON_ORIGIN_COHORT) also counts demand that was delivered
+  later from backlog within the horizon. In Baseline it is 94.14%, while the in-week fill rate is 87.11%. Equating
+  the two would overstate fill rate by about 7 percentage points.
+- **Why not ask the user:** asking costs an extra turn and an extra API call, and most users cannot tell the two
+  definitions apart.
+- **Decision (option C):**
+  - Add a new Copilot field, `In_Week_Fill_Rate`, defined as Fulfilled_Current_Qty ÷ Scenario_Qualified_Demand.
+    It is undefined when demand is 0.
+  - It is computed by `planning_risk.in_week_fill_rate` / `service_fill_detail` from existing engine columns.
+  - It appears on the copilot `service_total` row (new kind for the scenario row), the `service_week` rows, the
+    `risk_detail` rows and the `product_week` rows. Per product, `risk_detail` also gains
+    Scenario_Qualified_Demand and Fulfilled_Current_Qty.
+  - "fill rate / 填充率 / 訂單滿足率 / 即時滿足率" is now EQUIVALENT to In_Week_Fill_Rate. An ANSWERED reply must
+    cite it.
+  - The glossary and the data map tell the model to also give Demand_Fulfillment_Rate and explain the difference.
+- **Unchanged:** Demand_Fulfillment_Rate and every engine KPI. The new field exists only in the Copilot Brief; the
+  engine outputs and dashboards do not change.
+

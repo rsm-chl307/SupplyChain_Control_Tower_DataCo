@@ -78,16 +78,24 @@ class SemanticValidationTests(unittest.TestCase):
         self.assertIn("METRIC_SUBSTITUTION", self.check(self.svc, question, "ANSWERED",
                                                         [seg("FACT", "流失銷售量為 0。", [1])], lost))
 
-    def test_fill_rate_is_related_and_needs_partial_with_disclosure(self):
-        rate = [self.fact(self.svc, 1, "s9", "Demand_Fulfillment_Rate")]
+    def test_fill_rate_is_answered_by_the_in_week_fill_rate(self):
+        """Option C (Owner decision 2026-12-11): fill rate = In_Week_Fill_Rate (copilot Brief); citing only the
+        demand fulfillment rate is still a substitution when the answer claims ANSWERED."""
+        review = prepare_brief(self.harness, self.harness.issue("Baseline"), profile="copilot").review
+        gateway = LocalPlanningToolGateway(review, role="PLANNER", harness=self.harness, copilot=True)
+        svc = gateway.execute(call("read_planning_section", {"section": "service_analysis"}))
+        ref = next(r["source_ref"] for r in svc.result["records"] if r["kind"] == "service_total")
+        fill = self.fact(svc, 1, ref, "In_Week_Fill_Rate")
+        rate = self.fact(svc, 2, ref, "Demand_Fulfillment_Rate")
         question = "What is the fill rate?"
-        self.assertIn("METRIC_SUBSTITUTION", self.check(self.svc, question, "ANSWERED",
-                                                        [seg("FACT", "Fill rate is 53.8%.", [1])], rate))
-        self.assertIn("METRIC_SUBSTITUTION", self.check(self.svc, question, "PARTIAL",
-                                                        [seg("FACT", "It is 53.8%.", [1])], rate))
-        self.assertEqual(self.check(self.svc, question, "PARTIAL", [seg(
-            "FACT", "The plan has no fill rate; the closest measure, the demand fulfillment rate, is 53.8%.",
-            [1])], rate), ())
+        fill_pct = f"{fill['value'] * 100:.1f}%"
+        rate_pct = f"{rate['value'] * 100:.1f}%"
+        self.assertEqual(self.check(svc, question, "ANSWERED", [
+            seg("FACT", f"The in-week fill rate is {fill_pct}.", [1]),
+            seg("FACT", f"Counting later backlog deliveries, the demand fulfillment rate is {rate_pct}.", [2])],
+            [fill, rate]), ())
+        self.assertIn("METRIC_SUBSTITUTION", self.check(
+            svc, question, "ANSWERED", [seg("FACT", f"Fill rate is {rate_pct}.", [2])], [rate]))
 
     def test_broad_question_is_not_checked_for_substitution(self):
         lost = [self.fact(self.svc, 1, "s9", "Lost_Sales_Qty")]

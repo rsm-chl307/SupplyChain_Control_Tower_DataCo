@@ -6,7 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
-from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -217,11 +217,19 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
             add('capacity_analysis','plant_week',weeks.iloc[idx],'plant_week','Scenario × Plant × Week',idx,None,'planning_risk',('capacity_pools',))
     else:
         frame('capacity_analysis','pool',pools,'capacity_pools','Scenario × Plant × Week')
-    frame('service_analysis','service',summary,'performance_result','Scenario')
     weekly=perf.loc[perf.Aggregation_Level.eq('Scenario × Week')]
+    if profile=='copilot':
+        # Fill rate option C (Owner decision 2026-12-11): the scenario and weekly rows carry In_Week_Fill_Rate.
+        service_rows=service_fill_detail(pd.concat([summary,weekly])).reset_index(drop=True)
+        source_rows['service_fill']=len(service_rows)
+        for idx in range(len(service_rows)):
+            kind='service_total' if service_rows.iloc[idx]['Aggregation_Level']=='Scenario' else 'service_week'
+            add('service_analysis',kind,service_rows.iloc[idx],'service_fill','Scenario' if kind=='service_total' else 'Scenario × Week',idx,None,'planning_risk',('performance_result',))
+    else:
+        frame('service_analysis','service',summary,'performance_result','Scenario')
     # Copilot (2026-12-10 re-run follow-up): weekly rows also carry the week's ending inventory and backlog, and
     # product-week rows carry demand, delivered and short quantities and the allocation order.
-    frame('service_analysis','service_week' if profile=='copilot' else 'service',weekly,'performance_result','Scenario × Week')
+        frame('service_analysis','service',weekly,'performance_result','Scenario × Week')
     frame('inventory_analysis','terminal',summary,'performance_result','Scenario')
     if profile=='copilot':
         detail=product_week_detail(selected).reset_index(drop=True)
@@ -239,6 +247,9 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
             row=product.iloc[idx]
             if profile=='copilot':
                 row=row.copy();row['Risk_Rank']=idx+1  # Engine risk order (item G).
+                # Fill rate option C (2026-12-11): the product's demand, in-week deliveries and in-week fill rate.
+                row['Scenario_Qualified_Demand']=row['Qualified_Demand']
+                row['In_Week_Fill_Rate']=in_week_fill_rate(pd.Series([row['Fulfilled_Current_Qty']]),pd.Series([row['Qualified_Demand']])).iloc[0]
             add('risk_analysis','risk_detail' if profile=='copilot' else 'risk',row,'product_risk','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
         if idx<len(drivers):add('risk_analysis','driver',drivers.iloc[idx],'risk_driver','Scenario × Plant × Product × Week',idx,None,'planning_risk',('allocation_result','capacity_pools'))
     if bundle.investigation:

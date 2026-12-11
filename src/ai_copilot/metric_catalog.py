@@ -95,6 +95,11 @@ METRICS = MappingProxyType({
         "Numerator of the demand fulfillment rate.", "需求滿足率的分子。"),
     "Demand_Fulfillment_Denominator": _m("EA", "HORIZON_TOTAL", "fulfillment denominator", "滿足率分母",
         "Denominator of the demand fulfillment rate.", "需求滿足率的分母。"),
+    # Fill rate option C (Owner decision 2026-12-11): the usual fill rate, delivered in the week the demand arose.
+    "In_Week_Fill_Rate": _m("RATIO", "HORIZON_TOTAL", "in-week fill rate", "當週即時滿足率",
+        "Demand delivered in the week it arose divided by that demand; later backlog deliveries are not counted. "
+        "The usual meaning of fill rate.",
+        "需求當週即交付的量除以該需求，不計之後補交的積壓；即一般所稱的 fill rate。"),
     "Fulfilled_Current_Qty": _m("EA", "HORIZON_TOTAL", "fulfilled current demand", "當期已滿足量",
         "Demand fulfilled in the week it arose.", "在需求發生當週即滿足的數量。"),
     "Fulfilled_Horizon_Backlog_Qty": _m("EA", "HORIZON_TOTAL", "fulfilled horizon backlog", "已滿足期間內積壓",
@@ -171,6 +176,7 @@ UNIT_TEXT = MappingProxyType({
 # pre-scenario qualified demand, which is described in words.
 _FORMULAS = {
     "Demand_Fulfillment_Rate": ("Demand_Fulfillment_Numerator", "÷", "Demand_Fulfillment_Denominator"),
+    "In_Week_Fill_Rate": ("Fulfilled_Current_Qty", "÷", "Scenario_Qualified_Demand"),
     "Capacity_Utilization": ("Allocated_Workload", "÷", "Available_Workload_Capacity"),
     "Production_Coverage_Rate": ("Internal_Production_Qty", "÷", "Required_Production_Qty"),
     "Remaining_Workload_Capacity": ("Available_Workload_Capacity", "−", "Allocated_Workload"),
@@ -214,9 +220,11 @@ UNAVAILABLE_CONCEPTS = (
 # Frame metric key, synonym pattern, status, fields. EQUIVALENT means the field answers the request;
 # RELATED means it is a different metric that may only be shown with disclosure.
 _SYNONYMS = (
-    ("SERVICE_LEVEL", r"service level|服務水準|服務水平|fulfil?l?ment rate|滿足率|達交率", "EQUIVALENT",
+    ("SERVICE_LEVEL", r"service level|服務水準|服務水平|fulfil?l?ment rate|(?<!訂單)(?<!即時)滿足率|達交率", "EQUIVALENT",
      ("Demand_Fulfillment_Rate",)),
-    ("FILL_RATE", r"fill rate|填充率|訂單滿足率", "RELATED", ("Demand_Fulfillment_Rate",)),
+    # Option C (Owner decision 2026-12-11; was RELATED to Demand_Fulfillment_Rate since 2026-12-02): fill rate is
+    # answered by In_Week_Fill_Rate; the answer also shows the demand fulfillment rate and the difference.
+    ("FILL_RATE", r"fill rate|填充率|訂單滿足率|即時滿足率", "EQUIVALENT", ("In_Week_Fill_Rate",)),
     ("BACKLOG", r"backlog|積壓|欠交|unmet demand|未滿足需求", "EQUIVALENT",
      ("Ending_Backlog", "Ending_Horizon_Backlog", "Ending_Opening_Backlog", "Beginning_Backlog",
       "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change")),
@@ -342,6 +350,8 @@ def glossary(question: str, language: str) -> dict:
     for name in METRICS:
         if re.search(re.escape(name), text, re.IGNORECASE) and name not in names:
             names.append(name)
+    if "In_Week_Fill_Rate" in names and "Demand_Fulfillment_Rate" not in names:
+        names.insert(names.index("In_Week_Fill_Rate") + 1, "Demand_Fulfillment_Rate")  # Option C: both rates.
     entries = {}
     for name in names[:4]:
         spec = METRICS[name]
@@ -352,9 +362,10 @@ def glossary(question: str, language: str) -> dict:
         text += ("單位：" + unit_text(name, language) + "。") if zh else (" Unit: " + unit_text(name, language) + ".")
         entries[name] = text
     if frame["metric"] == "FILL_RATE":
-        entries["note"] = ("此用語與需求滿足率相關但不完全相同；回答時須說明差異。" if zh else
-                           "This term is related to, not identical with, the demand fulfillment rate; "
-                           "say so when answering.")
+        entries["note"] = ("fill rate 以當週即時滿足率回答；同時列出需求滿足率（含之後補交的積壓），並說明兩者差異。"
+                           if zh else
+                           "Answer fill rate with the in-week fill rate; also show the demand fulfillment rate "
+                           "(which counts later backlog deliveries) and say how the two differ.")
     return {"metrics": entries,
             "not_in_plan": [pair[1] if zh else pair[0] for pair in UNAVAILABLE_CONCEPTS]}
 

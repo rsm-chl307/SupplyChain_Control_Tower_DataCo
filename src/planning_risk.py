@@ -234,6 +234,22 @@ def plant_week_utilization(capacity_pools: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+def in_week_fill_rate(fulfilled_current: pd.Series, demand: pd.Series) -> pd.Series:
+    """In-week fill rate (Owner decision 2026-12-11, option C): demand delivered in the week it arose divided by
+    that demand. Later backlog deliveries are excluded, unlike Demand_Fulfillment_Rate. Undefined (NaN) when the
+    demand is zero."""
+    demand = demand.astype(float)
+    return fulfilled_current.astype(float).div(demand.where(demand.ne(0)))
+
+
+def service_fill_detail(performance: pd.DataFrame) -> pd.DataFrame:
+    """Performance rows (scenario or weekly) with their In_Week_Fill_Rate (Copilot Brief). Rows keep the order."""
+    _require_columns(performance, ["Scenario_Qualified_Demand", "Fulfilled_Current_Qty"], "performance")
+    result = performance.copy()
+    result["In_Week_Fill_Rate"] = in_week_fill_rate(result.Fulfilled_Current_Qty, result.Scenario_Qualified_Demand)
+    return result
+
+
 def product_week_detail(allocation: pd.DataFrame) -> pd.DataFrame:
     """Each product-week allocation row with the product name (Copilot Brief, Owner decision 2026-12-10).
 
@@ -246,6 +262,7 @@ def product_week_detail(allocation: pd.DataFrame) -> pd.DataFrame:
     _require_columns(allocation, required, "allocation")
     result = allocation.copy()
     result["Product_Name"] = result["Product Name"]
+    result["In_Week_Fill_Rate"] = in_week_fill_rate(result.Fulfilled_Current_Qty, result.Scenario_Qualified_Demand)
     return result
 
 

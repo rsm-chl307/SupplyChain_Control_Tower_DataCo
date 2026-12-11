@@ -32,6 +32,20 @@ class FullBriefTests(unittest.TestCase):
     def read(self, **args):
         return self.gateway.execute(call("read_planning_section", args)).result
 
+    def test_in_week_fill_rate_matches_the_engine(self):
+        """Option C (2026-12-11): In_Week_Fill_Rate = Fulfilled_Current_Qty / Scenario_Qualified_Demand on the
+        scenario, weekly, product and product-week rows."""
+        rows = [r for s in ("service_analysis", "risk_analysis", "inventory_analysis")
+                for r in self.read(section=s, limit=64)["records"] if "In_Week_Fill_Rate" in r["values"]]
+        self.assertEqual({r["kind"] for r in rows}, {"service_total", "service_week", "risk_detail", "product_week"})
+        for record in rows:
+            v = record["values"]
+            if v["Scenario_Qualified_Demand"]:
+                self.assertAlmostEqual(v["In_Week_Fill_Rate"],
+                                       v["Fulfilled_Current_Qty"] / v["Scenario_Qualified_Demand"], places=9)
+            else:
+                self.assertIsNone(v["In_Week_Fill_Rate"])
+
     def test_brief_keeps_every_row(self):
         for section in ("inventory_analysis", "risk_analysis", "capacity_analysis"):
             selection = self.brief[section]["selection"]

@@ -98,10 +98,11 @@ class FormulaEngineTests(unittest.TestCase):
                                             if "Demand_Multiplier" in r["values"])
         finally:
             harness.close()
-        perf = pd.read_csv(BytesIO(snapshot["performance_result"]))
+        from src.planning_risk import service_fill_detail
+        perf = service_fill_detail(pd.read_csv(BytesIO(snapshot["performance_result"])))
         self.assertEqual(FORMULA_FIELDS, {
             "Demand_Fulfillment_Rate", "Capacity_Utilization", "Production_Coverage_Rate",
-            "Remaining_Workload_Capacity", "Ending_Backlog", "Scenario_Qualified_Demand"})
+            "Remaining_Workload_Capacity", "Ending_Backlog", "Scenario_Qualified_Demand", "In_Week_Fill_Rate"})
         ops = {"÷": lambda a, b: a / b, "−": lambda a, b: a - b, "+": lambda a, b: a + b}
         for field, (left, op, right) in _FORMULAS.items():
             if field == "Scenario_Qualified_Demand":
@@ -111,8 +112,10 @@ class FormulaEngineTests(unittest.TestCase):
             close = ((perf[field] - expected).abs() < 1e-9) | (perf[field].isna() & expected.isna())
             self.assertTrue(close.all(), field)
 
-    def test_glossary_explains_fill_rate_is_only_related(self):
-        self.assertIn("note", glossary("What is the fill rate?", "en")["metrics"])
+    def test_glossary_gives_both_fill_rates(self):
+        """Option C (2026-12-11): in-week fill rate, the demand fulfillment rate and a note on the difference."""
+        metrics = glossary("What is the fill rate?", "en")["metrics"]
+        self.assertEqual(list(metrics), ["In_Week_Fill_Rate", "Demand_Fulfillment_Rate", "note"])
 
 
 class FrameTests(unittest.TestCase):
@@ -143,7 +146,9 @@ class FrameTests(unittest.TestCase):
                           "aggregation": "UNSPECIFIED", "scenario": "UNSPECIFIED"})
 
     def test_metric_groups(self):
-        self.assertEqual(metric_group("FILL_RATE")[0], "RELATED")
+        self.assertEqual(metric_group("FILL_RATE"), ("EQUIVALENT", frozenset({"In_Week_Fill_Rate"})))
+        self.assertEqual(parse_requested_frame("訂單滿足率是多少")["metric"], "FILL_RATE")
+        self.assertEqual(parse_requested_frame("需求滿足率是多少")["metric"], "SERVICE_LEVEL")
         self.assertIn("Demand_Fulfillment_Rate", metric_group("SERVICE_LEVEL")[1])
         self.assertIsNone(metric_group("UNSPECIFIED"))
         self.assertIsNone(metric_group("UNAVAILABLE"))
