@@ -332,29 +332,31 @@ unless the project is actually expanded to support those capabilities.
 
 ---
 
-## Future UI
+## UI
 
-The final project may expose scenario parameters through a user-facing UI.
+A user-facing Streamlit UI now exists (`dashboard/scenario_planning_app.py`).
+Users can adjust scenario parameters there without modifying Python source
+code.
 
-Users should eventually be able to adjust scenario parameters without
-modifying Python source code.
+Rules:
 
-However:
-
-* Do not implement UI functionality unless explicitly requested.
+* Do not implement new UI functionality unless explicitly requested.
 * Keep scenario business logic in the backend.
 * The UI should pass parameters to the Scenario Generator rather than
   duplicate scenario calculations.
 
 ---
 
-## Future AI Extension
+## AI Extension (AI Copilot)
 
-AI/LLM/Agent functionality is intentionally deferred.
+An AI Copilot now exists as an optional decision-support layer outside the
+core planning engine. It reads validated planning results through approved
+tools, and the numbers in its answers are verified by code against those
+results.
 
 Do not introduce AI into the core planning engine.
 
-The current system should remain:
+The core planning engine must remain:
 
 ```text
 Rule-Based
@@ -363,4 +365,8 @@ Explainable
 Scenario-Based
 ```
 
-AI can be added later as an optional decision-support layer.
+Rules for the AI layer:
+
+* AI must not change planning-engine logic or any frozen business rule.
+* AI output is advisory; it does not make planning decisions.
+* Real (paid) AI provider calls require Owner authorization.

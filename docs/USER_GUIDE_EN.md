@@ -1,5 +1,7 @@
 # User Guide — Supply Chain Planning Decision Support
 
+> **2026-12-11 update:** Since this document was written, an optional **AI Copilot** has been added as a decision-support layer outside the planning engine. It answers plain-language questions about the current plan by tool calling over a validated Planning Brief, and every number in its answers is verified by code against the planning results. The planning engine and its frozen rules are unchanged. Statements below that say AI is not implemented refer to the planning engine; see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md) for current Copilot features and limits.
+
 **Quick summary:** New data follows upload → validate → execute. Existing results follow Published Run → KPIs/risk. Use WP1 for evidence and WP2 for two-scenario trade-offs. Phase 2 English/Traditional Chinese presentation passed its declared browser acceptance scope; CJK fonts remain container-local, with no rebuild-persistence guarantee. Instructions below describe existing controls; future capabilities are explicitly labeled proposals.
 
 2026-11-18 · [Capability Catalog](PRODUCT_CAPABILITY_CATALOG_EN.md) · [Other language](USER_GUIDE_ZH-TW.md)
@@ -296,7 +298,7 @@ Use the troubleshooting table below. Record actions, Run_ID, Scenario and the fu
 
 The capabilities have code and automated-test evidence. The recorded full suite is 227 passed, 0 failed, 0 skipped; it was not rerun while updating this guide. Phase 2 final acceptance records T01–T33 and P2-G00–G08 as PASS at their declared layers, pending owner review. This does not claim complete negative-data Published E2E coverage or production certification.
 
-Boundaries: same run/full horizon, one plant per product, common units, product factors, fixed priorities and capacity multiplier≤1. No forecast, optimizer, BOM/lead times, AI, ERP integration, business HTTP API or language selector. Historical PBIX functionality is separate. No current-application screenshots were obtained and no fabricated screenshots are used.
+Boundaries: same run/full horizon, one plant per product, common units, product factors, fixed priorities and capacity multiplier≤1. No forecast, optimizer, BOM/lead times, AI inside the planning engine, ERP integration or business HTTP API. The English/Traditional Chinese language selector is implemented (Phase 2). An optional AI Copilot exists as a separate decision-support layer; see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md). Historical PBIX functionality is separate. No current-application screenshots were obtained and no fabricated screenshots are used.
 
 [Full limitations, formulas and source references](PRODUCT_CAPABILITY_CATALOG_EN.md#section-11)
 
@@ -304,7 +306,7 @@ Boundaries: same run/full horizon, one plant per product, common units, product 
 
 ## Five end-to-end workflows
 
-All five workflows have current code support, including English/Traditional Chinese presentation. T25/T32 browser acceptance passed at the declared scope. Cross-run and AI workflows remain out of scope; see the final acceptance report for limitations.
+All five workflows have current code support, including English/Traditional Chinese presentation. T25/T32 browser acceptance passed at the declared scope. Cross-run workflows remain out of scope; AI Copilot workflows are not covered by this guide (see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)); see the final acceptance report for limitations.
 
 ### Workflow A — Start a new planning run
 

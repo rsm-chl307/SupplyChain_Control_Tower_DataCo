@@ -1,5 +1,7 @@
 # Product Capability Catalog — Supply Chain Planning Decision Support
 
+> **2026-12-11 update:** Since this document was written, an optional **AI Copilot** has been added as a decision-support layer outside the planning engine. It answers plain-language questions about the current plan by tool calling over a validated Planning Brief, and every number in its answers is verified by code against the planning results. The planning engine and its frozen rules are unchanged. Statements below that say AI is not implemented refer to the planning engine; see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md) for current Copilot features and limits.
+
 **2026-11-20 Phase 2 final status:** English/Traditional Chinese application-owned labels/help and locale controls are implemented with unchanged canonical engine/CSV/evidence contracts. CSV forms apply language inside the form to preserve pending inputs; other modes use the sidebar. Final acceptance records T25 and T32 PASS and Phase 2 COMPLETE — PASS WITH LIMITATIONS, pending owner review. The tested Chromium runtime rendered CJK text readably after remediation; fonts remain container-local, so persistence across environment rebuilds is not established. See the [final service verification](phase_2/PHASE_2_FINAL_SERVICE_VERIFICATION_REPORT.md) and [consolidated acceptance](phase_2/PHASE_2_FINAL_ACCEPTANCE_REPORT.md). The historical proposal sections below are retained as history.
 
 **Executive summary:** The application accepts CSV/JSON input, validates readiness, executes weekly workload planning across scenarios, publishes traceable results, and provides KPIs, product/plant risk, WP1 evidence investigation and WP2 same-run trade-offs. It is a rule-based, deterministic and explainable prototype. Phase 2 English/Traditional Chinese presentation passed its declared browser acceptance scope; this does not certify production readiness or font persistence across rebuilt environments. This catalog separates delivered code, acceptance limits and future proposals.
@@ -30,7 +32,7 @@ This is a **scenario-based supply chain planning decision-support prototype** fo
 
 It supports questions such as which product/week needs attention, how demand increases or capacity disruption change service/backlog, and how two scenarios in the same run affect a fixed product cohort. People decide whether to change plans; the application neither issues procurement/production orders nor chooses an optimal scenario.
 
-It is not a Production APS, ERP replacement, real-time production planning system or enterprise optimization platform. Forecasting, BOM/multi-echelon materials, production lead times, machine scheduling, procurement optimization, financial impacts, AI agents, external REST APIs are not implemented. Bilingual presentation has the acceptance limitation stated above.
+It is not a Production APS, ERP replacement, real-time production planning system or enterprise optimization platform. Forecasting, BOM/multi-echelon materials, production lead times, machine scheduling, procurement optimization, financial impacts, AI inside the planning engine and external REST APIs are not implemented. An optional AI Copilot exists as a separate decision-support layer (see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)). Bilingual presentation has the acceptance limitation stated above.
 
 | Capability layer | Purpose and boundary |
 | --- | --- |
@@ -889,7 +891,7 @@ Each run gets a separate `sequential_<UTC timestamp>_<UUID prefix>/`. The UI/gen
 
 ## 9. End-to-end user workflows
 
-All five workflows have current code support and the application-owned English/Traditional Chinese display. T25/T32 browser acceptance passed at the declared scope. Cross-run and AI workflows remain out of scope; see the final acceptance report for inherited limitations.
+All five workflows have current code support and the application-owned English/Traditional Chinese display. T25/T32 browser acceptance passed at the declared scope. Cross-run workflows remain out of scope; AI Copilot workflows are not covered here (see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)); see the final acceptance report for inherited limitations.
 
 ### Workflow A — Start a new planning run
 
@@ -999,7 +1001,7 @@ CSV outputs and configurations are file contracts, not network services. There i
 | L05 | Workload / capacity | Implemented / restricted | Product factors, not plant-specific; incompatible units/versions block workload deltas; cohorts do not own the shared pool; capacity multiplier≤1. |
 | L06 | UI and acceptance | Implemented / accepted at declared scope | English/zh-TW application-owned display; T25/T32 browser acceptance passed. Fonts are container-local. Manual path selection and full-run WP2 scope remain; this is not production certification. |
 | L07 | Exports and source retention | Implemented / restricted | CSV/JSON, no XLSX/PDF/ZIP; no automatic source archive; upload originals can be unavailable after temporary cleanup. |
-| L08 | Advanced planning/integration | Not implemented | No forecasting, optimization, cross-plant substitution, BOM, lead time, ERP writeback, business HTTP API, scheduled automation or AI. |
+| L08 | Advanced planning/integration | Not implemented | No forecasting, optimization, cross-plant substitution, BOM, lead time, ERP writeback, business HTTP API, scheduled automation or AI inside the planning engine. (The optional AI Copilot is a separate layer; see the [Features and Demo Guide (zh-TW)](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md).) |
 | L09 | Historical documentation conflicts | Documented / reconcile with code | readme.md still says upload wizard deferred although UI exists; Route B WP numbering differs from later WP1/WP2; historical monitoring KPIs are not Sequential KPIs. |
 | L10 | ORDER_LINES UI completeness | Resolved in UI V1.2 | The complete-extract assertion now renders independently of demand-status classification. The existing `source_is_complete` contract and validation rule are unchanged. Focused AppTest confirms the assertion is visible with status values. |
 | L11 | UI synthetic-capacity calibration wiring | Resolved in UI V1.2 | The existing UI recipe is passed as top-level `capacity_calibration`, as required by `load_csv_planning_inputs`. Synthetic demo adapter validation reaches READY and labels `SYNTHETIC_DEMAND_CALIBRATED`; no engine formula or calibration rule changed. |

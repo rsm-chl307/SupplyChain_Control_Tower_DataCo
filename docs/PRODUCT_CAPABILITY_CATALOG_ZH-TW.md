@@ -1,5 +1,7 @@
 # 產品能力目錄 — 供應鏈規劃決策支援
 
+> **2026-12-11 更新：** 本文件撰寫後，系統已新增選用的 **AI Copilot**，作為規劃引擎之外的決策輔助層。它透過工具呼叫讀取已驗證的 Planning Brief，以一般問句回答目前規劃結果的問題，回答中的每個數字都由程式和規劃結果核對。規劃引擎與凍結業務規則不變。下文所稱「未實作 AI」指規劃引擎本身；Copilot 的現有功能與限制請見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)。
+
 **2026-11-20 Phase 2 最終狀態：**應用程式自有英文／繁中顯示文字、說明及語言控制項已實作，原始引擎／CSV／佐證契約不變。CSV 模式在表單內套用語言以保留待送出輸入，其他模式使用側欄。最終驗收記錄 T25、T32 PASS，Phase 2 COMPLETE — PASS WITH LIMITATIONS，待 owner review。修復後的受測 Chromium 可正常顯示 CJK 字形；字型仍是 container-local，尚未建立環境重建後的持久性。詳見[最終服務驗證](phase_2/PHASE_2_FINAL_SERVICE_VERIFICATION_REPORT.md)與[整合驗收](phase_2/PHASE_2_FINAL_ACCEPTANCE_REPORT.md)。以下歷史提案章節保留作為紀錄。
 
 **執行摘要：** 現有應用可接收 CSV／JSON、驗證資料、執行多情境逐週 workload 規劃、發布可追溯結果，並提供 KPI、產品／工廠風險、WP1 證據調查與 WP2 同 Run 取捨比較。它是規則式、確定性、可解釋的 prototype。Phase 2 英文／繁中顯示層已通過宣告範圍的瀏覽器驗收；此結果不代表正式營運認證，也不代表環境重建後字型仍持久。本目錄區分已交付程式、驗收限制與未來提案。
@@ -30,7 +32,7 @@
 
 它支援「哪一週、哪個產品需要注意」、「需求增加／產能中斷後服務與欠單怎樣變」、「同一 Run 兩情境對固定產品群組有何差異」等決策前分析。人員自行決定是否調整計畫；系統不下達採購／生產指令，也不選出最佳方案。
 
-它不是 Production APS、ERP replacement、real-time production planning system 或 enterprise optimization platform。未實作 forecast、BOM／多階料件、production lead time、機台排程、採購最佳化、財務效果、AI Agent、外部 REST API 或雙語 UI。
+它不是 Production APS、ERP replacement、real-time production planning system 或 enterprise optimization platform。未實作 forecast、BOM／多階料件、production lead time、機台排程、採購最佳化、財務效果、規劃引擎內的 AI 或外部 REST API。英文／繁中雙語 UI 已實作（見上方 Phase 2 狀態）。選用的 AI Copilot 是獨立的決策輔助層（見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)）。
 
 | 能力層 | 作用與界線 |
 | --- | --- |
@@ -889,7 +891,7 @@ erDiagram
 
 ## 9. 端到端使用工作流
 
-以下五種工作流均有程式支援，並提供應用程式自有英文／繁中顯示。T25/T32 瀏覽器驗收已在宣告範圍內通過。跨 Run 與 AI 工作流仍不在範圍內；既有 Phase 1 限制見最終驗收報告。
+以下五種工作流均有程式支援，並提供應用程式自有英文／繁中顯示。T25/T32 瀏覽器驗收已在宣告範圍內通過。跨 Run 工作流仍不在範圍內；AI Copilot 工作流不在本節涵蓋（見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)）；既有 Phase 1 限制見最終驗收報告。
 
 ### Workflow A — 開始新的 Planning Run
 
@@ -999,7 +1001,7 @@ CSV outputs 與 configuration 是檔案契約，不是網路服務。沒有認�
 | L05 | Workload／capacity | Implemented／受限 | 產品 factor，非 plant-specific；版本／單位不相容阻擋 workload delta；不能視 cohort 擁有整個 shared pool；capacity multiplier≤1。 |
 | L06 | UI 與驗收 | 已實作／宣告範圍驗收通過 | 英文／zh-TW 應用自有顯示；T25/T32 瀏覽器驗收已通過。字型為 container-local。Run 仍以路徑選取，WP2 使用完整 Run；不代表正式營運認證。 |
 | L07 | 匯出與來源留存 | Implemented／受限 | CSV／JSON，不提供 XLSX/PDF/ZIP；無自動來源封存；upload temp 清除後 raw source 可 unavailable。 |
-| L08 | 高階規劃與整合 | Not implemented／未實作 | 無 forecasting、optimization、跨廠替代、BOM、lead time、ERP 寫入、HTTP business API、排程 automation、AI。 |
+| L08 | 高階規劃與整合 | Not implemented／未實作 | 無 forecasting、optimization、跨廠替代、BOM、lead time、ERP 寫入、HTTP business API、排程 automation、規劃引擎內的 AI。（選用的 AI Copilot 是獨立的輔助層，見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)。） |
 | L09 | 歷史文件衝突 | Documented／需按程式解讀 | readme.md 仍寫 upload wizard deferred，但 UI 已存在；Route B WP 編號與後來 WP1/WP2 不同；歷史 monitoring KPI 不當成 Sequential KPI。 |
 | L10 | ORDER_LINES UI completeness | 已於 UI V1.2 修正 | 完整擷取聲明現在獨立於需求狀態分類顯示；既有 `source_is_complete` 契約與驗證規則不變。定向 AppTest 確認 Status 有值時仍看得到聲明欄位。 |
 | L11 | UI 合成產能校準傳遞 | 已於 UI V1.2 修正 | 既有 UI recipe 改以 adapter 要求的頂層 `capacity_calibration` 傳遞。合成 demo adapter 驗證達 READY，並標示 `SYNTHETIC_DEMAND_CALIBRATED`；engine 公式與校準規則不變。 |

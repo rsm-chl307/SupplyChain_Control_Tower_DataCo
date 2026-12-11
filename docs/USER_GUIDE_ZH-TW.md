@@ -1,5 +1,7 @@
 # 使用手冊 — 供應鏈規劃決策支援
 
+> **2026-12-11 更新：** 本文件撰寫後，系統已新增選用的 **AI Copilot**，作為規劃引擎之外的決策輔助層。它透過工具呼叫讀取已驗證的 Planning Brief，以一般問句回答目前規劃結果的問題，回答中的每個數字都由程式和規劃結果核對。規劃引擎與凍結業務規則不變。下文所稱「未實作 AI」指規劃引擎本身；Copilot 的現有功能與限制請見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)。
+
 **快速摘要：** 新資料走上傳→驗證→執行；既有結果走 Published Run→KPI／風險；需要證據走 WP1；需要兩情境取捨走 WP2。Phase 2 英文／繁中顯示已通過宣告範圍的瀏覽器驗收（T25/T32）；CJK 字型仍是 container-local，未保證環境重建後持續可用。下列均描述現有控制，未來功能會明示為提案。
 
 2026-11-18 · [Capability Catalog](PRODUCT_CAPABILITY_CATALOG_ZH-TW.md) · [Other language](USER_GUIDE_EN.md)
@@ -296,7 +298,7 @@ WP2 N/A 會寫成 N/A；其他 CSV 缺值可為空。UI 語言未來切換也不
 
 目前功能有程式與 automated test 依據；最後保存的完整結果為 227 passed、0 failed、0 skipped，更新本指南時未重跑。Phase 2 最終驗收記錄 T01–T33 與 P2-G00–G08 在宣告層次均 PASS，待 owner review；這不代表完整 negative-data Published E2E 覆蓋或正式營運認證。
 
-限制：同 Run／完整 horizon、單產品單工廠、共同單位、產品 factor、固定 priority、capacity multiplier≤1；無 forecast、optimizer、BOM／lead-time、AI、ERP integration、HTTP business API。英文／繁中語言 selector 已於 Phase 2 實作並在宣告範圍內驗收。歷史 PBIX 功能不等於此 UI。未取得當前應用 screenshot，本手冊不使用示意圖冒充畫面。
+限制：同 Run／完整 horizon、單產品單工廠、共同單位、產品 factor、固定 priority、capacity multiplier≤1；無 forecast、optimizer、BOM／lead-time、規劃引擎內的 AI、ERP integration、HTTP business API。選用的 AI Copilot 是獨立的決策輔助層，見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)。英文／繁中語言 selector 已於 Phase 2 實作並在宣告範圍內驗收。歷史 PBIX 功能不等於此 UI。未取得當前應用 screenshot，本手冊不使用示意圖冒充畫面。
 
 [完整限制、公式與開發定位](PRODUCT_CAPABILITY_CATALOG_ZH-TW.md#section-11)
 
@@ -304,7 +306,7 @@ WP2 N/A 會寫成 N/A；其他 CSV 缺值可為空。UI 語言未來切換也不
 
 ## 五種端到端工作流
 
-以下五種工作流均有程式支援，包含英文／繁中顯示。T25/T32 瀏覽器驗收已在宣告範圍內通過。跨 Run 與 AI 工作流仍不在範圍內；限制詳見最終驗收報告。
+以下五種工作流均有程式支援，包含英文／繁中顯示。T25/T32 瀏覽器驗收已在宣告範圍內通過。跨 Run 工作流仍不在範圍內；AI Copilot 工作流不在本手冊涵蓋（見[功能盤點與展示指南](ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md)）；限制詳見最終驗收報告。
 
 ### Workflow A — 開始新的 Planning Run
 

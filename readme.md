@@ -1,14 +1,48 @@
-# Supply Chain Control Tower Dashboard
+# Supply Chain Scenario Planning & Decision Support (with AI Copilot)
 
-> **Current scope (2026-11-17):** The owner subsequently authorized a reduced three-day sequential planning upgrade. The [active implementation record](docs/scenario_planning/developer_notes.md) and [implemented sequential_v1 contract](docs/improvement_program/04_data_contracts.md) describe it. The original [six-WP Route B plan](docs/improvement_program/README.md) remains historical planning direction, not authorization to implement all WPs. Existing monitoring artifacts remain unchanged.
+> **Status (2026-12-11):** The current product is a Streamlit scenario-planning decision-support app with an optional AI Copilot. The original Power BI Control Tower is kept below as [Legacy: Power BI Control Tower (v1)](#legacy-power-bi-control-tower-v1). The most complete, up-to-date feature description (Traditional Chinese) is [docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md](docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md).
 
-An end-to-end supply chain analytics project that integrates demand, inventory, capacity utilization, and service-risk signals into an interactive Power BI control tower.
+A **scenario-based supply chain planning decision-support prototype**. It answers one question with explainable, reproducible rules: *if demand or capacity changes, which products, plants and weeks get into trouble — and why?*
 
-The dashboard is designed to help supply chain managers identify operational risks, trace their potential drivers, and prioritize products and plants that require attention.
+It is **not** a production APS, an ERP replacement, a real-time production scheduling system or an enterprise optimization platform. It analyses and explains; it does not make decisions or place orders. Demo data is synthetic.
 
 ---
 
-## Source-independent sequential planning
+## What the app does
+
+- **Control-tower overview** — risk headline, KPI cards (fulfillment, production coverage, capacity utilization, ending backlog, lost sales), plant × week capacity heatmap (click a cell to open the root-cause view), top risks and a side-by-side scenario stress test.
+- **Sequential planning engine (`sequential_v1`)** — week-by-week planning with workload (EqWU) capacity shared per Scenario × Plant × Week, inventory and backlog carry-forward, and a backlog or lost-sales policy for unmet demand. Same input, same output.
+- **Four standard scenarios** — `Baseline`, `Demand_Surge`, `Capacity_Disruption`, `Combined_Stress`, with adjustable demand change and capacity-reduction parameters in the UI.
+- **Risk analysis and root cause** — product risk (At Risk / Watch / Healthy), product dashboard, plant bottlenecks, scenario risk, and a root-cause investigation that shows who consumed the plant's capacity in that week.
+- **Scenario trade-off comparison (WP2)** — compare two scenarios by fixed priority cohorts, with an explicit comparability status per metric.
+- **Data upload and readiness** — upload your own planning CSVs, map your column names, classify order statuses, and get a READY / BLOCKED readiness check before planning.
+- **CSV exports** — KPI results, allocation detail, run records and investigation evidence.
+- **Bilingual UI** — Traditional Chinese (default) and English, with a built-in user guide.
+- **AI Copilot (optional decision-support layer)** — ask questions in plain language about the current plan. The Copilot uses tool calling over a validated Planning Brief; every number in an answer is checked against the planning results by code; content that cannot be verified is removed (the answer is marked partial) or the question is safely refused. Locally it runs with an offline Fake provider by default (no API key needed). The AI layer sits outside the planning engine and never changes engine logic or business rules.
+
+Frozen allocation rules (unchanged): Net Demand = max(Scenario Demand − Beginning Inventory, 0); priority order Planning_Priority DESC, Net Demand DESC, Product Card Id ASC; capacity shared at Scenario × Plant × Week. See [AGENTS.md](AGENTS.md).
+
+---
+
+## Run locally
+
+Python 3.12 is used for development (the repository's virtual environment is `.venv312`).
+
+```bash
+python3.12 -m venv .venv312
+.venv312/bin/pip install -r requirements.txt -r requirements-test.txt
+.venv312/bin/python -B -m streamlit run dashboard/scenario_planning_app.py
+```
+
+Open the local URL printed in the terminal (usually http://localhost:8501). On first open the app loads a synthetic demo plan automatically.
+
+### Run the tests
+
+```bash
+.venv312/bin/python -B -m unittest discover -s tests
+```
+
+### Command-line planning (source-independent)
 
 Two primary modes, SYNTHETIC_DEMO and USER_DATA, feed the same workload allocation, inventory/backlog, scenario, validation and KPI engine. DataCo and its monitoring artifacts are optional references.
 
@@ -20,11 +54,35 @@ Two primary modes, SYNTHETIC_DEMO and USER_DATA, feed the same workload allocati
 
 The synthetic demo reproduces the existing fixture without DataCo files. The user example has custom field names and string IDs, including 001. Optional missing inputs require explicit labeled assumptions; unknown demand never becomes zero.
 
-The existing Streamlit app starts in sequential mode and accepts a CSV configuration path. Upload/mapping wizards are deferred. Choose a published run to inspect its prepared metrics and input diagnostics.
+The optional DataCo configuration uses the owner-approved COMPLETE/CLOSED/PROCESSING whitelist, excludes canceled/fraud and other statuses by default, and uses separate synthetic opening stock rather than replaying historical replenishment. These rules belong to that reference configuration, not the common engine.
 
-The optional DataCo configuration now uses the owner-approved COMPLETE/CLOSED/PROCESSING whitelist, excludes canceled/fraud and other statuses by default, and uses separate synthetic opening stock rather than replaying historical replenishment. These rules belong to that reference configuration, not the common engine.
+---
 
-## Project Overview
+## Deployment
+
+A portfolio demo is deployed on Streamlit Community Cloud from a separate Demo repository built from this codebase. See [docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_ACCEPTANCE_ASSESSMENT.md](docs/ai_copilot/real_ai_roadmap/stage_8/STAGE8_ACCEPTANCE_ASSESSMENT.md) for the deployment and acceptance record.
+
+---
+
+## Key documents
+
+| Document | What it covers |
+| --- | --- |
+| [Features and demo guide (zh-TW)](docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md) | Current feature inventory, demo script, limitations (most authoritative) |
+| [AGENTS.md](AGENTS.md) | Development rules and frozen business rules |
+| [ai_agent_implementation_spec.md](ai_agent_implementation_spec.md) | Original implementation specification and addenda |
+| [Developer notes](docs/scenario_planning/developer_notes.md) · [Project journal](docs/scenario_planning/project_journal.md) | Implementation record |
+| [Product capability catalog (EN)](docs/PRODUCT_CAPABILITY_CATALOG_EN.md) · [User guide (EN)](docs/USER_GUIDE_EN.md) | Engine capabilities, metrics and step-by-step usage (also in zh-TW) |
+| [Planning CSV inputs](docs/planning_csv_inputs.md) | Input data contracts |
+| [Real-AI roadmap, Stage 8](docs/ai_copilot/real_ai_roadmap/stage_8/) | Copilot Cloud deployment, evaluation and acceptance |
+
+---
+
+## Legacy: Power BI Control Tower (v1)
+
+> This section describes the project's original deliverable, a Power BI monitoring dashboard (`dashboard/supply_chain_control_tower.pbix`). It is the legacy predecessor of the current Streamlit app, kept for history. It is not maintained as part of the current product.
+
+### Project Overview
 
 Supply chain teams often monitor demand, inventory, production capacity, and service performance in separate reports. This project combines these operational signals into a single decision-support dashboard.
 
@@ -44,7 +102,7 @@ The final page connects service-risk events with their underlying inventory and 
 
 ---
 
-## Business Questions
+### Business Questions
 
 This dashboard is designed to answer the following questions:
 
@@ -58,9 +116,9 @@ This dashboard is designed to answer the following questions:
 
 ---
 
-## Dashboard Pages
+### Dashboard Pages
 
-### 1. Executive Overview
+#### 1. Executive Overview
 
 Provides a high-level view of supply chain performance and operational risk.
 
@@ -73,11 +131,11 @@ Key metrics include:
 - Executive Risk Score
 - Weekly Executive Risk Trend
 
-![alt text](excutive_summary-1.png)
+![executive overview](image/excutive_summary-1.png)
 
 ---
 
-### 2. Demand Driver Analysis
+#### 2. Demand Driver Analysis
 
 Identifies products that contribute the most to demand and products with the fastest demand growth.
 
@@ -88,11 +146,11 @@ Key visuals include:
 - Weekly Demand Trend
 - Product Detail Table
 
-![alt text](image.png)
+![demand driver analysis](image/demand_driver_analysis.png)
 
 ---
 
-### 3. Inventory Risk Analysis
+#### 3. Inventory Risk Analysis
 
 Monitors inventory coverage and identifies products that may fall below safety-stock levels.
 
@@ -111,11 +169,11 @@ Key visuals include:
 - Inventory Coverage Ratio by Product
 - Inventory Risk Detail Table
 
-![alt text](image.png)
+![inventory risk analysis](image/inventory_risk_analysis.png)
 
 ---
 
-### 4. Capacity Utilization Analysis
+#### 4. Capacity Utilization Analysis
 
 Evaluates whether plant capacity can support current demand levels.
 
@@ -140,11 +198,11 @@ Key visuals include:
 - Plant Utilization Comparison
 - Plant Capacity Detail Table
 
-![alt text](image.png)
+![capacity utilization anlaysis](image/capacity_utilization_anlaysis.png)
 
 ---
 
-### 5. Service Risk Root Cause Analysis
+#### 5. Service Risk Root Cause Analysis
 
 Highlights service-risk events and connects them to potential operational drivers.
 
@@ -163,11 +221,11 @@ Key visuals include:
 - High Service Risk Detail Table
 - Highest-Impact Service Risk Products
 
-![alt text](image.png)
+![service risk](image/service_risk.png)
 
 ---
 
-## Key KPI Definitions
+### Key KPI Definitions
 
 | KPI | Definition |
 |---|---|
@@ -183,7 +241,7 @@ Key visuals include:
 
 ---
 
-## Data Structure
+### Data Structure
 
 The project uses weekly simulated supply-chain data at the product, plant, and date level.
 
@@ -202,7 +260,7 @@ Main datasets include:
 
 ---
 
-## Tools Used
+### Tools Used
 
 - **Python**
   - Pandas
@@ -219,7 +277,7 @@ Main datasets include:
 
 ---
 
-## Analytical Design Decisions
+### Analytical Design Decisions
 
 Several design choices were made to ensure that metrics are interpreted correctly:
 
@@ -232,10 +290,10 @@ Several design choices were made to ensure that metrics are interpreted correctl
 
 ---
 
-## Repository Structure
+### Legacy Repository Structure (v1 files only)
 
 ```text
-├── data/
+├── data/processed/
 │   ├── capacity_utilization_weekly.csv
 │   ├── dashboard_root_cause_summary.csv
 │   ├── executive_dashboard_summary.csv
@@ -243,28 +301,26 @@ Several design choices were made to ensure that metrics are interpreted correctl
 │   ├── service_risk_weekly.csv
 │   └── top_product_driver_weekly.csv
 │
-├── notebooks/
-│   └── supply_chain_data_preparation.ipynb
+├── notebooks/            (01_data_modeling … 05_dashboard_dataset)
 │
 ├── dashboard/
 │   └── supply_chain_control_tower.pbix
 │
-├── images/
-│   ├── executive_overview.png
+├── image/
+│   ├── excutive_summary-1.png
 │   ├── demand_driver_analysis.png
 │   ├── inventory_risk_analysis.png
-│   ├── capacity_utilization_analysis.png
+│   ├── capacity_utilization_anlaysis.png
 │   └── service_risk.png
-│
-└── README.md
+```
 
-## How to Run
+### How to Open the Legacy Power BI File
 
 1. Clone this repository.
 
 2. Open the Power BI file located in the `dashboard/` folder.
 
-3. If prompted, update the data source paths to point to the CSV files in the `data/` folder.
+3. If prompted, update the data source paths to point to the CSV files in the `data/processed/` folder.
 
 4. Refresh the data model.
 
@@ -272,7 +328,7 @@ Several design choices were made to ensure that metrics are interpreted correctl
 
 ---
 
-## Example Insights Enabled by the Dashboard
+### Example Insights Enabled by the Dashboard
 
 The dashboard can help users identify scenarios such as:
 
@@ -284,7 +340,7 @@ The dashboard can help users identify scenarios such as:
 
 ---
 
-## Limitations and Future Improvements
+### Limitations and Future Improvements
 
 This project uses simulated data and simplified business rules. Future improvements could include:
 
@@ -295,7 +351,6 @@ This project uses simulated data and simplified business rules. Future improveme
 - Creating automated alerts through Power BI Service.
 - Adding drill-through pages for product- or plant-level investigation.
 - Adding cost and revenue impact estimates for service-risk events.
-
 ---
 
 ## Author
@@ -306,4 +361,4 @@ Chen-Fan Lee
 
 ## Disclaimer
 
-All data used in this project is simulated and created for portfolio and analytical demonstration purposes only.
+This is a portfolio prototype for analytical demonstration. The default demo datasets are synthetic. The public DataCo Smart Supply Chain dataset is used only as an optional reference configuration, combined with simulated assumptions (for example inventory and capacity). Results are not production planning advice.
