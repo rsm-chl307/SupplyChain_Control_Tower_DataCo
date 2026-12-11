@@ -507,3 +507,20 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
   - EqWU.
 - **Evaluation runner:** it clicks the default option and records the prompt as `clarification`.
 
+### Chat room (Owner decision 2026-12-11)
+
+- **Before:**
+  - The AI already received the last three questions with short summaries (Q8, unchanged).
+  - The page showed only the newest answer, so earlier answers disappeared.
+- **Now:**
+  - Every question and its full answer (status, sources, what-if inputs) stay in a chat log above the question
+    box, in order. There is one log per plan and role, kept in the browser session only.
+  - Showing earlier turns makes no AI call. What the AI receives does not change: the last three summaries.
+  - Refused answers stay in the log as turns. With `copilot_debug=1`, their rejected-draft diagnostics appear in
+    the log too.
+  - Refusals before any AI request (pacing, budget, access, configuration) are shown once and are not turns.
+  - **Demo limit:** 10 questions per conversation. After that the Ask button is disabled until the user presses
+    "New conversation", which clears the log, the AI history and the chosen term meanings.
+- **Evaluation runner:** a result is the new user/assistant pair at the end of the log. The FAIL_CLOSED ref and
+  the rejected drafts are taken from the newest turn.
+

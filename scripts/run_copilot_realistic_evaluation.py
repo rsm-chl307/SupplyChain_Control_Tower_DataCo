@@ -76,7 +76,7 @@ def ask_with_drafts(frame, question: str) -> dict:
         try:
             texts = frame.evaluate("""(label) => [...document.querySelectorAll('[data-testid="stExpander"]')]
                 .filter(e => e.innerText.includes(label)).map(e => e.textContent.trim())""", DRAFTS_LABEL)
-            record["rejected_drafts"] = "\n".join(texts) or None
+            record["rejected_drafts"] = texts[-1] if texts else None  # Chat room: the newest turn is last.
         except Exception:  # Diagnostics only; never fail the turn.
             record["rejected_drafts"] = None
     return record

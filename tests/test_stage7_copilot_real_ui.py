@@ -136,3 +136,55 @@ class Stage7CopilotRealUITests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CopilotChatRoomTests(Stage7CopilotRealUITests):
+    """Chat room (Owner decision 2026-12-11): earlier turns stay visible; 10 questions per Demo conversation."""
+
+    def _log(self):
+        logs = self.app.session_state["copilot_chat_log"] if "copilot_chat_log" in self.app.session_state else {}
+        return next(iter(logs.values()), [])
+
+    def test_turns_accumulate_and_the_limit_disables_asking(self):
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertFalse(self.app.exception)
+        log = self._log()
+        self.assertEqual(len(log), 1)
+        self.assertIsNotNone(log[0]["answer"])
+        self.assertIn("Conversation: 1 of 10 questions", self._texts())
+        # Fill the conversation (earlier turns are shown again without any AI request).
+        requests = len(self.transport.payloads)
+        key = next(iter(self.app.session_state["copilot_chat_log"]))
+        self.app.session_state["copilot_chat_log"] = {key: log * copilot_view.MAX_CHAT_TURNS}
+        self.app.run()
+        self.assertFalse(self.app.exception)
+        self.assertEqual(len(self.transport.payloads), requests)
+        self.assertEqual([s.value for s in self.app.subheader].count(ANSWER_HEADING), copilot_view.MAX_CHAT_TURNS)
+        self.assertTrue(self.app.button(key="copilot_ask_live").disabled)
+        self.assertIn("reached 10 questions", " ".join(w.value for w in self.app.warning))
+        # A new conversation clears the log and the AI history for this plan and role.
+        self.app.button(key="copilot_chat_new").click().run()
+        self.assertEqual(self._log(), [])
+        self.assertEqual(self.app.session_state["copilot_ai_tool_history"], [])
+        self.assertFalse(self.app.button(key="copilot_ask_live").disabled)
+
+    def test_refused_answer_is_a_chat_turn(self):
+        def fabricate(proposed):
+            for fact in proposed["facts"]:
+                fact["source_ref"] = "fabricated"
+        self.transport = FakeTransport(("read_planning_section", {"section": "service_analysis"}),
+                                       explanation=fabricate)
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        log = self._log()
+        self.assertEqual(len(log), 1)
+        self.assertIn("Please rephrase", log[0]["error"])
+        self.assertIn("Please rephrase", self._texts())
+
+    def test_refusal_before_any_request_is_not_a_chat_turn(self):
+        self.transport = FakeTransport(status=429, error_code="project_spend_limit_exceeded")
+        self._ready()
+        self.app.button(key="copilot_ask_live").click().run()
+        self.assertIn("monthly AI budget has been reached", self._texts())
+        self.assertEqual(self._log(), [])

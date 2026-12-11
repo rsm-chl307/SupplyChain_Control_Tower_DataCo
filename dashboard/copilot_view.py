@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from threading import Timer
 import time
+from types import SimpleNamespace
 import streamlit as st
 
 from dashboard import ui_shell
@@ -84,6 +85,11 @@ LABELS = {
         '已檢查的建議預覽（不含數字）'),
     'invalid': ('The simulated answer did not pass the checks, so it is not shown.',
         '模擬回答未通過檢查，因此不顯示。'),
+    'ai_chat_count': ('Conversation: {n} of {max} questions. Earlier answers stay below for reference.',
+        '本段對話：第 {n} / {max} 題。先前的問答保留在下方供參考。'),
+    'ai_chat_new': ('New conversation', '開新對話'),
+    'ai_chat_full': ('This conversation has reached {n} questions (Demo limit). Start a new conversation to ask more.',
+        '本段對話已達 {n} 題（示範版上限），請按「開新對話」後再提問。'),
     'ai_rejected_drafts': ('Rejected drafts (diagnostics, not an answer)', '未通過檢查的草稿（診斷用，不是答案）'),
     'ai_rejected_drafts_note': ('Debug view only. These drafts failed the checks; their numbers are not verified.',
         '僅供除錯檢視。這些草稿未通過檢查，其中的數字未經核對。'),
@@ -416,7 +422,8 @@ def _clear_expired_ai_context() -> None:
                 'copilot_approval_ref', 'copilot_result', 'copilot_chat', 'copilot_last_usage',
                 'copilot_tool_result', 'copilot_tool_context_id', 'copilot_tool_question',
                 '_copilot_tool_role', 'copilot_ai_tool_answer', 'copilot_ai_tool_key', 'copilot_ai_tool_history',
-                'copilot_brief_context_signature'):
+                'copilot_brief_context_signature', 'copilot_chat_log', 'copilot_clarify_choices',
+                'copilot_clarify_pending'):
         st.session_state.pop(key, None)
 
 
@@ -455,6 +462,62 @@ def _tool_history(context, role: str) -> tuple[tuple[str, str], ...]:
     entries = st.session_state.get('copilot_ai_tool_history', [])
     return tuple((item['question'], item['summary']) for item in entries
                  if item['key'] == (context.signature, role))[-3:]
+
+
+# Refusals before any AI request (pacing, limits, access, configuration): shown once, not kept as chat turns.
+_NOT_SENT_CODES = frozenset({'DUPLICATE_OR_TOO_FAST', 'RATE_LIMIT_EXCEEDED', 'PROVIDER_RATE_LIMIT',
+                             'USAGE_BUDGET_EXCEEDED', 'MONTHLY_BUDGET_REACHED', 'ACCESS_DENIED', 'CONTEXT_INVALID',
+                             'CONFIGURATION_UNAVAILABLE', 'MISSING_API_KEY', 'INVALID_CONFIGURATION',
+                             'AUTHENTICATION_FAILURE'})
+MAX_CHAT_TURNS = 10  # Owner decision 2026-12-11: Demo conversations hold 10 questions to save tokens.
+
+
+def _chat_key(context, role: str):
+    return (context.signature, role)
+
+
+def _chat_log(context, role: str) -> list[dict]:
+    """The questions and answers of this conversation (plan and role), oldest first; this session only."""
+    return st.session_state.get('copilot_chat_log', {}).get(_chat_key(context, role), [])
+
+
+def _append_chat(context, role: str, entry: dict) -> None:
+    logs = st.session_state.setdefault('copilot_chat_log', {})
+    logs[_chat_key(context, role)] = (logs.get(_chat_key(context, role), []) + [entry])[-MAX_CHAT_TURNS:]
+
+
+def _new_conversation(context, role: str) -> None:
+    """Start over: clears this conversation's log, the AI history and the chosen term meanings."""
+    key = _chat_key(context, role)
+    st.session_state.get('copilot_chat_log', {}).pop(key, None)
+    st.session_state.get('copilot_clarify_choices', {}).pop(key, None)
+    st.session_state['copilot_ai_tool_history'] = [item for item in st.session_state.get('copilot_ai_tool_history', [])
+                                                   if item['key'] != key]
+    st.session_state.pop('copilot_clarify_pending', None)
+    st.session_state.pop('copilot_ai_tool_answer', None)
+    st.session_state.pop('copilot_ai_tool_key', None)
+
+
+def render_chat_log(context, review, role: str) -> None:
+    """Chat room (Owner decision 2026-12-11): every earlier question and answer stays visible, so a follow-up
+    can refer to them. Showing them makes no AI call; only the last three short summaries go to the AI."""
+    log = _chat_log(context, role)
+    if not log:
+        return
+    head, button = st.columns([4, 1])
+    head.caption(label('ai_chat_count').format(n=len(log), max=MAX_CHAT_TURNS))
+    if button.button(label('ai_chat_new'), key='copilot_chat_new', icon=':material/refresh:'):
+        _new_conversation(context, role)
+        st.rerun()
+    for entry in log:
+        with st.chat_message('user'):
+            st.markdown(_md(entry['question']))
+        with st.chat_message('assistant'):
+            if entry.get('answer') is not None:
+                _render_tool_answer(entry['answer'], review)
+            else:
+                st.error(entry['error'])
+                _render_rejection_diagnostics(SimpleNamespace(diagnostics=entry.get('diagnostics', ())))
 
 
 def _clarified_for_sending(context, role: str, key, question: str, asked: bool) -> str | None:
@@ -505,7 +568,11 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
     history = _tool_history(context, role)
     if history:
         st.caption(label('ai_history_note').format(n=len(history)))
-    asked = st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:')
+    full = len(_chat_log(context, role)) >= MAX_CHAT_TURNS
+    if full:
+        st.warning(label('ai_chat_full').format(n=MAX_CHAT_TURNS))
+    asked = st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:',
+                      disabled=full)
     sent = _clarified_for_sending(context, role, key, question, asked)
     if sent is not None:
         st.session_state.pop('copilot_ai_tool_answer', None)
@@ -517,6 +584,7 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                     prior_turns=history)
             st.session_state['copilot_ai_tool_answer'] = answer
             st.session_state['copilot_ai_tool_key'] = key
+            _append_chat(context, role, {'question': question.strip()[:500], 'answer': answer})
             summary = _history_summary(answer.answer)
             if summary:
                 entries = [item for item in st.session_state.get('copilot_ai_tool_history', [])
@@ -524,34 +592,36 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
                 st.session_state['copilot_ai_tool_history'] = entries[-2:] + [
                     {'key': (context.signature, role), 'question': question.strip()[:500], 'summary': summary}]
         except CloudAIRejected as exc:
-            st.error(_ai_failure_message(exc))
-            _render_rejection_diagnostics(exc)
-    answer = st.session_state.get('copilot_ai_tool_answer')
-    if answer is None or st.session_state.get('copilot_ai_tool_key') != key:
-        return
-    with st.chat_message('user'):
-        st.markdown(_md(question.strip()))
-    with st.chat_message('assistant'):
-        st.subheader(label('ai_tool_answer'))
-        labels = _alias_labels(review)
-        if answer.answer.segments:
-            _render_structured_answer(answer.answer, labels)
-        else:
-            st.text(_resolve_aliases(answer.answer.summary, labels))
-        if answer.answer.executions:
-            for execution in answer.answer.executions:
-                inputs = execution.result.get('simulation_inputs')
-                if isinstance(inputs, dict):
-                    # Show the exact verified parameters so a substituted value is visible.
-                    st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {_resolve_aliases(str(inputs['plant_id']), labels)}"
-                               f" · {label('whatif_demand')} ×{inputs['demand_multiplier']}"
-                               f" · {label('whatif_capacity')} ×{inputs['capacity_multiplier']}")
-            _render_sources(answer.answer, labels)
-        else:
-            st.info(label('ai_tool_no_data'))
-        st.caption(label('ai_tool_labels'))
-        st.caption(label('ai_may_err'))
-        # Owner request 2026-12-05 (item 8): token usage and cost estimate are no longer shown.
+            if exc.code in _NOT_SENT_CODES:
+                st.error(_ai_failure_message(exc))  # Nothing reached the AI: not a chat turn.
+                return
+            _append_chat(context, role, {'question': question.strip()[:500], 'error': _ai_failure_message(exc),
+                                         'diagnostics': getattr(exc, 'diagnostics', ())})
+        st.rerun()  # The chat log above the question box shows the new turn.
+
+
+def _render_tool_answer(answer, review) -> None:
+    """One verified AI answer inside an assistant chat message."""
+    st.subheader(label('ai_tool_answer'))
+    labels = _alias_labels(review)
+    if answer.answer.segments:
+        _render_structured_answer(answer.answer, labels)
+    else:
+        st.text(_resolve_aliases(answer.answer.summary, labels))
+    if answer.answer.executions:
+        for execution in answer.answer.executions:
+            inputs = execution.result.get('simulation_inputs')
+            if isinstance(inputs, dict):
+                # Show the exact verified parameters so a substituted value is visible.
+                st.caption(f"{label('ai_whatif_inputs')}: {label('whatif_plant')} {_resolve_aliases(str(inputs['plant_id']), labels)}"
+                           f" · {label('whatif_demand')} ×{inputs['demand_multiplier']}"
+                           f" · {label('whatif_capacity')} ×{inputs['capacity_multiplier']}")
+        _render_sources(answer.answer, labels)
+    else:
+        st.info(label('ai_tool_no_data'))
+    st.caption(label('ai_tool_labels'))
+    st.caption(label('ai_may_err'))
+    # Owner request 2026-12-05 (item 8): token usage and cost estimate are no longer shown.
 
 
 _MARKDOWN_SPECIAL = set('\\`*_{}[]()#+-.!|$<>~')
@@ -1082,6 +1152,8 @@ def render(dataset: str = 'v1_1', run_dir=None) -> None:
             except CloudAIRejected as exc:
                 st.session_state.pop('copilot_result', None)
                 st.error(_ai_failure_message(exc))
+        if ai_settings().get('AI_REAL_PROVIDER_ENABLED', False) is True:
+            render_chat_log(context, outcome.review, role)  # Chat room: earlier turns above the question box.
         st.pills(label('suggested'), _SUGGESTIONS[role][1 if current_locale() == 'zh-TW' else 0],
                  key='copilot_suggestion', on_change=_use_suggestion, selection_mode='single')
         question = st.text_area(label('ai_question'), key='copilot_question', max_chars=500,

@@ -145,6 +145,12 @@ def read_answer(frame) -> dict:
             "no_planning_data": "這個回答沒有使用計畫資料" in data["all"]}
 
 
+def _transient_alerts(frame) -> str:
+    """Alerts outside the chat log (a refusal before any AI request)."""
+    return " ".join(frame.evaluate("""() => [...document.querySelectorAll('[data-testid="stAlert"]')]
+        .filter(e => !e.closest('[data-testid="stChatMessage"]')).map(e => e.innerText)"""))
+
+
 def _failure_alerts(frame) -> str:
     return " ".join(frame.locator('[data-testid="stAlert"]').all_inner_texts())
 
@@ -176,11 +182,10 @@ def ask(frame, question: str) -> dict:
     box.press("Tab")  # Commit the widget value before pressing the button.
     frame.page.wait_for_timeout(2500)
     _settled(frame)
-    end = time.time() + 20  # The changed question clears the previous answer and error.
-    while time.time() < end and (frame.locator('[data-testid="stChatMessage"]').count()
-                                 or any(m in _failure_alerts(frame) for m, _ in FAILURE_MARKERS)):
-        frame.page.wait_for_timeout(1000)
-    before = _failure_alerts(frame)
+    # Chat room (2026-12-11): earlier turns stay on screen; a result is the new user/assistant pair at the end
+    # of the log, or a one-off alert outside the chat (nothing sent).
+    messages_before = frame.locator('[data-testid="stChatMessage"]').count()
+    before = _transient_alerts(frame)
     probe = question.strip()[:40]
     started = time.time()
     ask_button(frame).click()
@@ -198,10 +203,12 @@ def ask(frame, question: str) -> dict:
                 frame.page.wait_for_timeout(3000)
                 continue
             messages = frame.locator('[data-testid="stChatMessage"]')
-            if messages.count() and probe in messages.first.inner_text():
-                outcome = "ANSWERED"
+            count = messages.count()
+            if count >= messages_before + 2 and probe in messages.nth(count - 2).inner_text():
+                last = messages.nth(count - 1).inner_text()
+                outcome = next((name for marker, name in FAILURE_MARKERS if marker in last), "ANSWERED")
                 break
-            alerts = _failure_alerts(frame)
+            alerts = _transient_alerts(frame)
             running = frame.locator('[data-testid="stStatusWidget"]').count() > 0
         except Exception:
             continue
@@ -224,9 +231,9 @@ def ask(frame, question: str) -> dict:
             record["snapshot"] = f"{outcome}_{stamp}"
         except Exception:
             pass
-    if outcome == "FAIL_CLOSED":  # Safe rule identifier shown by the app, e.g. ROLE_FORBIDDEN.
-        ref = re.search(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
-        record["reject_ref"] = ref[1] if ref else None
+    if outcome == "FAIL_CLOSED":  # Safe rule identifier shown by the app, e.g. ROLE_FORBIDDEN (newest one).
+        refs = re.findall(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
+        record["reject_ref"] = refs[-1] if refs else None
     if outcome == "ANSWERED":
         # Round 2 (P17): the user bubble can render before the answer text; wait for the text.
         end = time.time() + 20
