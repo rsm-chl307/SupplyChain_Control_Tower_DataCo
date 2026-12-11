@@ -227,6 +227,22 @@ class CatalogCoverageTests(unittest.TestCase):
         self.assertTrue(any(abs(c.value - 30.5) < 1e-6 for c in _derived_candidates(cited)))
 
 
+class DistinctCountTests(unittest.TestCase):
+    def test_count_of_distinct_products_over_more_records(self):
+        """Eval finding RB03.3 (2026-12-11): 4 products cited through 8 records; "four products" is a count."""
+        from src.ai_copilot.local_tool_orchestrator import _group_candidates
+        cited = []
+        for n, name in enumerate(("Thermal Base Layer", "Compression Socks", "Folding Chair", "Water Filter")):
+            cited.append((f"[{2 * n + 1}]", {"source_ref": f"r{n}", "field": "Opening_Inventory_Qty", "value": 0.0}))
+            cited.append((f"[{2 * n + 2}]", {"source_ref": f"p{n}", "field": "Product_Name", "value": name}))
+            cited.append((f"[{2 * n + 2}]", {"source_ref": f"p{n}", "field": "Plant_ID",
+                                             "value": "PLT-1" if n < 2 else "PLT-2"}))
+        values = {c.value for c in _group_candidates(cited)}
+        self.assertIn(4.0, values)   # four products
+        self.assertIn(2.0, values)   # two plants
+        self.assertNotIn(3.0, values)
+
+
 class UnitBindingTests(unittest.TestCase):
     """Eval finding RB06.1 (2026-12-11): an EqWU workload must not be written as pieces or units."""
     workload = [{"field": "Plant_Week_Unmet_Workload", "value": 1180.92}]

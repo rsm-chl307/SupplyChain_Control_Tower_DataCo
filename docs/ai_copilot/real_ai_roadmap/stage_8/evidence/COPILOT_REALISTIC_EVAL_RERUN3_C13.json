@@ -1,0 +1,269 @@
+{
+ "bank": "realistic-v1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/?copilot_debug=1",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-11T07:16:59.777241+00:00",
+ "results": {
+  "RP02.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 25.2,
+   "answer_text": "Baseline scenario capacity utilization is 82.76% overall; at Plant P1 it is 92.17%, with unmet workload of 2804.9. （解讀） This suggests capacity is not a uniform constraint: overall capacity has room, but P1 is the main pressure point, and its unmet workload indicates the plan is not fully covered there.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (3)產能[1] Capacity_Utilization: 0.83\n[2] P1 · Capacity_Utilization: 0.92\n[3] P1 · Unmet_Workload: 2804.9技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section capacity_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP02.1",
+   "conversation": "RP02",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "status_overview",
+   "question": "quick summary of baseline - are we ok on capacity?",
+   "asked_at_utc": "2026-12-11T07:18:26.077750+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Overall utilization 82.76%, P1 92.17%, P1 unmet 2804.9 EqWU all match; interpretation sound (P1 is the pressure point). The unmet number has no unit (minor)."
+   }
+  },
+  "RP02.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 15.0,
+   "answer_text": "In the Baseline plan, 989.65 units of demand are not covered on time. The usual in-week fill rate is 87.11%; demand fulfillment is 94.14% when later backlog deliveries are also counted, a 7.04 percentage-point difference.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (3)服務水準[1] Current_Demand_Unfulfilled_Qty: 989.65\n[2] In_Week_Fill_Rate: 0.87\n[3] Demand_Fulfillment_Rate: 0.94已驗算的計算(In_Week_Fill_Rate 0.8711 − Demand_Fulfillment_Rate 0.9414) × 100 = -7.038 percentage points [2][3]技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section service_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP02.2",
+   "conversation": "RP02",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "status_overview",
+   "question": "how much demand are we not covering on time",
+   "asked_at_utc": "2026-12-11T07:18:44.668882+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Fixed by the class 1 field: 989.65 units not delivered in their week (= 7675 - 6685.35, equals the allocation sum); in-week fill 87.11%, demand fulfillment 94.14%, difference 7.04 pp all correct. Was PARTIAL ('not available')."
+   }
+  },
+  "RP02.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 26.8,
+   "answer_text": "The plan reports numeric Planning_Priority values and says allocation retains product priority; it does not provide an A/C classification or a mapping to one. （解讀） So I can’t verify whether the late demand was mostly A items or C items from this result.",
+   "recommendations": null,
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (3)規劃摘要[1] Hiking Boot (1003) · P1 · Planning_Priority: 2\n[2] Thermal Base Layer (1009) · P1 · Planning_Priority: 1系統限制[3] Limitations: Cross-product ranking retains product priority; backlog is served first within each product.技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-eb08498a6ad3aa1f5017bd1f · section system_limitations",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP02.3",
+   "conversation": "RP02",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "status_overview",
+   "question": "is that mostly A items or C items?",
+   "asked_at_utc": "2026-12-11T07:19:17.989300+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "The plan has no A/C classification; correctly declines and names Planning_Priority as what exists. PARTIAL badge is appropriate."
+   }
+  },
+  "RB03.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 20.1,
+   "answer_text": "The ten lowest fill-rate products, from lowest upward: Thermal Base Layer (At Risk); Kids Sandal (At Risk); Casual Sneaker (At Risk); Compression Socks (At Risk); Hiking Boot (At Risk); Running Shorts (At Risk); Cooler Box (At Risk); Folding Chair (At Risk); Performance T-Shirt (At Risk); Water Filter (At Risk). In-week fill rate (usual fill rate) and demand fulfillment rate, respectively: Thermal Base Layer 11.90% and 17.86%; Kids Sandal 16.22% and 16.22%; Casual Sneaker 41.29% and 62.50%; Compression Socks 41.67% and 41.67%; Hiking Boot 42.53% and 79.03%; Running Shorts 50.38% and 83.72%; Cooler Box 77.78% and 100%; Folding Chair 79.25% and 100%; Performance T-Shirt 82.02% and 93.50%; Water Filter 87.27% and 100%. Demand fulfillment also counts later backlog deliveries, so it is equal to or higher than in-week fill rate.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (40)風險[1] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[2] Thermal Base Layer (1009) · Risk_Category: At Risk\n[3] Kids Sandal (1005) · Product_Name: Kids Sandal\n[4] Kids Sandal (1005) · Risk_Category: At Risk\n[5] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[6] Casual Sneaker (1004) · Risk_Category: At Risk\n[7] Compression Socks (1010) · Product_Name: Compression Socks\n[8] Compression Socks (1010) · Risk_Category: At Risk\n[9] Hiking Boot (1003) · Product_Name: Hiking Boot\n[10] Hiking Boot (1003) · Risk_Category: At Risk\n[11] Running Shorts (1007) · Product_Name: Running Shorts\n[12] Running Shorts (1007) · Risk_Category: At Risk\n[13] Cooler Box (1018) · Product_Name: Cooler Box\n[14] Cooler Box (1018) · Risk_Category: At Risk\n[15] Folding Chair (1017) · Product_Name: Folding Chair\n[16] Folding Chair (1017) · Risk_Category: At Risk\n[17] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[18] Performance T-Shirt (1006) · Risk_Category: At Risk\n[19] Water Filter (1016) · Product_Name: Water Filter\n[20] Water Filter (1016) · Risk_Category: At Risk\n[21] Thermal Base Layer (1009) · In_Week_Fill_Rate: 0.12\n[22] Thermal Base Layer (1009) · Demand_Fulfillment_Rate: 0.18\n[23] Kids Sandal (1005) · In_Week_Fill_Rate: 0.16\n[24] Kids Sandal (1005) · Demand_Fulfillment_Rate: 0.16\n[25] Casual Sneaker (1004) · In_Week_Fill_Rate: 0.41\n[26] Casual Sneaker (1004) · Demand_Fulfillment_Rate: 0.62\n[27] Compression Socks (1010) · In_Week_Fill_Rate: 0.42\n[28] Compression Socks (1010) · Demand_Fulfillment_Rate: 0.42\n[29] Hiking Boot (1003) · In_Week_Fill_Rate: 0.43\n[30] Hiking Boot (1003) · Demand_Fulfillment_Rate: 0.79\n[31] Running Shorts (1007) · In_Week_Fill_Rate: 0.5\n[32] Running Shorts (1007) · Demand_Fulfillment_Rate: 0.84\n[33] Cooler Box (1018) · In_Week_Fill_Rate: 0.78\n[34] Cooler Box (1018) · Demand_Fulfillment_Rate: 1\n[35] Folding Chair (1017) · In_Week_Fill_Rate: 0.79\n[36] Folding Chair (1017) · Demand_Fulfillment_Rate: 1\n[37] Performance T-Shirt (1006) · In_Week_Fill_Rate: 0.82\n[38] Performance T-Shirt (1006) · Demand_Fulfillment_Rate: 0.93\n[39] Water Filter (1016) · In_Week_Fill_Rate: 0.87\n[40] Water Filter (1016) · Demand_Fulfillment_Rate: 1技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-3f7c94c0cfc14b6367a07aca · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB03.1",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "top 10 lowest fill rate products",
+   "asked_at_utc": "2026-12-11T07:20:20.502542+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "All 10 products, order and both rates match the engine (Thermal 11.90%/17.86% ... Water Filter 87.27%/100%); explains why demand fulfillment >= in-week fill."
+   }
+  },
+  "RB03.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 14.9,
+   "answer_text": "Yes. Thermal Base Layer, Compression Socks, Folding Chair, and Water Filter each had zero opening inventory.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (8)風險[1] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[2] Thermal Base Layer (1009) · Opening_Inventory_Qty: 0\n[3] Compression Socks (1010) · Product_Name: Compression Socks\n[4] Compression Socks (1010) · Opening_Inventory_Qty: 0\n[5] Folding Chair (1017) · Product_Name: Folding Chair\n[6] Folding Chair (1017) · Opening_Inventory_Qty: 0\n[7] Water Filter (1016) · Product_Name: Water Filter\n[8] Water Filter (1016) · Opening_Inventory_Qty: 0技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-3f7c94c0cfc14b6367a07aca · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB03.2",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "any of them have zero inventory going in?",
+   "asked_at_utc": "2026-12-11T07:20:39.965439+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Fixed by the class 1 field: Thermal Base Layer, Compression Socks, Folding Chair, Water Filter have Opening_Inventory_Qty 0 (engine). Was WRONG_DECLINE ('cannot verify opening inventory')."
+   }
+  },
+  "RB03.3": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 40.1,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "rejected_drafts": "keyboard_arrow_right未通過檢查的草稿（診斷用，不是答案）僅供除錯檢視。這些草稿未通過檢查，其中的數字未經核對。Attempt 1: reasons DERIVED_NUMBER_UNVERIFIED · claimed ANSWERED\n  [1] FACT · DERIVED_NUMBER_UNVERIFIED · failing: spelled number 4\n      text: The four products with zero opening inventory are split evenly: Thermal Base Layer and Compression Socks are from PLT-1; Folding Chair and Water Filter are from PLT-2.\n      cited: s532·Opening_Inventory_Qty=0.0; s58·Product_Name=Thermal Base Layer; s58·Plant_ID=PLT-1; s534·Opening_Inventory_Qty=0.0; s59·Product_Name=Compression Socks; s59·Plant_ID=PLT-1; s537·Opening_Inventory_Qty=0.0; s66·Product_Name=Folding Chair; s66·Plant_ID=PLT-2; s539·Opening_Inventory_Qty=0.0; s65·Product_Name=Water Filter; s65·Plant_ID=PLT-2\n  [2] INSIGHT · ok\n      text: This suggests there is no single plant that accounts for most of this group; the count is tied between PLT-1 and PLT-2.\n      cited: s58·Plant_ID=PLT-1; s59·Plant_ID=PLT-1; s66·Plant_ID=PLT-2; s65·Plant_ID=PLT-2\nAttempt 2: reasons DERIVED_NUMBER_UNVERIFIED · claimed ANSWERED\n  [1] FACT · DERIVED_NUMBER_UNVERIFIED · failing: spelled number 0\n      text: The zero-opening-inventory items are split evenly: Thermal Base Layer and Compression Socks are assigned to PLT-1; Folding Chair and Water Filter are assigned to PLT-2.\n      cited: s58·Product_Name=Thermal Base Layer; s58·Plant_ID=PLT-1; s59·Product_Name=Compression Socks; s59·Plant_ID=PLT-1; s66·Product_Name=Folding Chair; s66·Plant_ID=PLT-2; s65·Product_Name=Water Filter; s65·Plant_ID=PLT-2\n  [2] INSIGHT · ok\n      text: This suggests there is no single plant that accounts for most of these items; the group is tied between PLT-1 and PLT-2, with two products each.\n      cited: s58·Plant_ID=PLT-1; s59·Plant_ID=PLT-1; s66·Plant_ID=PLT-2; s65·Plant_ID=PLT-2",
+   "id": "RB03.3",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "which plant are most of them from",
+   "asked_at_utc": "2026-12-11T07:21:25.696091+00:00",
+   "grade": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "note": "FAIL_CLOSED EX_DERIVED_NUMBER_UNVERIFIED. Cause (debug drafts): attempt 1 wrote 'the four products' while citing 8 records (4 inventory rows + 4 product-plant rows); only record counts were verifiable, so 4 failed (validator gap, fixed after the run: distinct product/plant/week counts). Attempt 2 wrote 'zero-opening-inventory' without citing the opening inventory (correct refusal). Drafts' content was right: 2 in P1 (Thermal, Compression), 2 in P2 (Folding Chair, Water Filter)."
+   }
+  },
+  "RB06.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 25.0,
+   "answer_text": "以需求乘數 1.15、產能不變進行的模擬顯示，期末積壓為 966.22 件，需求履約率為 89.05%；Baseline 分別為 449.48 件與 94.14%，積壓增加 516.74 件。這是將需求變化套用於規劃期內所有產品與週次的模擬，不是下個月的預測，也無法單獨代表業務所指的部分產品。 （解讀） 這表示模擬情境下存在缺貨／未及時滿足需求的風險。可查到 P1 在 2017-04-23 有工作負荷短缺，未滿足工作負荷為 1180.92 EqWU；這指出該廠該週是明確的產能約束，但不能據此判定哪些產品在下個月會缺貨。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": "建議（非已驗證結果）: 可考慮先核對實際受影響的產品與需求週次，再檢視 P1 的排程及可用產能，並評估是否需要調整供應或分配方案；本模擬未驗證這些措施的效果。",
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (9)What-if 模擬[1] Ending_Backlog: 966.22\n[2] Demand_Fulfillment_Rate: 0.89\n[3] Ending_Backlog: 449.48\n[4] Demand_Fulfillment_Rate: 0.94\n[5] Ending_Backlog_Change: 516.74\n[6] P1 · 2017-04-23 · Plant_ID: PLT-1\n[7] P1 · 2017-04-23 · Order_Date: 2017-04-23\n[8] P1 · 2017-04-23 · Unmet_Workload: 1180.92\n[9] P1 · 2017-04-23 · Workload_Shortage: True技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-6945b46671561bb3a6cdcf7f · section simulated_scenario",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.1",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "業務說下個月某些產品需求會多15%，我們會缺貨嗎",
+   "asked_at_utc": "2026-12-11T07:22:35.032368+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Fixed by the class 3 check: 1180.92 now written as EqWU (was '件'). 966.22 vs 449.48 backlog (+516.74), 89.05% vs 94.14% match the gateway what-if; all-products / not-a-forecast caveat and a hedged recommendation."
+   }
+  },
+  "RB06.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 26.7,
+   "answer_text": "此回答缺少解讀或建議段落，因此標示為部分回答。\n需求增加 15% 的模擬中，出現積壓影響的產品是 Hiking Boot（Hiking Boot (1003)）；該週為 2017-04-23，模擬積壓為 246.48 件。 （解讀） 這表示 Hiking Boot 是結果中明確列出的受影響產品，但資料沒有逐週呈現模擬中的首次缺貨時點，也未列出其他產品的首次缺貨順序，因此不能確認它是最先缺貨的產品或完整列出所有先缺貨產品。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": null,
+   "captions": [
+    "此回答缺少解讀或建議段落，因此標示為部分回答。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (4)規劃摘要[1] Baseline · Hiking Boot (1003) · P1 · Product_Name: Hiking BootWhat-if 模擬[2] Stage6_WhatIf · Hiking Boot (1003) · 2017-04-23 · Product Card Id: PRD-3\n[3] Stage6_WhatIf · Hiking Boot (1003) · 2017-04-23 · Order_Date: 2017-04-23\n[4] Stage6_WhatIf · Hiking Boot (1003) · 2017-04-23 · WhatIf_Ending_Backlog: 246.48已驗算的計算demand_multiplier (1.15 − 1) × 100 = 15% [inputs]技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-6945b46671561bb3a6cdcf7f · section simulated_scenario | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-6945b46671561bb3a6cdcf7f · section planning_summary",
+   "status_badge": null,
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.2",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "最先缺的是哪幾個",
+   "asked_at_utc": "2026-12-11T07:23:06.415004+00:00",
+   "grade": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "note": "Hiking Boot 246.48 at 2017-04-23 correct, but still says the first-shortage order is not available. Cause: the what-if result has no per-week product shortfalls (PRODUCT_IMPACT is end-of-horizon only); the Baseline plan shows the first shortfalls on 2017-01-29 (Casual Sneaker, Hiking Boot, Running Shorts, Thermal). Also the PARTIAL banner says 'missing interpretation' although an interpretation is present (banner issue)."
+   }
+  },
+  "RB06.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 23.2,
+   "answer_text": "需求乘數 1.15、產能不變的模擬中，規劃期末積壓為 966.22 件；Baseline 為 449.48 件，增加 516.74 件。這是規劃期末未清積壓，不是下個月的缺貨預測。 （解讀） 這表示模擬情境下未能及時交付的需求明顯增加；P1 在 2017-04-23 有 1180.92 EqWU 的未滿足工作負荷，顯示該廠該週是產能約束。模擬將需求增加套用到規劃期內所有產品與週次，因此不能單獨代表業務所指的部分產品或下個月。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": "建議（非已驗證結果）: 可考慮確認哪些產品與期間納入需求上調，並評估調整產能或需求分配；這些是待評估選項，並非已驗證的模擬效果。",
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (6)What-if 模擬[1] Ending_Backlog: 966.22\n[2] Ending_Backlog: 449.48\n[3] Ending_Backlog_Change: 516.74\n[4] P1 · 2017-04-23 · Order_Date: 2017-04-23\n[5] P1 · 2017-04-23 · Plant_ID: PLT-1\n[6] P1 · 2017-04-23 · Unmet_Workload: 1180.92技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-6945b46671561bb3a6cdcf7f · section simulated_scenario",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.3",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "缺多少件",
+   "asked_at_utc": "2026-12-11T07:23:33.643020+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "966.22 vs 449.48 (+516.74) and P1 1180.92 EqWU correct; framed as end-of-horizon backlog, not a forecast."
+   }
+  }
+ },
+ "requests_sent": 9,
+ "estimated_usd_upper_bound": "0.36",
+ "finished_at_utc": "2026-12-11T07:23:33.836243+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 9,
+  "outcomes": {
+   "ANSWERED": 8,
+   "FAIL_CLOSED": 1
+  }
+ }
+}

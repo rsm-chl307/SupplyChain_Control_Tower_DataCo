@@ -298,3 +298,38 @@ against engine truth and local what-if runs.
 - The PARTIAL banner shows "missing interpretation" even when an interpretation is present (RB06.2, RB06.3).
 - RB09.2 output limit.
 
+## Re-run of RP02, RB03, RB06 after the class 1 and class 3 fixes (2026-12-11)
+
+**Setup.** Demo `0a2cddf`, debug mode, 9 turns, upper bound US$0.36.
+Evidence: `../evidence/COPILOT_REALISTIC_EVAL_RERUN3_C13.json`, with grades and a cause for every turn below
+CORRECT. Numbers were checked against the engine and against the earlier gateway what-if checks.
+
+**Outcome.**
+
+- Outcomes: 8 ANSWERED, 1 FAIL_CLOSED.
+- Grades: 7 CORRECT (previously 5 of these 9), 1 PARTIAL, 1 WRONG_DECLINE.
+- Wrong-number turns: 0.
+- **Estimated bank total: 80/90 (88.9%)**, previously 78/90.
+
+| Turn | Before → now | Cause |
+|---|---|---|
+| RP02.2 | PARTIAL → CORRECT | Class 1 field: on-time shortfall 989.65. |
+| RB03.2 | WRONG_DECLINE → CORRECT | Class 1 field: opening inventory 0 for 4 products. |
+| RB06.1 | PARTIAL → CORRECT | Class 3 check: workload now written as EqWU, not 件. |
+| RB03.3 | CORRECT → WRONG_DECLINE | See below. |
+| RB06.2 | PARTIAL (same) | The what-if result has no per-week product shortfalls, so "which run short first" cannot be answered from it. The PARTIAL banner wrongly says the interpretation is missing. |
+
+**RB03.3, cause from the rejected drafts.**
+
+- **Attempt 1** wrote "the four products" while citing 8 records: an inventory row and a product-plant row for
+  each product. Only counts of records could be verified, so 4 failed. This was a validator gap.
+  - **Fixed after the run on main:** counts of distinct products, plants and weeks among the cited records are
+    now allowed, with a test. Not yet released.
+- **Attempt 2** wrote "zero-opening-inventory" without citing the opening inventory. Refusing it was correct.
+- The content of both drafts was right: 2 products in P1 and 2 in P2.
+
+**Error causes still open.**
+
+- What-if results lack per-week product shortfalls (RB06.2).
+- The PARTIAL banner text is wrong when an interpretation is present.
+

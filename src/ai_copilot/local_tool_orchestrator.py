@@ -594,6 +594,14 @@ def _group_candidates(cited_facts: list[tuple[str, dict]]) -> list[_Candidate]:
         return out
 
     found: list[_Candidate] = []
+    # Distinct products, plants and weeks among the cited records (2026-12-11, eval finding RB03.3: "the four
+    # products" over 4 products cited through 8 records, an inventory row and a product-plant row each).
+    for field in ("Product Card Id", "Product_Name", "Plant_ID", "Order_Date"):
+        distinct = {records[ref][field] for ref in every if type(records[ref].get(field)) is str}
+        if len(distinct) >= 2:
+            tags = "".join(m for ref in every for m in dict.fromkeys(markers[ref]))
+            found.append(_Candidate(float(len(distinct)), False, -1,
+                                    f"count of distinct {field} among cited records = {len(distinct)} {tags}"))
     total_count = len(every)
     totals = {field: sum(values) for field, values in numeric(every).items()}
     for label, refs in groups:
