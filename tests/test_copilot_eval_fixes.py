@@ -46,6 +46,23 @@ class FullBriefTests(unittest.TestCase):
             else:
                 self.assertIsNone(v["In_Week_Fill_Rate"])
 
+    def test_on_time_shortfall_and_opening_position(self):
+        """Eval findings RP02.2 / RB03.2 (2026-12-11): the on-time shortfall is on the service rows and the opening
+        inventory and backlog on each product's risk row."""
+        service = self.read(section="service_analysis", limit=64)["records"]
+        for record in service:
+            v = record["values"]
+            self.assertAlmostEqual(v["Current_Demand_Unfulfilled_Qty"],
+                                   v["Scenario_Qualified_Demand"] - v["Fulfilled_Current_Qty"], places=9)
+        weekly = sum(r["values"]["Current_Demand_Unfulfilled_Qty"] for r in service if r["kind"] == "service_week")
+        total = next(r["values"]["Current_Demand_Unfulfilled_Qty"] for r in service if r["kind"] == "service_total")
+        self.assertAlmostEqual(weekly, total, places=6)
+        self.assertAlmostEqual(total, 989.645152, places=5)
+        risk = [r["values"] for r in self.read(section="risk_analysis", limit=64)["records"] if r["kind"] == "risk_detail"]
+        zero = sorted(v["Product_Name"] for v in risk if v["Opening_Inventory_Qty"] == 0)
+        self.assertIn("Thermal Base Layer", zero)
+        self.assertTrue(all("Opening_Backlog_Qty" in v for v in risk))
+
     def test_brief_keeps_every_row(self):
         for section in ("inventory_analysis", "risk_analysis", "capacity_analysis"):
             selection = self.brief[section]["selection"]
@@ -208,6 +225,31 @@ class CatalogCoverageTests(unittest.TestCase):
         cited = [("[1]", "Current_Demand_Unfulfilled_Qty", 20.900000000000002),
                  ("[2]", "Current_Demand_Unfulfilled_Qty", 9.600000000000016)]
         self.assertTrue(any(abs(c.value - 30.5) < 1e-6 for c in _derived_candidates(cited)))
+
+
+class UnitBindingTests(unittest.TestCase):
+    """Eval finding RB06.1 (2026-12-11): an EqWU workload must not be written as pieces or units."""
+    workload = [{"field": "Plant_Week_Unmet_Workload", "value": 1180.92}]
+    quantity = [{"field": "Ending_Backlog", "value": 966.22}]
+
+    def check(self, text, facts):
+        from src.ai_copilot.local_tool_orchestrator import unit_mismatch_reasons
+        return unit_mismatch_reasons(text, facts, {})
+
+    def test_workload_written_as_pieces_is_rejected(self):
+        self.assertEqual(self.check("P1 在 2017-04-23 有 1180.92 件未滿足工作量。", self.workload),
+                         ["NUMBER_UNIT_MISMATCH"])
+        self.assertEqual(self.check("P1 has 1,180.92 units of unmet workload.", self.workload),
+                         ["NUMBER_UNIT_MISMATCH"])
+
+    def test_correct_units_pass(self):
+        self.assertEqual(self.check("P1 有 1180.92 EqWU 未滿足工作量。", self.workload), [])
+        self.assertEqual(self.check("期末積壓為 966.22 件。", self.quantity), [])
+        self.assertEqual(self.check("Backlog is 966.22 EqWU.", self.quantity), ["NUMBER_UNIT_MISMATCH"])
+
+    def test_numbers_of_both_units_are_not_judged(self):
+        both = [{"field": "Plant_Week_Unmet_Workload", "value": 10.0}, {"field": "Ending_Backlog", "value": 10.0}]
+        self.assertEqual(self.check("There are 10 units.", both), [])
 
 
 class ListMarkerTests(unittest.TestCase):

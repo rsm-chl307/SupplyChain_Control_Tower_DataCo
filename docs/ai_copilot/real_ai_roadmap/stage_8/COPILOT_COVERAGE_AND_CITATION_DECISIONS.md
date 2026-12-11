@@ -454,3 +454,28 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - **Unchanged:** Demand_Fulfillment_Rate and every engine KPI. The new field exists only in the Copilot Brief; the
   engine outputs and dashboards do not change.
 
+### Fixes for "not available" answers and unit labels (Owner request 2026-12-11)
+
+**Class 1: the answer said a value was not available although the plan has it.**
+
+- **RP02.2:** the copilot `service_total` and `service_week` rows now carry `Current_Demand_Unfulfilled_Qty`,
+  the demand not delivered on time (in its week). It is computed as Scenario_Qualified_Demand − Fulfilled_Current_Qty.
+  - This equals the sum of the allocation rows' Current_Unfulfilled_Qty for every scenario and week (checked).
+  - Baseline value: 989.65.
+- **RB03.2:** `risk_detail` rows now carry `Opening_Inventory_Qty` and `Opening_Backlog_Qty` (the product's opening
+  position, already in the product risk ranking). A question about opening inventory no longer needs 384
+  product-week rows.
+- Both are new catalog entries, so they can be used in arithmetic checks.
+- The data map lists the new fields and asks the model to check the map before saying a value is not available.
+
+**Class 3: a wrong unit was written next to a number (RB06.1: EqWU workload written as 件).**
+
+- New rejection reason `NUMBER_UNIT_MISMATCH`, checked together with the entity binding. It fires when a
+  number written next to a unit word is the wrong unit for its cited facts:
+  - the number equals cited facts that are all EqWU, but is followed by 件, 個, units or pcs;
+  - the number equals cited facts that are all EA, but is followed by EqWU.
+
+  Numbers that match facts of both units are not judged.
+- A retry hint and a units rule in the data map tell the model what to write instead. In the UI the reason belongs
+  to the "number" group.
+

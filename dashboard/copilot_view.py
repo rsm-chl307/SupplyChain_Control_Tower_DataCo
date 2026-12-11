@@ -260,6 +260,7 @@ _REASON_GROUPS = {
               ("The answer did not match the level you asked for (plant, product or week).",
                "回答與您詢問的層級（工廠、產品或週）不符。")),
     "number": ({"DERIVED_NUMBER_UNVERIFIED", "SUMMARY_UNVERIFIED_NUMBER", "NUMBER_ENTITY_MISMATCH",
+                "NUMBER_UNIT_MISMATCH",
                 "DERIVED_NUMBER_IN_RECOMMENDATION", "UNVERIFIED_IDENTIFIER"},
                ("A number in the answer could not be verified against the Planning results, so the "
                 "answer was withheld.",

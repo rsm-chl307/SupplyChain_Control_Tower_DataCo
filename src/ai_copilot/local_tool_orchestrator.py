@@ -461,7 +461,7 @@ STRUCTURED_REJECTION_REASONS = (
     "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
-    "PERIOD_MISMATCH",
+    "NUMBER_UNIT_MISMATCH", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
@@ -690,8 +690,43 @@ def _ordered_products(clause: str, names: dict[str, str]) -> list[str]:
     return ordered
 
 
+# Unit words written right after a number (2026-12-11, eval finding RB06.1: EqWU workload written as 件).
+_UNIT_AFTER_NUMBER = re.compile(
+    r"(?<![A-Za-z0-9.])([0-9][0-9,]*(?:\.[0-9]+)?)\s*(EqWU|工作量單位|件|個|units?\b|pcs\b|pieces\b)", re.IGNORECASE)
+_QUANTITY_WORDS = frozenset({"件", "個", "unit", "units", "pcs", "pieces"})
+
+
+def unit_mismatch_reasons(text: str, cited_facts: list[dict], names: dict[str, str]) -> list[str]:
+    """``["NUMBER_UNIT_MISMATCH"]`` when a cited workload (EqWU) number is written as pieces or units, or a cited
+    quantity (EA) as EqWU. Only numbers that equal cited facts of a single unit are checked."""
+    masked = _DATE.sub(" ", text.replace("\uff05", "%"))
+    for name in sorted(names, key=len, reverse=True):
+        if len(name) >= 3:
+            masked = re.sub(re.escape(name), " ", masked, flags=re.IGNORECASE)
+    for match in _UNIT_AFTER_NUMBER.finditer(masked):
+        number = match[1].replace(",", "")
+        shown = float(number)
+        decimals = len(number.split(".")[1]) if "." in number else 0
+        units = {METRICS[fact["field"]].unit for fact in cited_facts
+                 if fact.get("field") in METRICS and _num(fact.get("value")) is not None and any(
+                     _matches(shown, decimals, False, candidate)
+                     for candidate in _quote_candidates(fact["field"], _num(fact["value"]), ""))}
+        word = match[2].casefold()
+        if units == {"EqWU"} and word in _QUANTITY_WORDS:
+            return ["NUMBER_UNIT_MISMATCH"]
+        if units == {"EA"} and word in ("eqwu", "工作量單位"):
+            return ["NUMBER_UNIT_MISMATCH"]
+    return []
+
+
 def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
                            names: dict[str, str]) -> list[str]:
+    """Entity binding (NUMBER_ENTITY_MISMATCH), then unit binding (NUMBER_UNIT_MISMATCH); [] when both hold."""
+    return _entity_reasons(text, cited_facts, entities, names) or unit_mismatch_reasons(text, cited_facts, names)
+
+
+def _entity_reasons(text: str, cited_facts: list[dict], entities: dict,
+                    names: dict[str, str]) -> list[str]:
     """``["NUMBER_ENTITY_MISMATCH"]`` when a clause attaches a cited number to another entity, else []."""
     bounds = [0] + [m.end() for m in _CLAUSE_BREAK.finditer(text)] + [len(text)]
     previous_list: list[str] = []

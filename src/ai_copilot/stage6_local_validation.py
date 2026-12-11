@@ -320,6 +320,9 @@ RETRY_HINTS = {
     "NUMBER_ENTITY_MISMATCH": ("A number was written next to a product, plant or week it does not belong to. In "
                                "each sentence, put every number next to the product, plant or week of the fact "
                                "it comes from."),
+    "NUMBER_UNIT_MISMATCH": ("A number was written with the wrong unit. Workload fields (EqWU) are capacity "
+                             "workload, never pieces or units: write EqWU (中文：EqWU 工作量). Quantity fields (EA) "
+                             "are units (件)."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
     "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
     "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",

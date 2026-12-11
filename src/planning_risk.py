@@ -247,6 +247,10 @@ def service_fill_detail(performance: pd.DataFrame) -> pd.DataFrame:
     _require_columns(performance, ["Scenario_Qualified_Demand", "Fulfilled_Current_Qty"], "performance")
     result = performance.copy()
     result["In_Week_Fill_Rate"] = in_week_fill_rate(result.Fulfilled_Current_Qty, result.Scenario_Qualified_Demand)
+    # Demand not delivered in the week it arose (2026-12-11, eval finding RP02.2); equals the sum of the allocation
+    # rows' Current_Unfulfilled_Qty for the same rows (checked in tests).
+    result["Current_Demand_Unfulfilled_Qty"] = (result.Scenario_Qualified_Demand.astype(float)
+                                                - result.Fulfilled_Current_Qty.astype(float))
     return result
 
 
