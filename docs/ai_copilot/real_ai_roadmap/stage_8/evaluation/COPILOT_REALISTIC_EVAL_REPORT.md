@@ -333,3 +333,34 @@ CORRECT. Numbers were checked against the engine and against the earlier gateway
 - What-if results lack per-week product shortfalls (RB06.2).
 - The PARTIAL banner text is wrong when an interpretation is present.
 
+## Re-run of RB03 and RB05 on the chat-room release (2026-12-11)
+
+**Setup.** Demo `84685d2`: chat room, item A term options, distinct counts. Debug mode, 6 turns, upper bound
+US$0.24. Evidence: `../evidence/COPILOT_REALISTIC_EVAL_RERUN2_CHAT.json`, with grades and causes.
+
+**Outcome.**
+
+- 6 ANSWERED, 0 FAIL_CLOSED.
+- 5 CORRECT (previously 3 of these 6), 1 WRONG. Wrong-number turns: 0.
+- **Estimated bank total: 82/90 (91.1%)**, previously 80/90.
+- The runner worked on the chat-room UI. The term options appeared for RB03.1 (fill rate) and RB05.1 (out of
+  stock), and the runner took the default, "both".
+
+| Turn | Before → now | Cause |
+|---|---|---|
+| RB03.3 | WRONG_DECLINE → CORRECT | The distinct-count fix: 7 from P1 and 3 from P2. |
+| RB05.2 | WRONG_DECLINE → CORRECT | The catalog fix: 20.9 + 9.6 = 30.5. |
+| RB05.1 | WRONG (same) | See below. |
+
+**RB05.1, cause.**
+
+- The answer says that, under both meanings of out of stock, no Baseline-healthy item runs out in Demand_Surge.
+- It cites Sports Cap's Demand_Surge in-week shortfall of **9.6** (source [20]), yet writes that these items have no
+  undelivered in-week demand.
+- The claim is a negation without a number, so the number check cannot see it. The model also never read Trekking
+  Poles for Demand_Surge.
+- Defining the term (item A) does not prevent a sentence that contradicts its own cited data.
+- **Proposed (needs Owner approval):** reject a segment that makes a "none / no / 沒有" claim while it cites a
+  value above 0 of a shortfall field (undelivered, backlog, unmet, lost sales), unless that value is written in
+  the segment.
+

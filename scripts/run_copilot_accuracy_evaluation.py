@@ -198,7 +198,9 @@ def ask(frame, question: str) -> dict:
             # Item A (2026-12-11): an ambiguous term shows fixed options first; the runner takes the default.
             default = frame.get_by_role("button", name=CLARIFY_DEFAULT, exact=True)
             if clarified is None and default.count():
-                clarified = frame.locator('[data-testid="stAlert"]').last.inner_text().strip()[:200]
+                prompts = [text.strip() for text in frame.locator('[data-testid="stAlert"]').all_inner_texts()
+                           if "哪一種" in text]
+                clarified = (prompts[-1] if prompts else "options shown")[:200]
                 default.first.click()
                 frame.page.wait_for_timeout(3000)
                 continue

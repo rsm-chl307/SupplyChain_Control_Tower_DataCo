@@ -1,0 +1,192 @@
+{
+ "bank": "realistic-v1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/?copilot_debug=1",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-11T15:32:40.230988+00:00",
+ "results": {
+  "RB03.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 58.5,
+   "clarification": "",
+   "answer_text": "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。\nBaseline 情境中，按當週即時滿足率由低至高排列：Thermal Base Layer — At Risk；Kids Sandal — At Risk；Casual Sneaker — At Risk；Compression Socks — At Risk；Hiking Boot — At Risk；Running Shorts — At Risk；Cooler Box — At Risk；Folding Chair — At Risk；Performance T-Shirt — At Risk；Water Filter — At Risk。 各產品的當週即時滿足率／需求滿足率依序為：Thermal Base Layer 11.90%／17.86%；Kids Sandal 16.22%／16.22%；Casual Sneaker 41.29%／62.50%；Compression Socks 41.67%／41.67%；Hiking Boot 42.53%／79.03%；Running Shorts 50.38%／83.72%；Cooler Box 77.78%／100%；Folding Chair 79.25%／100%；Performance T-Shirt 82.02%／93.50%；Water Filter 87.27%／100%。",
+   "recommendations": null,
+   "captions": [
+    "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (40)風險[1] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[2] Thermal Base Layer (1009) · Risk_Category: At Risk\n[3] Kids Sandal (1005) · Product_Name: Kids Sandal\n[4] Kids Sandal (1005) · Risk_Category: At Risk\n[5] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[6] Casual Sneaker (1004) · Risk_Category: At Risk\n[7] Compression Socks (1010) · Product_Name: Compression Socks\n[8] Compression Socks (1010) · Risk_Category: At Risk\n[9] Hiking Boot (1003) · Product_Name: Hiking Boot\n[10] Hiking Boot (1003) · Risk_Category: At Risk\n[11] Running Shorts (1007) · Product_Name: Running Shorts\n[12] Running Shorts (1007) · Risk_Category: At Risk\n[13] Cooler Box (1018) · Product_Name: Cooler Box\n[14] Cooler Box (1018) · Risk_Category: At Risk\n[15] Folding Chair (1017) · Product_Name: Folding Chair\n[16] Folding Chair (1017) · Risk_Category: At Risk\n[17] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[18] Performance T-Shirt (1006) · Risk_Category: At Risk\n[19] Water Filter (1016) · Product_Name: Water Filter\n[20] Water Filter (1016) · Risk_Category: At Risk\n[21] Thermal Base Layer (1009) · In_Week_Fill_Rate: 0.12\n[22] Thermal Base Layer (1009) · Demand_Fulfillment_Rate: 0.18\n[23] Kids Sandal (1005) · In_Week_Fill_Rate: 0.16\n[24] Kids Sandal (1005) · Demand_Fulfillment_Rate: 0.16\n[25] Casual Sneaker (1004) · In_Week_Fill_Rate: 0.41\n[26] Casual Sneaker (1004) · Demand_Fulfillment_Rate: 0.62\n[27] Compression Socks (1010) · In_Week_Fill_Rate: 0.42\n[28] Compression Socks (1010) · Demand_Fulfillment_Rate: 0.42\n[29] Hiking Boot (1003) · In_Week_Fill_Rate: 0.43\n[30] Hiking Boot (1003) · Demand_Fulfillment_Rate: 0.79\n[31] Running Shorts (1007) · In_Week_Fill_Rate: 0.5\n[32] Running Shorts (1007) · Demand_Fulfillment_Rate: 0.84\n[33] Cooler Box (1018) · In_Week_Fill_Rate: 0.78\n[34] Cooler Box (1018) · Demand_Fulfillment_Rate: 1\n[35] Folding Chair (1017) · In_Week_Fill_Rate: 0.79\n[36] Folding Chair (1017) · Demand_Fulfillment_Rate: 1\n[37] Performance T-Shirt (1006) · In_Week_Fill_Rate: 0.82\n[38] Performance T-Shirt (1006) · Demand_Fulfillment_Rate: 0.93\n[39] Water Filter (1016) · In_Week_Fill_Rate: 0.87\n[40] Water Filter (1016) · Demand_Fulfillment_Rate: 1技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-7fa8f76ad0c8fa8f29ceade9 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB03.1",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "top 10 lowest fill rate products",
+   "asked_at_utc": "2026-12-11T15:35:02.464396+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Clarification options shown (fill rate; runner took 'both'). All 10 products, order and both rates match the engine (Thermal 11.90%/17.86% ... Water Filter 87.27%/100%). One unverifiable segment was dropped; the list is complete."
+   }
+  },
+  "RB03.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 21.3,
+   "answer_text": "Yes. Of those products, Thermal Base Layer, Compression Socks, Folding Chair, and Water Filter had zero opening inventory.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (8)風險[1] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[2] Thermal Base Layer (1009) · Opening_Inventory_Qty: 0\n[3] Compression Socks (1010) · Product_Name: Compression Socks\n[4] Compression Socks (1010) · Opening_Inventory_Qty: 0\n[5] Folding Chair (1017) · Product_Name: Folding Chair\n[6] Folding Chair (1017) · Opening_Inventory_Qty: 0\n[7] Water Filter (1016) · Product_Name: Water Filter\n[8] Water Filter (1016) · Opening_Inventory_Qty: 0技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-7fa8f76ad0c8fa8f29ceade9 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB03.2",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "any of them have zero inventory going in?",
+   "asked_at_utc": "2026-12-11T15:35:29.421588+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Thermal Base Layer, Compression Socks, Folding Chair, Water Filter have Opening_Inventory_Qty 0 (engine)."
+   }
+  },
+  "RB03.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 40.1,
+   "answer_text": "Of the lowest in-week-fill-rate products, 7 are from P1—Hiking Boot, Casual Sneaker, Kids Sandal, Performance T-Shirt, Running Shorts, Thermal Base Layer, and Compression Socks—and 3 are from P2—Cooler Box, Folding Chair, and Water Filter. So most are from P1. （解讀） This suggests the low-fill group is concentrated at P1, though the plant mapping alone does not establish that the plant caused the service issues.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (20)規劃摘要[1] Hiking Boot (1003) · P1 · Product_Name: Hiking Boot\n[2] Hiking Boot (1003) · P1 · Plant_ID: PLT-1\n[3] Casual Sneaker (1004) · P1 · Product_Name: Casual Sneaker\n[4] Casual Sneaker (1004) · P1 · Plant_ID: PLT-1\n[5] Kids Sandal (1005) · P1 · Product_Name: Kids Sandal\n[6] Kids Sandal (1005) · P1 · Plant_ID: PLT-1\n[7] Performance T-Shirt (1006) · P1 · Product_Name: Performance T-Shirt\n[8] Performance T-Shirt (1006) · P1 · Plant_ID: PLT-1\n[9] Running Shorts (1007) · P1 · Product_Name: Running Shorts\n[10] Running Shorts (1007) · P1 · Plant_ID: PLT-1\n[11] Thermal Base Layer (1009) · P1 · Product_Name: Thermal Base Layer\n[12] Thermal Base Layer (1009) · P1 · Plant_ID: PLT-1\n[13] Compression Socks (1010) · P1 · Product_Name: Compression Socks\n[14] Compression Socks (1010) · P1 · Plant_ID: PLT-1\n[15] Cooler Box (1018) · P2 · Product_Name: Cooler Box\n[16] Cooler Box (1018) · P2 · Plant_ID: PLT-2\n[17] Folding Chair (1017) · P2 · Product_Name: Folding Chair\n[18] Folding Chair (1017) · P2 · Plant_ID: PLT-2\n[19] Water Filter (1016) · P2 · Product_Name: Water Filter\n[20] Water Filter (1016) · P2 · Plant_ID: PLT-2已驗算的計算count of records with Plant_ID = PLT-2 = 3 [19][20][17][18][15][16]\ncount of records with Plant_ID = PLT-1 = 7 [1][2][3][4][5][6][7][8][9][10][11][12][13][14]技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-7fa8f76ad0c8fa8f29ceade9 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-7fa8f76ad0c8fa8f29ceade9 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB03.3",
+   "conversation": "RB03",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "ranking_topN",
+   "question": "which plant are most of them from",
+   "asked_at_utc": "2026-12-11T15:36:14.930635+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "7 of the 10 from P1, 3 from P2 (Cooler Box, Folding Chair, Water Filter) - matches the engine. Was WRONG_DECLINE ('four products' count refused); the distinct-count fix works."
+   }
+  },
+  "RB05.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 91.8,
+   "clarification": "",
+   "answer_text": "沒有符合條件的品項。基準情境中當週需求全交付且期末有庫存的品項是 Headlamp、Daypack 20L、Trekking Poles、Insulated Bottle、Sports Cap；在 Demand_Surge 中，這些品項仍沒有當週未交付需求，且期末庫存為正。 （解讀） 因此，按你指定的兩種缺貨定義——需求未在當週交付，或規劃期末沒有庫存——目前沒有原本狀況良好、但在需求激增情境下缺貨的品項。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "keyboard_arrow_right來源 (23)風險[1] Baseline · Headlamp (1015) · Product_Name: Headlamp\n[2] Baseline · Headlamp (1015) · Current_Demand_Unfulfilled_Qty: 0\n[3] Baseline · Headlamp (1015) · Ending_Inventory: 38\n[4] Baseline · Daypack 20L (1019) · Product_Name: Daypack 20L\n[5] Baseline · Daypack 20L (1019) · Current_Demand_Unfulfilled_Qty: 0\n[6] Baseline · Daypack 20L (1019) · Ending_Inventory: 30\n[7] Baseline · Trekking Poles (1013) · Product_Name: Trekking Poles\n[8] Baseline · Trekking Poles (1013) · Current_Demand_Unfulfilled_Qty: 0\n[9] Baseline · Trekking Poles (1013) · Ending_Inventory: 11\n[10] Baseline · Insulated Bottle (1020) · Product_Name: Insulated Bottle\n[11] Baseline · Insulated Bottle (1020) · Current_Demand_Unfulfilled_Qty: 0\n[12] Baseline · Insulated Bottle (1020) · Ending_Inventory: 19\n[13] Baseline · Sports Cap (1021) · Product_Name: Sports Cap\n[14] Baseline · Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 0\n[15] Baseline · Sports Cap (1021) · Ending_Inventory: 11\n[16] Demand_Surge · Headlamp (1015) · Current_Demand_Unfulfilled_Qty: 0\n[17] Demand_Surge · Headlamp (1015) · Ending_Inventory: 34.8\n[18] Demand_Surge · Daypack 20L (1019) · Current_Demand_Unfulfilled_Qty: 0\n[19] Demand_Surge · Daypack 20L (1019) · Ending_Inventory: 27\n[20] Demand_Surge · Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 9.6\n[21] Demand_Surge · Sports Cap (1021) · Ending_Inventory: 9.5\n[22] Demand_Surge · Insulated Bottle (1020) · Current_Demand_Unfulfilled_Qty: 0\n[23] Demand_Surge · Insulated Bottle (1020) · Ending_Inventory: 17.4技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-efb4c765e15b3dc3a4d30e6c · section risk_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Demand_Surge · Context ctx-e245d67edbce0c51433c53fd · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB05.1",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "in demand surge which items run out that are fine today?",
+   "asked_at_utc": "2026-12-11T15:38:32.922045+00:00",
+   "grade": {
+    "verdict": "WRONG",
+    "wrong_number": false,
+    "note": "Clarification options shown (out of stock; runner took 'both'). Says no Baseline-healthy item runs out in Demand_Surge and that these items have no undelivered in-week demand. False: Demand_Surge Trekking Poles 20.9 and Sports Cap 9.6 not delivered in their weeks (engine). Cause: the answer cites Sports Cap Demand_Surge Current_Demand_Unfulfilled_Qty = 9.6 itself (source [20]) and still states 'none' - a negation that contradicts a cited value; such sentences have no number, so the number check cannot catch them. It also never read Trekking Poles for Demand_Surge. The definition clarification (item A) did not prevent it."
+   }
+  },
+  "RB05.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 38.2,
+   "answer_text": "Correction: Trekking Poles and Sports Cap were healthy in Baseline, but under Demand_Surge 20.9 EA and 9.6 EA, respectively, were not delivered in their demand weeks. （解讀） That totals 30.5 EA of same-week shortfall to cover across the plan. This is the modeled missed-in-week quantity, not a confirmed purchase quantity; the plan does not specify when extra stock would arrive or how to schedule it.",
+   "recommendations": null,
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (4)風險[1] Baseline · Trekking Poles (1013) · Risk_Category: Healthy\n[2] Baseline · Sports Cap (1021) · Risk_Category: Healthy\n[3] Demand_Surge · Trekking Poles (1013) · Current_Demand_Unfulfilled_Qty: 20.9\n[4] Demand_Surge · Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 9.6已驗算的計算Current_Demand_Unfulfilled_Qty 20.9 + Current_Demand_Unfulfilled_Qty 9.6 = 30.5 [3][4]技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-efb4c765e15b3dc3a4d30e6c · section risk_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Demand_Surge · Context ctx-e245d67edbce0c51433c53fd · section risk_analysis",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB05.2",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "how much extra would I need to cover them",
+   "asked_at_utc": "2026-12-11T15:39:15.888162+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Corrects the previous turn: Trekking Poles 20.9 and Sports Cap 9.6 not delivered in-week in Demand_Surge, total 30.5 (engine). Was WRONG_DECLINE (catalog gap, fixed). Clear that it is not a purchase quantity."
+   }
+  },
+  "RB05.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 90.0,
+   "answer_text": "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。\nIn Demand_Surge, Trekking Poles had 20.9 units of demand unfulfilled in its demand week and 9.9 units of ending inventory; Sports Cap had 9.6 units unfulfilled and 9.5 units of ending inventory. In Capacity_Disruption, both had 0 units unfulfilled in their demand weeks; Trekking Poles ended with 11 units of inventory and Sports Cap also ended with 11.",
+   "recommendations": null,
+   "captions": [
+    "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (10)風險[1] Demand_Surge · Trekking Poles (1013) · Product_Name: Trekking Poles\n[2] Demand_Surge · Trekking Poles (1013) · Current_Demand_Unfulfilled_Qty: 20.9\n[3] Demand_Surge · Trekking Poles (1013) · Ending_Inventory: 9.9\n[4] Demand_Surge · Sports Cap (1021) · Product_Name: Sports Cap\n[5] Demand_Surge · Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 9.6\n[6] Demand_Surge · Sports Cap (1021) · Ending_Inventory: 9.5\n[7] Capacity_Disruption · Trekking Poles (1013) · Current_Demand_Unfulfilled_Qty: 0\n[8] Capacity_Disruption · Trekking Poles (1013) · Ending_Inventory: 11\n[9] Capacity_Disruption · Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 0\n[10] Capacity_Disruption · Sports Cap (1021) · Ending_Inventory: 11技術細節: inspect_synthetic_scenario · Run R-1 · Scenario Capacity_Disruption · Context ctx-471a7405b559fb15658c2f2d · section risk_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Capacity_Disruption · Context ctx-471a7405b559fb15658c2f2d · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-efb4c765e15b3dc3a4d30e6c · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-efb4c765e15b3dc3a4d30e6c · section risk_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Demand_Surge · Context ctx-e245d67edbce0c51433c53fd · section risk_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Demand_Surge · Context ctx-e245d67edbce0c51433c53fd · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB05.3",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "compare that to capacity disruption - same items?",
+   "asked_at_utc": "2026-12-11T15:40:51.906589+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Demand_Surge: Trekking Poles 20.9 unfulfilled / 9.9 ending, Sports Cap 9.6 / 9.5; Capacity_Disruption: both 0 unfulfilled, ending 11 and 11 - all match the engine. One segment dropped."
+   }
+  }
+ },
+ "requests_sent": 6,
+ "estimated_usd_upper_bound": "0.24",
+ "finished_at_utc": "2026-12-11T15:40:52.366487+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 6,
+  "outcomes": {
+   "ANSWERED": 6
+  }
+ }
+}
