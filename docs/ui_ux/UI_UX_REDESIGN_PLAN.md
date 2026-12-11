@@ -301,6 +301,7 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
   - Full suite 1,202 tests: 0 failures when each module runs alone. Under 8-way parallel load, one cold scenario
     Brief build can hit the 20 s tool timeout.
 - **Release (Secrets not read on the Overview before unlock; what-if scenario-wide bottleneck count moved to the scenario KPI records, RP09.3):** main `26ab54e`, Demo `fc32018` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
+- **Release (fill rate option C: in-week fill rate shown alongside the demand fulfillment rate; rejected-draft diagnostics in a debug-only view, copilot_debug=1):** main `66c234b`, Demo `5e88e72` (93 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 
