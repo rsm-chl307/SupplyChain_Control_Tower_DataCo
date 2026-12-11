@@ -216,6 +216,7 @@ MAX_TOOL_ROUNDS = 4             # Model turns that call functions, per question.
 MAX_TOOL_CALLS = 8              # Function calls per question (all rounds together).
 MAX_HISTORY_TURNS = 3           # Q8: earlier questions carried into the tool path.
 MAX_HISTORY_QUESTION_CHARS = 500
+MAX_TOOL_QUESTION_CHARS = 800
 MAX_HISTORY_ANSWER_CHARS = 400
 _ONE_TOOL_SENTENCES = ("Select at most one available read-only Planning function when its result is needed. ",
                        "For authoritative Planning facts, select one approved local function. ")
@@ -229,7 +230,17 @@ COPILOT_HISTORY_SENTENCE = (
     "product'); never repeat a number from it as a fact: read every value again with a function. An answer "
     "that starts with [What-if run: ...] used those simulation parameters; a follow-up that changes or adds "
     "to that what-if (for example 'and P1 capacity -10% at the same time') keeps the parameters it does not "
-    "change. A follow-up about a what-if result is not a forecast: run the what-if again.")
+    "change. A follow-up about a what-if result is not a forecast: run the what-if again."
+    # Owner decisions 2026-12-11 (items A and D): chosen meanings and plain-language business rules.
+    " A question may end with the meaning the user chose for an ambiguous term (for example what out of stock "
+    "or fill rate means): answer that meaning and say in plain words which definition you used. When the answer "
+    "depends on a rule of this plan, explain the rule in plain words; never assume the user knows it. Rules: "
+    "backlog policy CARRY_FORWARD means demand not delivered in its week is kept as backlog and delivered later "
+    "when capacity allows, so lost sales are 0; if the user asks what would be lost if backlog were dropped, the "
+    "Ending_Backlog at the end of the plan is the upper bound, a hypothetical the plan does not simulate, and say "
+    "so; out of stock can mean demand not delivered in its week or no Ending_Inventory at the end of the plan, "
+    "so say which one you mean, and when a product has positive Ending_Inventory but undelivered demand in some "
+    "week, do not say it never runs out; EqWU is a capacity workload unit, not pieces.")
 EXPLANATION_V2_MULTI_SENTENCE = (
     " The results may come from several function calls. A function output with status NOT_AVAILABLE "
     "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
@@ -594,7 +605,9 @@ def prepare_selection_request(review: ValidatedBrief, *, role: str,
 
     v2 also allows several function calls (Q7) and carries ``prior_turns`` as conversation_history (Q8).
     """
-    if type(question) is not str or not 1 <= len(question.strip()) <= 500:
+    # 800 (2026-12-11, item A): the UI keeps the user's text at 500 and may append the chosen meaning of an
+    # ambiguous term (src/ai_copilot/clarification.py, at most about 260 characters).
+    if type(question) is not str or not 1 <= len(question.strip()) <= MAX_TOOL_QUESTION_CHARS:
         raise Stage6Rejected("QUESTION_INVALID")
     if selection_mode not in ("auto", "forced_read") or answer_format not in ANSWER_FORMATS:
         raise Stage6Rejected("REQUEST_INVALID")

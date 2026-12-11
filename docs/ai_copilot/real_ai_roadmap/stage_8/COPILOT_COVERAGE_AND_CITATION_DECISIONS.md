@@ -479,3 +479,31 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - A retry hint and a units rule in the data map tell the model what to write instead. In the UI the reason belongs
   to the "number" group.
 
+### Item A: clarify ambiguous terms with fixed options (Owner decision 2026-12-11, trial)
+
+- **Problem (RB05.1):** "out of stock" can mean two things in this plan: demand not delivered in its week, or no
+  inventory at the end of the plan. An answer said "none runs out" because ending inventory was positive, even
+  though two products had demand that was not delivered in its week.
+- **Rejected alternatives:**
+  - *A text check on interpretation sentences:* it would wrongly block correct sentences such as "no lost
+    sales; undelivered demand is kept as backlog", which makes more answers PARTIAL and adds retries.
+  - *The AI deciding when to ask:* it would ask inconsistently, add an API call, and its options might not
+    match the plan's measures.
+- **Decision:**
+  - `src/ai_copilot/clarification.py` lists ambiguous terms (out of stock, fill rate). Each term has fixed
+    options that name plan measures: in-week, end of plan, or both (the default).
+  - If a question uses such a term without saying which measure it means, the UI shows the options before any AI
+    call.
+  - The chosen meaning is appended to the question in plain words. The tool request question limit was raised
+    from 500 to 800 characters for this; the user's own text stays at 500.
+  - A term is asked once per plan and role. Pressing Ask again chooses the default.
+  - The instructions tell the model to state the definition it used.
+- **Item D, same change:** the instructions require plain-language explanations of plan rules (Owner: never
+  assume the user knows our rules):
+  - CARRY_FORWARD backlog;
+  - the ending backlog as the upper bound of lost sales if backlog were dropped (a hypothetical the plan does
+    not simulate);
+  - the two meanings of out of stock;
+  - EqWU.
+- **Evaluation runner:** it clicks the default option and records the prompt as `clarification`.
+

@@ -19,6 +19,7 @@ from src.ai_copilot.cloud_access import (
     AccessConfigurationError, ai_access_authorized, authenticate_ai_access,
 )
 from src.ai_copilot.cloud_ai_service import CloudAIRejected, CloudAIService
+from src.ai_copilot.clarification import ambiguous_term, clarified_question, term as clarify_term
 from src.ai_copilot.cloud_question import CloudOpenAIProvider
 from src.ai_copilot.credential_provider import credential_provider
 from src.ai_copilot.local_tool_contracts import LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS
@@ -456,6 +457,47 @@ def _tool_history(context, role: str) -> tuple[tuple[str, str], ...]:
                  if item['key'] == (context.signature, role))[-3:]
 
 
+def _clarified_for_sending(context, role: str, key, question: str, asked: bool) -> str | None:
+    """Item A (Owner decision 2026-12-11): ask which meaning an ambiguous term has before the AI is called.
+
+    Returns the question to send (with the chosen meanings in plain words), or None when nothing is sent in
+    this run. The options are fixed in src/ai_copilot/clarification.py; no AI call is made to ask. A term
+    answered once is not asked again for the same plan and role; pressing Ask again chooses the default (both).
+    """
+    zh = current_locale() == 'zh-TW'
+    store = st.session_state.setdefault('copilot_clarify_choices', {})
+    choices = store.setdefault((context.signature, role), {})
+    pending = st.session_state.get('copilot_clarify_pending')
+    if pending is not None and pending['key'] != key:
+        st.session_state.pop('copilot_clarify_pending', None)
+        pending = None
+    chosen = None
+    if pending is not None:
+        item = clarify_term(pending['term'])
+        st.info(item.prompt_zh if zh else item.prompt_en, icon=':material/help:')
+        columns = st.columns(len(item.options))
+        for column, choice in zip(columns, item.options):
+            if column.button(choice.label_zh if zh else choice.label_en,
+                             key=f'copilot_clarify_{item.term_id}_{choice.option_id}'):
+                chosen = choice.option_id
+        if asked and chosen is None:
+            chosen = item.options[-1].option_id  # Ask again: the default, both meanings.
+        if chosen is None:
+            return None
+        choices[item.term_id] = chosen
+        st.session_state.pop('copilot_clarify_pending', None)
+        asked = True
+    if not asked:
+        return None
+    unclear = ambiguous_term(question, frozenset(choices))
+    if unclear is not None:
+        st.session_state['copilot_clarify_pending'] = {'key': key, 'term': unclear.term_id}
+        st.rerun()
+    used = {term_id: option_id for term_id, option_id in choices.items()
+            if clarify_term(term_id).pattern.search(question)}
+    return clarified_question(question.strip(), used, zh)
+
+
 def _real_tool_section(harness, context, review, role: str, question: str) -> None:
     """Real-model tool loop (Stage 7 WP7.2/7.5); only shown when the real provider is enabled."""
     st.caption(label('ai_real_scope'))
@@ -463,13 +505,15 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
     history = _tool_history(context, role)
     if history:
         st.caption(label('ai_history_note').format(n=len(history)))
-    if st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:'):
+    asked = st.button(label('ai_ask_live'), key='copilot_ask_live', type='primary', icon=':material/send:')
+    sent = _clarified_for_sending(context, role, key, question, asked)
+    if sent is not None:
         st.session_state.pop('copilot_ai_tool_answer', None)
         st.session_state.pop('copilot_ai_tool_key', None)
         try:
             with st.spinner(label('ai_ask_live')):
                 answer = cloud_ai_service().ask_with_tools(
-                    st.session_state, ai_settings(), review, harness, role, question,
+                    st.session_state, ai_settings(), review, harness, role, sent,
                     prior_turns=history)
             st.session_state['copilot_ai_tool_answer'] = answer
             st.session_state['copilot_ai_tool_key'] = key

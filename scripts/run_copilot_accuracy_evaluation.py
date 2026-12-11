@@ -161,6 +161,9 @@ def _settled(frame, seconds: float = 30.0) -> None:
         frame.page.wait_for_timeout(500)
 
 
+CLARIFY_DEFAULT = "兩者都要（預設）"
+
+
 def ask(frame, question: str) -> dict:
     """Ask one question and read only the result that belongs to it.
 
@@ -183,9 +186,17 @@ def ask(frame, question: str) -> dict:
     ask_button(frame).click()
     frame.page.wait_for_timeout(3000)
     outcome = "UI_TIMEOUT"
+    clarified = None
     while time.time() - started < ANSWER_TIMEOUT:
         frame.page.wait_for_timeout(1500)
         try:
+            # Item A (2026-12-11): an ambiguous term shows fixed options first; the runner takes the default.
+            default = frame.get_by_role("button", name=CLARIFY_DEFAULT, exact=True)
+            if clarified is None and default.count():
+                clarified = frame.locator('[data-testid="stAlert"]').last.inner_text().strip()[:200]
+                default.first.click()
+                frame.page.wait_for_timeout(3000)
+                continue
             messages = frame.locator('[data-testid="stChatMessage"]')
             if messages.count() and probe in messages.first.inner_text():
                 outcome = "ANSWERED"
@@ -202,6 +213,8 @@ def ask(frame, question: str) -> dict:
             outcome = "APP_EXCEPTION"
             break
     record = {"outcome": outcome, "latency_seconds": round(time.time() - started, 1)}
+    if clarified is not None:
+        record["clarification"] = clarified
     if outcome in ("UI_TIMEOUT", "APP_EXCEPTION") and SNAPSHOT_DIR is not None:
         # Diagnostics only (no secrets on the page): screenshot and the visible page text.
         stamp = datetime.now(timezone.utc).strftime("%H%M%S")

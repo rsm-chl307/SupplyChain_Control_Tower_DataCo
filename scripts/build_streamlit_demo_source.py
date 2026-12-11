@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt"
 ALLOWED_SUFFIXES = {".py", ".json", ".csv", ".md", ".toml", ".txt"}
 ALLOWED_ROOTS = {"dashboard", "src", "examples", "docs", ".streamlit"}
-ALLOWLIST_SHA256 = "94879a7a7894de04852f7eada3ad408a36566b38a271036c8d984ea6277249c6"
+ALLOWLIST_SHA256 = "3a7ae19669763d20a2cf564a83c141bf52b26527af0d36249d4dc0efc1255b14"
 P5_RUNTIME_PATHS = {
     Path("src/ai_copilot/eight_call_campaign.py"),
     Path("tools/windows_api_runner/api_runner.py"),
@@ -37,6 +37,8 @@ CLOUD_COPILOT_MODULES = {
     "stage6_local_validation.py", "http_safety.py",
     # Stage 8 answer quality (2026-12-02): pure metric catalog and question frame; no I/O.
     "metric_catalog.py",
+    # Item A (2026-12-11): pure ambiguous-term options shown before a question is sent; no I/O.
+    "clarification.py",
 }
 
 
