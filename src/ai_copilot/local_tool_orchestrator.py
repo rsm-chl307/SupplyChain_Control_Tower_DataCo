@@ -461,7 +461,7 @@ STRUCTURED_REJECTION_REASONS = (
     "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
-    "NUMBER_UNIT_MISMATCH", "PERIOD_MISMATCH",
+    "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
@@ -727,10 +727,63 @@ def unit_mismatch_reasons(text: str, cited_facts: list[dict], names: dict[str, s
     return []
 
 
+# Negation against a cited shortfall (Owner decision 2026-12-12, eval finding RB05.1: "none of these items runs out"
+# while the segment cited Sports Cap's in-week shortfall of 9.6). Fields whose value above zero is a shortfall.
+SHORTFALL_FIELDS = frozenset({
+    "Current_Unfulfilled_Qty", "Current_Demand_Unfulfilled_Qty", "Baseline_Current_Demand_Unfulfilled_Qty",
+    "First_Shortfall_Qty", "Shortfall_Weeks", "Baseline_Shortfall_Weeks",
+    "Ending_Backlog", "Ending_Horizon_Backlog", "Ending_Opening_Backlog", "Baseline_Ending_Backlog",
+    "WhatIf_Ending_Backlog", "Lost_Sales_Qty", "Unmet_Workload", "Baseline_Unmet_Workload",
+    "Plant_Week_Unmet_Workload", "Product_Unmet_Workload",
+})
+# A "none / no / never / 沒有" claim. Not a claim: "no inventory" / "沒有庫存" (that states a stock-out) and
+# "沒有在當週交貨" / "沒有交貨" / "沒有被滿足" (that describes undelivered demand).
+_NOT_STOCK = r"(?!\s*(?:remaining\s+|ending\s+|剩餘|期末)?(?:inventory|stock|庫存|存貨))"
+_NEGATION_CLAIM = re.compile(
+    r"(?:\b(?:no|none|never|nothing|not\s+any)\b" + _NOT_STOCK
+    + r"|\b(?:does|do|did|will|would|wo)\s*n(?:o|')t\s+(?:run|go|fall|be)\s+(?:out|short)"
+    + r"|(?:沒有|並無|均無|皆無|都無|毫無|從無|無任何)(?!在|於|及時|準時|按時|如期|交|出貨|滿足|被|完全|全部|足夠)" + _NOT_STOCK
+    + r"|不會(?:缺貨|斷貨|短缺|缺料|有缺口)|不缺|未(?:曾)?(?:出現|發生)(?:缺|短|積壓|未交))",
+    re.IGNORECASE)
+
+
+# "no lost sales" is the plan's own rule under CARRY_FORWARD (undelivered demand stays as backlog): a negation whose
+# object is lost sales is checked against lost sales only.
+_LOST_SALES_OBJECT = re.compile(r"\s*(?:任何|any\s+)?(?:\w+\s+){0,2}?(?:lost\s+sales|流失(?:的)?銷售|銷售損失)", re.IGNORECASE)
+_LOST_SALES_FIELDS = frozenset({"Lost_Sales_Qty"})
+
+
+def negation_contradiction_reasons(text: str, cited_facts: list[dict]) -> list[str]:
+    """``["NEGATION_CONTRADICTS_FACT"]`` when a segment makes a none/no/沒有 claim while it cites a shortfall value
+    above zero (undelivered, backlog, unmet, lost sales) that it does not write; else []. A claim about lost sales
+    ("no lost sales") is checked against lost sales only."""
+    claims = list(_NEGATION_CLAIM.finditer(text))
+    if not claims:
+        return []
+    fields: set[str] = set()
+    for claim in claims:
+        fields |= (_LOST_SALES_FIELDS if _LOST_SALES_OBJECT.match(text, claim.end()) else SHORTFALL_FIELDS)
+    shown = []
+    for token in _number_tokens(strip_list_markers(_DATE.sub(" ", text.replace("\uff05", "%")))):
+        match = _NUMERIC_TOKEN.fullmatch(token.replace(",", ""))
+        if match is not None and not match[2]:
+            shown.append((float(match[1]), len(match[1].split(".")[1]) if "." in match[1] else 0))
+    for fact in cited_facts:
+        value = _num(fact.get("value"))
+        if fact.get("field") not in fields or value is None or value <= 1e-9:
+            continue
+        if not any(_matches(number, decimals, False, candidate) for number, decimals in shown
+                   for candidate in _quote_candidates(fact["field"], value, "")):
+            return ["NEGATION_CONTRADICTS_FACT"]
+    return []
+
+
 def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
                            names: dict[str, str]) -> list[str]:
-    """Entity binding (NUMBER_ENTITY_MISMATCH), then unit binding (NUMBER_UNIT_MISMATCH); [] when both hold."""
-    return _entity_reasons(text, cited_facts, entities, names) or unit_mismatch_reasons(text, cited_facts, names)
+    """Entity binding (NUMBER_ENTITY_MISMATCH), then unit binding (NUMBER_UNIT_MISMATCH), then a negation that
+    contradicts a cited shortfall (NEGATION_CONTRADICTS_FACT); [] when all hold."""
+    return (_entity_reasons(text, cited_facts, entities, names) or unit_mismatch_reasons(text, cited_facts, names)
+            or negation_contradiction_reasons(text, cited_facts))
 
 
 def _entity_reasons(text: str, cited_facts: list[dict], entities: dict,

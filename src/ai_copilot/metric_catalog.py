@@ -164,6 +164,23 @@ METRICS = MappingProxyType({
     "Baseline_Capacity_Utilization": _m("RATIO", "HORIZON_TOTAL", "Baseline capacity utilization of the plant",
         "Baseline 工廠產能利用率", "The plant's allocated workload divided by available capacity in Baseline.",
         "Baseline 情境下該工廠已分配負荷除以可用產能。"),
+    # Product timeline (Owner decision 2026-12-12, item C) and what-if product shortfalls (item B).
+    "First_Shortfall_Qty": _m("EA", "WEEK", "shortfall in the first short week", "首次缺貨週的未交量",
+        "Demand not delivered in its week, in the product's first week with such a shortfall.",
+        "產品第一次出現當週未交時，該週未交的數量。"),
+    "Shortfall_Weeks": _m("WEEKS", "HORIZON_TOTAL", "weeks with an in-week shortfall", "當週未交的週數",
+        "Number of weeks in which some of the product's demand was not delivered in its week.",
+        "產品有需求未在當週交貨的週數。"),
+    "Zero_Inventory_Weeks": _m("WEEKS", "HORIZON_TOTAL", "weeks ending with no inventory", "期末零庫存的週數",
+        "Number of weeks the product ended with no inventory (summed over its plants).",
+        "產品週末庫存為零的週數（依工廠加總）。"),
+    "Baseline_Current_Demand_Unfulfilled_Qty": _m("EA", "HORIZON_TOTAL",
+        "Baseline demand not delivered on time (in its week)", "Baseline 當週未交總量",
+        "The product's demand not delivered in its week, summed over the plan, in Baseline.",
+        "Baseline 情境下產品未在當週交貨的需求，整個計畫期間加總。"),
+    "Baseline_Shortfall_Weeks": _m("WEEKS", "HORIZON_TOTAL", "Baseline weeks with an in-week shortfall",
+        "Baseline 當週未交的週數", "The product's weeks with an in-week shortfall in Baseline.",
+        "Baseline 情境下產品有當週未交的週數。"),
 })
 
 RATIO_UNITS = frozenset({"RATIO", "MULTIPLIER"})
@@ -175,7 +192,7 @@ UNIT_TEXT = MappingProxyType({
     "EA": ("units (each)", "件（數量）"),
     "EqWU": ("equivalent workload units (capacity workload)", "約當工作負荷單位（產能負荷）"),
     "RATIO": ("ratio; multiply by 100 to show it as a percentage", "比率；乘以 100 即為百分比"),
-    "WEEKS": ("count of plant-weeks", "廠週數（計數）"),
+    "WEEKS": ("count of weeks or plant-weeks", "週數或廠週數（計數）"),
     "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
     "ORDER": ("position in an order (first is served first)", "順序位置（越前面越先分配）"),
     "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),

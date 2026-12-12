@@ -131,6 +131,15 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "implications) and are worded as interpretation, for example 'this suggests' or "
     "'likely because'; RECOMMENDATION segments are options to consider, never presented as "
     "verified effects. Do not add headings. "
+    # Owner decision 2026-12-12 (item E): recommendations are concrete and decisive (eval RP12, RB11).
+    "Recommendations must be concrete and decisive: start with the action you recommend first and say why it "
+    "comes first; name the product, plant or week it applies to and the cited value that justifies it (for "
+    "example the product's Risk_Rank, Risk_Category, in-week shortfall or the plant's unmet workload); use the "
+    "levers of this plan (raise or lower a product's Planning_Priority, add or move capacity at a named plant "
+    "and week, expedite or pull in a named product, accept the backlog and tell customers). When the user asks "
+    "what to do, what to expedite or what to prioritize, follow the engine's risk order and always give at least "
+    "one recommendation; never answer only that it depends or that more data is needed. Do not hedge with "
+    "'consider monitoring'. "
     "Depth: use answer_depth from the user input, raised to DECISION for a what-if result "
     "and to at least ANALYTICAL for a risk_analysis or capacity_analysis section or an "
     "inspect_synthetic_scenario result. DIRECT: answer the question in one to three "
@@ -334,6 +343,10 @@ RETRY_HINTS = {
     "NUMBER_UNIT_MISMATCH": ("A number was written with the wrong unit. Workload fields (EqWU) are capacity "
                              "workload, never pieces or units: write EqWU (中文：EqWU 工作量). Quantity fields (EA) "
                              "are units (件)."),
+    "NEGATION_CONTRADICTS_FACT": ("A segment said none, no or never (沒有) while a fact it cites shows a shortfall, "
+                                  "backlog, unmet workload or lost sales above zero. Do not deny a shortfall the "
+                                  "data shows: name the items that are short with their values, or remove that "
+                                  "fact and the claim."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
     "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
     "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",

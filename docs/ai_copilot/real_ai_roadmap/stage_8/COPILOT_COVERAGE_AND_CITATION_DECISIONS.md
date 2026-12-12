@@ -524,3 +524,81 @@ question and US$0.0007 per request, against about US$0.0014 per request before. 
 - **Evaluation runner:** a result is the new user/assistant pair at the end of the log. The FAIL_CLOSED ref and
   the rejected drafts are taken from the newest turn.
 
+
+### Items 1–5 after the RB03/RB05 re-run (Owner decision 2026-12-12: do all five, then release)
+
+**Item 1: a "none / no" claim against a cited shortfall (RB05.1).**
+
+- **Problem:** an answer said no Baseline-healthy item runs out in Demand_Surge, while the same segment cited Sports
+  Cap's in-week shortfall of 9.6. The claim has no number, so the number checks could not see it.
+- **Rule:** new rejection reason `NEGATION_CONTRADICTS_FACT`. A segment is rejected when:
+  - it makes a none / no / never / not any / will not run out / 沒有 / 不會缺貨 claim; and
+  - it cites a shortfall value above 0, and that value is not written in the segment.
+- **Shortfall fields:** undelivered demand, the first-shortfall amount and the shortfall-week counts, backlog,
+  lost sales and unmet workload.
+- **Not treated as a denial:**
+  - "no inventory" or "沒有庫存": that states a stock-out;
+  - "沒有在當週交貨", "沒有交貨" or "沒有被滿足": that describes undelivered demand;
+  - "no lost sales": the plan's CARRY_FORWARD rule. This claim is checked only against `Lost_Sales_Qty`.
+- **Handling:**
+  - It runs with the entity and unit checks, so the retry, salvage and debug view apply.
+  - The retry hint asks the model to name the short items with their values, or to remove the fact and the claim.
+  - The UI explanation is a new group, "contradiction".
+
+**Item B: product shortfalls in what-if results (RB06.2).**
+
+- A Copilot what-if result now ends with `PRODUCT_SHORTFALL` records. There is one for each product with demand not
+  delivered in its week, in the what-if or in Baseline. All values come from the same engine run.
+- **Fields:**
+  - `Current_Demand_Unfulfilled_Qty` and `Baseline_Current_Demand_Unfulfilled_Qty`;
+  - `First_Shortfall_Week` and `First_Shortfall_Qty` (that week's amount), and `Baseline_First_Shortfall_Week`;
+  - `Shortfall_Weeks` and `Baseline_Shortfall_Weeks`;
+  - `Ending_Backlog` and `Baseline_Ending_Backlog`;
+  - `Product_Name`.
+- **Order:** earliest first-shortfall week first; products short only in Baseline come last. Ties: the larger
+  what-if shortfall first, then product code.
+- **Limits:**
+  - At most 64 records per result (the output schema).
+  - Engine float noise below 1e-9 is shown as 0.
+  - Extended demo, demand ×1.15: 18 records, 10,962 bytes (cap 40,960).
+- **Not included: a week-by-week product list.** About 24 products × 16 weeks would exceed the tool result cap. The
+  first week, its amount and the number of short weeks answer "which first" and "how many".
+
+**Item C: product timeline on the published plan (RB09.2/RB09.3).**
+
+- `planning_risk.product_stock_timeline` gives each product its first and last shortfall week, its zero-stock weeks
+  and its stock recovery week. A product's week is the sum of its plants' rows for that week.
+- **Risk rows:** these fields are added to every `risk_detail` row:
+  - `First_Shortfall_Week`, `First_Shortfall_Qty`, `Last_Shortfall_Week`, `Shortfall_Weeks`;
+  - `First_Zero_Inventory_Week`, `Zero_Inventory_Weeks`;
+  - `Inventory_Recovery_Week`: the first later week that ends with stock above zero.
+- **Missing dates:** a date is null when the event never happens; its value state is `NOT_APPLICABLE`.
+- **Documentation:** the data map describes the new fields. New fields are catalog entries, and the `WEEKS` unit
+  text now reads "count of weeks or plant-weeks".
+- **Note (extended demo):** most products end most weeks with no stock, because production covers only net demand.
+  So the first zero-stock week is often the first plan week. Recovery happens only when receipts or a lower demand
+  week leave stock.
+
+**Item E: decisive recommendations (RP12, RB11).**
+
+The instructions now require recommendations that:
+- start with the action recommended first and say why it comes first;
+- name the product, plant or week and the cited value that justifies it, for example `Risk_Rank`, the in-week
+  shortfall or the plant's unmet workload;
+- use this plan's levers: Planning_Priority, capacity at a named plant and week, expediting a product, or accepting
+  the backlog.
+
+For "what should I do / expedite / prioritize" questions, the answer follows the engine's risk order and always
+gives at least one recommendation, without "it depends" or "consider monitoring". Recommendations stay advisory and
+unverified, as before.
+
+**Item 5: partial-answer note.** The note now names what is missing:
+- no interpretation;
+- no recommendation;
+- or both.
+
+Before, RB06.2 said the interpretation was missing when only the recommendation was (a what-if answer is DECISION
+depth).
+
+**Known issue (pre-existing, unchanged):** a what-if with demand ×0 fails closed with `SCENARIO_RESULT_INVALID`,
+because the scenario fulfillment rate is undefined when there is no demand.

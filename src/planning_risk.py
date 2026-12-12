@@ -270,6 +270,62 @@ def product_week_detail(allocation: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+TIMELINE_DATE_FIELDS = ("First_Shortfall_Week", "Last_Shortfall_Week", "First_Zero_Inventory_Week",
+                        "Inventory_Recovery_Week")
+TIMELINE_COUNT_FIELDS = ("Shortfall_Weeks", "Zero_Inventory_Weeks")
+
+
+def product_stock_timeline(allocation: pd.DataFrame) -> pd.DataFrame:
+    """When each product first ran short or out of stock, and whether it recovered (Owner decision 2026-12-12, C).
+
+    One row per Scenario × Product. A product's week is the sum of its plants' rows for that week (the same
+    product-level view as ``product_risk_ranking``). Read from the engine's own row values; nothing is planned.
+
+    * ``First_Shortfall_Week`` / ``Last_Shortfall_Week``: first and last week with demand not delivered in its
+      week (``Current_Unfulfilled_Qty`` > 0); ``First_Shortfall_Qty`` is that first week's amount;
+      ``Shortfall_Weeks`` counts such weeks.
+    * ``First_Zero_Inventory_Week``: first week that ends with no inventory; ``Zero_Inventory_Weeks`` counts such
+      weeks; ``Inventory_Recovery_Week`` is the first later week that ends with inventory above zero.
+
+    A date is None when the event never happens. Dates are ISO strings (YYYY-MM-DD).
+    """
+    required = ["Scenario", "Product Card Id", "Order_Date", "Current_Unfulfilled_Qty", "Ending_Inventory"]
+    _require_columns(allocation, required, "allocation_result")
+    columns = ["Scenario", "Product Card Id", *TIMELINE_DATE_FIELDS, "First_Shortfall_Qty", *TIMELINE_COUNT_FIELDS]
+    if allocation.empty:
+        return pd.DataFrame(columns=columns)
+    source = _require_finite_values(allocation, ["Current_Unfulfilled_Qty", "Ending_Inventory"], "allocation_result")
+    source["Order_Date"] = pd.to_datetime(source["Order_Date"], errors="coerce")
+    if source.Order_Date.isna().any():
+        raise ValueError("allocation_result contains invalid Order_Date values")
+    weekly = (source.groupby(["Scenario", "Product Card Id", "Order_Date"], sort=True, dropna=False)
+              [["Current_Unfulfilled_Qty", "Ending_Inventory"]].sum().reset_index())
+
+    def iso(value) -> str | None:
+        return None if value is None else pd.Timestamp(value).date().isoformat()
+
+    rows = []
+    for (scenario, product), group in weekly.groupby(["Scenario", "Product Card Id"], sort=True, dropna=False):
+        group = group.sort_values("Order_Date", kind="mergesort")
+        short = group[group.Current_Unfulfilled_Qty.gt(_EPS)]
+        zero = group[group.Ending_Inventory.le(_EPS)]
+        first_zero = zero.Order_Date.iloc[0] if len(zero) else None
+        recovery = None
+        if first_zero is not None:
+            later = group[group.Order_Date.gt(first_zero) & group.Ending_Inventory.gt(_EPS)]
+            recovery = later.Order_Date.iloc[0] if len(later) else None
+        rows.append({
+            "Scenario": scenario, "Product Card Id": product,
+            "First_Shortfall_Week": iso(short.Order_Date.iloc[0]) if len(short) else None,
+            "Last_Shortfall_Week": iso(short.Order_Date.iloc[-1]) if len(short) else None,
+            "First_Zero_Inventory_Week": iso(first_zero),
+            "Inventory_Recovery_Week": iso(recovery),
+            "First_Shortfall_Qty": float(short.Current_Unfulfilled_Qty.iloc[0]) if len(short) else 0.0,
+            "Shortfall_Weeks": int(len(short)), "Zero_Inventory_Weeks": int(len(zero)),
+        })
+    return pd.DataFrame(rows, columns=columns)
+
+
 def product_plant_map(allocation: pd.DataFrame) -> pd.DataFrame:
     """One row per product of a scenario: its plant, name and Planning_Priority (Copilot Brief, 2026-12-10).
 

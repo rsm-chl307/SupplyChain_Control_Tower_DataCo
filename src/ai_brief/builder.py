@@ -6,7 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
-from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -239,6 +239,10 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     else:
         frame('inventory_analysis','inventory',selected,'allocation_result','Scenario × Plant × Product × Week')
     product=product_risk_ranking(selected).reset_index(drop=True)
+    if profile=='copilot' and len(product):
+        # Item C (Owner decision 2026-12-12): first shortfall / zero-stock week and recovery, per product.
+        product=product.merge(product_stock_timeline(selected),on=['Scenario','Product Card Id'],how='left',
+                              validate='one_to_one').reset_index(drop=True)
     drivers=risk_driver_details(selected,pools).reset_index(drop=True)
     source_rows.update(product_risk=len(product),risk_driver=len(drivers))
     # Interleave a summary and a detailed driver so default preview represents both.
@@ -281,7 +285,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
             candidates=_problem_rows_first(section,candidates)
         for kind,row,artifact,grain,index,pointer,definition,upstreams in candidates[:limit]:
             values={k:value(k,row.get(k)) for k in KINDS[kind]}
-            states={k:('UNDEFINED_DENOMINATOR' if any(x in k for x in ['Rate','Utilization','Numerator','Denominator','Value','Delta']) else 'NOT_APPLICABLE' if k in ['Order_Date','Plant_ID'] else 'SOURCE_MISSING') for k,v in values.items() if v is None}
+            states={k:('UNDEFINED_DENOMINATOR' if any(x in k for x in ['Rate','Utilization','Numerator','Denominator','Value','Delta']) else 'NOT_APPLICABLE' if k in ['Order_Date','Plant_ID',*TIMELINE_DATE_FIELDS] else 'SOURCE_MISSING') for k,v in values.items() if v is None}
             # Optional missing comparison numerators need not be zero denominators.
             if kind=='comparison_metric':
                 for k in states:

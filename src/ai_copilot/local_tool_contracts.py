@@ -109,6 +109,7 @@ _SIM_OUTPUT = canonical_bytes({
         # Stage 8 P2-1: s1 simulated KPIs, then Baseline KPIs, engine deltas, the binding
         # plant-week and the most affected product (all from the same engine run).
         # Copilot (2026-12-10): PLANT_IMPACT records follow, one per plant (s6, s7, ...).
+        # Copilot (2026-12-12, item B): then PRODUCT_SHORTFALL records, one per product short in-week.
         "records": {"type": "array", "minItems": 1, "maxItems": 64,
             "prefixItems": [{"properties": {"kind": {"const": kind}, "source_ref": {"const": ref}}}
                             for kind, ref in (("SIMULATED_SCENARIO_KPI", "s1"), ("BASELINE_KPI", "s2"),
@@ -189,7 +190,11 @@ _COPILOT_SECTION_NOTE = (" Where data is (re-run follow-up 2026-12-10): planning
                          "product_id and week for one product's week, or product_id alone for its weekly history; "
                          "risk_analysis = one risk_detail row per product (risk rank, demand, Demand_Fulfillment_Rate, "
                          "In_Week_Fill_Rate, Current_Demand_Unfulfilled_Qty, Opening_Inventory_Qty and "
-                         "Opening_Backlog_Qty at the plan start, Ending_Inventory, backlog) and driver "
+                         "Opening_Backlog_Qty at the plan start, Ending_Inventory, backlog, and its timeline: "
+                         "First_Shortfall_Week and First_Shortfall_Qty (first week with demand not delivered in its "
+                         "week), Last_Shortfall_Week, Shortfall_Weeks, First_Zero_Inventory_Week, "
+                         "Zero_Inventory_Weeks and Inventory_Recovery_Week (first later week with stock above zero); "
+                         "a null week means it never happens) and driver "
                          "rows per product and plant-week (Product_Allocated_Workload: which products used a "
                          "plant-week's capacity; filter plant_id and week); capacity_analysis = plant totals and "
                          "plant_week rows. A week number such as 'week 6' counts plan weeks from the first week of "
@@ -274,7 +279,9 @@ def _whatif_spec(plants: tuple[tuple[str, str], ...]) -> LocalToolSpec:
                    "one plant's capacity together set both in one call. Use it for any hypothetical demand or "
                    "capacity change the user describes ('if demand rises 20 %', 'sales expects +15 % next month', "
                    "'can we cope'): the result replays the plan's weeks with the change; it is a simulation, not a "
-                   "forecast." + " Plant codes: " + mapping + ".")
+                   "forecast. The result also lists PRODUCT_SHORTFALL records, one per product with demand not "
+                   "delivered in its week in the what-if or Baseline, earliest first shortfall first: use them for "
+                   "which products run short first and by how much." + " Plant codes: " + mapping + ".")
     schema = _input({"plant_id": {"type": "string", "enum": [alias for alias, _ in plants]},
                      "demand_multiplier": {"type": "number", "minimum": WHATIF_DEMAND_BOUNDS[0],
                                            "maximum": WHATIF_DEMAND_BOUNDS[1]},

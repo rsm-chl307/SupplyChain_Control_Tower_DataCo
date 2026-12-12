@@ -182,8 +182,13 @@ LABELS = {
         '此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。'),
     'ai_repair_shortened': ('This answer was shortened to fit the length limit and may be incomplete.',
         '此回答因超過長度上限而被縮短，內容可能不完整。'),
-    'ai_repair_depth': ('This answer has no interpretation or recommendation section, so it is shown as a partial answer.',
-        '此回答缺少解讀或建議段落，因此標示為部分回答。'),
+    # Eval RB06.2/RB06.3 (fixed 2026-12-12): the note names what is actually missing.
+    'ai_repair_depth': ('This answer has no interpretation and no recommendation section, so it is shown as a partial answer.',
+        '此回答缺少解讀與建議段落，因此標示為部分回答。'),
+    'ai_repair_no_insight': ('This answer has no interpretation section, so it is shown as a partial answer.',
+        '此回答缺少解讀段落，因此標示為部分回答。'),
+    'ai_repair_no_recommendation': ('This answer has no recommendation section, so it is shown as a partial answer.',
+        '此回答缺少建議段落，因此標示為部分回答。'),
     # Coverage redesign Q7 (2026-12-08): a per-question ceiling stopped further data reads.
     'ai_repair_tool_limit': ('This question needed more data than one question may read, so the answer may be incomplete.',
         '這個問題需要讀取的資料超過單題上限，回答可能不完整。'),
@@ -272,6 +277,11 @@ _REASON_GROUPS = {
                ("A number in the answer could not be verified against the Planning results, so the "
                 "answer was withheld.",
                 "回答中有數字無法與規劃結果核對，因此不予顯示。")),
+    # Owner decision 2026-12-12 (eval RB05.1): a "none / no" claim against a cited shortfall.
+    "contradiction": ({"NEGATION_CONTRADICTS_FACT"},
+                      ("The answer said there was no shortfall while the Planning results it cited show one, so "
+                       "it was withheld.",
+                       "回答說沒有缺口，但它引用的規劃結果顯示有缺口，因此不予顯示。")),
     "role": ({"ROLE_FORBIDDEN"},
              ("That data or tool is not available for this question.",
               "這個問題無法使用該資料或工具。")),
@@ -713,17 +723,27 @@ def _render_sources(answer, labels: dict) -> None:
             + ' · section ' + execution.result['section'] for execution in answer.executions))
 
 
+def _repair_note_keys(repairs: set) -> list[str]:
+    """Label keys of the notes for code repairs, in display order. The depth note names what is actually missing
+    (eval RB06.2/RB06.3, fixed 2026-12-12: it said the interpretation was missing when only the recommendation
+    was)."""
+    missing = frozenset(repairs & {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'})
+    depth_key = {frozenset({'INSIGHT_MISSING'}): 'ai_repair_no_insight',
+                 frozenset({'RECOMMENDATION_MISSING'}): 'ai_repair_no_recommendation'}.get(missing, 'ai_repair_depth')
+    return [key for key, codes in (
+        ('ai_repair_dropped', {'SEGMENTS_DROPPED'}),
+        ('ai_repair_shortened', {'ANSWER_SHORTENED'}),
+        (depth_key, {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'}),
+        ('ai_repair_tool_limit', {'TOOL_LIMIT_REACHED'})) if repairs & codes]
+
+
 def _render_structured_answer(answer, labels: dict | None = None) -> None:
     """Prose answer (Stage 8 v2): facts plain, interpretation prefixed with a text label
     (no italics, Owner request 2026-12-02), [n] fact markers,
     recommendations listed separately as not verified. Aliases are shown as product/plant names."""
     labels = labels or {}
     repairs = set(getattr(answer, 'repairs', ()) or ())
-    notes = [label(key) for key, codes in (
-        ('ai_repair_dropped', {'SEGMENTS_DROPPED'}),
-        ('ai_repair_shortened', {'ANSWER_SHORTENED'}),
-        ('ai_repair_depth', {'INSIGHT_MISSING', 'RECOMMENDATION_MISSING'}),
-        ('ai_repair_tool_limit', {'TOOL_LIMIT_REACHED'})) if repairs & codes]
+    notes = [label(key) for key in _repair_note_keys(repairs)]
     for note in notes:
         st.caption(note)
     if answer.answer_status == 'PARTIAL' and not notes:

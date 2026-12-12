@@ -119,7 +119,12 @@ KINDS={
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Current_Demand_Unfulfilled_Qty',
                                'Ending_Inventory','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload',
                                'Scenario_Qualified_Demand','Fulfilled_Current_Qty','In_Week_Fill_Rate',
-                               'Opening_Inventory_Qty','Opening_Backlog_Qty']}},
+                               'Opening_Inventory_Qty','Opening_Backlog_Qty','First_Shortfall_Qty']},
+         # Owner decision 2026-12-12 (item C): when the product first ran short or out of stock and whether it
+         # recovered (planning_risk.product_stock_timeline); a date is null when the event never happens.
+         **{k:{'anyOf':[DATE,{'type':'null'}]} for k in ['First_Shortfall_Week','Last_Shortfall_Week',
+                                                         'First_Zero_Inventory_Week','Inventory_Recovery_Week']},
+         'Shortfall_Weeks':INTEGER,'Zero_Inventory_Weeks':INTEGER},
  'driver':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Product Card Id':ALIAS,'Order_Date':DATE,
          **{k:NUMBER for k in ['Product_Unmet_Workload','Product_Allocated_Workload','Plant_Week_Allocated_Workload','Plant_Week_Unmet_Workload','Plant_Week_Capacity_Utilization','Capacity_Reduction_From_Baseline']},
          'Capacity_Shortage':{'type':['boolean','null']}},
