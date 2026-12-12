@@ -602,3 +602,5 @@ depth).
 
 **Known issue (pre-existing, unchanged):** a what-if with demand ×0 fails closed with `SCENARIO_RESULT_INVALID`,
 because the scenario fulfillment rate is undefined when there is no demand.
+
+**Release:** main `ba9d117`, Demo `32da9b3` (94 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending; a re-test of RB05, RB06, RB09, RB11 and RP12 needs a new live-run authorization.
