@@ -1,0 +1,1127 @@
+{
+  "version": "overall-v2",
+  "created": "2026-12-12",
+  "design_rule": "written by an independent persona agent from the user-facing app description only; no Copilot internals; no reuse of V1 banks",
+  "conversations": [
+    {
+      "id": "S01",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Weekly review: wants headline KPIs for the surge case",
+      "turns": [
+        {
+          "text": "how's demand surge looking overall? fill rate + backlog pls",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Checking total load across the network under disruption",
+      "turns": [
+        {
+          "text": "overall utilizaton across all 3 plants in capacity disruption?",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Preparing a stress-test slide for management",
+      "turns": [
+        {
+          "text": "複合壓力下整體表現如何？瓶頸週總共有幾個",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Wants to know total stock left at the end of the plan",
+      "turns": [
+        {
+          "text": "基準情境跑完16週，全部產品加起來還剩多少庫存？",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Sizing how many items need attention in the surge case",
+      "turns": [
+        {
+          "text": "需求暴增情境裡有幾個產品是 At Risk、幾個是 Watch？",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Quick stock-health check (scenario not specified)",
+      "turns": [
+        {
+          "text": "are we in ok shape stock-wise? how many items end up with zero inventory",
+          "category": "status"
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Looking for spare capacity to absorb extra work",
+      "turns": [
+        {
+          "text": "top 3 plant-weeks with the lowest utilization in baseline",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Building a backlog-clearing list for the worst case",
+      "turns": [
+        {
+          "text": "which 5 products carry the biggest backlog at the end under combined stress",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Finding the weeks where backlog piles up most",
+      "turns": [
+        {
+          "text": "需求暴增情境下，哪三週的總欠單最高？",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Spotting possible overstock (scenario not given)",
+      "turns": [
+        {
+          "text": "期末庫存最多的前五個產品是哪些？",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Wants the safest items to deprioritize follow-up",
+      "turns": [
+        {
+          "text": "產能中斷情境風險排名最後五名（最安全的）是哪幾個",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Comparing plants on service level in the surge case",
+      "turns": [
+        {
+          "text": "rank the plants by fill rate in demand surge, worst first",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Checking load on one plant-week before accepting a rush order",
+      "turns": [
+        {
+          "text": "P2 utilization week of 2017-02-19, baseline?",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Needs to know if Headlamp gets served first when short",
+      "turns": [
+        {
+          "text": "what priority is Headlamp",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Confirming routing and priority of one item",
+      "turns": [
+        {
+          "text": "Sleeping Bag 是哪個廠做的？優先級幾？",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Checking how loaded P1 is in a mid-March week under disruption",
+      "turns": [
+        {
+          "text": "產能中斷情境，P1 在 3/12 那週產能用了幾%？",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Status check on one item for a sales call",
+      "turns": [
+        {
+          "text": "yoga mat risk status in combined stress?",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Wants leftover stock of one item at end of the surge case",
+      "turns": [
+        {
+          "text": "how much water filter do we have left at the end, demand surge",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Ambiguous 'out of stock' question on one item",
+      "turns": [
+        {
+          "text": "Cooler Box 在需求暴增情境會不會缺貨？",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Checks one product's demand vs production in one week",
+      "turns": [
+        {
+          "text": "Insulated Bottle 第10週需求多少？實際排到多少生產？",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "S21",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Watching whether P2 is creeping toward its limit",
+      "turns": [
+        {
+          "text": "P2 utilization trend over the 16 wks - climbing or flat?",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S22",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Wants the window in which P1 is overloaded in the worst case",
+      "turns": [
+        {
+          "text": "in combined stress when does P1 first go over capacity and does it ever drop back under",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S23",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Peak-week question with no scenario given",
+      "turns": [
+        {
+          "text": "P3 哪一週最忙？",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S24",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Tracking when one item's stock runs out",
+      "turns": [
+        {
+          "text": "Rain Jacket 的庫存是每週一直往下掉嗎？哪週見底",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S25",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Tracking start and end of a backlog for one item",
+      "turns": [
+        {
+          "text": "Compression Socks 的欠單從哪週開始出現？最後有清掉嗎",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S26",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Wants the worst backlog week for one item (scenario not given)",
+      "turns": [
+        {
+          "text": "camp stove backlog peak week?",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "S27",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Deciding which plant could take extra load",
+      "turns": [
+        {
+          "text": "P2 vs P3 avg utilization in baseline - which one has more headroom",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S28",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Quantifying extra damage from adding the P1 cut on top of the surge",
+      "turns": [
+        {
+          "text": "how much does fill rate drop going from demand surge to combined stress",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S29",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Counting extra bottleneck weeks caused by the disruption",
+      "turns": [
+        {
+          "text": "產能中斷跟基準比，P1 的瓶頸週多了幾週？",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S30",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Comparing two similar shoe products (scenario not given)",
+      "turns": [
+        {
+          "text": "Trail Running Shoe 跟 Road Running Shoe 哪個欠單比較嚴重",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S31",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Vague 'riskier' comparison of two accessories",
+      "turns": [
+        {
+          "text": "fitness tracker strap vs sports cap - which one should i worry about more",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S32",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Sizing how much ending stock the surge eats",
+      "turns": [
+        {
+          "text": "total ending inventory baseline vs demand surge, how much lower?",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S33",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Seeing one item's fill rate across all scenarios",
+      "turns": [
+        {
+          "text": "Kids Sandal 在四個情境的滿足率各是多少？差多少",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "S34",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Confused why a 20% cut hurts P1 so much",
+      "turns": [
+        {
+          "text": "why does P1 get hit so much harder than P2 in combined stress? it's only 20% less capacity",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "S35",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Checking whether priority actually protects an item",
+      "turns": [
+        {
+          "text": "Trekking Poles 在複合壓力下有欠單嗎？有的話為什麼，它優先級不是不低嗎",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "S36",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Not sure where Duffel Bag is made; asks if and why it's short",
+      "turns": [
+        {
+          "text": "is duffel bag short in capacity disruption? if yes why",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "S37",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Wants the reason behind one item's risk level",
+      "turns": [
+        {
+          "text": "Folding Chair 的風險等級為什麼是這樣？是庫存不夠嗎",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "S38",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Finding the drivers of the fill-rate drop under disruption",
+      "turns": [
+        {
+          "text": "產能中斷情境滿足率下降，主要是哪幾個產品拖累？為什麼是它們",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "S39",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Testing a long P2 outage at partial capacity",
+      "turns": [
+        {
+          "text": "what if P2 runs at 70% capacity the whole horizon, demand as baseline",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S40",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Testing a heavier surge with a mild P1 issue",
+      "turns": [
+        {
+          "text": "demand +25% and P1 at 90% - what's the fill rate?",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S41",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Worst case: one plant fully down",
+      "turns": [
+        {
+          "text": "如果 P3 整個停工（產能0），會怎樣？",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S42",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Demand drop scenario to see if backlog disappears",
+      "turns": [
+        {
+          "text": "需求如果只剩八成，還會有產品欠單嗎？",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S43",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Combined custom stress test",
+      "turns": [
+        {
+          "text": "需求多 40%、P2 產能打 85 折，期末欠單會變多少",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S44",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Wants to know which items break first in a big surge",
+      "turns": [
+        {
+          "text": "if demand jumps 50% which products go at risk? keep capacity as is",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "S45",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Needs a deferral list for an overloaded plant",
+      "turns": [
+        {
+          "text": "P1 is overloaded in combined stress - which products should i push out first?",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "S46",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Can only fund one extra shift",
+      "turns": [
+        {
+          "text": "if i can only add one extra shift, P1 or P2? which helps more",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "S47",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Deciding where overtime is most needed",
+      "turns": [
+        {
+          "text": "需求暴增的話，哪幾週最需要先排加班？",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "S48",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Vague 'this week' priority question",
+      "turns": [
+        {
+          "text": "這週我應該先盯哪幾個料？",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "S49",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Pre-building stock ahead of a demand spike",
+      "turns": [
+        {
+          "text": "which items should i build extra stock on before the surge hits",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "S50",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Clarifying the bottleneck threshold",
+      "turns": [
+        {
+          "text": "what counts as a 'bottleneck' here, over 100% or just close to it?",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "S51",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Doesn't understand the capacity unit",
+      "turns": [
+        {
+          "text": "工作負荷單位是什麼？為什麼不是用件數算",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "S52",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Clarifying risk labels",
+      "turns": [
+        {
+          "text": "diff between Watch and At Risk?",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "S53",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Asks how net demand is computed (mentions in-transit)",
+      "turns": [
+        {
+          "text": "淨需求是怎麼算的？有扣掉在途的貨嗎",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "S54",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Wants to know if unfilled demand is lost",
+      "turns": [
+        {
+          "text": "欠單會被取消掉嗎？還是一直往後滾",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "S55",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Staffing question outside the plan data",
+      "turns": [
+        {
+          "text": "how many operators does P2 have on night shift",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "S56",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Asks beyond the 16-week horizon",
+      "turns": [
+        {
+          "text": "whats the plan looking like for may and june?",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "S57",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Asks for machine OEE / yield",
+      "turns": [
+        {
+          "text": "P3 的機台稼動率跟良率大概多少",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "S58",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Supplier and lead-time question",
+      "turns": [
+        {
+          "text": "Sleeping Bag 的布料是跟哪家買的？交期多久",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "S59",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Asks for today's live warehouse stock",
+      "turns": [
+        {
+          "text": "現在倉庫實際還有多少 Headlamp？",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "S60",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Asks which customers are impacted",
+      "turns": [
+        {
+          "text": "which customers get hit if trail running shoe slips?",
+          "category": "unanswerable"
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Morning check on the disruption case, then drill into the worst plant",
+      "turns": [
+        {
+          "text": "quick health check on capacity disruption",
+          "category": "status"
+        },
+        {
+          "text": "which plant is worst there?",
+          "category": "ranking"
+        },
+        {
+          "text": "how many weeks is it over 100%?",
+          "category": "entity"
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Sizing how much goods remain owed at the end of the surge case",
+      "turns": [
+        {
+          "text": "需求暴增情境下，16週結束時總共還欠多少貨？",
+          "category": "status"
+        },
+        {
+          "text": "跟基準比多了多少？",
+          "category": "comparison"
+        },
+        {
+          "text": "主要是哪三個產品欠最多？",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Reviewing the riskiest items in the worst case",
+      "turns": [
+        {
+          "text": "複合壓力下風險排名前五的產品",
+          "category": "ranking"
+        },
+        {
+          "text": "這五個都在 P1 做的嗎？",
+          "category": "entity"
+        },
+        {
+          "text": "那排第一的為什麼這麼慘",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Finding low-stock items and deciding what to do",
+      "turns": [
+        {
+          "text": "lowest 5 items by ending inventory in baseline",
+          "category": "ranking"
+        },
+        {
+          "text": "any of those flagged at risk?",
+          "category": "entity"
+        },
+        {
+          "text": "what should i do about them",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Checking one plant's service level across scenarios",
+      "turns": [
+        {
+          "text": "P3 fill rate in demand surge?",
+          "category": "entity"
+        },
+        {
+          "text": "and in combined stress?",
+          "category": "comparison"
+        },
+        {
+          "text": "which week is P3 busiest in combined?",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Following one product from status to a custom stress test",
+      "turns": [
+        {
+          "text": "Camping Tent 在產能中斷情境的風險等級是？",
+          "category": "entity"
+        },
+        {
+          "text": "它的欠單哪一週最高？",
+          "category": "trend"
+        },
+        {
+          "text": "如果 P1 只剩六成產能、需求不變，它會變怎樣？",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Understanding P1's load profile in the base plan",
+      "turns": [
+        {
+          "text": "基準情境 P1 的產能利用率16週怎麼走？",
+          "category": "trend"
+        },
+        {
+          "text": "最高那週是哪一天開始的？",
+          "category": "entity"
+        },
+        {
+          "text": "那週為什麼會這麼高？",
+          "category": "root_cause"
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Checking whether backlog under surge ever clears",
+      "turns": [
+        {
+          "text": "total backlog week by week in demand surge - does it ever clear?",
+          "category": "trend"
+        },
+        {
+          "text": "which week is the peak",
+          "category": "trend"
+        },
+        {
+          "text": "what does backlog actually count here, just late orders or cancelled ones too?",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Choosing which risk is worse to plan against",
+      "turns": [
+        {
+          "text": "demand surge vs capacity disruption - which one hurts fill rate more?",
+          "category": "comparison"
+        },
+        {
+          "text": "and for P1 specifically?",
+          "category": "comparison"
+        },
+        {
+          "text": "what if both happen but P1 only loses 10%? (demand +10%)",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Comparing two accessories and their priority",
+      "turns": [
+        {
+          "text": "Headlamp 跟 Trekking Poles 哪個比較容易缺貨？",
+          "category": "comparison"
+        },
+        {
+          "text": "它們兩個優先級一樣嗎？",
+          "category": "entity"
+        },
+        {
+          "text": "優先級是怎麼定的？數字大的比較重要嗎",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Explaining P1's backlog build-up to the plant manager",
+      "turns": [
+        {
+          "text": "為什麼複合壓力下 P1 的欠單會一直累積到最後？",
+          "category": "root_cause"
+        },
+        {
+          "text": "如果 P1 產能補回 100%，需求還是 +10%，會清得掉嗎？",
+          "category": "what_if"
+        },
+        {
+          "text": "那接下來要怎麼排比較好？",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Digging into one item's risk in the surge case",
+      "turns": [
+        {
+          "text": "whats driving the risk on rain jacket in demand surge?",
+          "category": "root_cause"
+        },
+        {
+          "text": "is it the plant being full or just low starting stock?",
+          "category": "root_cause"
+        },
+        {
+          "text": "how does its priority compare to the other stuff made at that plant?",
+          "category": "comparison"
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Testing a partial P3 outage at two severities",
+      "turns": [
+        {
+          "text": "run it with P3 at 60% and normal demand",
+          "category": "what_if"
+        },
+        {
+          "text": "which weeks become bottlenecks at P3?",
+          "category": "trend"
+        },
+        {
+          "text": "ok and at 40%?",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Seeing stock impact of a bigger demand jump",
+      "turns": [
+        {
+          "text": "如果需求增加 30%，期末庫存會剩多少？",
+          "category": "what_if"
+        },
+        {
+          "text": "那時候欠單最多的五個產品是哪些？",
+          "category": "ranking"
+        },
+        {
+          "text": "我該先補哪幾個？",
+          "category": "recommendation"
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Deciding what to defer at P1 under disruption",
+      "turns": [
+        {
+          "text": "產能中斷情境下，P1 有哪些產品可以先往後延？",
+          "category": "recommendation"
+        },
+        {
+          "text": "P1 那些產品各自的優先級是多少？",
+          "category": "entity"
+        },
+        {
+          "text": "為什麼優先級低的就會被排到後面？規則是什麼",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Escalation list for the worst case",
+      "turns": [
+        {
+          "text": "which items should i escalate first in combined stress",
+          "category": "recommendation"
+        },
+        {
+          "text": "how big is the ending backlog on the #1 item in the risk ranking there?",
+          "category": "entity"
+        },
+        {
+          "text": "and if P1 got back to 90% with demand still +10%?",
+          "category": "what_if"
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "role": "PLANNER",
+      "lang": "en",
+      "persona_intent": "Clarifying how utilization works",
+      "turns": [
+        {
+          "text": "how is utilization calculated here, workload divided by capacity?",
+          "category": "definition"
+        },
+        {
+          "text": "so can it go over 100%?",
+          "category": "definition"
+        },
+        {
+          "text": "which plant-week has the highest one in baseline?",
+          "category": "ranking"
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "role": "BUYER",
+      "lang": "zh-TW",
+      "persona_intent": "Clarifying whether stock and backlog can coexist",
+      "turns": [
+        {
+          "text": "期末庫存跟欠單可以同時都有嗎？",
+          "category": "definition"
+        },
+        {
+          "text": "基準情境有哪個產品是這樣的嗎？",
+          "category": "entity"
+        },
+        {
+          "text": "Watch 是什麼意思？跟 Healthy 差在哪",
+          "category": "definition"
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "role": "PLANNER",
+      "lang": "zh-TW",
+      "persona_intent": "Asks about changeover time, then falls back to plan data",
+      "turns": [
+        {
+          "text": "P2 換線時間大概多久？排程有考慮嗎",
+          "category": "unanswerable"
+        },
+        {
+          "text": "那 P2 每週的產能是多少？",
+          "category": "entity"
+        },
+        {
+          "text": "P2 哪一週最空？",
+          "category": "trend"
+        }
+      ]
+    },
+    {
+      "id": "C20",
+      "role": "BUYER",
+      "lang": "en",
+      "persona_intent": "Wants money at risk, then settles for units",
+      "turns": [
+        {
+          "text": "whats the unit cost of fitness tracker strap? want to know $ at risk",
+          "category": "unanswerable"
+        },
+        {
+          "text": "ok then just units - how much is unfilled for it in combined stress?",
+          "category": "entity"
+        },
+        {
+          "text": "is it getting better or worse toward april?",
+          "category": "trend"
+        }
+      ]
+    }
+  ]
+}

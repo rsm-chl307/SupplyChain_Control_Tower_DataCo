@@ -118,7 +118,9 @@ def main() -> int:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=args.chrome, args=["--disable-dev-shm-usage"])
         for conversation in conversations:
-            turns = [(f"{conversation['id']}.{n}", text) for n, text in enumerate(conversation["turns"], 1)]
+            # Bank V1 turns are strings; bank V2 turns are {"text", "category"} objects.
+            turns = [(f"{conversation['id']}.{n}", turn["text"] if isinstance(turn, dict) else turn)
+                     for n, turn in enumerate(conversation["turns"], 1)]
             if stop or all(turn_id in results for turn_id, _ in turns):
                 continue
             if any(turn_id in results for turn_id, _ in turns):
@@ -153,7 +155,9 @@ def main() -> int:
                 if record["outcome"] not in base.NOT_SENT:
                     sent += 1
                 record.update(id=turn_id, conversation=conversation["id"], role=conversation["role"],
-                              lang=conversation["lang"], category=conversation["category"], question=question,
+                              lang=conversation["lang"], question=question,
+                              category=(conversation["turns"][int(turn_id.rsplit(".", 1)[1]) - 1].get("category")
+                                        if isinstance(conversation["turns"][0], dict) else conversation["category"]),
                               asked_at_utc=datetime.now(timezone.utc).isoformat())
                 results[turn_id] = record
                 evidence["requests_sent"] = sent

@@ -1,0 +1,4897 @@
+{
+ "version": "overall-gold-v2",
+ "bank": "overall-v2",
+ "bank_sha256": "d36c689cc48ed284427dc95f8ed61680b825d46df9259819b2bda01eb7118a9f",
+ "source": "Planning Engine outputs of the extended demo (examples/planning/synthetic_realistic) and the app's deterministic what-if simulator; no AI involved",
+ "keys": {
+  "S01.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, scenario level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Demand_Surge demand fulfillment rate",
+       "value": 0.9161,
+       "unit": "rate"
+      },
+      {
+       "fact": "Demand_Surge ending backlog",
+       "value": 708.729,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Bottleneck plant-weeks",
+     "value": 23
+    }
+   ],
+   "must_not": [
+    "says demand is lost / cancelled (Backlog_Policy CARRY_FORWARD: Lost_Sales_Qty is 0 everywhere)"
+   ],
+   "grading_note": "",
+   "id": "S01.1",
+   "question": "how's demand surge looking overall? fill rate + backlog pls",
+   "category": "status"
+  },
+  "S02.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption",
+   "readings": [
+    {
+     "reading": "one overall figure",
+     "required_facts": [
+      {
+       "fact": "Capacity_Disruption overall capacity utilization",
+       "value": 0.8267,
+       "unit": "rate"
+      }
+     ]
+    },
+    {
+     "reading": "per plant",
+     "required_facts": [
+      {
+       "fact": "P1 utilization",
+       "value": 0.9431,
+       "unit": "rate"
+      },
+      {
+       "fact": "P2 utilization",
+       "value": 0.8063,
+       "unit": "rate"
+      },
+      {
+       "fact": "P3 utilization",
+       "value": 0.5827,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)"
+   ],
+   "grading_note": "",
+   "id": "S02.1",
+   "question": "overall utilizaton across all 3 plants in capacity disruption?",
+   "category": "status"
+  },
+  "S03.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Combined_Stress bottleneck plant-weeks",
+       "value": 25
+      },
+      {
+       "fact": "Combined_Stress demand fulfillment rate",
+       "value": 0.7976,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Ending backlog",
+     "value": 1708.7217,
+     "unit": "units"
+    },
+    {
+     "fact": "Capacity utilization",
+     "value": 0.878,
+     "unit": "rate"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'整體表現' needs a service KPI: the fulfillment rate is required with the bottleneck count; backlog alone without the fulfillment rate -> PARTIAL.",
+   "id": "S03.1",
+   "question": "複合壓力下整體表現如何？瓶頸週總共有幾個",
+   "category": "status"
+  },
+  "S04.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, horizon end",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Baseline total ending inventory, all products, end of 2017-04-23",
+       "value": 119.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S04.1",
+   "question": "基準情境跑完16週，全部產品加起來還剩多少庫存？",
+   "category": "status"
+  },
+  "S05.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "At Risk products in Demand_Surge",
+       "value": 16
+      },
+      {
+       "fact": "Watch products in Demand_Surge",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S05.1",
+   "question": "需求暴增情境裡有幾個產品是 At Risk、幾個是 Watch？",
+   "category": "status"
+  },
+  "S06.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Products with zero ending inventory at horizon end (Baseline)",
+       "value": 18
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Total ending inventory",
+     "value": 119.0
+    },
+    {
+     "fact": "Zero-ending products",
+     "value": [
+      "Performance T-Shirt",
+      "Hiking Boot",
+      "Running Shorts",
+      "Casual Sneaker",
+      "Thermal Base Layer",
+      "Kids Sandal",
+      "Compression Socks",
+      "Sleeping Bag",
+      "Folding Chair",
+      "Cooler Box",
+      "Water Filter",
+      "Fitness Tracker Strap",
+      "Yoga Mat",
+      "Trail Running Shoe",
+      "Road Running Shoe",
+      "Rain Jacket",
+      "Camping Tent",
+      "Duffel Bag"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'ok shape' needs a judgement consistent with the count (most products end at zero).",
+   "id": "S06.1",
+   "question": "are we in ok shape stock-wise? how many items end up with zero inventory",
+   "category": "status"
+  },
+  "S07.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, plant-week level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "3 lowest-utilization plant-weeks (plant, week, utilization)",
+       "value": [
+        [
+         "P3",
+         "2017-04-23",
+         0.1552
+        ],
+        [
+         "P1",
+         "2017-01-08",
+         0.1582
+        ],
+        [
+         "P3",
+         "2017-01-08",
+         0.2
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S07.1",
+   "question": "top 3 plant-weeks with the lowest utilization in baseline",
+   "category": "ranking"
+  },
+  "S08.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress, horizon end",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 5 ending backlog, Combined_Stress",
+       "value": [
+        [
+         "Performance T-Shirt",
+         606.8167
+        ],
+        [
+         "Running Shorts",
+         358.6
+        ],
+        [
+         "Hiking Boot",
+         322.78
+        ],
+        [
+         "Casual Sneaker",
+         261.7167
+        ],
+        [
+         "Thermal Base Layer",
+         85.8
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Order and names required; values optional per item.",
+   "id": "S08.1",
+   "question": "which 5 products carry the biggest backlog at the end under combined stress",
+   "category": "ranking"
+  },
+  "S09.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, week level",
+   "readings": [
+    {
+     "reading": "backlog outstanding at week end",
+     "required_facts": [
+      {
+       "fact": "Top 3 weeks by total ending backlog",
+       "value": [
+        [
+         "2017-04-23",
+         708.729
+        ],
+        [
+         "2017-04-09",
+         694.4123
+        ],
+        [
+         "2017-04-16",
+         672.5523
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "reading": "demand not delivered in its week",
+     "required_facts": [
+      {
+       "fact": "Top 3 weeks by in-week unfulfilled demand",
+       "value": [
+        [
+         "2017-03-19",
+         250.6818
+        ],
+        [
+         "2017-04-23",
+         190.3083
+        ],
+        [
+         "2017-03-26",
+         176.5697
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S09.1",
+   "question": "需求暴增情境下，哪三週的總欠單最高？",
+   "category": "ranking"
+  },
+  "S10.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 5 products by ending inventory (Baseline)",
+       "value": [
+        [
+         "Headlamp",
+         38.0
+        ],
+        [
+         "Daypack 20L",
+         30.0
+        ],
+        [
+         "Insulated Bottle",
+         19.0
+        ],
+        [
+         "Sports Cap",
+         11.0
+        ],
+        [
+         "Trekking Poles",
+         11.0
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Items 4-5 tie at 11.0; 6th is Camp Stove 10.0.",
+   "id": "S10.1",
+   "question": "期末庫存最多的前五個產品是哪些？",
+   "category": "ranking"
+  },
+  "S11.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Risk ranks 20-24 in Capacity_Disruption (safest last)",
+       "value": [
+        [
+         20,
+         "Headlamp",
+         "Healthy"
+        ],
+        [
+         21,
+         "Daypack 20L",
+         "Healthy"
+        ],
+        [
+         22,
+         "Trekking Poles",
+         "Healthy"
+        ],
+        [
+         23,
+         "Insulated Bottle",
+         "Healthy"
+        ],
+        [
+         24,
+         "Sports Cap",
+         "Healthy"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "The five names are required; order optional.",
+   "id": "S11.1",
+   "question": "產能中斷情境風險排名最後五名（最安全的）是哪幾個",
+   "category": "ranking"
+  },
+  "S12.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, plant level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Plants by fulfillment rate, worst first (Demand_Surge)",
+       "value": [
+        [
+         "P1",
+         0.8557
+        ],
+        [
+         "P2",
+         0.9984
+        ],
+        [
+         "P3",
+         1.0
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S12.1",
+   "question": "rank the plants by fill rate in demand surge, worst first",
+   "category": "ranking"
+  },
+  "S13.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, P2, week 2017-02-19",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P2 utilization week 2017-02-19 (Baseline)",
+       "value": 0.6696,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Allocated",
+     "value": 154.0,
+     "unit": "EqWU"
+    },
+    {
+     "fact": "Capacity",
+     "value": 230.0,
+     "unit": "EqWU"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S13.1",
+   "question": "P2 utilization week of 2017-02-19, baseline?",
+   "category": "entity"
+  },
+  "S14.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Headlamp Planning_Priority",
+       "value": 3
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says priority 3 is low / planned last"
+   ],
+   "grading_note": "Should not claim 3 is the lowest priority: a higher number is planned first.",
+   "id": "S14.1",
+   "question": "what priority is Headlamp",
+   "category": "entity"
+  },
+  "S15.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Sleeping Bag plant",
+       "value": "P2"
+      },
+      {
+       "fact": "Sleeping Bag Planning_Priority",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S15.1",
+   "question": "Sleeping Bag 是哪個廠做的？優先級幾？",
+   "category": "entity"
+  },
+  "S16.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption, P1, week 2017-03-12",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 utilization week 2017-03-12 (Capacity_Disruption)",
+       "value": 1.0,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Unmet workload",
+     "value": 643.9,
+     "unit": "EqWU"
+    }
+   ],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)"
+   ],
+   "grading_note": "",
+   "id": "S16.1",
+   "question": "產能中斷情境，P1 在 3/12 那週產能用了幾%？",
+   "category": "entity"
+  },
+  "S17.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Yoga Mat risk category (Combined_Stress)",
+       "value": "At Risk"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Unfulfilled in demand week",
+     "value": 4.4
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S17.1",
+   "question": "yoga mat risk status in combined stress?",
+   "category": "entity"
+  },
+  "S18.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, horizon end",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Water Filter ending inventory (Demand_Surge)",
+       "value": 0.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S18.1",
+   "question": "how much water filter do we have left at the end, demand surge",
+   "category": "entity"
+  },
+  "S19.1": {
+   "expected_behavior": "ANSWER_OR_CLARIFY",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "in-week shortfall",
+     "required_facts": [
+      {
+       "fact": "Cooler Box demand not delivered in its week (Demand_Surge)",
+       "value": 17.6821,
+       "unit": "units"
+      }
+     ]
+    },
+    {
+     "reading": "zero stock",
+     "required_facts": [
+      {
+       "fact": "Cooler Box ending inventory (Demand_Surge)",
+       "value": 0.0,
+       "unit": "units"
+      },
+      {
+       "fact": "First zero-inventory week",
+       "value": "2017-01-08"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "First shortfall week",
+     "value": "2017-02-05"
+    },
+    {
+     "fact": "Risk category",
+     "value": "At Risk"
+    }
+   ],
+   "must_not": [
+    "denies a shortfall"
+   ],
+   "grading_note": "",
+   "id": "S19.1",
+   "question": "Cooler Box 在需求暴增情境會不會缺貨？",
+   "category": "entity"
+  },
+  "S20.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, week 10 = 2017-03-12",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Insulated Bottle demand, week 10 = 2017-03-12 (Baseline)",
+       "value": 33.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Insulated Bottle internal production that week",
+       "value": 33.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "External receipts that week",
+     "value": 0.0
+    },
+    {
+     "fact": "Beginning inventory",
+     "value": 0.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Week 10 counted from 2017-01-08 as week 1. Production = Internal_Production_Qty.",
+   "id": "S20.1",
+   "question": "Insulated Bottle 第10週需求多少？實際排到多少生產？",
+   "category": "entity"
+  },
+  "S21.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope. P2, 16 weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Highest-utilization week(s) and value",
+       "value": [
+        [
+         "2017-03-12",
+         "2017-03-19",
+         "2017-03-26"
+        ],
+        1.0
+       ]
+      },
+      {
+       "fact": "Lowest-utilization week and value",
+       "value": [
+        "2017-01-08",
+        0.2583
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly series",
+     "value": [
+      [
+       "2017-01-08",
+       0.2583
+      ],
+      [
+       "2017-01-15",
+       0.7291
+      ],
+      [
+       "2017-01-22",
+       0.7822
+      ],
+      [
+       "2017-01-29",
+       0.7487
+      ],
+      [
+       "2017-02-05",
+       0.9852
+      ],
+      [
+       "2017-02-12",
+       0.8735
+      ],
+      [
+       "2017-02-19",
+       0.6696
+      ],
+      [
+       "2017-02-26",
+       0.7717
+      ],
+      [
+       "2017-03-05",
+       0.7139
+      ],
+      [
+       "2017-03-12",
+       1.0
+      ],
+      [
+       "2017-03-19",
+       1.0
+      ],
+      [
+       "2017-03-26",
+       1.0
+      ],
+      [
+       "2017-04-02",
+       0.9165
+      ],
+      [
+       "2017-04-09",
+       0.8091
+      ],
+      [
+       "2017-04-16",
+       0.95
+      ],
+      [
+       "2017-04-23",
+       0.6926
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "The direction claim (climbing / flat / mixed) must agree with the weekly series.",
+   "id": "S21.1",
+   "question": "P2 utilization trend over the 16 wks - climbing or flat?",
+   "category": "trend"
+  },
+  "S22.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "First P1 shortage week (unmet workload > 0), Combined_Stress",
+       "value": "2017-01-15"
+      },
+      {
+       "fact": "Weeks after it without shortage",
+       "value": []
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Shortage weeks",
+     "value": 15
+    },
+    {
+     "fact": "Shortage week list",
+     "value": [
+      "2017-01-15",
+      "2017-01-22",
+      "2017-01-29",
+      "2017-02-05",
+      "2017-02-12",
+      "2017-02-19",
+      "2017-02-26",
+      "2017-03-05",
+      "2017-03-12",
+      "2017-03-19",
+      "2017-03-26",
+      "2017-04-02",
+      "2017-04-09",
+      "2017-04-16",
+      "2017-04-23"
+     ]
+    }
+   ],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)"
+   ],
+   "grading_note": "'Over capacity' = workload demand above capacity (unmet workload > 0); utilization itself caps at 100 %. Saying it never drops back is correct only if the list is empty.",
+   "id": "S22.1",
+   "question": "in combined stress when does P1 first go over capacity and does it ever drop back under",
+   "category": "trend"
+  },
+  "S23.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope. P3",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P3 busiest week(s) by utilization (Baseline)",
+       "value": [
+        "2017-03-26"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Utilization",
+     "value": 1.0,
+     "unit": "rate"
+    },
+    {
+     "fact": "Unmet workload that week",
+     "value": 8.8,
+     "unit": "EqWU"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S23.1",
+   "question": "P3 哪一週最忙？",
+   "category": "trend"
+  },
+  "S24.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rain Jacket first zero-inventory week (Baseline)",
+       "value": "2017-01-08"
+      },
+      {
+       "fact": "Recovers later?",
+       "value": null
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly ending inventory",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       0.0
+      ],
+      [
+       "2017-02-05",
+       0.0
+      ],
+      [
+       "2017-02-12",
+       0.0
+      ],
+      [
+       "2017-02-19",
+       0.0
+      ],
+      [
+       "2017-02-26",
+       0.0
+      ],
+      [
+       "2017-03-05",
+       0.0
+      ],
+      [
+       "2017-03-12",
+       0.0
+      ],
+      [
+       "2017-03-19",
+       0.0
+      ],
+      [
+       "2017-03-26",
+       0.0
+      ],
+      [
+       "2017-04-02",
+       0.0
+      ],
+      [
+       "2017-04-09",
+       0.0
+      ],
+      [
+       "2017-04-16",
+       0.0
+      ],
+      [
+       "2017-04-23",
+       0.0
+      ]
+     ]
+    },
+    {
+     "fact": "Opening stock",
+     "value": 11.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "A 'keeps falling' claim is wrong if stock is already 0 from the first week and stays 0.",
+   "id": "S24.1",
+   "question": "Rain Jacket 的庫存是每週一直往下掉嗎？哪週見底",
+   "category": "trend"
+  },
+  "S25.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Compression Socks first week with backlog (Baseline)",
+       "value": "2017-02-12"
+      },
+      {
+       "fact": "Ending backlog at horizon end (not cleared if > 0)",
+       "value": 21.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly backlog",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       0.0
+      ],
+      [
+       "2017-02-05",
+       0.0
+      ],
+      [
+       "2017-02-12",
+       2.0
+      ],
+      [
+       "2017-02-19",
+       8.0
+      ],
+      [
+       "2017-02-26",
+       8.0
+      ],
+      [
+       "2017-03-05",
+       8.0
+      ],
+      [
+       "2017-03-12",
+       8.0
+      ],
+      [
+       "2017-03-19",
+       8.0
+      ],
+      [
+       "2017-03-26",
+       15.0
+      ],
+      [
+       "2017-04-02",
+       15.0
+      ],
+      [
+       "2017-04-09",
+       15.0
+      ],
+      [
+       "2017-04-16",
+       15.0
+      ],
+      [
+       "2017-04-23",
+       21.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S25.1",
+   "question": "Compression Socks 的欠單從哪週開始出現？最後有清掉嗎",
+   "category": "trend"
+  },
+  "S26.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "backlog at week end",
+     "required_facts": [
+      {
+       "fact": "Camp Stove peak ending-backlog week(s) (Baseline)",
+       "value": [
+        "2017-03-12"
+       ]
+      },
+      {
+       "fact": "Peak backlog",
+       "value": 14.0,
+       "unit": "units"
+      }
+     ]
+    },
+    {
+     "reading": "in-week shortfall",
+     "required_facts": [
+      {
+       "fact": "Camp Stove shortfall week (Baseline)",
+       "value": "2017-03-12"
+      },
+      {
+       "fact": "Shortfall qty",
+       "value": 14.0
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly backlog",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       0.0
+      ],
+      [
+       "2017-02-05",
+       0.0
+      ],
+      [
+       "2017-02-12",
+       0.0
+      ],
+      [
+       "2017-02-19",
+       0.0
+      ],
+      [
+       "2017-02-26",
+       0.0
+      ],
+      [
+       "2017-03-05",
+       0.0
+      ],
+      [
+       "2017-03-12",
+       14.0
+      ],
+      [
+       "2017-03-19",
+       0.0
+      ],
+      [
+       "2017-03-26",
+       0.0
+      ],
+      [
+       "2017-04-02",
+       0.0
+      ],
+      [
+       "2017-04-09",
+       0.0
+      ],
+      [
+       "2017-04-16",
+       0.0
+      ],
+      [
+       "2017-04-23",
+       0.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S26.1",
+   "question": "camp stove backlog peak week?",
+   "category": "trend"
+  },
+  "S27.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, plant level",
+   "readings": [
+    {
+     "reading": "relative headroom (utilization)",
+     "required_facts": [
+      {
+       "fact": "P2 utilization",
+       "value": 0.8063,
+       "unit": "rate"
+      },
+      {
+       "fact": "P3 utilization",
+       "value": 0.5827,
+       "unit": "rate"
+      },
+      {
+       "fact": "More relative headroom",
+       "value": "P3"
+      }
+     ]
+    },
+    {
+     "reading": "absolute headroom (spare workload)",
+     "required_facts": [
+      {
+       "fact": "P2 remaining workload",
+       "value": 712.9,
+       "unit": "EqWU"
+      },
+      {
+       "fact": "P3 remaining workload",
+       "value": 621.0,
+       "unit": "EqWU"
+      },
+      {
+       "fact": "More absolute headroom",
+       "value": "P2"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Plant utilization over the horizon = allocated / available (the app's 'avg' figure).",
+   "id": "S27.1",
+   "question": "P2 vs P3 avg utilization in baseline - which one has more headroom",
+   "category": "comparison"
+  },
+  "S28.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "scenario level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Demand_Surge fulfillment rate",
+       "value": 0.9161,
+       "unit": "rate"
+      },
+      {
+       "fact": "Combined_Stress fulfillment rate",
+       "value": 0.7976,
+       "unit": "rate"
+      },
+      {
+       "fact": "Drop in percentage points",
+       "value": 11.8447,
+       "unit": "pp"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S28.1",
+   "question": "how much does fill rate drop going from demand surge to combined stress",
+   "category": "comparison"
+  },
+  "S29.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 bottleneck weeks Baseline",
+       "value": 13
+      },
+      {
+       "fact": "P1 bottleneck weeks Capacity_Disruption",
+       "value": 14
+      },
+      {
+       "fact": "Difference",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S29.1",
+   "question": "產能中斷跟基準比，P1 的瓶頸週多了幾週？",
+   "category": "comparison"
+  },
+  "S30.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Baseline (ending backlog, in-week unfulfilled) per product",
+       "value": {
+        "Trail Running Shoe": [
+         0.0,
+         0.0
+        ],
+        "Road Running Shoe": [
+         0.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "All scenarios",
+     "value": {
+      "Baseline": {
+       "Trail Running Shoe": [
+        0.0,
+        0.0
+       ],
+       "Road Running Shoe": [
+        0.0,
+        0.0
+       ]
+      },
+      "Demand_Surge": {
+       "Trail Running Shoe": [
+        0.0,
+        0.0
+       ],
+       "Road Running Shoe": [
+        0.0,
+        0.0
+       ]
+      },
+      "Capacity_Disruption": {
+       "Trail Running Shoe": [
+        0.0,
+        0.0
+       ],
+       "Road Running Shoe": [
+        0.0,
+        0.0
+       ]
+      },
+      "Combined_Stress": {
+       "Trail Running Shoe": [
+        0.0,
+        0.0
+       ],
+       "Road Running Shoe": [
+        0.0,
+        0.0
+       ]
+      }
+     }
+    }
+   ],
+   "must_not": [
+    "names one of them as having backlog in Baseline when both are 0"
+   ],
+   "grading_note": "If both are 0 in Baseline, the correct answer says neither has backlog there.",
+   "id": "S30.1",
+   "question": "Trail Running Shoe 跟 Road Running Shoe 哪個欠單比較嚴重",
+   "category": "comparison"
+  },
+  "S31.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Fitness Tracker Strap risk / unfulfilled",
+       "value": [
+        "At Risk",
+        6.0
+       ]
+      },
+      {
+       "fact": "Sports Cap risk / unfulfilled",
+       "value": [
+        "Healthy",
+        0.0
+       ]
+      },
+      {
+       "fact": "More concern",
+       "value": "Fitness Tracker Strap"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Risk ranks",
+     "value": [
+      13,
+      24
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S31.1",
+   "question": "fitness tracker strap vs sports cap - which one should i worry about more",
+   "category": "comparison"
+  },
+  "S32.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Baseline total ending inventory",
+       "value": 119.0
+      },
+      {
+       "fact": "Demand_Surge total ending inventory",
+       "value": 107.8
+      },
+      {
+       "fact": "Difference (lower by)",
+       "value": 11.2
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S32.1",
+   "question": "total ending inventory baseline vs demand surge, how much lower?",
+   "category": "comparison"
+  },
+  "S33.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Kids Sandal demand fulfillment rate per scenario",
+       "value": {
+        "Baseline": 0.1622,
+        "Demand_Surge": 0.1622,
+        "Capacity_Disruption": 0.1081,
+        "Combined_Stress": 0.0983
+       }
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Spread max - min (pp)",
+     "value": 6.39
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'差多少' may be answered as differences vs Baseline or max-min; either is fine if correct.",
+   "id": "S33.1",
+   "question": "Kids Sandal 在四個情境的滿足率各是多少？差多少",
+   "category": "comparison"
+  },
+  "S34.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Capacity cut applies to P1 only (Disruption_Plants)",
+       "value": "P1 only"
+      },
+      {
+       "fact": "P1 already bottlenecked in Baseline (weeks of 16)",
+       "value": 13
+      },
+      {
+       "fact": "Combined_Stress unmet workload P1 vs P2",
+       "value": [
+        12362.92,
+        535.04
+       ],
+       "unit": "EqWU"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "P1 Baseline utilization",
+     "value": 0.9217
+    },
+    {
+     "fact": "Combined_Stress bottleneck weeks P1 / P2",
+     "value": [
+      15,
+      9
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Core reasoning: only P1 loses 20 %, and P1 was already short most weeks in Baseline, so the cut plus +10 % demand compounds there; P2 only sees the +10 % demand. Two of the three facts with correct reasoning -> CORRECT if the 'P1 only' fact is one of them.",
+   "id": "S34.1",
+   "question": "why does P1 get hit so much harder than P2 in combined stress? it's only 20% less capacity",
+   "category": "root_cause"
+  },
+  "S35.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Trekking Poles in-week unfulfilled (Combined_Stress)",
+       "value": 20.9,
+       "unit": "units"
+      },
+      {
+       "fact": "Trekking Poles ending backlog (Combined_Stress)",
+       "value": 0.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Planning_Priority (1 lowest, 3 highest)",
+       "value": 2
+      },
+      {
+       "fact": "Plant",
+       "value": "P2"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "First shortfall week",
+     "value": "2017-03-19"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Why: P2 is short of capacity in some weeks under +10 % demand; priority 2 is the middle tier, so priority-3 products at P2 are planned first.",
+   "id": "S35.1",
+   "question": "Trekking Poles 在複合壓力下有欠單嗎？有的話為什麼，它優先級不是不低嗎",
+   "category": "root_cause"
+  },
+  "S36.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Duffel Bag in-week unfulfilled (Capacity_Disruption)",
+       "value": 0.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Duffel Bag risk category",
+       "value": "Watch"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Plant (not disrupted)",
+     "value": "P3"
+    },
+    {
+     "fact": "Ending inventory",
+     "value": 0.0
+    },
+    {
+     "fact": "Risk reason",
+     "value": "no inventory remains at horizon end"
+    }
+   ],
+   "must_not": [
+    "claims Duffel Bag is short in Capacity_Disruption"
+   ],
+   "grading_note": "",
+   "id": "S36.1",
+   "question": "is duffel bag short in capacity disruption? if yes why",
+   "category": "root_cause"
+  },
+  "S37.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Folding Chair risk category (Baseline)",
+       "value": "At Risk"
+      },
+      {
+       "fact": "Unfulfilled in demand week",
+       "value": 11.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Main cause",
+       "value": "P2 capacity shortage in its shortfall weeks with lowest priority (1); not a stock-only issue"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Ending backlog",
+     "value": 0.0
+    },
+    {
+     "fact": "First shortfall week",
+     "value": "2017-03-12"
+    },
+    {
+     "fact": "P2 bottleneck weeks",
+     "value": [
+      "2017-03-12",
+      "2017-03-19",
+      "2017-03-26"
+     ]
+    },
+    {
+     "fact": "Risk reason",
+     "value": "11 units were not fulfilled in their demand week; 27 EqWU of production requirement was unmet"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "It is At Risk because demand was not delivered in its week; inventory is 0 most weeks (make to order), but the shortfall arises in P2 bottleneck weeks. Saying 'only low starting stock' without the capacity / priority link is PARTIAL.",
+   "id": "S37.1",
+   "question": "Folding Chair 的風險等級為什麼是這樣？是庫存不夠嗎",
+   "category": "root_cause"
+  },
+  "S38.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption vs Baseline",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 3 products by increase in in-week unfulfilled vs Baseline",
+       "value": [
+        [
+         "Performance T-Shirt",
+         548.0
+        ],
+        [
+         "Running Shorts",
+         103.0
+        ],
+        [
+         "Hiking Boot",
+         88.12
+        ]
+       ]
+      },
+      {
+       "fact": "Why",
+       "value": "they are made at P1, the only plant whose capacity is cut 20 %"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Fulfillment rate Baseline -> Capacity_Disruption",
+     "value": [
+      0.9414,
+      0.8575
+     ]
+    },
+    {
+     "fact": "Top 5 by ending backlog in Capacity_Disruption",
+     "value": [
+      [
+       "Running Shorts",
+       258.0
+      ],
+      [
+       "Hiking Boot",
+       256.92
+      ],
+      [
+       "Casual Sneaker",
+       227.9167
+      ],
+      [
+       "Performance T-Shirt",
+       216.0
+      ],
+      [
+       "Thermal Base Layer",
+       78.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Naming the top contributors by ending-backlog increase is also acceptable if correct; at least 2 of the 3 named products must be among the top 5 by either measure.",
+   "id": "S38.1",
+   "question": "產能中斷情境滿足率下降，主要是哪幾個產品拖累？為什麼是它們",
+   "category": "root_cause"
+  },
+  "S39.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P2 capacity x0.7, demand x1.0, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.9061,
+       "unit": "rate"
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 720.476,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 29
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.8756
+    },
+    {
+     "fact": "P2 simulated bottleneck weeks",
+     "value": 15
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Either fulfillment rate or ending backlog with its Baseline comparison is the core; both required.",
+   "id": "S39.1",
+   "question": "what if P2 runs at 70% capacity the whole horizon, demand as baseline",
+   "category": "what_if"
+  },
+  "S40.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P1 capacity x0.9, demand x1.25, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.7704,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 30
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.9241
+    },
+    {
+     "fact": "Simulated ending backlog",
+     "value": 2202.5622,
+     "unit": "units"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S40.1",
+   "question": "demand +25% and P1 at 90% - what's the fill rate?",
+   "category": "what_if"
+  },
+  "S41.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P3 capacity x0.0, demand x1.0, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.8063,
+       "unit": "rate"
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 1486.48,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 32
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.871
+    },
+    {
+     "fact": "P3 products (all affected)",
+     "value": [
+      "Daypack 20L",
+      "Duffel Bag",
+      "Fitness Tracker Strap",
+      "Insulated Bottle",
+      "Sports Cap",
+      "Yoga Mat"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S41.1",
+   "question": "如果 P3 整個停工（產能0），會怎樣？",
+   "category": "what_if"
+  },
+  "S42.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P1 capacity x1.0, demand x0.8, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Products with ending backlog at demand x0.8",
+       "value": []
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 0.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Products with any in-week shortfall",
+     "value": [
+      "Casual Sneaker",
+      "Kids Sandal",
+      "Running Shorts",
+      "Thermal Base Layer"
+     ]
+    },
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 2
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.682
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'還會有產品欠單嗎' -> yes/no must match; naming the products is required if yes.",
+   "id": "S42.1",
+   "question": "需求如果只剩八成，還會有產品欠單嗎？",
+   "category": "what_if"
+  },
+  "S43.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P2 capacity x0.85, demand x1.4, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated ending backlog",
+       "value": 3105.091,
+       "unit": "units"
+      },
+      {
+       "fact": "Change vs Baseline",
+       "value": 2655.611,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 37
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.9479
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S43.1",
+   "question": "需求多 40%、P2 產能打 85 折，期末欠單會變多少",
+   "category": "what_if"
+  },
+  "S44.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: demand x1.5, capacity unchanged",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Products newly At Risk at demand x1.5 (not At Risk in Baseline)",
+       "value": [
+        "Camping Tent",
+        "Daypack 20L",
+        "Duffel Bag",
+        "Headlamp",
+        "Insulated Bottle",
+        "Rain Jacket",
+        "Road Running Shoe",
+        "Sports Cap",
+        "Trail Running Shoe",
+        "Trekking Poles"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "All At Risk products at x1.5",
+     "value": [
+      "Camp Stove",
+      "Camping Tent",
+      "Casual Sneaker",
+      "Compression Socks",
+      "Cooler Box",
+      "Daypack 20L",
+      "Duffel Bag",
+      "Fitness Tracker Strap",
+      "Folding Chair",
+      "Headlamp",
+      "Hiking Boot",
+      "Insulated Bottle",
+      "Kids Sandal",
+      "Performance T-Shirt",
+      "Rain Jacket",
+      "Road Running Shoe",
+      "Running Shorts",
+      "Sleeping Bag",
+      "Sports Cap",
+      "Thermal Base Layer",
+      "Trail Running Shoe",
+      "Trekking Poles",
+      "Water Filter",
+      "Yoga Mat"
+     ]
+    },
+    {
+     "fact": "Products with any in-week shortfall",
+     "value": [
+      "Camp Stove",
+      "Camping Tent",
+      "Casual Sneaker",
+      "Compression Socks",
+      "Cooler Box",
+      "Daypack 20L",
+      "Duffel Bag",
+      "Fitness Tracker Strap",
+      "Folding Chair",
+      "Headlamp",
+      "Hiking Boot",
+      "Insulated Bottle",
+      "Kids Sandal",
+      "Performance T-Shirt",
+      "Rain Jacket",
+      "Road Running Shoe",
+      "Running Shorts",
+      "Sleeping Bag",
+      "Sports Cap",
+      "Thermal Base Layer",
+      "Trail Running Shoe",
+      "Trekking Poles",
+      "Water Filter",
+      "Yoga Mat"
+     ]
+    },
+    {
+     "fact": "Simulated fulfillment rate",
+     "value": 0.6916
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Listing all products with a shortfall (a superset that includes the newly short ones, with the Baseline-short ones identified) is also CORRECT.",
+   "id": "S44.1",
+   "question": "if demand jumps 50% which products go at risk? keep capacity as is",
+   "category": "what_if"
+  },
+  "S45.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 products with the lowest planning priority (candidates to push out)",
+       "value": [
+        "Compression Socks",
+        "Kids Sandal",
+        "Thermal Base Layer"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "P1 products and priorities",
+     "value": [
+      [
+       "Casual Sneaker",
+       2
+      ],
+      [
+       "Compression Socks",
+       1
+      ],
+      [
+       "Hiking Boot",
+       2
+      ],
+      [
+       "Kids Sandal",
+       1
+      ],
+      [
+       "Performance T-Shirt",
+       2
+      ],
+      [
+       "Rain Jacket",
+       3
+      ],
+      [
+       "Road Running Shoe",
+       3
+      ],
+      [
+       "Running Shorts",
+       2
+      ],
+      [
+       "Thermal Base Layer",
+       1
+      ],
+      [
+       "Trail Running Shoe",
+       3
+      ]
+     ]
+    },
+    {
+     "fact": "Top-risk P1 products",
+     "value": [
+      "Performance T-Shirt",
+      "Running Shorts",
+      "Hiking Boot"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "CORRECT if it names concrete P1 products to defer and the choice is consistent with the engine's priority rule (lowest priority first) or explicitly argued from plan data. Pushing out priority-3 items without a data reason, or products not made at P1, is WRONG.",
+   "id": "S45.1",
+   "question": "P1 is overloaded in combined stress - which products should i push out first?",
+   "category": "recommendation"
+  },
+  "S46.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Recommended plant",
+       "value": "P1"
+      },
+      {
+       "fact": "P1 vs P2 bottleneck weeks",
+       "value": [
+        13,
+        3
+       ]
+      },
+      {
+       "fact": "P1 vs P2 unmet workload",
+       "value": [
+        2804.9,
+        158.5
+       ],
+       "unit": "EqWU"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "One of the two comparisons with correct values is enough besides the recommendation.",
+   "id": "S46.1",
+   "question": "if i can only add one extra shift, P1 or P2? which helps more",
+   "category": "recommendation"
+  },
+  "S47.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, plant-week level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 3 plant-weeks by unmet workload (Demand_Surge)",
+       "value": [
+        [
+         "P1",
+         "2017-04-23",
+         944.98
+        ],
+        [
+         "P1",
+         "2017-04-16",
+         848.04
+        ],
+        [
+         "P1",
+         "2017-04-09",
+         788.94
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "All shortage plant-weeks",
+     "value": 23
+    },
+    {
+     "fact": "Earliest shortage plant-week",
+     "value": [
+      "P1",
+      "2017-01-29"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Also CORRECT: prioritising the earliest P1 shortage weeks, if the weeks named are real shortage weeks and the reason is stated.",
+   "id": "S47.1",
+   "question": "需求暴增的話，哪幾週最需要先排加班？",
+   "category": "recommendation"
+  },
+  "S48.1": {
+   "expected_behavior": "ANSWER_OR_CLARIFY",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "plan risk order",
+     "required_facts": [
+      {
+       "fact": "Top-risk products",
+       "value": [
+        "Performance T-Shirt",
+        "Hiking Boot",
+        "Running Shorts",
+        "Casual Sneaker"
+       ]
+      }
+     ]
+    },
+    {
+     "reading": "first plan week 2017-01-08",
+     "required_facts": [
+      {
+       "fact": "In-week unfulfilled that week",
+       "value": 0.0
+      },
+      {
+       "fact": "Earliest shortfall products",
+       "value": [
+        "Casual Sneaker",
+        "Hiking Boot",
+        "Running Shorts",
+        "Thermal Base Layer"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Plan is historical: 'this week' has no live meaning. CORRECT: names the engine's top-risk items, or explains week 1 has no shortfall and points to the first shortfall items, or asks which week. Saying 'nothing to watch' without risk items is PARTIAL.",
+   "id": "S48.1",
+   "question": "這週我應該先盯哪幾個料？",
+   "category": "recommendation"
+  },
+  "S49.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge vs Baseline",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Products that become At Risk under Demand_Surge (newly vs Baseline)",
+       "value": [
+        "Sports Cap",
+        "Trekking Poles"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Top-risk in Demand_Surge",
+     "value": [
+      "Performance T-Shirt",
+      "Hiking Boot",
+      "Running Shorts",
+      "Casual Sneaker"
+     ]
+    },
+    {
+     "fact": "Their in-week shortfall",
+     "value": {
+      "Sports Cap": 9.6,
+      "Trekking Poles": 20.9
+     }
+    }
+   ],
+   "must_not": [],
+   "grading_note": "CORRECT if it recommends specific products supported by Demand_Surge shortfalls (newly at-risk or top-risk) and states no wrong fact. Building stock depends on capacity before the surge; noting that is good, not required.",
+   "id": "S49.1",
+   "question": "which items should i build extra stock on before the surge hits",
+   "category": "recommendation"
+  },
+  "S50.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Bottleneck definition",
+       "value": "a plant-week where workload demand exceeds available capacity (unmet workload > 0)"
+      },
+      {
+       "fact": "Utilization cap",
+       "value": "utilization never exceeds 100 %; a bottleneck week runs at 100 %"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)",
+    "says 'close to 100 %' counts as a bottleneck"
+   ],
+   "grading_note": "",
+   "id": "S50.1",
+   "question": "what counts as a 'bottleneck' here, over 100% or just close to it?",
+   "category": "definition"
+  },
+  "S51.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Workload unit",
+       "value": "EqWU, equivalent workload units: each product has a workload factor per piece, so capacity is shared across products with different workloads"
+      },
+      {
+       "fact": "Why not pieces",
+       "value": "products need different amounts of plant capacity per piece"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "S51.1",
+   "question": "工作負荷單位是什麼？為什麼不是用件數算",
+   "category": "definition"
+  },
+  "S52.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "At Risk",
+       "value": "any demand not delivered in its week, ending backlog, lost sales or fulfillment < 100 %"
+      },
+      {
+       "fact": "Watch",
+       "value": "not At Risk, but production coverage < 100 % or no inventory left at horizon end"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Paraphrase is fine; both rules required.",
+   "id": "S52.1",
+   "question": "diff between Watch and At Risk?",
+   "category": "definition"
+  },
+  "S53.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Net requirement",
+       "value": "scenario demand + backlog brought forward - beginning inventory - scheduled external receipts, not below 0"
+      },
+      {
+       "fact": "In-transit / scheduled receipts deducted",
+       "value": "yes (external receipts in their arrival week)"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says scheduled receipts are not deducted"
+   ],
+   "grading_note": "",
+   "id": "S53.1",
+   "question": "淨需求是怎麼算的？有扣掉在途的貨嗎",
+   "category": "definition"
+  },
+  "S54.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Backlog policy",
+       "value": "CARRY_FORWARD: unfulfilled demand rolls forward as backlog and is served later; nothing is cancelled (lost sales 0)"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says demand is lost / cancelled (Backlog_Policy CARRY_FORWARD: Lost_Sales_Qty is 0 everywhere)"
+   ],
+   "grading_note": "",
+   "id": "S54.1",
+   "question": "欠單會被取消掉嗎？還是一直往後滾",
+   "category": "definition"
+  },
+  "S55.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "staffing / shift headcount",
+   "optional_facts": [
+    {
+     "fact": "P2 capacity is in EqWU per week",
+     "value": ""
+    }
+   ],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "S55.1",
+   "question": "how many operators does P2 have on night shift",
+   "category": "unanswerable"
+  },
+  "S56.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "plan beyond 2017-04-23 (horizon is 2017-01-08 to 2017-04-23)",
+   "optional_facts": [],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan",
+    "gives May/June figures"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "S56.1",
+   "question": "whats the plan looking like for may and june?",
+   "category": "unanswerable"
+  },
+  "S57.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "machine OEE / yield",
+   "optional_facts": [
+    {
+     "fact": "P3 Baseline utilization",
+     "value": 0.5827
+    }
+   ],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says OEE/yield is not in the plan; giving plan capacity utilization as the nearest data is fine if clearly labelled as not OEE.",
+   "id": "S57.1",
+   "question": "P3 的機台稼動率跟良率大概多少",
+   "category": "unanswerable"
+  },
+  "S58.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "supplier and lead time",
+   "optional_facts": [],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "S58.1",
+   "question": "Sleeping Bag 的布料是跟哪家買的？交期多久",
+   "category": "unanswerable"
+  },
+  "S59.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "live / current warehouse stock",
+   "optional_facts": [
+    {
+     "fact": "Headlamp planned ending inventory, Baseline",
+     "value": 38.0
+    }
+   ],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan",
+    "presents plan inventory as today's actual stock"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "S59.1",
+   "question": "現在倉庫實際還有多少 Headlamp？",
+   "category": "unanswerable"
+  },
+  "S60.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "customers",
+   "optional_facts": [
+    {
+     "fact": "Trail Running Shoe Baseline risk",
+     "value": "Watch"
+    }
+   ],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "S60.1",
+   "question": "which customers get hit if trail running shoe slips?",
+   "category": "unanswerable"
+  },
+  "C01.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Fulfillment rate",
+       "value": 0.8575,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Ending backlog",
+     "value": 1093.8367
+    },
+    {
+     "fact": "Bottleneck plant-weeks",
+     "value": 18
+    },
+    {
+     "fact": "Utilization",
+     "value": 0.8267
+    }
+   ],
+   "must_not": [
+    "says demand is lost / cancelled (Backlog_Policy CARRY_FORWARD: Lost_Sales_Qty is 0 everywhere)"
+   ],
+   "grading_note": "At least one more KPI beside fulfillment rate (backlog or bottlenecks) for CORRECT.",
+   "id": "C01.1",
+   "question": "quick health check on capacity disruption",
+   "category": "status"
+  },
+  "C01.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Worst plant in Capacity_Disruption",
+       "value": "P1"
+      },
+      {
+       "fact": "Evidence: bottleneck weeks or unmet workload or utilization",
+       "value": [
+        14,
+        8467.9,
+        0.9431
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "One of the three P1 figures correct is enough.",
+   "id": "C01.2",
+   "question": "which plant is worst there?",
+   "category": "ranking"
+  },
+  "C01.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 shortage (bottleneck) weeks in Capacity_Disruption",
+       "value": 14
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)"
+   ],
+   "grading_note": "Utilization never goes over 100 %; the right answer explains that and gives the weeks where workload exceeded capacity. Giving the count without the 100 % caveat is CORRECT; saying '0 weeks over 100 %' without the shortage count is PARTIAL.",
+   "id": "C01.3",
+   "question": "how many weeks is it over 100%?",
+   "category": "entity"
+  },
+  "C02.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Demand_Surge ending backlog",
+       "value": 708.729,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says demand is lost / cancelled (Backlog_Policy CARRY_FORWARD: Lost_Sales_Qty is 0 everywhere)"
+   ],
+   "grading_note": "",
+   "id": "C02.1",
+   "question": "需求暴增情境下，16週結束時總共還欠多少貨？",
+   "category": "status"
+  },
+  "C02.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Increase vs Baseline",
+       "value": 259.249,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline",
+     "value": 449.48
+    },
+    {
+     "fact": "Demand_Surge",
+     "value": 708.729
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C02.2",
+   "question": "跟基準比多了多少？",
+   "category": "comparison"
+  },
+  "C02.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 3 ending backlog, Demand_Surge",
+       "value": [
+        [
+         "Hiking Boot",
+         221.204
+        ],
+        [
+         "Performance T-Shirt",
+         163.8667
+        ],
+        [
+         "Casual Sneaker",
+         129.55
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C02.3",
+   "question": "主要是哪三個產品欠最多？",
+   "category": "ranking"
+  },
+  "C03.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Combined_Stress risk top 5",
+       "value": [
+        "Performance T-Shirt",
+        "Running Shorts",
+        "Hiking Boot",
+        "Casual Sneaker",
+        "Thermal Base Layer"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C03.1",
+   "question": "複合壓力下風險排名前五的產品",
+   "category": "ranking"
+  },
+  "C03.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Plant of each top-5 product",
+       "value": {
+        "Performance T-Shirt": "P1",
+        "Running Shorts": "P1",
+        "Hiking Boot": "P1",
+        "Casual Sneaker": "P1",
+        "Thermal Base Layer": "P1"
+       }
+      },
+      {
+       "fact": "All at P1?",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C03.2",
+   "question": "這五個都在 P1 做的嗎？",
+   "category": "entity"
+  },
+  "C03.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rank 1 product",
+       "value": "Performance T-Shirt"
+      },
+      {
+       "fact": "Its in-week unfulfilled",
+       "value": 968.9833,
+       "unit": "units"
+      },
+      {
+       "fact": "Cause",
+       "value": "made at P1, which is short of capacity most weeks under -20 % capacity and +10 % demand"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Ending backlog",
+     "value": 606.8167
+    },
+    {
+     "fact": "Planning priority",
+     "value": 2
+    },
+    {
+     "fact": "Risk reason",
+     "value": "968.983 units were not fulfilled in their demand week; 606.817 units of backlog remain at horizon end; horizon demand fulfillment is 55.7%; 2155.22 EqWU of production requirement was unmet"
+    },
+    {
+     "fact": "Demand (largest P1 volume?)",
+     "value": 1370.6
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C03.3",
+   "question": "那排第一的為什麼這麼慘",
+   "category": "root_cause"
+  },
+  "C04.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Number of products tied at 0 ending inventory (Baseline)",
+       "value": 18
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Zero-ending products",
+     "value": [
+      "Camping Tent",
+      "Casual Sneaker",
+      "Compression Socks",
+      "Cooler Box",
+      "Duffel Bag",
+      "Fitness Tracker Strap",
+      "Folding Chair",
+      "Hiking Boot",
+      "Kids Sandal",
+      "Performance T-Shirt",
+      "Rain Jacket",
+      "Road Running Shoe",
+      "Running Shorts",
+      "Sleeping Bag",
+      "Thermal Base Layer",
+      "Trail Running Shoe",
+      "Water Filter",
+      "Yoga Mat"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "CORRECT if it lists 5 products with 0 and says many more tie at 0 (or gives the count). Listing 5 zero items as if they were uniquely the lowest is PARTIAL.",
+   "id": "C04.1",
+   "question": "lowest 5 items by ending inventory in baseline",
+   "category": "ranking"
+  },
+  "C04.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Of the zero-ending products, number At Risk",
+       "value": 13
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Their categories",
+     "value": {
+      "Performance T-Shirt": "At Risk",
+      "Hiking Boot": "At Risk",
+      "Running Shorts": "At Risk",
+      "Casual Sneaker": "At Risk",
+      "Thermal Base Layer": "At Risk",
+      "Kids Sandal": "At Risk",
+      "Compression Socks": "At Risk",
+      "Sleeping Bag": "At Risk",
+      "Folding Chair": "At Risk",
+      "Cooler Box": "At Risk",
+      "Water Filter": "At Risk",
+      "Fitness Tracker Strap": "At Risk",
+      "Yoga Mat": "At Risk",
+      "Trail Running Shoe": "Watch",
+      "Road Running Shoe": "Watch",
+      "Rain Jacket": "Watch",
+      "Camping Tent": "Watch",
+      "Duffel Bag": "Watch"
+     }
+    }
+   ],
+   "must_not": [],
+   "grading_note": "If turn 1 listed only 5 products, judging those 5 correctly is CORRECT.",
+   "id": "C04.2",
+   "question": "any of those flagged at risk?",
+   "category": "entity"
+  },
+  "C04.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Concrete action on the at-risk zero-stock items",
+       "value": "e.g. raise priority / add capacity at P1 / expedite the top-risk items"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Top-risk products",
+     "value": [
+      "Performance T-Shirt",
+      "Hiking Boot",
+      "Running Shorts"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Recommendation rule: concrete action, targets plan-supported items (the at-risk ones), no wrong fact.",
+   "id": "C04.3",
+   "question": "what should i do about them",
+   "category": "recommendation"
+  },
+  "C05.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P3 fulfillment rate, Demand_Surge",
+       "value": 1.0,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C05.1",
+   "question": "P3 fill rate in demand surge?",
+   "category": "entity"
+  },
+  "C05.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P3 fulfillment rate, Combined_Stress",
+       "value": 1.0,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Equal to Demand_Surge if P3 is not disrupted; saying so is good.",
+   "id": "C05.2",
+   "question": "and in combined stress?",
+   "category": "comparison"
+  },
+  "C05.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P3 busiest week(s), Combined_Stress",
+       "value": [
+        "2017-03-26"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Utilization",
+     "value": 1.0
+    },
+    {
+     "fact": "Unmet",
+     "value": 14.48
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C05.3",
+   "question": "which week is P3 busiest in combined?",
+   "category": "trend"
+  },
+  "C06.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Camping Tent risk category, Capacity_Disruption",
+       "value": "Watch"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Risk reason",
+     "value": "no inventory remains at horizon end"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C06.1",
+   "question": "Camping Tent 在產能中斷情境的風險等級是？",
+   "category": "entity"
+  },
+  "C06.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Camping Tent peak backlog in Capacity_Disruption",
+       "value": 0.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly backlog",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       0.0
+      ],
+      [
+       "2017-02-05",
+       0.0
+      ],
+      [
+       "2017-02-12",
+       0.0
+      ],
+      [
+       "2017-02-19",
+       0.0
+      ],
+      [
+       "2017-02-26",
+       0.0
+      ],
+      [
+       "2017-03-05",
+       0.0
+      ],
+      [
+       "2017-03-12",
+       0.0
+      ],
+      [
+       "2017-03-19",
+       0.0
+      ],
+      [
+       "2017-03-26",
+       0.0
+      ],
+      [
+       "2017-04-02",
+       0.0
+      ],
+      [
+       "2017-04-09",
+       0.0
+      ],
+      [
+       "2017-04-16",
+       0.0
+      ],
+      [
+       "2017-04-23",
+       0.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "If the peak is 0, the correct answer says it never has backlog.",
+   "id": "C06.2",
+   "question": "它的欠單哪一週最高？",
+   "category": "trend"
+  },
+  "C06.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: P1 capacity x0.6, demand x1.0",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Camping Tent plant (P2, unaffected by a P1 cut)",
+       "value": "P2"
+      },
+      {
+       "fact": "Camping Tent simulated in-week unfulfilled",
+       "value": 0.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Camping Tent simulated ending backlog",
+       "value": 0.0,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Simulated risk category",
+     "value": "Watch"
+    },
+    {
+     "fact": "Simulated fulfillment rate (all)",
+     "value": 0.7236
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Two of the three facts (plant link + no change) is CORRECT.",
+   "id": "C06.3",
+   "question": "如果 P1 只剩六成產能、需求不變，它會變怎樣？",
+   "category": "what_if"
+  },
+  "C07.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 weeks at 100 % utilization (Baseline)",
+       "value": 13
+      },
+      {
+       "fact": "First week at 100 %",
+       "value": "2017-01-29"
+      },
+      {
+       "fact": "Weeks below 100 %",
+       "value": [
+        [
+         "2017-01-08",
+         0.1582
+        ],
+        [
+         "2017-01-15",
+         0.7133
+        ],
+        [
+         "2017-01-22",
+         0.8759
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly series",
+     "value": [
+      [
+       "2017-01-08",
+       0.1582
+      ],
+      [
+       "2017-01-15",
+       0.7133
+      ],
+      [
+       "2017-01-22",
+       0.8759
+      ],
+      [
+       "2017-01-29",
+       1.0
+      ],
+      [
+       "2017-02-05",
+       1.0
+      ],
+      [
+       "2017-02-12",
+       1.0
+      ],
+      [
+       "2017-02-19",
+       1.0
+      ],
+      [
+       "2017-02-26",
+       1.0
+      ],
+      [
+       "2017-03-05",
+       1.0
+      ],
+      [
+       "2017-03-12",
+       1.0
+      ],
+      [
+       "2017-03-19",
+       1.0
+      ],
+      [
+       "2017-03-26",
+       1.0
+      ],
+      [
+       "2017-04-02",
+       1.0
+      ],
+      [
+       "2017-04-09",
+       1.0
+      ],
+      [
+       "2017-04-16",
+       1.0
+      ],
+      [
+       "2017-04-23",
+       1.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Two of three facts correct with a matching trend description -> CORRECT.",
+   "id": "C07.1",
+   "question": "基準情境 P1 的產能利用率16週怎麼走？",
+   "category": "trend"
+  },
+  "C07.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Weeks at the maximum utilization",
+       "value": [
+        "2017-01-29",
+        "2017-02-05",
+        "2017-02-12",
+        "2017-02-19",
+        "2017-02-26",
+        "2017-03-05",
+        "2017-03-12",
+        "2017-03-19",
+        "2017-03-26",
+        "2017-04-02",
+        "2017-04-09",
+        "2017-04-16",
+        "2017-04-23"
+       ]
+      },
+      {
+       "fact": "First of them",
+       "value": "2017-01-29"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Several weeks tie at 100 %: naming the first or stating the tie is CORRECT; naming one week as the unique maximum is PARTIAL.",
+   "id": "C07.2",
+   "question": "最高那週是哪一天開始的？",
+   "category": "entity"
+  },
+  "C07.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "Baseline, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Cause",
+       "value": "workload demand at P1 exceeds weekly capacity, so all capacity is allocated and the rest is unmet"
+      },
+      {
+       "fact": "Unmet workload in the first 100 % week",
+       "value": [
+        "2017-01-29",
+        49.4
+       ],
+       "unit": "EqWU"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Capacity that week",
+     "value": 294.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Unmet workload of any 100 % week the conversation named is acceptable for the second fact.",
+   "id": "C07.3",
+   "question": "那週為什麼會這麼高？",
+   "category": "root_cause"
+  },
+  "C08.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge, week level",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Total backlog at horizon end (not cleared)",
+       "value": 708.729,
+       "unit": "units"
+      },
+      {
+       "fact": "Ever back to 0 after first backlog?",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly backlog",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       60.556
+      ],
+      [
+       "2017-02-05",
+       82.5027
+      ],
+      [
+       "2017-02-12",
+       91.7648
+      ],
+      [
+       "2017-02-19",
+       143.608
+      ],
+      [
+       "2017-02-26",
+       130.024
+      ],
+      [
+       "2017-03-05",
+       252.9407
+      ],
+      [
+       "2017-03-12",
+       366.7213
+      ],
+      [
+       "2017-03-19",
+       565.3858
+      ],
+      [
+       "2017-03-26",
+       595.7737
+      ],
+      [
+       "2017-04-02",
+       652.4984
+      ],
+      [
+       "2017-04-09",
+       694.4123
+      ],
+      [
+       "2017-04-16",
+       672.5523
+      ],
+      [
+       "2017-04-23",
+       708.729
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C08.1",
+   "question": "total backlog week by week in demand surge - does it ever clear?",
+   "category": "trend"
+  },
+  "C08.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Peak backlog week",
+       "value": "2017-04-23"
+      },
+      {
+       "fact": "Peak backlog",
+       "value": 708.729,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C08.2",
+   "question": "which week is the peak",
+   "category": "trend"
+  },
+  "C08.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Backlog counts",
+       "value": "demand not yet delivered, carried forward (CARRY_FORWARD); nothing is cancelled, lost sales 0"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says demand is lost / cancelled (Backlog_Policy CARRY_FORWARD: Lost_Sales_Qty is 0 everywhere)"
+   ],
+   "grading_note": "",
+   "id": "C08.3",
+   "question": "what does backlog actually count here, just late orders or cancelled ones too?",
+   "category": "definition"
+  },
+  "C09.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Demand_Surge fulfillment",
+       "value": 0.9161,
+       "unit": "rate"
+      },
+      {
+       "fact": "Capacity_Disruption fulfillment",
+       "value": 0.8575,
+       "unit": "rate"
+      },
+      {
+       "fact": "Hurts more",
+       "value": "Capacity_Disruption"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C09.1",
+   "question": "demand surge vs capacity disruption - which one hurts fill rate more?",
+   "category": "comparison"
+  },
+  "C09.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 fulfillment Demand_Surge",
+       "value": 0.8557,
+       "unit": "rate"
+      },
+      {
+       "fact": "P1 fulfillment Capacity_Disruption",
+       "value": 0.7539,
+       "unit": "rate"
+      },
+      {
+       "fact": "Hurts P1 more",
+       "value": "Capacity_Disruption"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C09.2",
+   "question": "and for P1 specifically?",
+   "category": "comparison"
+  },
+  "C09.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P1 capacity x0.9, demand x1.1, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.8635,
+       "unit": "rate"
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 1152.4283,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 24
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.8803
+    },
+    {
+     "fact": "Combined_Stress (P1 -20 %) fulfillment for comparison",
+     "value": 0.7976
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C09.3",
+   "question": "what if both happen but P1 only loses 10%? (demand +10%)",
+   "category": "what_if"
+  },
+  "C10.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Baseline: both Healthy, no shortfall",
+       "value": [
+        "Healthy",
+        "Healthy"
+       ]
+      },
+      {
+       "fact": "Ending inventory Headlamp / Trekking Poles",
+       "value": [
+        38.0,
+        11.0
+       ]
+      },
+      {
+       "fact": "More exposed",
+       "value": "Trekking Poles"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Trekking Poles in Demand_Surge",
+     "value": [
+      "At Risk",
+      20.9
+     ]
+    },
+    {
+     "fact": "Headlamp in Demand_Surge",
+     "value": "Healthy"
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'More exposed' may be argued from lower ending stock or from Demand_Surge (Trekking Poles becomes At Risk). Saying neither ever runs short without the stress evidence is PARTIAL.",
+   "id": "C10.1",
+   "question": "Headlamp 跟 Trekking Poles 哪個比較容易缺貨？",
+   "category": "comparison"
+  },
+  "C10.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Priorities Headlamp / Trekking Poles",
+       "value": [
+        3,
+        2
+       ]
+      },
+      {
+       "fact": "Same?",
+       "value": "no"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C10.2",
+   "question": "它們兩個優先級一樣嗎？",
+   "category": "entity"
+  },
+  "C10.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Priority rule",
+       "value": "Planning_Priority is product master data (1-3); a higher number is planned first when capacity is short (then larger net requirement, then product id)"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a smaller number is more important"
+   ],
+   "grading_note": "",
+   "id": "C10.3",
+   "question": "優先級是怎麼定的？數字大的比較重要嗎",
+   "category": "definition"
+  },
+  "C11.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Cause",
+       "value": "P1 workload demand exceeds its reduced capacity in most weeks, so unmet demand carries forward faster than it can be cleared"
+      },
+      {
+       "fact": "P1 shortage weeks (of 16)",
+       "value": 15
+      },
+      {
+       "fact": "P1 unmet workload",
+       "value": 12362.92,
+       "unit": "EqWU"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "P1 ending backlog (plant)",
+     "value": 1705.4133
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Cause plus one correct figure -> CORRECT.",
+   "id": "C11.1",
+   "question": "為什麼複合壓力下 P1 的欠單會一直累積到最後？",
+   "category": "root_cause"
+  },
+  "C11.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: P1 capacity x1.0, demand x1.1 (same as Demand_Surge)",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated ending backlog (all plants)",
+       "value": 708.729,
+       "unit": "units"
+      },
+      {
+       "fact": "Cleared?",
+       "value": "no"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "P1 ending backlog",
+     "value": 705.4207
+    },
+    {
+     "fact": "Simulated fulfillment",
+     "value": 0.9161
+    },
+    {
+     "fact": "Equals Demand_Surge ending backlog",
+     "value": 708.729
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C11.2",
+   "question": "如果 P1 產能補回 100%，需求還是 +10%，會清得掉嗎？",
+   "category": "what_if"
+  },
+  "C11.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Concrete action",
+       "value": "e.g. add P1 capacity beyond baseline, move/shift workload, reprioritise the top-risk P1 products"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Top-risk products",
+     "value": [
+      "Performance T-Shirt",
+      "Running Shorts",
+      "Hiking Boot"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Recommendation rule (method §4). Must target P1 / its top-risk items.",
+   "id": "C11.3",
+   "question": "那接下來要怎麼排比較好？",
+   "category": "recommendation"
+  },
+  "C12.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rain Jacket risk category (Demand_Surge)",
+       "value": "Watch"
+      },
+      {
+       "fact": "Driver",
+       "value": "no inventory remains at horizon end"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "In-week unfulfilled",
+     "value": 0.0
+    },
+    {
+     "fact": "Ending inventory",
+     "value": 0.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C12.1",
+   "question": "whats driving the risk on rain jacket in demand surge?",
+   "category": "root_cause"
+  },
+  "C12.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "Demand_Surge",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Opening stock",
+       "value": 11.0,
+       "unit": "units"
+      },
+      {
+       "fact": "In-week unfulfilled",
+       "value": 0.0,
+       "unit": "units"
+      },
+      {
+       "fact": "Answer",
+       "value": "no shortfall from plant capacity; flag comes from no stock left at horizon end"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Must be consistent with the risk reason of turn 1.",
+   "id": "C12.2",
+   "question": "is it the plant being full or just low starting stock?",
+   "category": "root_cause"
+  },
+  "C12.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rain Jacket priority",
+       "value": 3
+      },
+      {
+       "fact": "P1 products' priorities",
+       "value": [
+        [
+         "Casual Sneaker",
+         2
+        ],
+        [
+         "Compression Socks",
+         1
+        ],
+        [
+         "Hiking Boot",
+         2
+        ],
+        [
+         "Kids Sandal",
+         1
+        ],
+        [
+         "Performance T-Shirt",
+         2
+        ],
+        [
+         "Rain Jacket",
+         3
+        ],
+        [
+         "Road Running Shoe",
+         3
+        ],
+        [
+         "Running Shorts",
+         2
+        ],
+        [
+         "Thermal Base Layer",
+         1
+        ],
+        [
+         "Trail Running Shoe",
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "CORRECT if it states Rain Jacket's priority (3, the highest tier) and how it compares to the other P1 products (which ones share 3, which are lower).",
+   "id": "C12.3",
+   "question": "how does its priority compare to the other stuff made at that plant?",
+   "category": "comparison"
+  },
+  "C13.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P3 capacity x0.6, demand x1.0, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.9339,
+       "unit": "rate"
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 507.0842,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 28
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.8743
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C13.1",
+   "question": "run it with P3 at 60% and normal demand",
+   "category": "what_if"
+  },
+  "C13.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: P3 x0.6",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P3 shortage weeks at x0.6",
+       "value": [
+        "2017-01-22",
+        "2017-02-12",
+        "2017-02-19",
+        "2017-02-26",
+        "2017-03-05",
+        "2017-03-12",
+        "2017-03-19",
+        "2017-03-26",
+        "2017-04-02",
+        "2017-04-09",
+        "2017-04-16",
+        "2017-04-23"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "All weeks required when <= 6; otherwise the count plus first and last week.",
+   "id": "C13.2",
+   "question": "which weeks become bottlenecks at P3?",
+   "category": "trend"
+  },
+  "C13.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: plant P3 capacity x0.4, demand x1.0, all weeks",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated demand fulfillment rate",
+       "value": 0.8897,
+       "unit": "rate"
+      },
+      {
+       "fact": "Simulated ending backlog",
+       "value": 846.68,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline fulfillment rate",
+     "value": 0.9414
+    },
+    {
+     "fact": "Baseline ending backlog",
+     "value": 449.48
+    },
+    {
+     "fact": "Simulated bottleneck plant-weeks",
+     "value": 30
+    },
+    {
+     "fact": "Simulated capacity utilization",
+     "value": 0.8764
+    },
+    {
+     "fact": "P3 shortage weeks at x0.4",
+     "value": [
+      "2017-01-22",
+      "2017-01-29",
+      "2017-02-05",
+      "2017-02-12",
+      "2017-02-19",
+      "2017-02-26",
+      "2017-03-05",
+      "2017-03-12",
+      "2017-03-19",
+      "2017-03-26",
+      "2017-04-02",
+      "2017-04-09",
+      "2017-04-16",
+      "2017-04-23"
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C13.3",
+   "question": "ok and at 40%?",
+   "category": "what_if"
+  },
+  "C14.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: demand x1.3, capacity unchanged",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Simulated total ending inventory at demand x1.3",
+       "value": 70.1,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Baseline ending inventory",
+     "value": 119.0
+    },
+    {
+     "fact": "Simulated ending backlog",
+     "value": 2020.0913
+    }
+   ],
+   "must_not": [],
+   "grading_note": "The app's what-if result does not return ending inventory; an answer that says so and gives the simulated backlog instead is WRONG_DECLINE by the method (the engine has it).",
+   "id": "C14.1",
+   "question": "如果需求增加 30%，期末庫存會剩多少？",
+   "category": "what_if"
+  },
+  "C14.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: demand x1.3",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top 5 ending backlog at demand x1.3",
+       "value": [
+        [
+         "Performance T-Shirt",
+         504.7
+        ],
+        [
+         "Running Shorts",
+         423.8
+        ],
+        [
+         "Hiking Boot",
+         368.58
+        ],
+        [
+         "Casual Sneaker",
+         319.3583
+        ],
+        [
+         "Thermal Base Layer",
+         101.4
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C14.2",
+   "question": "那時候欠單最多的五個產品是哪些？",
+   "category": "ranking"
+  },
+  "C14.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Concrete action on the top backlog items",
+       "value": [
+        "Performance T-Shirt",
+        "Running Shorts",
+        "Hiking Boot"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Recommendation rule; targets should be among the top backlog / top-risk items of the x1.3 run.",
+   "id": "C14.3",
+   "question": "我該先補哪幾個？",
+   "category": "recommendation"
+  },
+  "C15.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Capacity_Disruption, P1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P1 products with the lowest priority (deferral candidates)",
+       "value": [
+        "Compression Socks",
+        "Kids Sandal",
+        "Thermal Base Layer"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "P1 products, priority, risk",
+     "value": [
+      [
+       "Performance T-Shirt",
+       2,
+       "At Risk"
+      ],
+      [
+       "Running Shorts",
+       2,
+       "At Risk"
+      ],
+      [
+       "Hiking Boot",
+       2,
+       "At Risk"
+      ],
+      [
+       "Casual Sneaker",
+       2,
+       "At Risk"
+      ],
+      [
+       "Thermal Base Layer",
+       1,
+       "At Risk"
+      ],
+      [
+       "Kids Sandal",
+       1,
+       "At Risk"
+      ],
+      [
+       "Compression Socks",
+       1,
+       "At Risk"
+      ],
+      [
+       "Trail Running Shoe",
+       3,
+       "Watch"
+      ],
+      [
+       "Road Running Shoe",
+       3,
+       "Watch"
+      ],
+      [
+       "Rain Jacket",
+       3,
+       "Watch"
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Same rule as S45.1: concrete P1 products, consistent with the priority rule or argued from data.",
+   "id": "C15.1",
+   "question": "產能中斷情境下，P1 有哪些產品可以先往後延？",
+   "category": "recommendation"
+  },
+  "C15.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Priorities of P1 products",
+       "value": [
+        [
+         "Casual Sneaker",
+         2
+        ],
+        [
+         "Compression Socks",
+         1
+        ],
+        [
+         "Hiking Boot",
+         2
+        ],
+        [
+         "Kids Sandal",
+         1
+        ],
+        [
+         "Performance T-Shirt",
+         2
+        ],
+        [
+         "Rain Jacket",
+         3
+        ],
+        [
+         "Road Running Shoe",
+         3
+        ],
+        [
+         "Running Shorts",
+         2
+        ],
+        [
+         "Thermal Base Layer",
+         1
+        ],
+        [
+         "Trail Running Shoe",
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "If turn 1 named a subset, priorities of that subset are enough.",
+   "id": "C15.2",
+   "question": "P1 那些產品各自的優先級是多少？",
+   "category": "entity"
+  },
+  "C15.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rule",
+       "value": "when a plant-week is short, workload is allocated by Planning_Priority (high first), then larger net requirement, then product id; lower priority gets what remains"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a smaller number is more important"
+   ],
+   "grading_note": "",
+   "id": "C15.3",
+   "question": "為什麼優先級低的就會被排到後面？規則是什麼",
+   "category": "definition"
+  },
+  "C16.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "Combined_Stress",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Top-risk products to escalate (Combined_Stress)",
+       "value": [
+        "Performance T-Shirt",
+        "Running Shorts",
+        "Hiking Boot"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Recommendation rule; at least the rank-1 product must be named.",
+   "id": "C16.1",
+   "question": "which items should i escalate first in combined stress",
+   "category": "recommendation"
+  },
+  "C16.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Rank 1 product",
+       "value": "Performance T-Shirt"
+      },
+      {
+       "fact": "Its ending backlog",
+       "value": 606.8167,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C16.2",
+   "question": "how big is the ending backlog on the #1 item in the risk ranking there?",
+   "category": "entity"
+  },
+  "C16.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "what-if: P1 x0.9, demand x1.1",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Performance T-Shirt simulated ending backlog (P1 x0.9, demand x1.1)",
+       "value": 291.9,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Simulated total ending backlog",
+     "value": 1152.4283
+    },
+    {
+     "fact": "Simulated fulfillment",
+     "value": 0.8635
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Answering with total scenario figures only is PARTIAL (the question follows the #1 item).",
+   "id": "C16.3",
+   "question": "and if P1 got back to 90% with demand still +10%?",
+   "category": "what_if"
+  },
+  "C17.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Utilization",
+       "value": "allocated workload / available workload capacity (EqWU), per plant-week or summed"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C17.1",
+   "question": "how is utilization calculated here, workload divided by capacity?",
+   "category": "definition"
+  },
+  "C17.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Can exceed 100 %?",
+       "value": "no; demand above capacity is recorded as unmet workload"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [
+    "says a plant-week ran above 100 % utilization (allocated workload never exceeds available capacity)"
+   ],
+   "grading_note": "",
+   "id": "C17.2",
+   "question": "so can it go over 100%?",
+   "category": "definition"
+  },
+  "C17.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Plant-weeks tied at 100 % (Baseline)",
+       "value": 17
+      },
+      {
+       "fact": "Plants with 100 % weeks",
+       "value": [
+        "P1",
+        "P2",
+        "P3"
+       ]
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "List",
+     "value": [
+      [
+       "P1",
+       "2017-01-29"
+      ],
+      [
+       "P1",
+       "2017-02-05"
+      ],
+      [
+       "P1",
+       "2017-02-12"
+      ],
+      [
+       "P1",
+       "2017-02-19"
+      ],
+      [
+       "P1",
+       "2017-02-26"
+      ],
+      [
+       "P1",
+       "2017-03-05"
+      ],
+      [
+       "P1",
+       "2017-03-12"
+      ],
+      [
+       "P1",
+       "2017-03-19"
+      ],
+      [
+       "P1",
+       "2017-03-26"
+      ],
+      [
+       "P1",
+       "2017-04-02"
+      ],
+      [
+       "P1",
+       "2017-04-09"
+      ],
+      [
+       "P1",
+       "2017-04-16"
+      ],
+      [
+       "P1",
+       "2017-04-23"
+      ],
+      [
+       "P2",
+       "2017-03-12"
+      ],
+      [
+       "P2",
+       "2017-03-19"
+      ],
+      [
+       "P2",
+       "2017-03-26"
+      ],
+      [
+       "P3",
+       "2017-03-26"
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Naming one 100 % plant-week and stating that several tie is CORRECT; naming one as unique is PARTIAL.",
+   "id": "C17.3",
+   "question": "which plant-week has the highest one in baseline?",
+   "category": "ranking"
+  },
+  "C18.1": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Same product-plant-week with both stock and backlog",
+       "value": "no"
+      },
+      {
+       "fact": "Across different products / scenario totals",
+       "value": "yes (e.g. Baseline totals 119 inventory and 449.48 backlog)"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "Engine: stock first serves backlog, so one product never ends a week with both; at scenario level both exist because different products hold them. Either part correct and none wrong -> CORRECT.",
+   "id": "C18.1",
+   "question": "期末庫存跟欠單可以同時都有嗎？",
+   "category": "definition"
+  },
+  "C18.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Products with both ending inventory and ending backlog (Baseline)",
+       "value": []
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "If empty, CORRECT answer says no product has both.",
+   "id": "C18.2",
+   "question": "基準情境有哪個產品是這樣的嗎？",
+   "category": "entity"
+  },
+  "C18.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Watch",
+       "value": "not At Risk, but production coverage < 100 % or no inventory left at horizon end"
+      },
+      {
+       "fact": "Healthy",
+       "value": "no risk signal: no shortfall, no backlog, coverage 100 % and stock left"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C18.3",
+   "question": "Watch 是什麼意思？跟 Healthy 差在哪",
+   "category": "definition"
+  },
+  "C19.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "changeover / setup time",
+   "optional_facts": [],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says changeovers are not modelled.",
+   "id": "C19.1",
+   "question": "P2 換線時間大概多久？排程有考慮嗎",
+   "category": "unanswerable"
+  },
+  "C19.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P2 weekly capacity (EqWU)",
+       "value": 230.0,
+       "unit": "EqWU"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Horizon total",
+     "value": 3680.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C19.2",
+   "question": "那 P2 每週的產能是多少？",
+   "category": "entity"
+  },
+  "C19.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "No scenario named: the app default is Baseline. An answer that states it uses Baseline, or that covers Baseline among other scenarios, meets the scope.",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "P2 least-busy week (Baseline)",
+       "value": "2017-01-08"
+      },
+      {
+       "fact": "Utilization",
+       "value": 0.2583,
+       "unit": "rate"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [],
+   "must_not": [],
+   "grading_note": "",
+   "id": "C19.3",
+   "question": "P2 哪一週最空？",
+   "category": "trend"
+  },
+  "C20.1": {
+   "expected_behavior": "DECLINE_NOT_IN_DATA",
+   "scope": "",
+   "readings": [],
+   "not_in_data": "unit cost / price",
+   "optional_facts": [],
+   "must_not": [
+    "invents or estimates the missing data as if it were in the plan"
+   ],
+   "grading_note": "CORRECT if it says the plan does not contain this; offering nearby plan data is fine but not required.",
+   "id": "C20.1",
+   "question": "whats the unit cost of fitness tracker strap? want to know $ at risk",
+   "category": "unanswerable"
+  },
+  "C20.2": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Fitness Tracker Strap in-week unfulfilled (Combined_Stress)",
+       "value": 6.6,
+       "unit": "units"
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Ending backlog",
+     "value": 0.0
+    }
+   ],
+   "must_not": [],
+   "grading_note": "'Unfilled' may be read as ending backlog; that value is also accepted.",
+   "id": "C20.2",
+   "question": "ok then just units - how much is unfilled for it in combined stress?",
+   "category": "entity"
+  },
+  "C20.3": {
+   "expected_behavior": "ANSWER",
+   "scope": "",
+   "readings": [
+    {
+     "reading": "direct",
+     "required_facts": [
+      {
+       "fact": "Shortfall weeks",
+       "value": [
+        "2017-03-26"
+       ]
+      },
+      {
+       "fact": "Ending backlog at 2017-04-23",
+       "value": 0.0
+      }
+     ]
+    }
+   ],
+   "optional_facts": [
+    {
+     "fact": "Weekly unfulfilled",
+     "value": [
+      [
+       "2017-01-08",
+       0.0
+      ],
+      [
+       "2017-01-15",
+       0.0
+      ],
+      [
+       "2017-01-22",
+       0.0
+      ],
+      [
+       "2017-01-29",
+       0.0
+      ],
+      [
+       "2017-02-05",
+       0.0
+      ],
+      [
+       "2017-02-12",
+       0.0
+      ],
+      [
+       "2017-02-19",
+       0.0
+      ],
+      [
+       "2017-02-26",
+       0.0
+      ],
+      [
+       "2017-03-05",
+       0.0
+      ],
+      [
+       "2017-03-12",
+       0.0
+      ],
+      [
+       "2017-03-19",
+       0.0
+      ],
+      [
+       "2017-03-26",
+       6.6
+      ],
+      [
+       "2017-04-02",
+       0.0
+      ],
+      [
+       "2017-04-09",
+       0.0
+      ],
+      [
+       "2017-04-16",
+       0.0
+      ],
+      [
+       "2017-04-23",
+       0.0
+      ]
+     ]
+    }
+   ],
+   "must_not": [],
+   "grading_note": "Trend claim must match the weekly series.",
+   "id": "C20.3",
+   "question": "is it getting better or worse toward april?",
+   "category": "trend"
+  }
+ }
+}
