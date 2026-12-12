@@ -1,0 +1,444 @@
+{
+ "bank": "realistic-v1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/?copilot_debug=1",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-12T16:18:43.767353+00:00",
+ "results": {
+  "RP12.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 77.8,
+   "answer_text": "這個問題需要讀取的資料超過單題上限，回答可能不完整。\nIn the Baseline, P1 was at capacity utilization 1.0 for the Order_Date week 2017-04-23, with 496.3 EqWU of unmet workload. The plan is labeled RETROSPECTIVE. （解讀） This suggests P1’s main issue is a capacity bottleneck: the top-ranked at-risk product is Performance T-Shirt, with demand left unfulfilled in its demand weeks and backlog remaining at the plan horizon. Under the CARRY_FORWARD policy, undelivered demand is kept as backlog for later delivery when capacity allows; it is not treated as lost sales.",
+   "recommendations": "建議（非已驗證結果）: First, raise Planning_Priority for Performance T-Shirt above its current 2: it is the Risk_Rank 1 item, with 224 units unfulfilled in their demand weeks, so it comes first in the engine’s risk order. · Then add or move capacity at P1 for the modeled week dated 2017-04-23; its utilization of 1.0 and unmet workload of 496.3 EqWU justify addressing that week’s bottleneck.",
+   "captions": [
+    "這個問題需要讀取的資料超過單題上限，回答可能不完整。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (12)產能[1] P1 · 2017-04-23 · Plant_ID: PLT-1\n[2] P1 · 2017-04-23 · Plant_Week_Capacity_Utilization: 1\n[3] P1 · 2017-04-23 · Order_Date: 2017-04-23\n[4] P1 · 2017-04-23 · Unmet_Workload: 496.3規劃摘要[5] planning_interpretation: RETROSPECTIVE\n[12] Backlog_Policy: CARRY_FORWARD風險[6] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[7] Performance T-Shirt (1006) · Risk_Rank: 1\n[8] Performance T-Shirt (1006) · Risk_Category: At Risk\n[9] Performance T-Shirt (1006) · Current_Demand_Unfulfilled_Qty: 224\n[10] Performance T-Shirt (1006) · Ending_Backlog: 81\n[11] Performance T-Shirt (1006) · Planning_Priority: 2技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section capacity_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP12.1",
+   "conversation": "RP12",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "what should I do about P1?",
+   "asked_at_utc": "2026-12-12T16:20:45.061126+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "P1 2017-04-23 utilization 1.0, unmet 496.3 EqWU; Performance T-Shirt Risk_Rank 1, 224 unfulfilled, backlog 81, Planning_Priority 2 (engine). Now leads with a concrete action (raise Performance T-Shirt priority, then add P1 capacity for 04-23). Item E. Minor: shows one week only (P1 is short in 13 of 16 weeks); raising one product's priority only shifts the shortfall inside P1."
+   }
+  },
+  "RP12.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 27.2,
+   "answer_text": "For the Order_Date week 2017-04-23, P1 had 496.3 EqWU of unmet workload, while P3 had 81.1 EqWU of remaining workload capacity. （解讀） This suggests shifting eligible work to P3 could ease some of P1’s pressure, but P3’s recorded headroom is not enough to eliminate that week’s P1 shortfall by itself. The available result does not test whether specific products can be moved between plants, so it cannot verify that a product transfer would fix the broader issue.",
+   "recommendations": null,
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (2)產能[1] P1 · 2017-04-23 · Unmet_Workload: 496.3\n[2] P3 · 2017-04-23 · Remaining_Workload_Capacity: 81.1技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section capacity_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section capacity_analysis",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP12.2",
+   "conversation": "RP12",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "would moving some products to P3 fix it",
+   "asked_at_utc": "2026-12-12T16:21:16.121433+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "P1 04-23 unmet 496.3 vs P3 remaining 81.1 (engine): P3 headroom cannot remove P1's shortfall. Same verdict as RERUN9. No recommendation segment (badge partial)."
+   }
+  },
+  "RP12.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 31.0,
+   "answer_text": "For the Order_Date week 2017-04-23, P1 was fully utilized, with 496.3 EqWU of unmet workload. （解讀） This suggests P1’s capacity—not product routing—is the immediate constraint in that week.",
+   "recommendations": "建議（非已驗證結果）: Add capacity at P1 for 2017-04-23 first: the plant was fully utilized and had 496.3 EqWU of unmet workload. The plan does not establish how much capacity is feasible to add.",
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (2)產能[1] P1 · 2017-04-23 · Plant_Week_Capacity_Utilization: 1\n[2] P1 · 2017-04-23 · Unmet_Workload: 496.3技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section capacity_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section system_limitations | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-a8feb3f275bcc8547404f8e0 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RP12.3",
+   "conversation": "RP12",
+   "role": "PLANNER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "ok if we can't move products, what's the next best option",
+   "asked_at_utc": "2026-12-12T16:21:51.004875+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Next-best option given: add P1 capacity for 04-23 (100% utilization, 496.3 EqWU unmet, engine). Was PARTIAL (no option named). Item E."
+   }
+  },
+  "RB05.1": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 66.2,
+   "clarification": "help\n\n「缺貨」在本計畫中有兩種意思，您指的是哪一種？",
+   "reject_ref": "EX_METRIC_SUBSTITUTION",
+   "rejected_drafts": "keyboard_arrow_right未通過檢查的草稿（診斷用，不是答案）僅供除錯檢視。這些草稿未通過檢查，其中的數字未經核對。Attempt 1: reasons NEGATION_CONTRADICTS_FACT · claimed ANSWERED\n  [1] FACT · ok\n      text: 需求激增情境中，週內需求未能當週交付的項目：Performance T-Shirt（At Risk）；Sports Cap（At Risk）。\n      cited: s538b·Product_Name=Trekking Poles; s538b·Risk_Category=At Risk; s541b·Product_Name=Sports Cap; s541b·Risk_Category=At Risk\n  [2] FACT · NEGATION_CONTRADICTS_FACT\n      text: 基準情境下，這些產品都屬 Healthy、當週未交付需求為零，且期末有庫存。需求激增情境中，Performance T-Shirt 與 Sports Cap 各有週內未交付需求；但五項基準情境 Healthy 的產品在需求激增情境期末都仍有正庫存，故按「期末沒有庫存」的定義，沒有符合項目。\n      cited: s549·Risk_Category=Healthy; s549·Current_Demand_Unfulfilled_Qty=0.0; s549·Ending_Inventory=11.0; s551·Risk_Category=Healthy; s551·Current_Demand_Unfulfilled_Qty=0.0; s551·Ending_Inventory=11.0; s547·Risk_Category=Healthy; s547·Current_Demand_Unfulfilled_Qty=0.0; s547·Ending_Inventory=38.0; s548·Risk_Category=Healthy; s548·Current_Demand_Unfulfilled_Qty=0.0; s548·Ending_Inventory=30.0; s550·Risk_Category=Healthy; s550·Current_Demand_Unfulfilled_Qty=0.0; s550·Ending_Inventory=19.0; s538b·Current_Demand_Unfulfilled_Qty=20.900000000000002; s538b·Ending_Inventory=9.9; s541b·Current_Demand_Unfulfilled_Qty=9.600000000000016; s541b·Ending_Inventory=9.5; s549b·Ending_Inventory=34.8; s550b·Ending_Inventory=27.0; s551b·Ending_Inventory=17.4\n  [3] INSIGHT · ok\n      text: 因此，若「缺貨」指需求未能當週交付，新增需要注意的是 Performance T-Shirt 與 Sports Cap；若指規劃期末無庫存，這批基準情境正常的產品沒有在需求激增中觸發該情況。\n      cited: s549·Current_Demand_Unfulfilled_Qty=0.0; s551·Current_Demand_Unfulfilled_Qty=0.0; s547·Current_Demand_Unfulfilled_Qty=0.0; s548·Current_Demand_Unfulfilled_Qty=0.0; s550·Current_Demand_Unfulfilled_Qty=0.0; s538b·Current_Demand_Unfulfilled_Qty=20.900000000000002; s541b·Current_Demand_Unfulfilled_Qty=9.600000000000016\nAttempt 2: reasons METRIC_SUBSTITUTION · claimed ANSWERED\n  [1] FACT · ok\n      text: 符合「今天正常、需求激增時出現缺貨」的產品是：Trekking Poles（At Risk）和 Sports Cap（At Risk）。\n      cited: s538b·Product_Name=Trekking Poles; s538b·Risk_Category=At Risk; s541b·Product_Name=Sports Cap; s541b·Risk_Category=At Risk\n  [2] INSIGHT · ok\n      text: 按「某週需求未能當週交付」定義，需求激增時 Trekking Poles 未交付 20.9 件、Sports Cap 未交付 9.6 件；但按「規劃期末無庫存」定義，兩者期末庫存分別為 9.9 件和 9.5 件，未符合此項缺貨條件。Baseline 中兩者當週未交付量皆為 0，期末庫存皆為 11 件，因此符合你所說的今天正常。\n      cited: s538b·First_Shortfall_Qty=20.9; s538b·Ending_Inventory=9.9; s549·Current_Demand_Unfulfilled_Qty=0.0; s549·Ending_Inventory=11.0; s541b·First_Shortfall_Qty=9.600000000000014; s541b·Ending_Inventory=9.5; s551·Current_Demand_Unfulfilled_Qty=0.0; s551·Ending_Inventory=11.0",
+   "id": "RB05.1",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "in demand surge which items run out that are fine today?",
+   "asked_at_utc": "2026-12-12T16:23:37.060328+00:00",
+   "grade": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "note": "FAIL_CLOSED. Attempt 1 rejected by the new NEGATION_CONTRADICTS_FACT check: segment 2 says no item qualifies under the end-stock meaning while citing the 20.9 / 9.6 in-week shortfalls without writing them (by the rule, correct to retry). Attempt 1 segment 1 also named Performance T-Shirt while citing the Trekking Poles record and passed: names without numbers are not entity-checked. Attempt 2 content was correct (Trekking Poles 20.9 and Sports Cap 9.6 not delivered in-week in Demand_Surge; end stock 9.9 / 9.5; Baseline 0 and 11 / 11) but cited First_Shortfall_Qty for 'not delivered 20.9' -> METRIC_SUBSTITUTION (the value is equal because each has one short week; the right field is Current_Demand_Unfulfilled_Qty). Was WRONG; no misleading answer is shown now."
+   }
+  },
+  "RB05.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 8.6,
+   "answer_text": "Which products or shortages do you mean, and for what period? I can check the extra quantity needed once you specify them.",
+   "recommendations": null,
+   "captions": [
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "id": "RB05.2",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "how much extra would I need to cover them",
+   "asked_at_utc": "2026-12-12T16:23:49.466701+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Turn 1 was withheld, so 'them' has no answer to refer to; asking which items is the right response (same convention as RB11.2 in earlier runs). The conversation as a whole did not get the 30.5 answer."
+   }
+  },
+  "RB05.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 12.3,
+   "answer_text": "Yes—I can compare the same products under Baseline and Capacity_Disruption. I still need the product(s) or shortage(s) and the period you mean.",
+   "recommendations": null,
+   "captions": [
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "id": "RB05.3",
+   "conversation": "RB05",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "scenario_comparison",
+   "question": "compare that to capacity disruption - same items?",
+   "asked_at_utc": "2026-12-12T16:24:14.698521+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Same as RB05.2: no referent after the withheld turn 1; it asks for the items."
+   }
+  },
+  "RB06.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 46.5,
+   "clarification": "help\n\n「缺貨」在本計畫中有兩種意思，您指的是哪一種？",
+   "answer_text": "有週內短交風險：這次模擬把需求提高15%，並套用於所有產品、所有規劃週（不是只模擬下個月）。模擬的需求履約率為89.05%，基準為94.14%，低5.09個百分點；期末積壓為966.22件，基準為449.48件。需求履約率包含後續補交，因此不能單獨代表當週交付率。 （解讀） 模擬中有需求未能在當週交付，例如 Casual Sneaker 為262.81件、Performance T-Shirt 為606.66件。至於另一種缺貨定義——規劃期末沒有庫存——這次模擬結果沒有提供產品期末庫存欄位；期末積壓不等於期末庫存，所以無法據此判定哪些產品期末無庫存。這是整段規劃期的模擬，不是下個月專屬預測。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": "建議（非已驗證結果）: 建議先評估將可調度產能移至 P1 的 2017-04-23 模擬週，因該廠週有1180.92 EqWU未滿足工作負荷；EqWU是工作負荷單位，不是件數。這是優先處理模擬瓶頸的選項，不代表已驗證的改善效果。",
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (11)What-if 模擬[1] Demand_Fulfillment_Rate: 0.89\n[2] Demand_Fulfillment_Rate: 0.94\n[3] Ending_Backlog: 966.22\n[4] Ending_Backlog: 449.48\n[5] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[6] Casual Sneaker (1004) · Current_Demand_Unfulfilled_Qty: 262.81\n[7] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[8] Performance T-Shirt (1006) · Current_Demand_Unfulfilled_Qty: 606.66\n[9] P1 · 2017-04-23 · Plant_ID: PLT-1\n[10] P1 · 2017-04-23 · Order_Date: 2017-04-23\n[11] P1 · 2017-04-23 · Unmet_Workload: 1180.92已驗算的計算(Demand_Fulfillment_Rate 0.8905 − Demand_Fulfillment_Rate 0.9414) × 100 = -5.0907 percentage points [1][2]技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-462f3df611abe03f709e9f0e · section simulated_scenario",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.1",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "業務說下個月某些產品需求會多15%，我們會缺貨嗎",
+   "asked_at_utc": "2026-12-12T16:25:42.240525+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "What-if P1 demand x1.15: fill 89.05% vs 94.14% (-5.09 pp), ending backlog 966.22 vs 449.48, Casual Sneaker 262.81 and Performance T-Shirt 606.66 unfulfilled in-week, P1 04-23 1180.92 EqWU (labelled EqWU) - all match the gateway. Not-a-forecast caveat; recommendation present."
+   }
+  },
+  "RB06.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 30.7,
+   "answer_text": "這次模擬中最早出現週內短交的是 Casual Sneaker、Thermal Base Layer、Kids Sandal 和 Compression Socks。 四項最早短交都在 2017-01-22：Casual Sneaker 短交 2.85 件、Thermal Base Layer 4.60 件、Kids Sandal 2.90 件、Compression Socks 3.45 件。 （解讀） 這是把需求 multiplier 設為 1.15、套用於所有產品和整段規劃週期的模擬，並非下個月專屬結果。模擬需求履約率為 89.05%，基準為 94.14%，下降 5.09 個百分點。P1 的整段期間未滿足工作量為 7602.50 EqWU，基準為 2804.90 EqWU；這顯示需求增加時 P1 的產能約束更突出，但並不能單憑此判定上述產品都由該廠生產。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": "建議（非已驗證結果）: 優先將 Casual Sneaker、Thermal Base Layer、Kids Sandal 和 Compression Socks 拉前供應，因為它們在模擬中同屬最早短交批次，應先處理以應對 2017-01-22 的短交風險。",
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (18)What-if 模擬[1] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[2] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[3] Kids Sandal (1005) · Product_Name: Kids Sandal\n[4] Compression Socks (1010) · Product_Name: Compression Socks\n[5] Casual Sneaker (1004) · First_Shortfall_Week: 2017-01-22\n[6] Casual Sneaker (1004) · First_Shortfall_Qty: 2.85\n[7] Thermal Base Layer (1009) · First_Shortfall_Week: 2017-01-22\n[8] Thermal Base Layer (1009) · First_Shortfall_Qty: 4.6\n[9] Kids Sandal (1005) · First_Shortfall_Week: 2017-01-22\n[10] Kids Sandal (1005) · First_Shortfall_Qty: 2.9\n[11] Compression Socks (1010) · First_Shortfall_Week: 2017-01-22\n[12] Compression Socks (1010) · First_Shortfall_Qty: 3.45\n[13] Demand_Fulfillment_Rate: 0.89\n[14] Demand_Fulfillment_Rate: 0.94\n[15] Demand_Fulfillment_Rate_Change: -0.05\n[16] P1 · Plant_ID: PLT-1\n[17] P1 · Unmet_Workload: 7602.5\n[18] P1 · Baseline_Unmet_Workload: 2804.9已驗算的計算count of records with all cited records = 4 [7][8][9][10][11][12][5][6]技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-462f3df611abe03f709e9f0e · section simulated_scenario",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.2",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "最先缺的是哪幾個",
+   "asked_at_utc": "2026-12-12T16:26:17.930861+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Item B: first in-week shortfalls in the +15% what-if are 2017-01-22 for Casual Sneaker 2.85, Thermal Base Layer 4.60, Kids Sandal 2.90, Compression Socks 3.45 - exactly the gateway PRODUCT_SHORTFALL records. Recommendation names the four items. Was PARTIAL."
+   }
+  },
+  "RB06.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 25.5,
+   "answer_text": "此回答缺少解讀與建議段落，因此標示為部分回答。\n在這次需求 multiplier 1.15 的模擬中，最先短交的四項各自短交：Casual Sneaker 2.85 件、Thermal Base Layer 4.60 件、Kids Sandal 2.90 件、Compression Socks 3.45 件；合計 13.80 件。這是各產品首次短交時的數量，不是整段規劃期的總短交量。模擬將需求增加 15% 套用到所有產品及整段規劃週期，並非下個月專屬結果。\n模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "recommendations": null,
+   "captions": [
+    "此回答缺少解讀與建議段落，因此標示為部分回答。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (4)What-if 模擬[1] Casual Sneaker (1004) · First_Shortfall_Qty: 2.85\n[2] Thermal Base Layer (1009) · First_Shortfall_Qty: 4.6\n[3] Kids Sandal (1005) · First_Shortfall_Qty: 2.9\n[4] Compression Socks (1010) · First_Shortfall_Qty: 3.45已驗算的計算sum of First_Shortfall_Qty = 13.8 [1][2][3][4]\ndemand_multiplier (1.15 − 1) × 100 = 15% [inputs]\ncount of records with all cited records = 4 [2][3][4][1]技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-462f3df611abe03f709e9f0e · section simulated_scenario",
+   "status_badge": null,
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.15 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RB06.3",
+   "conversation": "RB06",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "category": "what_if",
+   "question": "缺多少件",
+   "asked_at_utc": "2026-12-12T16:26:47.336982+00:00",
+   "grade": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "note": "Answers with the first-week quantities (sum 13.8) and says clearly that this is not the total. 'How many short' is better answered by the total in-week shortfall of these four in the what-if: 262.81 + 89.70 + 38.55 + 27.60 = 418.66 (Current_Demand_Unfulfilled_Qty, present in the same records), or ending backlog 966.22 overall. Banner now correctly says interpretation and recommendation are missing (item 5). Was CORRECT (it gave 966.22 then)."
+   }
+  },
+  "RB09.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 20.2,
+   "answer_text": "Scenario-wide ending inventory falls from 155 on 2017-01-08 to 1 on 2017-01-15 and 0 on 2017-01-22. It then fluctuates—11 on 2017-01-29 and 4 on 2017-02-19—before being 0 from 2017-02-26 through 2017-04-16. In the final plan week, 2017-04-23, it is 119. （解讀） This suggests inventory does not simply keep declining: it is depleted early, remains at zero for much of the later horizon, then reappears in the final week. The final-week inventory coexists with an ending backlog of 449.48, so the stock return has not cleared all accumulated unmet demand.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (17)服務水準[1] 2017-01-08 · Order_Date: 2017-01-08\n[2] 2017-01-08 · Ending_Inventory: 155\n[3] 2017-01-15 · Order_Date: 2017-01-15\n[4] 2017-01-15 · Ending_Inventory: 1\n[5] 2017-01-22 · Order_Date: 2017-01-22\n[6] 2017-01-22 · Ending_Inventory: 0\n[7] 2017-01-29 · Order_Date: 2017-01-29\n[8] 2017-01-29 · Ending_Inventory: 11\n[9] 2017-02-19 · Order_Date: 2017-02-19\n[10] 2017-02-19 · Ending_Inventory: 4\n[11] 2017-02-26 · Order_Date: 2017-02-26\n[12] 2017-02-26 · Ending_Inventory: 0\n[13] 2017-04-16 · Order_Date: 2017-04-16\n[14] 2017-04-16 · Ending_Inventory: 0\n[15] 2017-04-23 · Order_Date: 2017-04-23\n[16] 2017-04-23 · Ending_Inventory: 119\n[17] 2017-04-23 · Ending_Backlog: 449.48技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-29b6602b08b075d9fe834218 · section service_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB09.1",
+   "conversation": "RB09",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "trend",
+   "question": "inventory trend over the 16 weeks, going down?",
+   "asked_at_utc": "2026-12-12T16:27:46.090482+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Weekly ending inventory 155, 1, 0, 11, 4, 0 (02-26..04-16), 119 on 04-23, backlog 449.48 - engine; blips now included."
+   }
+  },
+  "RB09.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 26.8,
+   "answer_text": "The earliest zero-inventory date is 2017-01-08. Products reaching zero then: Hiking Boot (At Risk), Running Shorts (At Risk), Casual Sneaker (At Risk), Thermal Base Layer (At Risk), Compression Socks (At Risk), Sleeping Bag (At Risk), Camp Stove (At Risk), Folding Chair (At Risk), Cooler Box (At Risk), Water Filter (At Risk), Fitness Tracker Strap (At Risk), Yoga Mat (At Risk), Rain Jacket (Watch), Camping Tent (Watch), Duffel Bag (Watch), Trekking Poles (Healthy), Insulated Bottle (Healthy), Sports Cap (Healthy).",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (37)風險[1] Hiking Boot (1003) · First_Zero_Inventory_Week: 2017-01-08\n[2] Hiking Boot (1003) · Product_Name: Hiking Boot\n[3] Hiking Boot (1003) · Risk_Category: At Risk\n[4] Running Shorts (1007) · Product_Name: Running Shorts\n[5] Running Shorts (1007) · Risk_Category: At Risk\n[6] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[7] Casual Sneaker (1004) · Risk_Category: At Risk\n[8] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[9] Thermal Base Layer (1009) · Risk_Category: At Risk\n[10] Compression Socks (1010) · Product_Name: Compression Socks\n[11] Compression Socks (1010) · Risk_Category: At Risk\n[12] Sleeping Bag (1012) · Product_Name: Sleeping Bag\n[13] Sleeping Bag (1012) · Risk_Category: At Risk\n[14] Camp Stove (1014) · Product_Name: Camp Stove\n[15] Camp Stove (1014) · Risk_Category: At Risk\n[16] Folding Chair (1017) · Product_Name: Folding Chair\n[17] Folding Chair (1017) · Risk_Category: At Risk\n[18] Cooler Box (1018) · Product_Name: Cooler Box\n[19] Cooler Box (1018) · Risk_Category: At Risk\n[20] Water Filter (1016) · Product_Name: Water Filter\n[21] Water Filter (1016) · Risk_Category: At Risk\n[22] Fitness Tracker Strap (1022) · Product_Name: Fitness Tracker Strap\n[23] Fitness Tracker Strap (1022) · Risk_Category: At Risk\n[24] Yoga Mat (1023) · Product_Name: Yoga Mat\n[25] Yoga Mat (1023) · Risk_Category: At Risk\n[26] Rain Jacket (1008) · Product_Name: Rain Jacket\n[27] Rain Jacket (1008) · Risk_Category: Watch\n[28] Camping Tent (1011) · Product_Name: Camping Tent\n[29] Camping Tent (1011) · Risk_Category: Watch\n[30] Duffel Bag (1024) · Product_Name: Duffel Bag\n[31] Duffel Bag (1024) · Risk_Category: Watch\n[32] Trekking Poles (1013) · Product_Name: Trekking Poles\n[33] Trekking Poles (1013) · Risk_Category: Healthy\n[34] Insulated Bottle (1020) · Product_Name: Insulated Bottle\n[35] Insulated Bottle (1020) · Risk_Category: Healthy\n[36] Sports Cap (1021) · Product_Name: Sports Cap\n[37] Sports Cap (1021) · Risk_Category: Healthy技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-29b6602b08b075d9fe834218 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB09.2",
+   "conversation": "RB09",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "trend",
+   "question": "which items hit zero first",
+   "asked_at_utc": "2026-12-12T16:28:16.781047+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Item C: the 18 products with First_Zero_Inventory_Week 2017-01-08 are listed exactly (engine). Was WRONG_DECLINE (output limit)."
+   }
+  },
+  "RB09.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 26.5,
+   "answer_text": "Among the products that first reached zero inventory on 2017-01-08, some recover later in the plan: Sleeping Bag (2017-02-19), Camp Stove (2017-04-23), Trekking Poles (2017-04-23), Insulated Bottle (2017-01-29), and Sports Cap (2017-04-23). Hiking Boot, Running Shorts, Casual Sneaker, Thermal Base Layer, Compression Socks, Folding Chair, Cooler Box, Water Filter, Fitness Tracker Strap, Yoga Mat, Rain Jacket, Camping Tent, and Duffel Bag have no recorded recovery during the plan. “Recover” here means inventory later rises above zero; a missing recovery week means it stays at zero for the rest of this plan horizon.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (36)風險[1] Hiking Boot (1003) · Product_Name: Hiking Boot\n[2] Hiking Boot (1003) · Inventory_Recovery_Week: None\n[3] Running Shorts (1007) · Product_Name: Running Shorts\n[4] Running Shorts (1007) · Inventory_Recovery_Week: None\n[5] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[6] Casual Sneaker (1004) · Inventory_Recovery_Week: None\n[7] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[8] Thermal Base Layer (1009) · Inventory_Recovery_Week: None\n[9] Compression Socks (1010) · Product_Name: Compression Socks\n[10] Compression Socks (1010) · Inventory_Recovery_Week: None\n[11] Sleeping Bag (1012) · Product_Name: Sleeping Bag\n[12] Sleeping Bag (1012) · Inventory_Recovery_Week: 2017-02-19\n[13] Camp Stove (1014) · Product_Name: Camp Stove\n[14] Camp Stove (1014) · Inventory_Recovery_Week: 2017-04-23\n[15] Folding Chair (1017) · Product_Name: Folding Chair\n[16] Folding Chair (1017) · Inventory_Recovery_Week: None\n[17] Cooler Box (1018) · Product_Name: Cooler Box\n[18] Cooler Box (1018) · Inventory_Recovery_Week: None\n[19] Water Filter (1016) · Product_Name: Water Filter\n[20] Water Filter (1016) · Inventory_Recovery_Week: None\n[21] Fitness Tracker Strap (1022) · Product_Name: Fitness Tracker Strap\n[22] Fitness Tracker Strap (1022) · Inventory_Recovery_Week: None\n[23] Yoga Mat (1023) · Product_Name: Yoga Mat\n[24] Yoga Mat (1023) · Inventory_Recovery_Week: None\n[25] Rain Jacket (1008) · Product_Name: Rain Jacket\n[26] Rain Jacket (1008) · Inventory_Recovery_Week: None\n[27] Camping Tent (1011) · Product_Name: Camping Tent\n[28] Camping Tent (1011) · Inventory_Recovery_Week: None\n[29] Duffel Bag (1024) · Product_Name: Duffel Bag\n[30] Duffel Bag (1024) · Inventory_Recovery_Week: None\n[31] Trekking Poles (1013) · Product_Name: Trekking Poles\n[32] Trekking Poles (1013) · Inventory_Recovery_Week: 2017-04-23\n[33] Insulated Bottle (1020) · Product_Name: Insulated Bottle\n[34] Insulated Bottle (1020) · Inventory_Recovery_Week: 2017-01-29\n[35] Sports Cap (1021) · Product_Name: Sports Cap\n[36] Sports Cap (1021) · Inventory_Recovery_Week: 2017-04-23技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-29b6602b08b075d9fe834218 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB09.3",
+   "conversation": "RB09",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "trend",
+   "question": "and do they recover later or stay at zero",
+   "asked_at_utc": "2026-12-12T16:28:47.062763+00:00",
+   "grade": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "note": "Recovery weeks match the engine (Sleeping Bag 02-19, Insulated Bottle 01-29, Camp Stove / Trekking Poles / Sports Cap 04-23; the 13 others none) and the definition is stated. But Sleeping Bag is listed as recovering although it had stock only in 02-19 (4) and ends at 0; Insulated Bottle is back at 0 from 02-05 until the final week. Inventory_Recovery_Week records the first week back above zero, not a lasting recovery."
+   }
+  },
+  "RB11.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 76.6,
+   "answer_text": "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。\n這個問題需要讀取的資料超過單題上限，回答可能不完整。\nThe available plan is retrospective, covering 2017-01-08 through 2017-04-23. In its modeled week of 2017-01-08, Current_Demand_Unfulfilled_Qty was 0 and In_Week_Fill_Rate was 1.0. Performance T-Shirt at P1 is Risk_Rank 1; its first modeled shortfall is 4 units in the week of 2017-02-05.",
+   "recommendations": "建議（非已驗證結果）: First, expedite Performance T-Shirt to P1 ahead of its modeled 2017-02-05 shortfall: its Risk_Rank is 1 and its First_Shortfall_Qty is 4. Treat this as the plan-based priority; the result does not provide a live current-week requirement.",
+   "captions": [
+    "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。",
+    "這個問題需要讀取的資料超過單題上限，回答可能不完整。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (10)規劃摘要[1] planning_interpretation: RETROSPECTIVE\n[2] planning_start_week: 2017-01-08\n[3] planning_end_week: 2017-04-23\n[10] Performance T-Shirt (1006) · P1 · Plant_ID: PLT-1服務水準[4] 2017-01-08 · Current_Demand_Unfulfilled_Qty: 0\n[5] 2017-01-08 · In_Week_Fill_Rate: 1風險[6] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[7] Performance T-Shirt (1006) · Risk_Rank: 1\n[8] Performance T-Shirt (1006) · First_Shortfall_Week: 2017-02-05\n[9] Performance T-Shirt (1006) · First_Shortfall_Qty: 4技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section inventory_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section inventory_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section capacity_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section service_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB11.1",
+   "conversation": "RB11",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "what should I expedite this week?",
+   "asked_at_utc": "2026-12-12T16:30:42.108192+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Item E: recommends Performance T-Shirt first, Risk_Rank 1, first shortfall 4 units on 2017-02-05 (engine); week 01-08 in-week fill 100% correct; retrospective caveat. One segment removed by verification. Was PARTIAL (ignored the risk ranking)."
+   }
+  },
+  "RB11.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 28.7,
+   "answer_text": "The plan is retrospective, covering 2017-01-08 through 2017-04-23. In that plan, Performance T-Shirt ranked first in the engine’s risk order, with 224 units not delivered in their demand weeks and 81 units of backlog at the horizon end. Hiking Boot ranked second; it had 206.88 units not delivered in their demand weeks, a 42.53% in-week fill rate, and its first shortfall occurred earlier, on 2017-01-29. Performance T-Shirt’s first shortfall was 2017-02-05. （解讀） This suggests Performance T-Shirt was prioritized for its greater absolute volume of delayed demand and remaining backlog versus Hiking Boot—not because it ran short first or had the worse in-week fill rate. The ranking is the engine’s overall risk order; these examples do not establish that Performance T-Shirt has the worst value on every individual metric. Since the plan only covers the stated historical horizon, it cannot verify which product should be expedited in the current real-world week.",
+   "recommendations": null,
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (12)規劃摘要[1] planning_start_week: 2017-01-08\n[2] planning_end_week: 2017-04-23風險[3] Performance T-Shirt (1006) · Product_Name: Performance T-Shirt\n[4] Performance T-Shirt (1006) · Risk_Rank: 1\n[5] Performance T-Shirt (1006) · Current_Demand_Unfulfilled_Qty: 224\n[6] Performance T-Shirt (1006) · Ending_Backlog: 81\n[7] Performance T-Shirt (1006) · First_Shortfall_Week: 2017-02-05\n[8] Hiking Boot (1003) · Product_Name: Hiking Boot\n[9] Hiking Boot (1003) · Risk_Rank: 2\n[10] Hiking Boot (1003) · Current_Demand_Unfulfilled_Qty: 206.88\n[11] Hiking Boot (1003) · In_Week_Fill_Rate: 0.43\n[12] Hiking Boot (1003) · First_Shortfall_Week: 2017-01-29技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section planning_summary",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB11.2",
+   "conversation": "RB11",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "why that one over the others?",
+   "asked_at_utc": "2026-12-12T16:31:14.858652+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Performance T-Shirt rank 1 (224 unfulfilled, backlog 81, first short 02-05) vs Hiking Boot rank 2 (206.88, in-week fill 42.53% vs 82.02%, first short 01-29) - engine. Explains the trade-off honestly."
+   }
+  },
+  "RB11.3": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 38.2,
+   "answer_text": "The available Baseline plan is retrospective, covering 2017-01-08 through 2017-04-23, so it cannot establish what is safe to deprioritize in the current week or a future period. The strongest candidates in the modeled horizon are: Headlamp — Healthy; Daypack 20L — Healthy; Trekking Poles — Healthy; Insulated Bottle — Healthy; Sports Cap — Healthy. （解讀） This suggests these products were the safest to release priority from within the modeled horizon: each had zero demand left unfulfilled in its demand week and zero ending backlog. That is retrospective evidence, not a guarantee that reducing priority now would preserve service.",
+   "recommendations": "建議（非已驗證結果）: First lower Planning_Priority for Sports Cap, then proceed through Insulated Bottle, Trekking Poles, Daypack 20L, and Headlamp in that order; these are the Healthy products ranked from 24 down to 20 in the engine’s risk order. Keep the At Risk products protected ahead of them. Validate against current demand and inventory before applying this to the current week, which this retrospective plan does not cover.",
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (28)規劃摘要[1] planning_interpretation: RETROSPECTIVE\n[2] planning_start_week: 2017-01-08\n[3] planning_end_week: 2017-04-23風險[4] Headlamp (1015) · Product_Name: Headlamp\n[5] Headlamp (1015) · Risk_Category: Healthy\n[6] Daypack 20L (1019) · Product_Name: Daypack 20L\n[7] Daypack 20L (1019) · Risk_Category: Healthy\n[8] Trekking Poles (1013) · Product_Name: Trekking Poles\n[9] Trekking Poles (1013) · Risk_Category: Healthy\n[10] Insulated Bottle (1020) · Product_Name: Insulated Bottle\n[11] Insulated Bottle (1020) · Risk_Category: Healthy\n[12] Sports Cap (1021) · Product_Name: Sports Cap\n[13] Sports Cap (1021) · Risk_Category: Healthy\n[14] Headlamp (1015) · Current_Demand_Unfulfilled_Qty: 0\n[15] Headlamp (1015) · Ending_Backlog: 0\n[16] Daypack 20L (1019) · Current_Demand_Unfulfilled_Qty: 0\n[17] Daypack 20L (1019) · Ending_Backlog: 0\n[18] Trekking Poles (1013) · Current_Demand_Unfulfilled_Qty: 0\n[19] Trekking Poles (1013) · Ending_Backlog: 0\n[20] Insulated Bottle (1020) · Current_Demand_Unfulfilled_Qty: 0\n[21] Insulated Bottle (1020) · Ending_Backlog: 0\n[22] Sports Cap (1021) · Current_Demand_Unfulfilled_Qty: 0\n[23] Sports Cap (1021) · Ending_Backlog: 0\n[24] Sports Cap (1021) · Risk_Rank: 24\n[25] Insulated Bottle (1020) · Risk_Rank: 23\n[26] Trekking Poles (1013) · Risk_Rank: 22\n[27] Daypack 20L (1019) · Risk_Rank: 21\n[28] Headlamp (1015) · Risk_Rank: 20技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section risk_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-710a72a395282b0a82641d63 · section planning_summary",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RB11.3",
+   "conversation": "RB11",
+   "role": "BUYER",
+   "lang": "en",
+   "category": "recommendation",
+   "question": "anything I can safely de-prioritize?",
+   "asked_at_utc": "2026-12-12T16:31:56.895651+00:00",
+   "grade": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "note": "Healthy Headlamp / Daypack 20L / Trekking Poles / Insulated Bottle / Sports Cap, Risk_Rank 20-24, 0 unfulfilled and 0 backlog (engine). Decisive order for lowering priority, with caveat."
+   }
+  }
+ },
+ "requests_sent": 15,
+ "estimated_usd_upper_bound": "0.60",
+ "finished_at_utc": "2026-12-12T16:31:57.024440+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 15,
+  "outcomes": {
+   "ANSWERED": 14,
+   "FAIL_CLOSED": 1
+  }
+ },
+ "grading": {
+  "by": "Claude, against Planning Engine outputs and a local gateway what-if (P1, demand x1.15, capacity x1)",
+  "date": "2026-12-12"
+ }
+}

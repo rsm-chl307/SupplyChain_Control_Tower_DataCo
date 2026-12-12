@@ -364,3 +364,56 @@ US$0.24. Evidence: `../evidence/COPILOT_REALISTIC_EVAL_RERUN2_CHAT.json`, with g
   value above 0 of a shortfall field (undelivered, backlog, unmet, lost sales), unless that value is written in
   the segment.
 
+
+## Re-run of RP12, RB05, RB06, RB09 and RB11 after items 1–5 (2026-12-12)
+
+**Setup.**
+
+- Demo `32da9b3`: negation check, what-if product shortfalls, product timeline, decisive recommendations,
+  partial-note fix.
+- Debug mode, 15 turns, upper bound US$0.60. Run authorized by the Owner after the Reboot.
+- Evidence: `../evidence/COPILOT_REALISTIC_EVAL_RERUN3_ITEMS15.json`, with grades.
+- Numbers were checked against the engine and against a local gateway what-if (P1, demand ×1.15, capacity ×1).
+
+**Outcome.**
+
+- Outcomes: 14 ANSWERED, 1 FAIL_CLOSED.
+- Grades: 12 CORRECT (previously 9 of these 15), 2 PARTIAL, 1 WRONG_DECLINE, 0 WRONG.
+- Wrong-number turns: 0.
+- **Estimated bank total: 85/90 (94.4%)**, previously 82/90. Run-to-run noise is about ±5 turns.
+
+| Turn | Before → now | Cause |
+|---|---|---|
+| RB06.2 | PARTIAL → CORRECT | Item B. First what-if shortfalls on 2017-01-22: Casual Sneaker 2.85, Thermal 4.60, Kids Sandal 2.90, Compression Socks 3.45. |
+| RB09.2 | WRONG_DECLINE → CORRECT | Item C. All 18 products with first zero stock on 2017-01-08. |
+| RB11.1 | PARTIAL → CORRECT | Item E. Expedite Performance T-Shirt first: risk rank 1, first shortfall 4 units on 2017-02-05. |
+| RP12.3 | PARTIAL → CORRECT | Item E. Names a next-best option: add P1 capacity for 2017-04-23. |
+| RB05.1 | WRONG → WRONG_DECLINE | See below. No misleading answer is shown now. |
+| RB06.3 | CORRECT → PARTIAL | Gives the first-week quantities (13.8 in total) and says so. The better answer is their total in-week shortfall: 418.66. |
+| RB09.3 | PARTIAL (same) | Recovery weeks are right. Sleeping Bag is called recovered although it had stock only in one week and ends at 0. |
+
+RB05.2 and RB05.3 ask which items the user means, because turn 1 was withheld. They are graded CORRECT under
+the earlier convention (RB11.2), but the conversation as a whole did not give the 30.5 answer.
+
+The partial note (item 5) now names what is missing. RB06.3 shows "missing interpretation and recommendation",
+and both were missing.
+
+**RB05.1, cause.**
+
+- **Attempt 1** was refused by the new negation check. The segment said that no item qualifies under the
+  end-stock meaning. It cited the 20.9 and 9.6 in-week shortfalls but did not write them. The refusal follows
+  the rule.
+- In the same draft, a segment named Performance T-Shirt while citing the Trekking Poles record, and it passed.
+  The entity check binds numbers only, so a segment that names products without numbers is not checked.
+- **Attempt 2** had correct content: Trekking Poles 20.9 and Sports Cap 9.6 not delivered in-week. It cited
+  `First_Shortfall_Qty` instead of `Current_Demand_Unfulfilled_Qty` for "not delivered", so it was refused as
+  METRIC_SUBSTITUTION. The two values are equal here only because each product has a single short week.
+
+**Proposed next fixes (need Owner approval).**
+
+1. **Name binding.** Refuse a segment that names a product when the segment cites only other products'
+   records. This was found in RB05.1 attempt 1.
+2. **Field guidance.** In the data map, say that the total shortfall is `Current_Demand_Unfulfilled_Qty`, and
+   that `First_Shortfall_Qty` is only the first short week. This affects RB05.1 attempt 2 and RB06.3.
+3. **Lasting recovery.** Add a field, or a data-map note, that tells a lasting recovery apart from a one-week
+   blip. For example, the item ends the horizon at 0 even though it has a recovery week (RB09.3).
