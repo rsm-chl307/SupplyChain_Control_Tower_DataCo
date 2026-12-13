@@ -1,6 +1,8 @@
 # Copilot overall accuracy evaluation: method (pre-registered)
 
-Status: **frozen 2026-12-12** (freeze commit: the commit that adds this file). This document, the question bank and the answer key are frozen
+Status: **frozen 2026-12-12; run and graded 2026-12-13. Results: [COPILOT_OVERALL_EVAL_REPORT.md](COPILOT_OVERALL_EVAL_REPORT.md)** (this line is the only post-run edit).
+
+Freeze status: **frozen 2026-12-12** (freeze commit: the commit that adds this file). This document, the question bank and the answer key are frozen
 (commit and SHA-256 recorded below) **before** the live run. Nothing in them changes after the run starts.
 
 ## 1. Purpose and why a new bank

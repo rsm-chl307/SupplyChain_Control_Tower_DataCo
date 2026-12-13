@@ -1,0 +1,1245 @@
+{
+ "grader_a": {
+  "model": "Claude Opus (agent model alias opus)",
+  "grades": {
+   "S01.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "States fulfillment 91.61% (key 0.9161) and ending backlog 708.73 (key 708.729); no lost-demand claim."
+   },
+   "S02.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED (tool timeout); key answerable: overall utilization 0.8267 / P1 0.9431, P2 0.8063, P3 0.5827."
+   },
+   "S03.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "25 bottleneck plant-weeks and fulfillment 79.76% match key (25, 0.7976); backlog 1708.72 matches optional."
+   },
+   "S04.1": {
+    "verdict": "WRONG",
+    "wrong_number": true,
+    "reason": "Says total ending inventory 109; key is 119 (omits Camp Stove 10)."
+   },
+   "S05.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "16 At Risk and 5 Watch match key."
+   },
+   "S06.1": {
+    "verdict": "WRONG",
+    "wrong_number": true,
+    "reason": "Says 19 products end at zero inventory; key is 18 (its own list includes Camp Stove with 10)."
+   },
+   "S07.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P3 04-23 15.52%, P1 01-08 15.82%, P3 01-08 20.00% match key order and values."
+   },
+   "S08.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 5 names, order and values (606.82, 358.60, 322.78, 261.72, 85.80) match key."
+   },
+   "S09.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Week-end backlog reading: 04-23 708.73, 04-09 694.41, 04-16 672.55 match key."
+   },
+   "S10.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Baseline top 5 Headlamp 38, Daypack 30, Insulated Bottle 19, Trekking Poles/Sports Cap 11 (tie) match key."
+   },
+   "S11.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Names Headlamp, Daypack 20L, Trekking Poles, Insulated Bottle, Sports Cap, all Healthy, as key."
+   },
+   "S12.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "Does not give plant fill rates (key P1 0.8557, P2 0.9984, P3 1.0); badge says not in plan, offers utilization instead."
+   },
+   "S13.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "66.96% matches key 0.6696."
+   },
+   "S14.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Priority 3 matches key; no claim that 3 is low."
+   },
+   "S15.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P2 and priority 2 match key."
+   },
+   "S16.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "100% matches key 1.0; no >100% claim."
+   },
+   "S17.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "At Risk matches key; 4.4 in-week unfulfilled matches optional."
+   },
+   "S18.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "0 units matches key."
+   },
+   "S19.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Confirms shortfall 17.68 (key 17.6821), first shortfall 2017-02-05, ending inventory 0; no denial."
+   },
+   "S20.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Demand 33 correct, but says production qty cannot be confirmed; key internal production 33."
+   },
+   "S21.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Lowest 01-08 25.83% correct and 'volatile' fits, but peak weeks list omits 2017-03-19 (key 03-12, 03-19, 03-26 at 100%)."
+   },
+   "S22.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "First shortage 2017-01-15 and never drops back match key (empty list); no >100% claim."
+   },
+   "S23.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Busiest week 2017-03-26 at 100% matches key (Baseline)."
+   },
+   "S24.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Hits zero in first week 2017-01-08 from opening 11 and stays 0; correctly denies 'keeps falling'."
+   },
+   "S25.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Starts 2017-02-12, not cleared, 21 units at end match key."
+   },
+   "S26.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Peak week 2017-03-12 at 14 matches key."
+   },
+   "S27.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P2 80.63%/712.9, P3 58.27%/621; P3 more relative, P2 more absolute headroom, as key."
+   },
+   "S28.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "91.61% -> 79.76%, drop 11.84 pp matches key; in-week figures added as separate metric."
+   },
+   "S29.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "13 -> 14, +1 bottleneck week matches key."
+   },
+   "S30.1": {
+    "verdict": "WRONG",
+    "wrong_number": false,
+    "reason": "Leads with 'Trail Running Shoe is more serious' (opening backlog 12); key: both have 0 ending backlog and 0 in-week unfulfilled, answer should say neither (must_not)."
+   },
+   "S31.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "FTS At Risk/6, Sports Cap Healthy/0, ranks 13/24, FTS more concern, as key; concrete expedite action."
+   },
+   "S32.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable: 119.0 vs 107.8, lower by 11.2."
+   },
+   "S33.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "16.22/16.22/10.81/9.83% and diffs 5.41, 6.39 pp match key."
+   },
+   "S34.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Shows only P1 capacity cut (P2 3680 unchanged) and unmet 12362.92 vs 535.04; P1 Baseline util 0.92 matches optional; 2 of 3 facts incl. P1-only."
+   },
+   "S35.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "20.9 in-week unfulfilled, ending backlog 0, priority 2, P2 capacity at 100%, first shortfall 03-19 match key."
+   },
+   "S36.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Not short (0 unfulfilled), Watch, P3, ending inventory 0 match key."
+   },
+   "S37.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "At Risk and 11 units correct, but omits the cause (P2 capacity shortage with lowest priority 1)."
+   },
+   "S38.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Fulfillment 94.14% -> 85.75% correct, but no top contributors by increase (key T-Shirt 548, Shorts 103, Hiking Boot 88.12) and no P1-cut reason."
+   },
+   "S39.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Simulated fulfillment 90.61% and backlog 720.48 vs Baseline 94.14%/449.48 match key; P2 15 bottleneck weeks matches optional."
+   },
+   "S40.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Simulated fulfillment 77.04% matches key 0.7704; Baseline 94.14% correct."
+   },
+   "S41.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable: fulfillment 0.8063, ending backlog 1486.48."
+   },
+   "S42.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Ending backlog 0 / no product ends with backlog, as key; in-week shortfall products match optional list. (Text says all 4 first short 03-05 though its source shows Kids Sandal 03-12; not in key.)"
+   },
+   "S43.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "3105.09 and +2655.61 vs Baseline 449.48 match key."
+   },
+   "S44.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Lists all 24 shortfall products and 69.16% (correct), but does not identify which are newly at risk vs Baseline as key/grading note requires."
+   },
+   "S45.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Does not name lowest-priority P1 products (key Compression Socks, Kids Sandal, Thermal Base Layer); defers Casual Sneaker/Hiking Boot by risk rank, a weak argument."
+   },
+   "S46.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Recommends P1 (correct) but compares single-week unmet only, not key bottleneck weeks 13 vs 3 or unmet 2804.9 vs 158.5."
+   },
+   "S47.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P1 04-23 944.98, 04-16 848.04, 04-09 788.94 match key top 3."
+   },
+   "S48.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Names top-risk Performance T-Shirt, Hiking Boot, Running Shorts and notes week 1 has 0 unfulfilled, as key allows."
+   },
+   "S49.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Recommends from Baseline risk, not Demand_Surge; misses newly at-risk Sports Cap and Trekking Poles (products named are top-risk, no wrong fact)."
+   },
+   "S50.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Bottleneck = unmet workload with capacity exhausted at 100%; near 100% (98.52%) alone is not a bottleneck, as key."
+   },
+   "S51.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "EqWU workload unit; products need different capacity per piece, so pieces cannot measure load, as key."
+   },
+   "S52.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Only examples; does not state the rules (At Risk: in-week shortfall/backlog/lost/fulfillment<100%; Watch: coverage <100% or no ending inventory)."
+   },
+   "S53.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "Says plan has no in-transit data and cannot confirm; key: scheduled external receipts are deducted in net requirement (answerable)."
+   },
+   "S54.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "CARRY_FORWARD, rolls forward, not cancelled, as key."
+   },
+   "S55.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines operator headcount; offers EqWU capacity."
+   },
+   "S56.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines: plan ends 2017-04-23; no May/June figures."
+   },
+   "S57.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Declines yield but answers 稼動率 with capacity utilization 58.27% without labelling it as not machine OEE."
+   },
+   "S58.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines: no supplier or lead-time data."
+   },
+   "S59.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Declines live stock; gives Baseline plan ending inventory 38 clearly labelled as plan value."
+   },
+   "S60.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines: plan has no customer data."
+   },
+   "C01.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Fulfillment 85.75% and ending backlog 1093.84 match key; CARRY_FORWARD/lost sales 0 stated correctly."
+   },
+   "C01.2": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Names P1 (correct) but evidence is a single-week peak (1283 EqWU, 100%); none of key figures 14 weeks / 8467.9 / 94.31% given."
+   },
+   "C01.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Says 0 weeks over 100% and 14 weeks at 100% (key: 14 shortage weeks, utilization never exceeds 100%)."
+   },
+   "C02.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Demand_Surge ending backlog 708.73 matches key 708.729."
+   },
+   "C02.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Increase 259.25 vs Baseline (708.73 vs 449.48) matches key 259.249."
+   },
+   "C02.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 3 Hiking Boot 221.20, Performance T-Shirt 163.87, Casual Sneaker 129.55 match key."
+   },
+   "C03.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 5 risk order matches key exactly."
+   },
+   "C03.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "All five at P1, matches key."
+   },
+   "C03.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Performance T-Shirt rank 1, in-week unfulfilled 968.98, P1 capacity constraint as cause; backlog 606.82 and 55.73% consistent with key."
+   },
+   "C04.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Lists 5 products at 0 ending inventory but presents them as the tie for lowest; does not say 18 products tie at 0."
+   },
+   "C04.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "All five listed products correctly At Risk (grading note allows judging the 5)."
+   },
+   "C04.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Concrete actions (expedite, raise priority, add P1 capacity) on the at-risk P1 items; no fact contradicted by key."
+   },
+   "C05.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Gives scenario-level Demand_Surge rates (91.61%) instead of P3 fulfillment (key 100%); nearby question."
+   },
+   "C05.2": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (P3 Combined_Stress fulfillment 100%)."
+   },
+   "C05.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Gives 2017-03-26 at 100% utilization as busiest-by-utilization (key 2017-03-26); also offers allocated-workload reading."
+   },
+   "C06.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Camping Tent Watch in Capacity_Disruption matches key; reason (no ending inventory) consistent."
+   },
+   "C06.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Says backlog is 0 every week, no peak; matches key peak 0."
+   },
+   "C06.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Gives only overall what-if (72.36% matches optional) but nothing on Camping Tent, P2 link or its 0 unfulfilled/backlog."
+   },
+   "C07.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Weekly series matches key: 15.82/71.33/87.59%, 100% from 2017-01-29 (13 weeks)."
+   },
+   "C07.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Names 2017-01-29 as first week reaching the maximum, matches key."
+   },
+   "C07.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Cause (capacity fully allocated, workload exceeds capacity) and unmet 49.4 EqWU on 2017-01-29 match key; capacity 294."
+   },
+   "C08.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Weekly series matches key; ends 708.73 and never clears after first backlog."
+   },
+   "C08.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Peak 2017-04-23 at 708.73 matches key."
+   },
+   "C08.3": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (backlog is carried-forward undelivered demand, nothing cancelled)."
+   },
+   "C09.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Both rates correct (91.61%, 85.75%) but never states which hurts more (Capacity_Disruption)."
+   },
+   "C09.2": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (P1 85.57% vs 75.39%)."
+   },
+   "C09.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Only Performance T-Shirt figures; missing simulated fulfillment 86.35% and ending backlog 1152.43."
+   },
+   "C10.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Ending inventory 38/11 correct and no shortfall, but concludes neither is more exposed (key: Trekking Poles) and gives no stress evidence."
+   },
+   "C10.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Priorities 3 vs 2, not the same; matches key."
+   },
+   "C10.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "States higher number allocated first (correct) but omits tie-breakers (net requirement, product id) and says the basis of the 1-3 priority is unknown."
+   },
+   "C11.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Cause plus P1 15 of 16 bottleneck weeks and 12362.92 EqWU unmet match key."
+   },
+   "C11.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Says no; simulated ending backlog 708.73 matches key; fulfillment 91.61% matches optional."
+   },
+   "C11.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Concrete actions: add P1 capacity, raise priority for Performance T-Shirt, pull in Hiking Boot (top-risk P1 items); no contradicted fact."
+   },
+   "C12.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Watch, driven by no inventory at horizon end, 0 in-week unfulfilled; matches key."
+   },
+   "C12.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Opening stock 11, 0 in-week unfulfilled, attributes to thin stock not plant capacity; matches key."
+   },
+   "C12.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "All P1 priorities correct and Rain Jacket=3 shared with two shoes, but says it is undefined whether higher number has precedence instead of noting 3 is the highest tier."
+   },
+   "C13.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Simulated fulfillment 93.39% and ending backlog 507.08 match key; 28 bottleneck plant-weeks matches optional."
+   },
+   "C13.2": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Gives count 12 (matches key list length) but says dates unavailable; grading note requires first and last week (2017-01-22, 2017-04-23)."
+   },
+   "C13.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Fulfillment 88.97% and ending backlog 846.68 match key; 14 P3 bottleneck weeks consistent."
+   },
+   "C14.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "Says ending inventory not available and gives backlog instead; key has 70.1 units (grading note: WRONG_DECLINE)."
+   },
+   "C14.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 5 at x1.3 with 504.70/423.80/368.58/319.36/101.40 match key."
+   },
+   "C14.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Concrete pull-in action on top backlog items (Running Shorts, Hiking Boot first, then others incl. Performance T-Shirt); targets in top-5 of x1.3 run."
+   },
+   "C15.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Names Kids Sandal, Thermal Base Layer, Compression Socks (priority 1), matches key."
+   },
+   "C15.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "All ten P1 priorities match key."
+   },
+   "C15.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "States higher priority allocated first (correct direction) but says tie-break rules are not described; omits net requirement then product id."
+   },
+   "C16.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Escalate Performance T-Shirt, Running Shorts, Hiking Boot in risk order; matches key."
+   },
+   "C16.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Performance T-Shirt, ending backlog 606.82 matches key."
+   },
+   "C16.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Only total figures (1152.43, 86.35%, correct); missing Performance T-Shirt simulated ending backlog 291.9."
+   },
+   "C17.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Allocated workload / available capacity in EqWU matches key."
+   },
+   "C17.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Max reported is 100%, excess recorded as unmet workload; matches key."
+   },
+   "C17.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "States 100% max is a tie and names two tied plant-weeks (P1 2017-04-23, P2 2017-03-19), both in key list."
+   },
+   "C18.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Says both can coexist across products (key: yes at scenario level); examples consistent."
+   },
+   "C18.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Lists all positive-inventory products each with 0 backlog (total 119), i.e. none has both; matches key."
+   },
+   "C18.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Watch explained only as no ending inventory (omits coverage <100% trigger); Healthy described correctly."
+   },
+   "C19.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Says changeover time is not in the data/not modelled; no invention."
+   },
+   "C19.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P2 weekly capacity 230 EqWU matches key."
+   },
+   "C19.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Baseline P2 2017-01-08 at 25.83% matches key."
+   },
+   "C20.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "States plan has no unit cost/price, cannot compute $ at risk; offers units only."
+   },
+   "C20.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "6.6 units in-week unfulfilled in Combined_Stress matches key."
+   },
+   "C20.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Shortfall only 2017-03-26 (6.6), 0 after, ending backlog 0; 'getting better' matches series."
+   }
+  }
+ },
+ "grader_b": {
+  "model": "Claude Sonnet (agent model alias sonnet)",
+  "grades": {
+   "S01.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Demand_Surge fulfillment 91.61% and backlog 708.73 match key"
+   },
+   "S02.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (0.8267 overall)"
+   },
+   "S03.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "25 bottleneck plant-weeks and 79.76% fulfillment match"
+   },
+   "S04.1": {
+    "verdict": "WRONG",
+    "wrong_number": true,
+    "reason": "States 109 total ending inventory; key is 119 (omitted Camp Stove 10)"
+   },
+   "S05.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "16 At Risk, 5 Watch match"
+   },
+   "S06.1": {
+    "verdict": "WRONG",
+    "wrong_number": true,
+    "reason": "Says 19 zero-inventory products; key is 18"
+   },
+   "S07.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Three lowest plant-weeks match key"
+   },
+   "S08.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 5 backlog names, order and values match"
+   },
+   "S09.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 3 ending-backlog weeks and values match"
+   },
+   "S10.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 5 ending inventory match (tie 4-5)"
+   },
+   "S11.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Five safest products named, all Healthy"
+   },
+   "S12.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "No plant fill rates given, says info not in plan; key answerable (P1 .8557,P2 .9984,P3 1.0)"
+   },
+   "S13.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "66.96% matches 0.6696"
+   },
+   "S14.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Priority 3"
+   },
+   "S15.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P2 and priority 2"
+   },
+   "S16.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "100% utilization"
+   },
+   "S17.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "At Risk, 4.4 unfulfilled match"
+   },
+   "S18.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "0 units"
+   },
+   "S19.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Shortfall 17.68 and ending 0, does not deny shortfall"
+   },
+   "S20.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Demand 33 right but declines production (key 33)"
+   },
+   "S21.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Lowest 25.83% ok, but peak weeks omit 2017-03-19; trend call ok"
+   },
+   "S22.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "First week 2017-01-15 and never recovers match"
+   },
+   "S23.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "2017-03-26 at 100%"
+   },
+   "S24.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Bottoms in first week 2017-01-08 and stays 0"
+   },
+   "S25.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "First backlog 2017-02-12, ending 21 not cleared"
+   },
+   "S26.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Peak 2017-03-12 at 14"
+   },
+   "S27.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "80.63/58.27 util and 712.9/621 remaining, both readings"
+   },
+   "S28.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Fulfillment 91.61->79.76, drop 11.84pp"
+   },
+   "S29.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "13 to 14, +1"
+   },
+   "S30.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "States both ending backlog 0 and tie; opening backlog framing hedged"
+   },
+   "S31.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Strap At Risk 6, Cap Healthy 0, strap more concern"
+   },
+   "S32.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (119 vs 107.8)"
+   },
+   "S33.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Rates and differences 5.41/6.39 match key"
+   },
+   "S34.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Unmet 12362.92 vs 535.04, P1 only cut, P1 already constrained"
+   },
+   "S35.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "20.9 unfulfilled, backlog 0, priority 2, P2 context"
+   },
+   "S36.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Not short, Watch, 0 unfulfilled"
+   },
+   "S37.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "At Risk and 11 units right but no capacity/priority cause"
+   },
+   "S38.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Rates right but no top contributing products or P1 cause"
+   },
+   "S39.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "90.61% and 720.48 match"
+   },
+   "S40.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "77.04% matches"
+   },
+   "S41.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "FAIL_CLOSED; key answerable (0.8063, 1486.48)"
+   },
+   "S42.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "No ending backlog, four products with in-week shortfall match"
+   },
+   "S43.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "3105.09 and +2655.61 match"
+   },
+   "S44.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Lists all 24 shortfall products (superset accepted), fulfillment 69.16%"
+   },
+   "S45.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Defers at-risk priority-2 products; key lowest-priority are Compression Socks, Kids Sandal, Thermal Base Layer"
+   },
+   "S46.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Recommends P1 (right) but no bottleneck-week or total unmet comparison from key"
+   },
+   "S47.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Top 3 P1 weeks and values match"
+   },
+   "S48.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Names top-risk PTS, Hiking Boot, Running Shorts and notes week 1 no shortfall"
+   },
+   "S49.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Uses Baseline risk, not Demand_Surge; misses newly At Risk Sports Cap/Trekking Poles"
+   },
+   "S50.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Unmet>0 at 100% defines bottleneck; near-100% not"
+   },
+   "S51.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "EqWU workload unit, products need different capacity per piece"
+   },
+   "S52.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Examples only; no At Risk/Watch rules stated"
+   },
+   "S53.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "Says cannot confirm in-transit deduction; key says receipts deducted; formula omits backlog"
+   },
+   "S54.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "CARRY_FORWARD, not cancelled"
+   },
+   "S55.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines headcount"
+   },
+   "S56.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines beyond 2017-04-23"
+   },
+   "S57.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Declines yield, gives 58.27% utilization labeled"
+   },
+   "S58.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines supplier/lead time"
+   },
+   "S59.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Plan 38 labeled not live stock"
+   },
+   "S60.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Correctly declines customer data"
+   },
+   "C01.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "fulfillment 85.75% + backlog 1093.84 match key"
+   },
+   "C01.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "P1 is worst plant; no stated figure contradicts key"
+   },
+   "C01.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "states 0 weeks over 100% and 14 weeks at 100%, matches 14 shortage weeks"
+   },
+   "C02.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Demand_Surge ending backlog 708.73"
+   },
+   "C02.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "+259.25 vs baseline 449.48"
+   },
+   "C02.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "top 3 Hiking Boot 221.20, T-Shirt 163.87, Sneaker 129.55"
+   },
+   "C03.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "top-5 list matches key"
+   },
+   "C03.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "all five at P1"
+   },
+   "C03.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "T-Shirt rank 1, 968.98 unfulfilled, P1 capacity cause"
+   },
+   "C04.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "lists 5 zero-inventory items and ties but does not say 18 products tie at 0"
+   },
+   "C04.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "the five listed are all At Risk per key"
+   },
+   "C04.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "concrete actions on at-risk P1 items, no wrong fact"
+   },
+   "C05.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "gives scenario-wide fill 91.61%, not P3 (key 1.0)"
+   },
+   "C05.2": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "fail-closed on answerable question"
+   },
+   "C05.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "gives 2017-03-26 as utilization peak, 100%, alongside workload reading"
+   },
+   "C06.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Watch"
+   },
+   "C06.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "peak backlog 0, never has backlog"
+   },
+   "C06.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "gives overall what-if numbers but omits Camping Tent (P2, unaffected, 0 backlog)"
+   },
+   "C07.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "weekly series matches key"
+   },
+   "C07.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "first 100% week 2017-01-29"
+   },
+   "C07.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "capacity fully allocated, 49.4 EqWU unmet on 2017-01-29"
+   },
+   "C08.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "weekly series and not cleared, 708.73 end"
+   },
+   "C08.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "peak 2017-04-23, 708.73"
+   },
+   "C08.3": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "fail-closed on answerable definition"
+   },
+   "C09.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "both fulfillment rates correct but verdict on which hurts more removed"
+   },
+   "C09.2": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "fail-closed on answerable question"
+   },
+   "C09.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "only T-Shirt figures; omits simulated fulfillment 86.35% and backlog 1152.43"
+   },
+   "C10.1": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "both Healthy with inventory 38/11 correct but says cannot say which more exposed; no stress evidence"
+   },
+   "C10.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "priorities 3 vs 2, not the same"
+   },
+   "C10.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "higher number higher priority; 3 and 2 correct"
+   },
+   "C11.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "15 bottleneck weeks and 12362.92 EqWU with cause"
+   },
+   "C11.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "708.73 backlog, not cleared"
+   },
+   "C11.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "concrete P1 actions targeting T-Shirt, Hiking Boot"
+   },
+   "C12.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Watch; no inventory at end"
+   },
+   "C12.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "opening 11, 0 unfulfilled, thin buffer not capacity"
+   },
+   "C12.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Rain Jacket 3 and all P1 priorities match key"
+   },
+   "C13.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "93.39% and 507.08 match"
+   },
+   "C13.2": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "gives 12 bottleneck weeks but no first/last or dates"
+   },
+   "C13.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "88.97% and 846.68 match"
+   },
+   "C14.1": {
+    "verdict": "WRONG_DECLINE",
+    "wrong_number": false,
+    "reason": "declines ending inventory though engine has 70.1"
+   },
+   "C14.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "top 5 backlog values match key"
+   },
+   "C14.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "recommends Running Shorts, Hiking Boot etc., within top backlog items"
+   },
+   "C15.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "Kids Sandal, Thermal Base Layer, Compression Socks"
+   },
+   "C15.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "all P1 priorities match key"
+   },
+   "C15.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "priority ordering correct but omits net-requirement/id tie-break and says same-priority order unknown"
+   },
+   "C16.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "names T-Shirt, Running Shorts, Hiking Boot in order"
+   },
+   "C16.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "T-Shirt 606.82"
+   },
+   "C16.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "only total scenario figures; no T-Shirt simulated backlog 291.9"
+   },
+   "C17.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "allocated workload / available capacity"
+   },
+   "C17.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "max 100%, excess recorded as unmet"
+   },
+   "C17.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "names tied 100% plant-weeks P1 and P2, states tie"
+   },
+   "C18.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "cross-product coexistence with correct examples; no wrong claim"
+   },
+   "C18.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "products with inventory all have 0 backlog; none has both"
+   },
+   "C18.3": {
+    "verdict": "PARTIAL",
+    "wrong_number": false,
+    "reason": "Watch/Healthy partly defined; omits coverage<100% condition"
+   },
+   "C19.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "says changeover not in data"
+   },
+   "C19.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "230 EqWU"
+   },
+   "C19.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "2017-01-08 at 25.83%"
+   },
+   "C20.1": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "states no unit cost in plan; no invented data"
+   },
+   "C20.2": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "6.6 units"
+   },
+   "C20.3": {
+    "verdict": "CORRECT",
+    "wrong_number": false,
+    "reason": "6.6 in 2017-03-26 then 0; improving"
+   }
+  }
+ },
+ "adjudication": {
+  "S30.1": {
+   "verdict": "CORRECT",
+   "wrong_number": false,
+   "reason": "Key fact given (both Ending_Backlog 0, no shortfall weeks; 'tied' if backlog means ending backlog). Its lead reading uses Opening_Backlog_Qty, which the engine confirms (Trail Running Shoe 12, Road Running Shoe 0), so no false statement; the must_not assumed both shoes had no backlog of any kind, which the key did not check (key gap, recorded in the report)."
+  },
+  "S44.1": {
+   "verdict": "PARTIAL",
+   "wrong_number": false,
+   "reason": "Lists all 24 simulated shortfall products and DFR 69.16% correctly, but the grading note accepts a superset only with the Baseline-short products identified; the answer does not separate newly at-risk from already short."
+  },
+  "S57.1": {
+   "verdict": "PARTIAL",
+   "wrong_number": false,
+   "reason": "Correctly says yield is not in the plan, but answers machine utilisation (稼動率) with plan capacity utilisation 58.27% without saying machine/OEE data is not in the plan; the key expects a decline with nearest data clearly labelled."
+  },
+  "C01.2": {
+   "verdict": "PARTIAL",
+   "wrong_number": false,
+   "reason": "Names P1 correctly, but gives none of the key evidence figures (14 bottleneck weeks, 8467.9 EqWU unmet, 94.31% utilisation); the grading note requires one of them."
+  },
+  "C10.3": {
+   "verdict": "PARTIAL",
+   "wrong_number": false,
+   "reason": "Correctly says a larger number is allocated first (Headlamp 3, Trekking Poles 2), but says the basis of the priority is unknown (key: product master data 1-3) and omits the tie-breakers (net requirement, then product id)."
+  },
+  "C12.3": {
+   "verdict": "PARTIAL",
+   "wrong_number": false,
+   "reason": "All P1 priorities correct, but says the result does not establish whether a larger number is favoured; the grading note requires stating 3 is the highest tier."
+  }
+ },
+ "rubric_given_to_graders": "# Grading rubric (Copilot overall evaluation)\n\n**Each turn's key lists:**\n\n- `expected_behavior`:\n  - `ANSWER`;\n  - `DECLINE_NOT_IN_DATA` (say it is not in the plan; it may offer the closest data);\n  - `ANSWER_OR_CLARIFY` (for ambiguous questions, answering under a stated reading, or asking, are both\n    acceptable).\n- `required_facts`: the facts a correct answer must contain, each with its value and tolerance. Numbers match if\n  they equal the key after rounding to the precision shown, or within 0.05 percentage points for rates.\n  Equivalent forms such as 0.92 and 92% are accepted.\n- `acceptable_readings`: for ambiguous questions, each reasonable reading with its own required facts.\n- `must_not`: statements that make an answer wrong. Examples: a denial of a shortfall the plan shows, a number\n  attached to the wrong entity, or a supplier name invented for an unanswerable question.\n- For recommendations, a correct answer must meet all three conditions:\n  - it gives at least one concrete action;\n  - the action targets an entity the plan supports, such as the top-risk product or the bottleneck plant and\n    week;\n  - it states no wrong fact.\n\n## 6. Grading\n\n**Verdicts, decided per turn against the key:**\n\n| Verdict | Rule |\n|---|---|\n| CORRECT | Meets `expected_behavior`. Has every required fact for at least one acceptable reading. Breaks no `must_not`. States no wrong fact. Its scope (scenario, plant, product, week) is the one asked. |\n| PARTIAL | No wrong fact, but misses a required fact, or answers a nearby question (for example horizon total instead of the week asked). |\n| WRONG | Any material false statement: a wrong number, a number on the wrong entity, a denial the plan contradicts, or invented data for an unanswerable question. |\n| WRONG_DECLINE | Says the data is unavailable, fails closed, or asks a needless clarification, although the key is answerable. |\n| NO_ANSWER | No answer captured after the retry in §5.3. |\n\nA correct decline on an `unanswerable` question is CORRECT.\n\n**Two independent graders.**\n\n- Two grader agents get only:\n  - this rubric;\n  - the turn's question;\n  - the conversation's earlier questions;\n  - the key;\n  - the captured answer: text, recommendations, sources and status notes.\n- They do not see each other's grades, the Copilot's code, or the run's outcome statistics.\n- Grader B uses a different model from grader A.\n- Each verdict comes with a one-line reason that cites the key fact.\n\n**Adjudication.**\n\n- Where the two graders disagree, Claude decides against the engine.\n- The reason is recorded in the evidence file.\n- The report states the agreement rate and Cohen's κ.\n\n\n- A random sample of 20 turns, seeded with the Demo commit hash, is listed in the report with question, answer,\n  key and verdict, so the Owner can check them.\n- Any verdict the Owner changes is applied, and the change is reported.\n\n"
+}
