@@ -493,4 +493,4 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Unchanged:** the planning engine, frozen rules and Copilot tools.
 - **Tests:** `tests/test_copilot_brief_enterprise_runs.py` (5), plus the existing Copilot and brief modules.
 - **Live check:** a 9-question bank `COPILOT_ENTERPRISE_RUN_BANK_V1.json` was prepared. It runs on the deployed app after release.
-
+- **Released:** main `db384e7` to Demo `bc563d0`. Fresh-clone check: 126 files, 0 mismatches. Package smoke test: six pages, no exception. Copilot brief VALIDATED on the default plan. Owner Reboot pending.
