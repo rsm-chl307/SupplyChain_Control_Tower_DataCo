@@ -931,7 +931,7 @@
   "buy.summary_title": "Suppliers",
   "buy.summary_caption": "Per supplier: material shortage weeks, purchase orders to release this week (planning week 1) and expedite suggestions.",
   "buy.expedite_title": "Expedite suggestions",
-  "buy.expedite_caption": "For each week a material is short: pull in the earliest open purchase order that arrives later, by up to the shortfall. With no such order, an emergency order is suggested.",
+  "buy.expedite_caption": "For each week a material is short, earliest week first: pull in the earliest open purchase order that arrives later and is not already suggested, by up to the shortfall. Each order is suggested once. With no such order, an emergency order is suggested.",
   "buy.expedite_note": "Suggestions only: nothing changes the plan. A pulled-in order is an assumption that the supplier agrees; an emergency order is inside the supplier lead time and needs the supplier's help.",
   "buy.expedite_none": "No material shortage week: nothing to expedite.",
   "buy.action.PULL_IN": "Pull in {po} from {arrival} ({weeks} weeks earlier)",

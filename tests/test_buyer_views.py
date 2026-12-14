@@ -45,6 +45,16 @@ class ExpediteRuleTests(unittest.TestCase):
         # B short 20 in week 1: the only B PO is at another plant -> emergency order of the shortfall.
         self.assertEqual((emergency.Action, emergency.PO_ID, emergency.Suggested_Qty), ("EMERGENCY", "", 20.0))
 
+    def test_each_open_po_is_suggested_once(self):
+        # Owner decision 2026-12-14: two shortage weeks before one PO -> the PO goes to the earlier week only.
+        results = materials([("P1", "A", 0, 0, 0, 10, 10), ("P1", "A", 1, 0, 0, 5, 5), ("P1", "A", 2, 0, 0, 0, 0)])
+        pos = pd.DataFrame({"PO_ID": ["PO-1"], "Plant_ID": ["P1"], "Material_ID": ["A"], "Arrival_Week": [W[2]],
+                            "PO_Qty": [100.0]})
+        result = buyer_views.expedite_suggestions(results, pos, "S")
+        self.assertEqual(list(result.Action), ["PULL_IN", "EMERGENCY"])
+        self.assertEqual(list(result.PO_ID), ["PO-1", ""])
+        self.assertEqual(result.PO_ID[result.PO_ID.ne("")].duplicated().sum(), 0)
+
     def test_rule_d8_coverage(self):
         coverage = buyer_views.coverage_weeks(self.results, "S").set_index("Material_ID")
         # A: 100 -80 = 20; -50 = -30 < 0 in week 2 -> 1 week covered; first uncovered week is week 2.

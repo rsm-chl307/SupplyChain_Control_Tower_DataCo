@@ -243,6 +243,10 @@ All answers: "全部照建議" (accept the recommendation).
 - Q12–Q19: add WP-9 and WP-10, new order, root-cause card content, quantity as unit, single-pool two groups, display names only, new term table, example tooltip, Copilot wording sync.
 - Q20–Q25: D1, D4 (+ cause change), D5, D6, D8, D9.
 - Q26–Q30: D2, single-pool capacity lever, D3, priority values, D7 with "Add to countermeasures".
+- 2026-12-14 (after the build report): the Owner approved
+  - the WP-2 engine change: per-scenario input overrides in the scenario generator and planners;
+  - D7: each open PO is suggested once, shortage weeks in date order;
+  - the Cloud release of this version.
 
 ## Progress
 
@@ -250,5 +254,5 @@ All answers: "全部照建議" (accept the recommendation).
 - 2026-12-14: built WP-1, WP-3, WP-9, WP-10, WP-5, WP-6, WP-7, WP-8 and WP-4 (display only; engine unchanged). Tests: `test_upload_lines_materials`, `test_action_views`, `test_capacity_terms`, `test_tradeoff_table`, `test_first_use_and_cleanup`, `test_buyer_views`.
 - Not built, waiting for the Owner:
   - WP-2 countermeasure simulation. One run with a fifth "countermeasure" scenario needs per-scenario input overrides (line hours, plant capacity, PO arrival, priority) inside the scenario generator and planners, which is an architecture change. The "Add to countermeasures" button of WP-4 depends on it.
-  - D7 detail: the literal rule can suggest the same open PO for several shortage weeks.
+  - ~~D7 detail~~ decided 2026-12-14: each open PO is suggested once, shortage weeks in date order (built).
 - Cloud release is not done.

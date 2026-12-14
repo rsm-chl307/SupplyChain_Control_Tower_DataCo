@@ -55,14 +55,20 @@ def open_purchase_orders(material_results: pd.DataFrame, source: dict | None) ->
 # ---------------------------------------------------------------- D7 expedite suggestions
 
 def expedite_suggestions(material_results: pd.DataFrame, open_pos: pd.DataFrame, scenario: str) -> pd.DataFrame:
-    """One row per plant, material and shortage week (rule D7)."""
+    """One row per plant, material and shortage week (rule D7).
+
+    Owner decision 2026-12-14: each open PO is suggested at most once. Shortage weeks are taken
+    in date order; each takes the earliest later-arriving PO not yet suggested, else EMERGENCY.
+    """
     rows = material_results[material_results.Scenario.eq(scenario) & (material_results.Shortage_Qty > TOLERANCE)]
     rows = rows.sort_values(["Plant_ID", "Material_ID", "Order_Date"], kind="mergesort")
     pos = open_pos.sort_values(["Arrival_Week", "PO_ID"], kind="mergesort")
     records = []
+    used: set[tuple[str, str, str]] = set()
     for row in rows.itertuples(index=False):
         week = pd.Timestamp(row.Order_Date)
         later = pos[pos.Plant_ID.eq(str(row.Plant_ID)) & pos.Material_ID.eq(str(row.Material_ID)) & (pos.Arrival_Week > week)]
+        later = later[[(str(row.Plant_ID), str(row.Material_ID), str(po_id)) not in used for po_id in later.PO_ID]]
         base = {"Plant_ID": str(row.Plant_ID), "Material_ID": str(row.Material_ID), "Shortage_Week": week,
                 "Shortfall_Qty": float(row.Shortage_Qty)}
         if later.empty:
@@ -70,6 +76,7 @@ def expedite_suggestions(material_results: pd.DataFrame, open_pos: pd.DataFrame,
                             "Suggested_Qty": float(row.Shortage_Qty), "Weeks_Earlier": None})
         else:
             po = later.iloc[0]
+            used.add((str(row.Plant_ID), str(row.Material_ID), str(po.PO_ID)))
             records.append({**base, "Action": "PULL_IN", "PO_ID": str(po.PO_ID), "PO_Qty": float(po.PO_Qty),
                             "PO_Arrival_Week": pd.Timestamp(po.Arrival_Week),
                             "Suggested_Qty": min(float(po.PO_Qty), float(row.Shortage_Qty)),

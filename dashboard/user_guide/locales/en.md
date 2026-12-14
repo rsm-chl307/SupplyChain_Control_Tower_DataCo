@@ -31,7 +31,7 @@ Key performance indicators (KPIs) summarize results such as service and capacity
 
 **This week:** the purchase orders to release in planning week 1, the gaps that need expediting, the products short in the next 2, 4 or 8 weeks (with the main cause) and the bottleneck lines. Tick **Done** to mark an item (kept for this browser session only) and export one CSV that Excel opens with Chinese text intact. "This week" means planning week 1, not today's date.
 
-**Buyer view:** the **Materials** page has a supplier filter, a supplier summary, expedite suggestions (pull in the earliest later open purchase order to the shortage week, or an emergency order when there is none) and coverage weeks (how long on-hand stock plus open purchase orders last; planned orders are not counted). These are suggestions; they do not change the plan.
+**Buyer view:** the **Materials** page has a supplier filter, a supplier summary, expedite suggestions (earliest shortage week first, pull in the earliest later open purchase order not yet suggested, each order once; an emergency order when there is none) and coverage weeks (how long on-hand stock plus open purchase orders last; planned orders are not counted). These are suggestions; they do not change the plan.
 
 **Capacity used per unit:** the capacity units one product unit uses. Example: 1.5 means one unit uses 1.5 capacity units; with 1,000 units this week the plant can make about 667. Capacity used = units made × capacity used per unit; capacity shortfall = capacity needed that could not be scheduled. With production lines the unit is hours.
 

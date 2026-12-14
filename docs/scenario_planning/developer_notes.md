@@ -223,7 +223,7 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
   - Done marks live only in `st.session_state["_action_done"]`.
   - CSV export uses `utf-8-sig`.
 - **Buyer (WP-4):**
-  - `dashboard/buyer_views.py` implements D7 (expedite = pull in the earliest later open PO, else emergency order) and D8 (coverage weeks from on-hand plus open POs, without planned POs).
+  - `dashboard/buyer_views.py` implements D7 (expedite = pull in the earliest later open PO not yet suggested, each PO once, shortage weeks in date order; else emergency order) and D8 (coverage weeks from on-hand plus open POs, without planned POs).
   - Open PO IDs come from the run's `open_purchase_orders` source file through the existing loader. Without that file it falls back to `Open_PO_Receipts` with PO_ID "—".
 - **Terms (WP-10):**
   - Display terms are in the locale files: Capacity used per unit, Capacity Used, Capacity Shortfall, capacity units.
