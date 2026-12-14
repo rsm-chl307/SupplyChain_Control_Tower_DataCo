@@ -1,7 +1,7 @@
 # Enterprise Realism Phase — Development Scope
 
 Status: **confirmed by the Owner 2026-12-14** ("寫完文件開始實作"). Implementation follows the WP order in §3.
-Progress 2026-12-14: WP-A, C, D, E, F committed (f3aa8c2, cee8f6e); WP-B, G, H implemented — see §9 Implementation notes.
+Progress 2026-12-14: WP-A, C, D, E, F committed (f3aa8c2, cee8f6e); WP-B, G, H committed (df265c0) and released to the Cloud Demo `cb7c450` (Owner "發布", 2026-12-14) — see §9 Implementation notes.
 Source: Owner request 2026-12-14 and grill decisions Q1–Q22 (all accepted as recommended).
 
 Purpose of this document: fix what this phase builds, what it explicitly does not build, and how "done" is judged, so the phase does not grow beyond the request. Anything not listed in §3 is out of scope; a new idea found during development is added to §8 (future items), not built.

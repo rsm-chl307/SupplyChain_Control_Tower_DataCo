@@ -58,4 +58,4 @@ The decisions come from the presentation interview, Q1–Q22, held on 2026-12-11
 - **Scenario-parameter form:** it appears only after a data upload (weakness E6).
 - **Trade-off analysis detail:** it shows raw JSON and unrounded values (weakness E4).
 
-- **2026-12-14:** The enterprise-realism phase adds demo v2 (lines, materials, live panel). The deck prompts keep the v1 numbers that the Cloud Demo shows today. EXEC_DECK_PROMPT.md also lists the v2 numbers, for use after release. The 71.7% evaluation applies to the pre-v2 version.
+- **2026-12-14:** The enterprise-realism phase adds demo v2 (lines, materials, live panel). The deck prompts keep the v1 numbers that the Cloud Demo shows today. EXEC_DECK_PROMPT.md also lists the v2 numbers. **Released to the Demo `cb7c450` on 2026-12-14 (Reboot pending): after the Reboot, decks should use the v2 numbers and fresh screenshots.** The 71.7% evaluation applies to the pre-v2 version.
