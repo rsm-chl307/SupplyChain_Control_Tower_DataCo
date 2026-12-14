@@ -16,7 +16,7 @@ from types import MappingProxyType
 class MetricSpec:
     """Meaning of one numeric field returned by an approved Planning tool."""
 
-    unit: str            # EA, EqWU, RATIO, WEEKS, PRIORITY, MULTIPLIER
+    unit: str            # EA, EqWU, RATIO, WEEKS, PRIORITY, MULTIPLIER, PERCENT
     period: str          # HORIZON_TOTAL, HORIZON_END, HORIZON_START, WEEK, CONFIG, CHANGE
     en: str
     zh: str
@@ -34,6 +34,10 @@ METRICS = MappingProxyType({
         "Scenario demand relative to Baseline demand.", "情境需求相對於 Baseline 需求的倍數。"),
     "Capacity_Multiplier": _m("MULTIPLIER", "CONFIG", "capacity multiplier", "產能倍數",
         "Scenario capacity relative to Baseline capacity.", "情境產能相對於 Baseline 產能的倍數。"),
+    # Owner decision 2026-12-14 (Copilot brief fix): the scenario's lost-sales share, already a percentage.
+    "Lost_Sales_Pct": _m("PERCENT", "CONFIG", "lost sales % of unfilled orders", "未滿足訂單流失 %",
+        "Share of each week's unfilled demand that is lost instead of carried to later weeks; the rest stays as backlog.",
+        "每週未滿足的需求中，直接流失、不再留到之後週次的比例；其餘保留為積壓。"),
     "Scenario_Qualified_Demand": _m("EA", "HORIZON_TOTAL", "scenario qualified demand", "情境合格需求",
         "Demand in scope for planning after the scenario multiplier, summed over the horizon.",
         "套用情境倍數後、納入規劃範圍的需求，為整個規劃期間的加總。"),
@@ -196,6 +200,7 @@ UNIT_TEXT = MappingProxyType({
     "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
     "ORDER": ("position in an order (first is served first)", "順序位置（越前面越先分配）"),
     "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),
+    "PERCENT": ("a percentage, already multiplied by 100", "百分比（已乘以 100）"),
     "RATIO_CHANGE": ("change of a ratio; multiply by 100 to show it in percentage points",
                      "比率的變化；乘以 100 即為百分點"),
 })

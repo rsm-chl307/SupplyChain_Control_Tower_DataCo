@@ -500,6 +500,8 @@ def _is_ratio(unit: str) -> bool:
 def _quote_candidates(field: str, value: float, ref: str) -> list[_Candidate]:
     """A cited value as written, or a ratio as a rounded decimal or percentage."""
     unit = _unit(field)
+    if unit == "PERCENT":  # Already a percentage (Lost_Sales_Pct): shown with or without the sign.
+        return [_Candidate(value, True, 0), _Candidate(value, False, 2)]
     if not _is_ratio(unit):
         # Owner request 2026-12-10: a quantity may be written rounded to two decimals.
         return [_Candidate(value, False, 2)]

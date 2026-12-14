@@ -255,4 +255,5 @@ All answers: "全部照建議" (accept the recommendation).
 - Not built, waiting for the Owner:
   - ~~WP-2 countermeasure simulation~~ built 2026-12-14 after Owner approval of the engine change: `src/countermeasures.py`, generator and line planner overrides, `dashboard/countermeasure_views.py`, and the "Add to countermeasures" button on the Materials page. Tests: `test_countermeasures`, `test_countermeasure_ui`. Not released to Cloud yet.
   - ~~D7 detail~~ decided 2026-12-14: each open PO is suggested once, shortage weeks in date order (built).
+- 2026-12-14: the Owner approved the WP-2 Cloud release and the Copilot brief contract extension (live check at most 10 questions). The Copilot brief fix is in `src/ai_brief` (see developer notes).
 - Released (Owner approval 2026-12-14): main `0bcdbd7`, Demo `d17d395` (124 files; fresh-clone manifest check: 0 mismatches; standalone package smoke test: all six pages load with no exception). Owner Reboot pending.

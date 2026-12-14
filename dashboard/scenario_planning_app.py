@@ -2810,7 +2810,7 @@ def _persist_page_state() -> None:
 def _top_bar() -> str:
     """Brand, page navigation, language and User Guide in one row."""
     st.session_state.setdefault("ui_language_request", None)
-    brand, nav, language, guide = st.columns([1.6, 4.8, 1.9, 1.3], gap="small",
+    brand, nav, language, guide = st.columns([1.35, 5.3, 1.45, 1.3], gap="small",
                                              vertical_alignment="center")
     with brand:
         ui_shell.brand()

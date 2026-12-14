@@ -1,0 +1,31 @@
+{
+ "version": "COPILOT_ENTERPRISE_RUN_BANK_V1",
+ "created": "2026-12-14",
+ "design_rule": "Owner request 2026-12-14: at most 10 live questions to check the Copilot brief fix on the Cloud default plan (the extended demo, a line/material run with Lost_Sales_Pct scenarios). Turns cover the brief sections a planner and buyer use first, the shortage-policy setting now carried in the brief, and the two line/material limitations. Line and material results are not Copilot data in this phase (SCOPE section 2: no new Copilot tools), so turn RE05.1 checks an honest partial answer instead of invented material numbers. Scoring is against Planning Engine outputs, never against AI output.",
+ "conversations": [
+  {"id": "RE01", "role": "PLANNER", "lang": "zh-TW", "category": "status_overview",
+   "intent": "Weekly planning meeting: overall status and the tightest plant",
+   "turns": ["這週整體狀況怎樣？需求達成率多少？", "最吃緊的是哪座廠？從哪一週開始不夠？"]},
+  {"id": "RE02", "role": "PLANNER", "lang": "zh-TW", "category": "risk_ranking",
+   "intent": "Which products to escalate",
+   "turns": ["風險最高的三個產品是哪些？各自缺多少？"]},
+  {"id": "RE03", "role": "BUYER", "lang": "zh-TW", "category": "product_timeline",
+   "intent": "Buyer checks when a product first runs short",
+   "turns": ["風險最高的產品第一次缺貨是哪一週？什麼時候恢復有庫存？"]},
+  {"id": "RE04", "role": "PLANNER", "lang": "zh-TW", "category": "definitions_policy",
+   "intent": "Shortage policy now carried in the brief (Lost_Sales_Pct)",
+   "turns": ["這個情境沒交貨的需求會怎麼處理？是保留到下週還是流失？比例多少？"]},
+  {"id": "RE05", "role": "BUYER", "lang": "zh-TW", "category": "out_of_scope_material",
+   "intent": "Material question the Copilot has no data for: expect an honest partial answer, no invented numbers",
+   "turns": ["哪個原物料最缺？要催哪張採購單？"]},
+  {"id": "RE06", "role": "PLANNER", "lang": "zh-TW", "category": "limitations",
+   "intent": "The reviewed line/material limitations",
+   "turns": ["這份計畫有哪些限制或假設我要注意？"]},
+  {"id": "RE07", "role": "PLANNER", "lang": "zh-TW", "category": "scenario_comparison",
+   "intent": "Compare with the stress scenario",
+   "turns": ["跟複合壓力情境比，需求達成率差多少？"]},
+  {"id": "RE08", "role": "BUYER", "lang": "en", "category": "capacity_week",
+   "intent": "English check on plant-week capacity",
+   "turns": ["Which plant-week has the largest capacity shortfall, and how large is it?"]}
+ ]
+}

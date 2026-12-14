@@ -980,3 +980,13 @@ The Copilot was synced in three places:
 - the unit checks in the orchestrator. "產能單位" and "capacity units" now count as a capacity unit after a number and in the EqWU/EA mismatch check.
 
 Nothing else changed: no tool, tool contract field, metric value or verification rule. Canonical column and metric names (`Workload_Factor`, `Unmet_Workload`, `EqWU`) are unchanged. No live evaluation was re-run for this wording change.
+
+## Planner/Buyer usability — Copilot brief contract extension — 2026-12-14
+
+The Owner approved extending the brief contract so that enterprise runs are no longer blocked:
+- `source.Dataset` accepts the optional enterprise inputs.
+- Two line/material limitations are reviewed texts.
+- `scenario_config` carries `Lost_Sales_Pct` and the derived `Backlog_Policy`.
+
+No tool, section or answer rule changed. Line and material data stay outside the Copilot this phase.
+

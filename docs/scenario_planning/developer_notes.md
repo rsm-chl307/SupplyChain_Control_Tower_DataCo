@@ -245,4 +245,16 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
   - `run_planning` rejects line/PO levers in single-pool runs, and the line planner rejects plant-capacity levers.
   - UI: `dashboard/countermeasure_views.py` (one set in `st.session_state["_cm_set"]`); the scenario name is `<Base>_Countermeasures`, labelled by `ui_shell.scenario_label`. `build_live_config` re-attaches the set to the rebuilt base scenario.
   - Tests: `tests/test_countermeasures.py` (standard scenarios unchanged, each lever, limits, single pool, determinism, Copilot reads the standard scenarios), `tests/test_countermeasure_ui.py`.
-- **Known issue found 2026-12-14 (not fixed, Owner decision):** the Copilot brief is BLOCKED for line/material runs and for any run whose scenarios use `Lost_Sales_Pct`. The cause is in `src/ai_brief`: unreviewed limitation text, the `source.Dataset` enum and the `scenario_config.Backlog_Policy` schema.
+- **Copilot brief for enterprise runs (found and fixed 2026-12-14, Owner approved the contract extension):**
+  - **Symptom:** the Copilot brief was BLOCKED for line/material runs and for any run whose scenarios use `Lost_Sales_Pct`. Since the extended demo became the Cloud default (cb7c450), this included the default Cloud plan.
+  - **Fix in `src/ai_brief`:**
+    - `builder.LIMITATIONS` lists the two reviewed line/material limitations.
+    - `contract.KINDS['source'].Dataset` accepts the optional enterprise datasets (opening backlog, priorities, lines, materials, BOM, open POs and the others).
+    - `scenario_config` carries `Backlog_Policy` and `Lost_Sales_Pct`, both from `planning_inputs.resolve_shortage_policy` (projection only, no new rule).
+    - `src/ai_copilot/metric_catalog.py` has a `Lost_Sales_Pct` entry with the new unit `PERCENT` (already a percentage). The orchestrator accepts it written with or without the % sign.
+  - **Unchanged:**
+    - The Copilot still has no line or material tools (SCOPE §2).
+    - Its `simulate_synthetic_what_if` stays the single-pool Stage 6 what-if, so on a line run its result is an approximation.
+    - The countermeasure scenario is not offered in the Copilot scenario list.
+  - **Tests:** `tests/test_copilot_brief_enterprise_runs.py`.
+- **Header layout (2026-12-14):** the top-bar columns are `[1.35, 5.3, 1.45, 1.3]`, so the six English page buttons fit in one row at 1440 px.

@@ -48,11 +48,17 @@ KINDS={
  'limitation':{'Limitations':TEXT},
  'quality':{'Status':enum('READY'),'Data_Mode':enum('SYNTHETIC_DEMO','USER_DATA')},
  'check':{'Check_ID':TEXT,'Passed':{'type':'boolean'},'Rows_Checked':INTEGER},
- 'source':{'Dataset':enum('products','plants','product_plant_mapping','demand','workload_factors','initial_inventory','external_receipts','weekly_capacity'),
+ # Owner decision 2026-12-14 (Copilot brief fix): optional enterprise inputs (opening backlog, priorities, lines and
+# materials) are accepted as source datasets, so line/material runs and uploads are no longer blocked.
+'source':{'Dataset':enum('products','plants','product_plant_mapping','demand','workload_factors','initial_inventory','external_receipts','weekly_capacity',
+                         'opening_backlog','priorities','lines','line_products','line_calendar','changeovers',
+                         'materials','bom','material_inventory','open_purchase_orders'),
            'Rows':INTEGER,'Classification':enum('SYNTHETIC_DEMO','USER_PROVIDED')},
  'config':{'assumption_version':TEXT,'planning_interpretation':enum('RETROSPECTIVE','USER_PROVIDED_PLAN'),
            'planning_start_week':DATE,'planning_end_week':DATE,'quantity_step':NUMBER,'allocation_policy':TEXT},
- 'scenario_config':{'Scenario':SCENARIO,'Demand_Multiplier':NUMBER,'Capacity_Multiplier':NUMBER,'Backlog_Policy':POLICY},
+ # Owner decision 2026-12-14: a scenario may set Lost_Sales_Pct (0-100) instead of Backlog_Policy; the brief carries
+# both, with the policy label derived by the engine rule (planning_inputs.resolve_shortage_policy).
+'scenario_config':{'Scenario':SCENARIO,'Demand_Multiplier':NUMBER,'Capacity_Multiplier':NUMBER,'Backlog_Policy':POLICY,'Lost_Sales_Pct':NUMBER},
  'summary':{'Aggregation_Level':enum('Scenario'),'Scenario':SCENARIO,'Backlog_Policy':POLICY,
             **{k:NUMBER for k in ['Scenario_Qualified_Demand','Required_Production_Qty','Internal_Production_Qty','External_Receipts_Qty']}},
  'pool':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Order_Date':DATE,'Workload_Unit':TEXT,'Factor_Version':TEXT,

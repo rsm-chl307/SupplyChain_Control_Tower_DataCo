@@ -480,4 +480,17 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - The fifth scenario "<Base> + countermeasures" is validated and published in the same run.
   - Scenarios-page panel with limits and a comparison table.
   - "Add to countermeasures" on the Materials page.
-- **Finding:** the Copilot brief is blocked for line/material runs and for runs using Lost_Sales_Pct. This has been the case since the enterprise-realism release. It is reported to the Owner and not fixed.
+- **Finding:** the Copilot brief is blocked for line/material runs and for runs using Lost_Sales_Pct. This has been the case since the enterprise-realism release. It is reported to the Owner and not fixed. (Fixed later the same day; see the next entry.)
+
+## 2026-12-14 — Copilot brief fix for enterprise runs; WP-2 Cloud release
+
+- **Owner decision:** "把 WP-2 對策模擬發布到 Cloud、修正 Copilot 簡報被擋的問題，授權擴充並測試；ai 測試請規劃在 10 題以下".
+- **Fix:** the brief contract now accepts:
+  - the enterprise source datasets;
+  - the two reviewed line/material limitations;
+  - scenarios that set `Lost_Sales_Pct` (the brief carries the derived policy and the share).
+- **Effect:** the Copilot works again on the Cloud default plan (extended demo, a line/material run), on uploads and on live-panel recalculations.
+- **Unchanged:** the planning engine, frozen rules and Copilot tools.
+- **Tests:** `tests/test_copilot_brief_enterprise_runs.py` (5), plus the existing Copilot and brief modules.
+- **Live check:** a 9-question bank `COPILOT_ENTERPRISE_RUN_BANK_V1.json` was prepared. It runs on the deployed app after release.
+

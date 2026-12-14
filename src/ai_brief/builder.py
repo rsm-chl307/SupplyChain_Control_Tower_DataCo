@@ -6,6 +6,7 @@ import pandas as pd
 from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
+from src.planning_inputs import resolve_shortage_policy
 from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
 
 LIMITATIONS=(
@@ -13,7 +14,10 @@ LIMITATIONS=(
  'Synthetic workload standards and capacity recipes must be labeled in input assumptions.',
  'Cross-product ranking retains product priority; backlog is served first within each product.',
  'Receipt Order_Date is explicitly the week supply is usable.',
- 'No production lead-time configuration or procurement optimization.')
+ 'No production lead-time configuration or procurement optimization.',
+ # Owner decision 2026-12-14 (Copilot brief fix): the two limitations a line/material run publishes.
+ 'Weekly time buckets: changeover is charged per product change on a line, not sequenced within the week.',
+ 'Planned purchase orders are assumed to arrive on time; needs inside the supplier lead time are reported as past-due releases.')
 
 @dataclass(frozen=True,slots=True)
 class DraftBrief:
@@ -194,7 +198,11 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     frame('data_quality','check',t['validation_result'],'validation_result','Check occurrence')
     for idx,row in enumerate(m['Input_Validation']['Sources']):add('data_quality','source',row,'run_manifest','Source',pointer=f'Input_Validation.Sources.{idx}')
     for idx,row in enumerate(m['Configuration']['scenarios']):
-        if row['Scenario']==scenario:add('planning_summary','scenario_config',row,'run_manifest','Scenario',pointer=f'Configuration.scenarios.{idx}')
+        if row['Scenario']==scenario:
+            # Projection only: the engine's own rule gives the policy label and share for either input form.
+            policy,lost_pct=resolve_shortage_policy(row)
+            row={**row,'Backlog_Policy':policy,'Lost_Sales_Pct':lost_pct}
+            add('planning_summary','scenario_config',row,'run_manifest','Scenario',pointer=f'Configuration.scenarios.{idx}')
     frame('planning_summary','summary',summary,'performance_result','Scenario')
     add('planning_summary','config',m['Configuration'],'run_manifest','Run',pointer='Configuration')
     if profile=='copilot':
