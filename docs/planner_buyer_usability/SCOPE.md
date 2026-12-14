@@ -255,4 +255,4 @@ All answers: "全部照建議" (accept the recommendation).
 - Not built, waiting for the Owner:
   - WP-2 countermeasure simulation. One run with a fifth "countermeasure" scenario needs per-scenario input overrides (line hours, plant capacity, PO arrival, priority) inside the scenario generator and planners, which is an architecture change. The "Add to countermeasures" button of WP-4 depends on it.
   - ~~D7 detail~~ decided 2026-12-14: each open PO is suggested once, shortage weeks in date order (built).
-- Cloud release is not done.
+- Released (Owner approval 2026-12-14): main `0bcdbd7`, Demo `d17d395` (124 files; fresh-clone manifest check: 0 mismatches; standalone package smoke test: all six pages load with no exception). Owner Reboot pending.
