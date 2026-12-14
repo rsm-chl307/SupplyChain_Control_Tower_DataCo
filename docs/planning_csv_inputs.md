@@ -210,6 +210,24 @@ Production is limited by the scarcest material; materials are consumed per plant
 
 Additional published artifacts: line_results, material_results, planned_purchase_orders, past_due_releases, line_material_kpis, line_master and material_master. They are checked by src/line_material_validator.py before publication.
 
+## Countermeasures — optional scenario field (WP-2, 2026-12-14)
+
+A scenario definition may carry `Countermeasures`. It changes inputs only for that scenario; the allocation rules are unchanged (`src/countermeasures.py`, docs/planner_buyer_usability/SCOPE.md D1–D6):
+
+```json
+{"Scenario": "Combined_Stress_Countermeasures", "...": "same fields as the base scenario",
+ "Countermeasures": {"Base_Scenario": "Combined_Stress",
+   "Extra_Line_Hours": [{"Line_ID": "P1-FW1", "Week": "2017-01-29", "Hours": 16}],
+   "PO_Arrival_Changes": [{"PO_ID": "PO-0002", "New_Week": "2017-01-29"}],
+   "Priority_Changes": [{"Product_ID": "1003", "Planning_Priority": 3}]}}
+```
+
+- `Extra_Line_Hours` (line runs): positive; the line-week may not exceed 168 hours.
+- `Extra_Plant_Capacity` (single-pool runs only): `[{"Plant_ID", "Week", "Capacity"}]`, at most 100% of that week's capacity.
+- `PO_Arrival_Changes` (runs with open purchase orders): earlier than the original arrival, within the horizon; quantity unchanged. MRP and the material balance use the new week.
+- `Priority_Changes`: 1, 2 or 3.
+- Baseline cannot carry countermeasures; the base must be another scenario without them.
+
 ## Shared canonical interface
 
     from src.csv_planning_inputs import load_csv_planning_inputs

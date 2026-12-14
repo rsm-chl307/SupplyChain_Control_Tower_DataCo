@@ -155,8 +155,11 @@ def rule() -> None:
 def scenario_label(scenario: object, locale: str | None = None) -> str:
     """Display name of a scenario (translated for the four standard scenarios, Owner request
     2026-12-03); other identifiers are shown with spaces. Stored values are unchanged."""
+    text = str(scenario)
+    if text.endswith("_Countermeasures") and len(text) > len("_Countermeasures"):  # SCOPE WP-2 fifth scenario
+        return f"{scenario_label(text[:-len('_Countermeasures')], locale)} + {t('cm.suffix', locale=locale)}"
     key = f"scenario.{scenario}"
-    return t(key, locale=locale) if key in dictionary("en") else str(scenario).replace("_", " ")
+    return t(key, locale=locale) if key in dictionary("en") else text.replace("_", " ")
 
 
 def format_quantity(value: object) -> str:

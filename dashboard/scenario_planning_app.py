@@ -42,6 +42,7 @@ from dashboard import enterprise_views
 from dashboard import action_views
 from dashboard import buyer_views
 from dashboard import upload_cleanup
+from dashboard import countermeasure_views
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
 from src.planning_risk import (
@@ -2406,6 +2407,10 @@ def _scenarios_page(run: dict) -> None:
         with st.expander(t("shell.scenarios.all_columns"), icon=":material/table:"):
             # Display only: columns that are empty for every scenario (e.g. Plant_ID, Order_Date) add no information.
             _display_dataframe(summary.loc[:, summary.notna().any()], hide_index=True, width="stretch")
+    with st.container(border=True):
+        countermeasure_views.render_panel(run, summary.Scenario.tolist(), _recalculate,
+                                          st.session_state.get(enterprise_views.SOURCE_KEY), _display_dataframe,
+                                          lambda value: ui_shell.scenario_label(value, current_locale()))
     with st.container(border=True):
         _scenario_tradeoff_analysis(run["run_dir"], manifest)
 

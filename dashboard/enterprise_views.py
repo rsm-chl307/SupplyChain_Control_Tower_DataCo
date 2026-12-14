@@ -50,8 +50,9 @@ def _roles(base: dict) -> dict[str, tuple[bool, bool]]:
 def current_settings(source: dict) -> dict[str, float]:
     """Demand %, capacity % and lost-sales % shown in the panel for the active run."""
     config, roles = source["config"], _roles(source["base_config"])
-    demand = next((d["Demand_Multiplier"] for d in config["scenarios"] if roles[d["Scenario"]][0]), 1.0)
-    capacity = next((d["Capacity_Multiplier"] for d in config["scenarios"] if roles[d["Scenario"]][1]), 1.0)
+    standard = [d for d in config["scenarios"] if d["Scenario"] in roles]  # skip a WP-2 countermeasure scenario
+    demand = next((d["Demand_Multiplier"] for d in standard if roles[d["Scenario"]][0]), 1.0)
+    capacity = next((d["Capacity_Multiplier"] for d in standard if roles[d["Scenario"]][1]), 1.0)
     first = config["scenarios"][0]
     lost = first.get("Lost_Sales_Pct", 100.0 if first.get("Backlog_Policy") == "LOST_SALES" else 0.0)
     return {"demand_pct": round((float(demand) - 1) * 100, 1), "capacity_pct": round((float(capacity) - 1) * 100, 1),
@@ -74,6 +75,13 @@ def build_live_config(source: dict, demand_pct: float, capacity_pct: float, lost
                 raise ValueError("capacity change needs affected plants in the base configuration")
         definition.pop("Backlog_Policy", None)
         definition["Lost_Sales_Pct"] = float(lost_pct)
+    # SCOPE WP-2 (D5): the active countermeasure scenario follows its base scenario's new settings.
+    for previous in source["config"]["scenarios"]:
+        levers = previous.get("Countermeasures")
+        base = next((d for d in config["scenarios"] if levers and d["Scenario"] == levers.get("Base_Scenario")), None)
+        if base is not None:
+            config["scenarios"].append({**copy.deepcopy(base), "Scenario": previous["Scenario"],
+                                        "Countermeasures": copy.deepcopy(levers)})
     return config
 
 

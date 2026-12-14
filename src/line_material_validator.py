@@ -9,6 +9,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.countermeasures import MAX_WEEK_HOURS, apply_po_arrivals
 from src.planning_inputs import ITEM_KEY, WEEK_KEY, weekly_dates
 
 REASONS = {"MATERIAL", "CHANGEOVER", "LINE_CAPACITY", "DEMAND_EXCEEDS_AVAILABLE"}
@@ -20,6 +21,7 @@ def validate_line_material_results(
     initial_state: pd.DataFrame,
     receipts: pd.DataFrame,
     data,
+    countermeasures=None,
 ) -> pd.DataFrame:
     """Check identity, stock/obligation conservation, line hours, eligibility,
     material balances, purchase-order rules and shortage reasons."""
@@ -95,6 +97,7 @@ def validate_line_material_results(
             check("LM-REASON", (reason in REASONS) if unmet > 1e-6 else reason == "", "every shortfall has exactly one binding reason", 1)
     for row in lines.itertuples(index=False):
         used = row.Production_Hours + row.Changeover_Hours
+        check("LM-WEEK-HOURS", row.Available_Hours <= MAX_WEEK_HOURS + 1e-6, "line hours within one week (168 h)", 1)
         check("LM-LINE-HOURS", used <= row.Available_Hours + 1e-6 and close(row.Idle_Hours, max(row.Available_Hours - used, 0.0)), "line hours within availability", 1)
         check("LM-LINE-PRODUCTION", close(row.Production_Hours, line_production.get((row.Scenario, row.Line_ID, row.Order_Date), 0.0), 1e-3),
               "line production hours match product splits", 1)
@@ -108,10 +111,13 @@ def validate_line_material_results(
         planned = result["planned_pos"]
         master = data.materials.set_index("Material_ID")
         stock = {(p, m): float(o) for p, m, o in zip(data.material_stock.Plant_ID, data.material_stock.Material_ID, data.material_stock.On_Hand)}
+        weeks = pd.DatetimeIndex(sorted(source.Order_Date.unique()))
         open_in: dict[tuple, float] = {}
-        if data.open_pos is not None:
-            for p, m, w, q in zip(data.open_pos.Plant_ID, data.open_pos.Material_ID, weekly_dates(data.open_pos).Order_Date, data.open_pos.PO_Qty):
-                open_in[(p, m, w)] = open_in.get((p, m, w), 0.0) + float(q)
+        for scenario in sorted(source.Scenario.unique()):
+            scenario_pos = apply_po_arrivals(data.open_pos, (countermeasures or {}).get(scenario), weeks)
+            if scenario_pos is not None:
+                for p, m, w, q in zip(scenario_pos.Plant_ID, scenario_pos.Material_ID, weekly_dates(scenario_pos).Order_Date, scenario_pos.PO_Qty):
+                    open_in[(scenario, p, m, w)] = open_in.get((scenario, p, m, w), 0.0) + float(q)
         planned_in: dict[tuple, float] = {}
         for r in planned.itertuples(index=False):
             planned_in[(r.Scenario, r.Plant_ID, r.Material_ID, pd.Timestamp(r.Arrival_Week))] = planned_in.get((r.Scenario, r.Plant_ID, r.Material_ID, pd.Timestamp(r.Arrival_Week)), 0.0) + float(r.Planned_PO_Qty)
@@ -126,7 +132,7 @@ def validate_line_material_results(
             balance = dict(stock)
             for row in group.sort_values("Order_Date").itertuples(index=False):
                 k = (row.Plant_ID, row.Material_ID)
-                expected_open = open_in.get((row.Plant_ID, row.Material_ID, row.Order_Date), 0.0)
+                expected_open = open_in.get((scenario, row.Plant_ID, row.Material_ID, row.Order_Date), 0.0)
                 expected_planned = planned_in.get((scenario, row.Plant_ID, row.Material_ID, row.Order_Date), 0.0)
                 consumed = material_use.get((scenario, row.Plant_ID, row.Material_ID, row.Order_Date), 0.0)
                 check("LM-MATERIAL-BALANCE", close(row.Beginning_Stock, balance[k]) and close(row.Open_PO_Receipts, expected_open)

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt"
 ALLOWED_SUFFIXES = {".py", ".json", ".csv", ".md", ".toml", ".txt"}
 ALLOWED_ROOTS = {"dashboard", "src", "examples", "docs", ".streamlit"}
-ALLOWLIST_SHA256 = "77e60a47ae92b4e111ddc1cd50f954d9de4a891c661a61a892a4ac5d53d7f7e8"
+ALLOWLIST_SHA256 = "23e1285ac5ce4823034ea1d6ff67b79218cd81d605c1fd525420e6810f2b445f"
 P5_RUNTIME_PATHS = {
     Path("src/ai_copilot/eight_call_campaign.py"),
     Path("tools/windows_api_runner/api_runner.py"),

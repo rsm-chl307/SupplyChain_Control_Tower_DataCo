@@ -33,6 +33,14 @@ Key performance indicators (KPIs) summarize results such as service and capacity
 
 **Buyer view:** the **Materials** page has a supplier filter, a supplier summary, expedite suggestions (earliest shortage week first, pull in the earliest later open purchase order not yet suggested, each order once; an emergency order when there is none) and coverage weeks (how long on-hand stock plus open purchase orders last; planned orders are not counted). These are suggestions; they do not change the plan.
 
+**Countermeasure simulation:** on the **Scenarios** page, pick a base scenario, add countermeasures and run. The levers are:
+- extra line hours, up to 168 hours in a week;
+- without line data, extra plant capacity instead, at most 100% of that week's capacity and assumed obtainable;
+- pulling in an open purchase order, with the quantity unchanged and assumed agreed with the supplier;
+- a product priority change to 1, 2 or 3.
+
+The result is a fifth scenario "<Scenario> + countermeasures". It is compared with its base on demand fulfillment, units not produced, ending backlog, lost sales, material availability and the change in shortage causes. The four standard scenarios do not change. On the **Materials** page, a pull-in suggestion can be added with **Add to countermeasures**. There is one set per browser session; **Reset** removes it.
+
 **Capacity used per unit:** the capacity units one product unit uses. Example: 1.5 means one unit uses 1.5 capacity units; with 1,000 units this week the plant can make about 667. Capacity used = units made × capacity used per unit; capacity shortfall = capacity needed that could not be scheduled. With production lines the unit is hours.
 
 **First-use guide:** a three-step card appears on **Overview** at first visit. Close it with **Close**; reopen it from **Show the first-use guide again** below the guide contents.

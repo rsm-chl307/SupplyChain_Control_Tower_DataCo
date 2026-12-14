@@ -29,11 +29,13 @@ Business rules (Owner decisions 2026-12-14):
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import math
 
 import pandas as pd
 
+from src.countermeasures import Countermeasures, CountermeasureError, apply_po_arrivals, line_hours_with_extra
 from src.inventory_engine import transition_inventory
 from src.planning_inputs import ITEM_KEY, SHORTAGE_POLICIES, WEEK_KEY, WORKLOAD_ALLOCATION_POLICY, horizon, numeric, require_frame, weekly_dates
 
@@ -205,6 +207,7 @@ def plan_material_requirements(
     receipts: pd.DataFrame,
     data: LineMaterialInputs,
     weeks: pd.DatetimeIndex,
+    countermeasures: Mapping[str, Countermeasures] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Unconstrained time-phased MRP per scenario: (planned POs, past-due releases).
 
@@ -222,15 +225,16 @@ def plan_material_requirements(
     usage = _bom_usage(data)
     master = data.materials.set_index("Material_ID")
     stock = {(r.Plant_ID, r.Material_ID): (float(r.On_Hand), float(r.Safety_Stock)) for r in data.material_stock.itertuples(index=False)}
-    open_arrivals: dict[tuple, float] = {}
-    if data.open_pos is not None:
-        for r in data.open_pos.itertuples(index=False):
-            key = (r.Plant_ID, r.Material_ID, week_index[r.Order_Date])
-            open_arrivals[key] = open_arrivals.get(key, 0.0) + float(r.PO_Qty)
     opening = {(plant, product): (float(inventory), float(backlog)) for plant, product, inventory, backlog in zip(
         initial_state.Plant_ID, initial_state["Product Card Id"], initial_state.Beginning_Inventory, initial_state.Beginning_Backlog)}
     planned, past_due = [], []
     for scenario, group in scenario_demand.groupby("Scenario", sort=True):
+        open_arrivals: dict[tuple, float] = {}
+        scenario_pos = apply_po_arrivals(data.open_pos, (countermeasures or {}).get(scenario), weeks)
+        if scenario_pos is not None:
+            for r in scenario_pos.itertuples(index=False):
+                key = (r.Plant_ID, r.Material_ID, week_index[r.Order_Date])
+                open_arrivals[key] = open_arrivals.get(key, 0.0) + float(r.PO_Qty)
         deliveries = receipts if "Scenario" not in receipts else receipts[receipts.Scenario.eq(scenario)]
         arrival = deliveries.groupby(WEEK_KEY).External_Receipts_Qty.sum().to_dict()
         demand = group.set_index(WEEK_KEY).Scenario_Qualified_Demand.to_dict()
@@ -285,6 +289,7 @@ def simulate_line_material(
     *,
     quantity_step: float,
     allocation_policy: str,
+    countermeasures: Mapping[str, Countermeasures] | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Run every scenario chronologically under line, changeover and material limits.
 
@@ -317,7 +322,17 @@ def simulate_line_material(
         if set(group[WEEK_KEY].itertuples(index=False, name=None)) != {(p, q, w) for p, q in items for w in weeks}:
             raise ValueError(f"{scenario}: every initialized item needs explicit full-horizon coverage")
     deliveries = weekly_dates(receipts)
-    planned_pos, past_due = plan_material_requirements(source, initial_state, deliveries, data, weeks)
+    countermeasures = dict(countermeasures or {})
+    for name, lever in countermeasures.items():
+        if lever.plant_capacity:
+            raise CountermeasureError(f"{name}: Extra_Plant_Capacity applies to single-pool plans; use Extra_Line_Hours with lines")
+        if lever.po_arrivals and not data.has_materials:
+            raise CountermeasureError(f"{name}: PO_Arrival_Changes need material data")
+        unknown = {(line, week) for line, week in lever.line_hours if line not in set(data.lines.Line_ID) or week not in weeks}
+        if unknown:
+            line, week = sorted(unknown)[0]
+            raise CountermeasureError(f"Extra_Line_Hours: line-week {line} {week.date()} is not in the plan")
+    planned_pos, past_due = plan_material_requirements(source, initial_state, deliveries, data, weeks, countermeasures)
 
     week_index = {week: n for n, week in enumerate(weeks)}
     rate = {(line, product): float(value) for line, product, value in zip(
@@ -350,8 +365,9 @@ def simulate_line_material(
         if data.has_materials:
             material_stock = {(r.Plant_ID, r.Material_ID): float(r.On_Hand) for r in data.material_stock.itertuples(index=False)}
             safety = {(r.Plant_ID, r.Material_ID): float(r.Safety_Stock) for r in data.material_stock.itertuples(index=False)}
-            if data.open_pos is not None:
-                for r in data.open_pos.itertuples(index=False):
+            scenario_pos = apply_po_arrivals(data.open_pos, countermeasures.get(scenario), weeks)
+            if scenario_pos is not None:
+                for r in scenario_pos.itertuples(index=False):
                     key = (r.Plant_ID, r.Material_ID, r.Order_Date)
                     open_in[key] = open_in.get(key, 0.0) + float(r.PO_Qty)
             for r in planned_pos[planned_pos.Scenario.eq(scenario)].itertuples(index=False):
@@ -364,7 +380,9 @@ def simulate_line_material(
                     continue
                 pool = scenario_pools.loc[(plant, week)]
                 ratio = 0.0 if float(pool.Baseline_Workload_Capacity) <= 0 else float(pool.Available_Workload_Capacity) / float(pool.Baseline_Workload_Capacity)
-                available = {line: base_hours[(line, week)] * ratio for line in plant_lines[plant]}
+                extra_hours = countermeasures[scenario].line_hours if scenario in countermeasures else {}
+                available = {line: line_hours_with_extra(base_hours[(line, week)] * ratio, extra_hours.get((line, week), 0.0), line, week)
+                             for line in plant_lines[plant]}
                 remaining = dict(available)
                 production_hours = {line: 0.0 for line in plant_lines[plant]}
                 changeover_hours = {line: 0.0 for line in plant_lines[plant]}

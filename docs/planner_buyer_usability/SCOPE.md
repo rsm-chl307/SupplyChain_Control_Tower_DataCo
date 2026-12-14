@@ -253,6 +253,6 @@ All answers: "全部照建議" (accept the recommendation).
 - 2026-12-14: scope decisions settled; the Owner confirmed and asked to implement everything that needs no further approval.
 - 2026-12-14: built WP-1, WP-3, WP-9, WP-10, WP-5, WP-6, WP-7, WP-8 and WP-4 (display only; engine unchanged). Tests: `test_upload_lines_materials`, `test_action_views`, `test_capacity_terms`, `test_tradeoff_table`, `test_first_use_and_cleanup`, `test_buyer_views`.
 - Not built, waiting for the Owner:
-  - WP-2 countermeasure simulation. One run with a fifth "countermeasure" scenario needs per-scenario input overrides (line hours, plant capacity, PO arrival, priority) inside the scenario generator and planners, which is an architecture change. The "Add to countermeasures" button of WP-4 depends on it.
+  - ~~WP-2 countermeasure simulation~~ built 2026-12-14 after Owner approval of the engine change: `src/countermeasures.py`, generator and line planner overrides, `dashboard/countermeasure_views.py`, and the "Add to countermeasures" button on the Materials page. Tests: `test_countermeasures`, `test_countermeasure_ui`. Not released to Cloud yet.
   - ~~D7 detail~~ decided 2026-12-14: each open PO is suggested once, shortage weeks in date order (built).
 - Released (Owner approval 2026-12-14): main `0bcdbd7`, Demo `d17d395` (124 files; fresh-clone manifest check: 0 mismatches; standalone package smoke test: all six pages load with no exception). Owner Reboot pending.

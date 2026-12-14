@@ -158,6 +158,8 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
     first_week = pd.to_datetime(allocation[allocation.Scenario.eq(scenario)].Order_Date).min()
     source = st.session_state.get(enterprise_views.SOURCE_KEY)
     pos = open_purchase_orders(materials, source)
+    from dashboard import countermeasure_views
+    pos = countermeasure_views.adjusted_open_pos(pos, (source or {}).get("config"), scenario)
     suggestions = expedite_suggestions(materials, pos, scenario)
 
     def keep(frame: pd.DataFrame) -> pd.DataFrame:
@@ -194,6 +196,7 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
         })
         display_dataframe(table, hide_index=True, width="stretch")
         st.caption(t("buy.expedite_note"))
+        _add_to_countermeasures(view, names, scenario)
 
     st.markdown(f"#### {t('buy.coverage_title')}")
     st.caption(t("buy.coverage_caption"))
@@ -211,3 +214,23 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
             t("buy.col.First_Uncovered_Week"): _date(coverage.First_Uncovered_Week),
         })
         display_dataframe(table, hide_index=True, width="stretch")
+
+
+def _add_to_countermeasures(view: pd.DataFrame, names: dict, scenario: str) -> None:
+    """D7: a pull-in suggestion can be added to the WP-2 countermeasure set (lever b); emergency orders cannot."""
+    from dashboard import countermeasure_views
+    pull_ins = view[view.Action.eq("PULL_IN") & view.PO_ID.ne("—") & view.PO_ID.ne("")]
+    if pull_ins.empty:
+        return
+    options = {f"{row.PO_ID}|{pd.Timestamp(row.Shortage_Week).strftime('%Y-%m-%d')}": row for row in pull_ins.itertuples(index=False)}
+    pick, action = st.columns([3, 1], vertical_alignment="bottom")
+    choice = pick.selectbox(t("buy.add_cm_pick"), list(options), key="buy_cm_choice",
+                            format_func=lambda key: t("buy.add_cm_option", po=options[key].PO_ID, week=key.split("|")[1],
+                                                      material=names.get(options[key].Material_ID, options[key].Material_ID),
+                                                      plant=options[key].Plant_ID))
+    if action.button(t("buy.add_cm"), key="buy_cm_add", icon=":material/add_task:", width="stretch"):
+        row = options[choice]
+        base = countermeasure_views.base_of(scenario) or scenario
+        countermeasure_views.add_lever(st.session_state, base, "PO_Arrival_Changes",
+                                       {"PO_ID": str(row.PO_ID), "New_Week": choice.split("|")[1]})
+        st.toast(t("buy.add_cm_done"), icon=":material/check:")

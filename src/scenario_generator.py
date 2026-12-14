@@ -265,6 +265,7 @@ def generate_sequential_scenarios(
     Historical Gross/Qualified/Excluded remain immutable. Multipliers, affected
     pools and shortage policy have no implicit business defaults.
     """
+    from src.countermeasures import CountermeasureError, countermeasures_by_scenario
     from src.planning_inputs import WEEK_KEY, numeric, require_frame, resolve_shortage_policy, weekly_dates
 
     source = weekly_dates(demand)
@@ -278,6 +279,8 @@ def generate_sequential_scenarios(
     if not ((source.Gross_Demand - source.Qualified_Demand - source.Excluded_Demand).abs() <= 1e-9).all():
         raise ValueError("historical gross/qualified/excluded reconciliation failed")
     names, demand_outputs, pool_outputs = set(), [], []
+    # WP-2 (Owner-approved 2026-12-14): optional per-scenario input changes; rules unchanged.
+    levers = countermeasures_by_scenario(definitions)
     required = {"Scenario", "Demand_Multiplier", "Capacity_Multiplier", "Disruption_Plants", "Disruption_Weeks"}
     for definition in definitions:
         if not required.issubset(definition) or not ({"Backlog_Policy", "Lost_Sales_Pct"} & set(definition)):
@@ -324,6 +327,25 @@ def generate_sequential_scenarios(
         if selected_weeks is not None:
             mask &= cap.Order_Date.isin(dates)
         cap.loc[mask, "Available_Workload_Capacity"] *= cm
+        lever = levers.get(name)
+        if lever is not None and lever.priorities:
+            if "Planning_Priority" not in out:
+                raise CountermeasureError("Priority_Changes need product priorities in the input")
+            products = out["Product Card Id"].astype(str)
+            for product, value in lever.priorities.items():
+                if not products.eq(product).any():
+                    raise CountermeasureError(f"Priority_Changes: product {product} is not in the plan")
+                out.loc[products.eq(product), "Planning_Priority"] = value
+        if lever is not None:
+            for (plant, week), extra in lever.plant_capacity.items():
+                row = cap.Plant_ID.astype(str).eq(plant) & cap.Order_Date.eq(week)
+                if not row.any():
+                    raise CountermeasureError(f"Extra_Plant_Capacity: plant-week {plant} {week.date()} is not in the plan")
+                current = float(cap.loc[row, "Available_Workload_Capacity"].iloc[0])
+                if extra > current + 1e-9:
+                    raise CountermeasureError(
+                        f"Extra_Plant_Capacity: {plant} {week.date()} may add at most {current:g} (100% of that week's capacity)")
+                cap.loc[row, "Available_Workload_Capacity"] = current + extra
         demand_outputs.append(out)
         pool_outputs.append(cap)
     if "Baseline" not in names:

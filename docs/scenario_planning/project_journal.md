@@ -468,3 +468,16 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - WP-2 countermeasure simulation, which needs an engine architecture change.
   - The D7 duplicate-PO interpretation.
   - Cloud release.
+
+## 2026-12-14 — WP-2 countermeasure simulation, D7 decision, Copilot finding
+
+- **Owner decisions:**
+  - Approved the WP-2 engine change.
+  - D7: each open PO is suggested once.
+  - Released the Part 1 + WP-4 version to the Demo, `d17d395`.
+- **Delivered:**
+  - Per-scenario countermeasure levers in the engine: line hours, plant capacity, PO arrival and priority. Allocation rules are unchanged.
+  - The fifth scenario "<Base> + countermeasures" is validated and published in the same run.
+  - Scenarios-page panel with limits and a comparison table.
+  - "Add to countermeasures" on the Materials page.
+- **Finding:** the Copilot brief is blocked for line/material runs and for runs using Lost_Sales_Pct. This has been the case since the enterprise-realism release. It is reported to the Owner and not fixed.

@@ -337,6 +337,11 @@ def run_sequential_planning(
             cap_calendar = expand_capacity_calendar(capacity, start, end)
         scenario_demand, scenario_pools = generate_sequential_scenarios(coverage, cap_calendar, config["scenarios"])
         line_material = getattr(bundle, "line_material", None) if generic_csv else None
+        from src.countermeasures import CountermeasureError, countermeasures_by_scenario
+        countermeasures = countermeasures_by_scenario(config["scenarios"])
+        if line_material is None and any(lever.line_hours or lever.po_arrivals for lever in countermeasures.values()):
+            raise CountermeasureError("Extra_Line_Hours and PO_Arrival_Changes need production line and material data; "
+                                      "use Extra_Plant_Capacity in a single-pool plan")
         extra_artifacts: dict[str, pd.DataFrame] = {}
         if line_material is not None:
             from src.line_material_planner import simulate_line_material
@@ -346,9 +351,10 @@ def run_sequential_planning(
             result = simulate_line_material(
                 scenario_demand, scenario_pools, initial, receipts, line_material,
                 quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"],
+                countermeasures=countermeasures,
             )
             states, pool_results = result["states"], result["pools"]
-            validation = validate_line_material_results(result, scenario_demand, initial, receipts, line_material)
+            validation = validate_line_material_results(result, scenario_demand, initial, receipts, line_material, countermeasures)
             extra_artifacts = {
                 "line_results": result["lines"], "material_results": result["materials"],
                 "planned_purchase_orders": result["planned_pos"], "past_due_releases": result["past_due_releases"],

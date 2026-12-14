@@ -238,5 +238,11 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
   - `dashboard/upload_cleanup.py` removes only `control_tower_upload_*` directories inside `supply_chain_copilot_*` directories.
   - It never follows symlinks.
   - It runs once per process, plus after each successful upload.
-- **Not built:**
-  - WP-2 countermeasure simulation needs per-scenario input overrides in the scenario generator and planners. That is an architecture change waiting for Owner approval.
+- **WP-2 countermeasures (engine change approved by the Owner 2026-12-14):**
+  - `src/countermeasures.py` parses and checks the optional scenario field `Countermeasures`; no file I/O.
+  - `generate_sequential_scenarios` applies `Priority_Changes` and `Extra_Plant_Capacity`.
+  - `simulate_line_material(..., countermeasures=)` and `plan_material_requirements` apply `Extra_Line_Hours` and `PO_Arrival_Changes`; `validate_line_material_results(..., countermeasures)` uses the same PO weeks and checks 168 h per line-week.
+  - `run_planning` rejects line/PO levers in single-pool runs, and the line planner rejects plant-capacity levers.
+  - UI: `dashboard/countermeasure_views.py` (one set in `st.session_state["_cm_set"]`); the scenario name is `<Base>_Countermeasures`, labelled by `ui_shell.scenario_label`. `build_live_config` re-attaches the set to the rebuilt base scenario.
+  - Tests: `tests/test_countermeasures.py` (standard scenarios unchanged, each lever, limits, single pool, determinism, Copilot reads the standard scenarios), `tests/test_countermeasure_ui.py`.
+- **Known issue found 2026-12-14 (not fixed, Owner decision):** the Copilot brief is BLOCKED for line/material runs and for any run whose scenarios use `Lost_Sales_Pct`. The cause is in `src/ai_brief`: unreviewed limitation text, the `source.Dataset` enum and the `scenario_config.Backlog_Policy` schema.
