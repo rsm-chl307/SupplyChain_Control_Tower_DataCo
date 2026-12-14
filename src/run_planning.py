@@ -336,14 +336,38 @@ def run_sequential_planning(
             numeric(capacity, ["Baseline_Workload_Capacity"])
             cap_calendar = expand_capacity_calendar(capacity, start, end)
         scenario_demand, scenario_pools = generate_sequential_scenarios(coverage, cap_calendar, config["scenarios"])
-        states, pool_results = simulate_sequential(
-            scenario_demand, scenario_pools, initial, receipts, factors,
-            quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"],
-        )
-        validation = validate_sequential_results(
-            states, pool_results, scenario_demand, scenario_pools, initial, receipts, factors,
-            quantity_step=config["quantity_step"],
-        )
+        line_material = getattr(bundle, "line_material", None) if generic_csv else None
+        extra_artifacts: dict[str, pd.DataFrame] = {}
+        if line_material is not None:
+            from src.line_material_planner import simulate_line_material
+            from src.line_material_validator import validate_line_material_results
+            from src.line_material_kpis import calculate_line_material_kpis
+
+            result = simulate_line_material(
+                scenario_demand, scenario_pools, initial, receipts, line_material,
+                quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"],
+            )
+            states, pool_results = result["states"], result["pools"]
+            validation = validate_line_material_results(result, scenario_demand, initial, receipts, line_material)
+            extra_artifacts = {
+                "line_results": result["lines"], "material_results": result["materials"],
+                "planned_purchase_orders": result["planned_pos"], "past_due_releases": result["past_due_releases"],
+                "line_material_kpis": calculate_line_material_kpis(result),
+            }
+            manifest["Planning_Model"] = "LINES_AND_MATERIALS" if line_material.has_materials else "LINES"
+            manifest["Limitations"] = [item for item in manifest["Limitations"] if not item.startswith("No production lead-time")] + [
+                "Weekly time buckets: changeover is charged per product change on a line, not sequenced within the week.",
+                "Planned purchase orders are assumed to arrive on time; needs inside the supplier lead time are reported as past-due releases.",
+            ]
+        else:
+            states, pool_results = simulate_sequential(
+                scenario_demand, scenario_pools, initial, receipts, factors,
+                quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"],
+            )
+            validation = validate_sequential_results(
+                states, pool_results, scenario_demand, scenario_pools, initial, receipts, factors,
+                quantity_step=config["quantity_step"],
+            )
         performance = calculate_sequential_kpis(states, pool_results)
         if not generic_csv:
             horizon_ledger = ledger[ledger.Order_Date.between(pd.Timestamp(start), pd.Timestamp(end))]
@@ -367,6 +391,7 @@ def run_sequential_planning(
             "capacity_baseline": capacity, "scenario_snapshot": scenario_demand,
             "capacity_pools": pool_results, "allocation_result": states,
             "performance_result": performance, "validation_result": validation,
+            **extra_artifacts,
         }
         for name, frame in artifacts.items():
             frame = frame.copy(deep=True)

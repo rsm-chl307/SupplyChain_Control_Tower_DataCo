@@ -1,0 +1,33 @@
+Line_ID,From_Product_ID,To_Product_ID,Changeover_Hours,Reason
+P1-FW1,1001,1002,2.0,Swap last size set and outsole mold
+P1-FW1,1002,1001,2.0,Swap last size set and outsole mold
+P1-FW1,1001,1004,6.0,"Change lasts, adhesive system and oven temperature"
+P1-FW1,1004,1001,6.0,"Change lasts, adhesive system and oven temperature"
+P1-FW1,1002,1004,6.0,"Change lasts, adhesive system and oven temperature"
+P1-FW1,1004,1002,6.0,"Change lasts, adhesive system and oven temperature"
+P1-FW2,1003,1004,8.0,Shut down and clean the waterproof bonding equipment
+P1-FW2,1004,1003,8.0,Shut down and clean the waterproof bonding equipment
+P1-KN,1006,1009,4.0,Switch to flatlock machines for the base layer
+P1-KN,1009,1006,4.0,Switch to flatlock machines for the base layer
+P1-KN,1006,1007,3.0,Change patterns and waistband elastic equipment
+P1-KN,1007,1006,3.0,Change patterns and waistband elastic equipment
+P1-KN,1009,1007,3.0,Change patterns and waistband elastic equipment
+P1-KN,1007,1009,3.0,Change patterns and waistband elastic equipment
+P1-WV,1008,1007,32.0,"Seam taping off, woven setup and equipment re-qualification (2 days)"
+P1-WV,1007,1008,32.0,"Seam taping off, woven setup and equipment re-qualification (2 days)"
+P2-SW,1011,1012,16.0,Fill-injection rig vs wide-width feed table (1 day)
+P2-SW,1012,1011,16.0,Fill-injection rig vs wide-width feed table (1 day)
+P2-MT,1013,1017,6.0,Change tube cutting and bending jigs
+P2-MT,1017,1013,6.0,Change tube cutting and bending jigs
+P2-AS,1014,1015,6.0,Gas-leak test station to electrical test station
+P2-AS,1015,1014,6.0,Gas-leak test station to electrical test station
+P2-AS,1014,1016,8.0,Gas-leak test station to filtration test rig
+P2-AS,1016,1014,8.0,Gas-leak test station to filtration test rig
+P2-AS,1015,1016,4.0,Electrical test station to filtration test rig
+P2-AS,1016,1015,4.0,Electrical test station to filtration test rig
+P3-BG,1019,1024,3.0,Change patterns
+P3-BG,1024,1019,3.0,Change patterns
+P3-BG,1019,1021,8.0,Small-part sewing setup for caps
+P3-BG,1021,1019,8.0,Small-part sewing setup for caps
+P3-BG,1024,1021,8.0,Small-part sewing setup for caps
+P3-BG,1021,1024,8.0,Small-part sewing setup for caps

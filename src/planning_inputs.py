@@ -100,3 +100,5 @@ class CanonicalPlanningInputs:
     data_mode: str
     report: dict = field(default_factory=dict)
     scope: dict = field(default_factory=dict)
+    # Optional production-line/material layer (SCOPE WP-C/WP-D); None = legacy single pool.
+    line_material: object | None = None

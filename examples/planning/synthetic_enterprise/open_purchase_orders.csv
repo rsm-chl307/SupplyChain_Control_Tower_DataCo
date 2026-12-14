@@ -1,0 +1,24 @@
+PO_ID,Plant_ID,Material_ID,Week,PO_Qty,Note
+PO-0001,P1,MEMBRANE,2017-01-29,1480.0,Partial supplier shipment (capacity allocation at supplier)
+PO-0002,P1,MEMBRANE,2017-02-05,2590.0,Partial supplier shipment (capacity allocation at supplier)
+PO-0003,P1,MEMBRANE,2017-02-12,1850.0,Partial supplier shipment (capacity allocation at supplier)
+PO-0004,P1,MEMBRANE,2017-02-19,2960.0,Partial supplier shipment (capacity allocation at supplier)
+PO-0005,P1,MEMBRANE,2017-02-26,16100.0,Delayed bulk shipment arrives
+PO-0006,P2,LED_MODULE,2017-01-29,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0007,P2,LED_MODULE,2017-02-05,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0008,P2,LED_MODULE,2017-02-12,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0009,P2,LED_MODULE,2017-02-19,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0010,P2,LED_MODULE,2017-02-26,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0011,P2,LED_MODULE,2017-03-05,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0012,P2,LED_MODULE,2017-03-12,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0013,P2,LED_MODULE,2017-03-19,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0014,P2,LED_MODULE,2017-03-26,4000.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0015,P2,LI_BATTERY,2017-01-29,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0016,P2,LI_BATTERY,2017-02-05,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0017,P2,LI_BATTERY,2017-02-12,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0018,P2,LI_BATTERY,2017-02-19,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0019,P2,LI_BATTERY,2017-02-26,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0020,P2,LI_BATTERY,2017-03-05,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0021,P2,LI_BATTERY,2017-03-12,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0022,P2,LI_BATTERY,2017-03-19,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"
+PO-0023,P2,LI_BATTERY,2017-03-26,5400.0,"Scheduled supplier delivery (allocation at normal, pre-promotion demand)"

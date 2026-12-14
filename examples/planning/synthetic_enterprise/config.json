@@ -1,0 +1,103 @@
+{
+  "planning_start_week": "2017-01-08",
+  "planning_end_week": "2017-04-23",
+  "quantity_step": 0,
+  "allocation_policy": "PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT",
+  "scenarios": [
+    {
+      "Scenario": "Baseline",
+      "Demand_Multiplier": 1.0,
+      "Capacity_Multiplier": 1.0,
+      "Disruption_Plants": [
+        "P1"
+      ],
+      "Disruption_Weeks": null,
+      "Lost_Sales_Pct": 0
+    },
+    {
+      "Scenario": "Demand_Surge",
+      "Demand_Multiplier": 1.1,
+      "Capacity_Multiplier": 1.0,
+      "Disruption_Plants": [
+        "P1"
+      ],
+      "Disruption_Weeks": null,
+      "Lost_Sales_Pct": 0
+    },
+    {
+      "Scenario": "Capacity_Disruption",
+      "Demand_Multiplier": 1.0,
+      "Capacity_Multiplier": 0.8,
+      "Disruption_Plants": [
+        "P1"
+      ],
+      "Disruption_Weeks": null,
+      "Lost_Sales_Pct": 0
+    },
+    {
+      "Scenario": "Combined_Stress",
+      "Demand_Multiplier": 1.1,
+      "Capacity_Multiplier": 0.8,
+      "Disruption_Plants": [
+        "P1"
+      ],
+      "Disruption_Weeks": null,
+      "Lost_Sales_Pct": 0
+    }
+  ],
+  "data_mode": "SYNTHETIC_DEMO",
+  "assumption_version": "synthetic-enterprise-v2",
+  "planning_interpretation": "RETROSPECTIVE",
+  "demand_format": "ORDER_LINES",
+  "source_is_complete": true,
+  "status_eligibility": {
+    "COMPLETE": true,
+    "CANCELED": false,
+    "SUSPECTED_FRAUD": false
+  },
+  "eligibility_version": "synthetic-enterprise-v2",
+  "files": {
+    "products": {
+      "path": "products.csv"
+    },
+    "plants": {
+      "path": "plants.csv"
+    },
+    "product_plant_mapping": {
+      "path": "product_plant_mapping.csv"
+    },
+    "demand": {
+      "path": "demand.csv"
+    },
+    "initial_inventory": {
+      "path": "initial_inventory.csv"
+    },
+    "external_receipts": {
+      "path": "external_receipts.csv"
+    },
+    "lines": {
+      "path": "lines.csv"
+    },
+    "line_calendar": {
+      "path": "line_calendar.csv"
+    },
+    "line_products": {
+      "path": "line_products.csv"
+    },
+    "changeovers": {
+      "path": "changeovers.csv"
+    },
+    "materials": {
+      "path": "materials.csv"
+    },
+    "bom": {
+      "path": "bom.csv"
+    },
+    "material_inventory": {
+      "path": "material_inventory.csv"
+    },
+    "open_purchase_orders": {
+      "path": "open_purchase_orders.csv"
+    }
+  }
+}

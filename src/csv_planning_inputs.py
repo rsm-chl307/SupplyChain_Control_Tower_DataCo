@@ -311,8 +311,17 @@ def load_csv_planning_inputs(
                  ["Sequential_Inventory", "Backlog_Planning", "Scenario_Comparison"])
         current = current.merge(engine_ids(product_info[["Product_ID", "Product_Name", "Planning_Priority", "Quantity_Unit"]]), on="Product Card Id", validate="many_to_one").rename(columns={"Product_Name": "Product Name"})
 
-        factor_input = table("workload_factors", ["Product_ID", "Workload_Factor", "Workload_Unit"], optional=True)
-        if factor_input is None:
+        line_material = None
+        if "lines" in files:
+            line_material = _load_line_material(table, numbers, identifiers, fail, engine_ids, weeks, cohort, items, files)
+            if "workload_factors" in files or "weekly_capacity" in files or "capacity_calibration" in config:
+                fail("production lines replace workload factors and plant capacity; do not supply both", ["Workload_Planning"])
+        factor_input = None if line_material is not None else table("workload_factors", ["Product_ID", "Workload_Factor", "Workload_Unit"], optional=True)
+        if line_material is not None:
+            from src.line_material_planner import derived_workload_factors
+            factors = derived_workload_factors(line_material)
+            report["Derived_Values"].append({"Name": "Workload_Factor", "Basis": "1 / primary-line run rate (hours per unit)"})
+        elif factor_input is None:
             if "uniform_workload_factor" not in assumptions or not assumptions.get("workload_unit"):
                 fail("workload factors missing; supply a factor table or explicit uniform_workload_factor and workload_unit assumption", ["Workload_Planning", "Scenario_Comparison"])
             factors = engine_ids(items[["Product_ID"]].drop_duplicates())
@@ -330,7 +339,8 @@ def load_csv_planning_inputs(
             if "Factor_Version" not in factors:
                 factors["Factor_Version"] = str(files["workload_factors"].get("version", version)) if isinstance(files["workload_factors"], dict) else version
             factors["Provenance_Type"] = provenance("workload_factors")
-        numbers(factors, ["Workload_Factor"], positive=True)
+        if line_material is None:
+            numbers(factors, ["Workload_Factor"], positive=True)
         validate_workload_factors(factors, set(cohort))
 
         opening = table("initial_inventory", ["Product_ID", "Plant_ID", "Beginning_Inventory"], optional=True)
@@ -403,8 +413,16 @@ def load_csv_planning_inputs(
         receipts = weekly_dates(receipts)
         numbers(receipts, ["External_Receipts_Qty"])
 
-        capacity_input = table("weekly_capacity", ["Plant_ID", "Week", "Capacity", "Workload_Unit"], optional=True)
-        if capacity_input is None:
+        capacity_input = None if line_material is not None else table("weekly_capacity", ["Plant_ID", "Week", "Capacity", "Workload_Unit"], optional=True)
+        if line_material is not None:
+            from src.line_material_planner import plant_capacity_from_lines
+            calendar = plant_capacity_from_lines(line_material, weeks, version)
+            calendar = calendar[calendar.Plant_ID.isin(items.Plant_ID)].copy()
+            if set(items.Plant_ID) - set(calendar.Plant_ID):
+                fail("every selected plant needs at least one production line", ["Workload_Planning"])
+            baseline = calendar.copy()
+            report["Derived_Values"].append({"Name": "Plant_Capacity", "Basis": "sum of line hours per plant-week"})
+        elif capacity_input is None:
             recipe = config.get("capacity_calibration")
             if not isinstance(recipe, dict):
                 fail("weekly workload capacity missing; provide pools or explicit synthetic calibration", ["Workload_Planning", "Scenario_Comparison"])
@@ -476,8 +494,76 @@ def load_csv_planning_inputs(
             "Coverage_Status_Counts": {str(k): int(v) for k, v in coverage.Coverage_Status.value_counts().items()},
             "Quantity_Unit": product_info.Quantity_Unit.iloc[0], "Demand_Basis": config["planning_interpretation"],
         }
-        return CanonicalPlanningInputs(ledger, weekly, coverage, current, initial, receipts, factors, baseline, calendar, mode, report, scope)
+        if line_material is not None:
+            scope["Line_Count"] = len(line_material.lines)
+            scope["Material_Count"] = 0 if line_material.materials is None else len(line_material.materials)
+        return CanonicalPlanningInputs(ledger, weekly, coverage, current, initial, receipts, factors, baseline, calendar, mode, report, scope,
+                                       line_material=line_material)
     except InputValidationError:
         raise
     except (ValueError, TypeError, KeyError, OSError) as exc:
         fail(f"{context}: {exc}")
+
+
+def _load_line_material(table, numbers, identifiers, fail, engine_ids, weeks, cohort, items, files):
+    """Read the optional production-line and material datasets (SCOPE WP-C/WP-D).
+
+    lines, line_products and changeovers come together; materials, bom and
+    material_inventory come together and need lines; open_purchase_orders and
+    line_calendar are optional.
+    """
+    from src.line_material_planner import LineMaterialInputs, validate_line_material_inputs
+
+    lines = table("lines", ["Plant_ID", "Line_ID"])
+    identifiers(lines, ["Plant_ID", "Line_ID"])
+    if "Weekly_Hours" not in lines:
+        if not {"Shifts_Per_Day", "Hours_Per_Shift", "Days_Per_Week"}.issubset(lines.columns):
+            fail("lines need Weekly_Hours or Shifts_Per_Day, Hours_Per_Shift and Days_Per_Week", ["Workload_Planning"])
+        numbers(lines, ["Shifts_Per_Day", "Hours_Per_Shift", "Days_Per_Week"])
+        lines["Weekly_Hours"] = lines.Shifts_Per_Day * lines.Hours_Per_Shift * lines.Days_Per_Week
+    numbers(lines, ["Weekly_Hours"])
+    lines = lines[lines.Plant_ID.isin(items.Plant_ID)].copy()
+    calendar = table("line_calendar", ["Line_ID", "Week", "Available_Hours"], optional=True)
+    if calendar is None:
+        calendar = pd.DataFrame({"Line_ID": pd.Series(dtype=str), "Order_Date": pd.Series(dtype="datetime64[ns]"), "Available_Hours": pd.Series(dtype=float)})
+    else:
+        identifiers(calendar, ["Line_ID"])
+        numbers(calendar, ["Available_Hours"])
+        calendar = weekly_dates(calendar.rename(columns={"Week": "Order_Date"}))
+        calendar = calendar[calendar.Order_Date.isin(weeks) & calendar.Line_ID.isin(lines.Line_ID)].copy()
+    eligibility = table("line_products", ["Line_ID", "Product_ID", "Run_Rate", "Preference"])
+    identifiers(eligibility, ["Line_ID", "Product_ID"])
+    numbers(eligibility, ["Run_Rate", "Preference"])
+    eligibility = engine_ids(eligibility[eligibility.Product_ID.isin(cohort)].copy())
+    changeovers = table("changeovers", ["Line_ID", "From_Product_ID", "To_Product_ID", "Changeover_Hours"])
+    identifiers(changeovers, ["Line_ID", "From_Product_ID", "To_Product_ID"])
+    numbers(changeovers, ["Changeover_Hours"])
+    changeovers = changeovers.rename(columns={"From_Product_ID": "From_Product", "To_Product_ID": "To_Product"})
+    changeovers = changeovers[changeovers.From_Product.isin(cohort) & changeovers.To_Product.isin(cohort)].copy()
+    data = LineMaterialInputs(lines=lines, line_calendar=calendar, line_products=eligibility, changeovers=changeovers)
+    if "materials" in files:
+        materials = table("materials", ["Material_ID", "Supplier", "Lead_Time_Weeks", "MOQ", "Lot_Size"])
+        identifiers(materials, ["Material_ID"])
+        numbers(materials, ["Lead_Time_Weeks", "MOQ", "Lot_Size"])
+        bom = table("bom", ["Product_ID", "Material_ID", "Qty_Per_Unit", "Scrap_Pct"])
+        identifiers(bom, ["Product_ID", "Material_ID"])
+        numbers(bom, ["Qty_Per_Unit", "Scrap_Pct"])
+        bom = engine_ids(bom[bom.Product_ID.isin(cohort)].copy())
+        stock = table("material_inventory", ["Plant_ID", "Material_ID", "On_Hand", "Safety_Stock"])
+        identifiers(stock, ["Plant_ID", "Material_ID"])
+        numbers(stock, ["On_Hand", "Safety_Stock"])
+        stock = stock[stock.Plant_ID.isin(items.Plant_ID)].copy()
+        open_pos = table("open_purchase_orders", ["PO_ID", "Plant_ID", "Material_ID", "Week", "PO_Qty"], optional=True)
+        if open_pos is not None:
+            identifiers(open_pos, ["PO_ID", "Plant_ID", "Material_ID"])
+            numbers(open_pos, ["PO_Qty"])
+            open_pos = weekly_dates(open_pos.rename(columns={"Week": "Order_Date"}))
+            open_pos = open_pos[open_pos.Plant_ID.isin(items.Plant_ID) & open_pos.Order_Date.isin(weeks)].copy()
+        data.materials, data.bom, data.material_stock, data.open_pos = materials, bom, stock, open_pos
+    elif any(name in files for name in ["bom", "material_inventory", "open_purchase_orders"]):
+        fail("material datasets need the materials master", ["Workload_Planning"])
+    try:
+        validate_line_material_inputs(data, set(engine_ids(items)[ITEM_KEY].itertuples(index=False, name=None)), weeks)
+    except ValueError as exc:
+        fail(str(exc), ["Workload_Planning"])
+    return data

@@ -1,0 +1,28 @@
+Line_ID,Product_ID,Run_Rate,Preference,Rationale
+P1-FW1,1001,106.2,1,Primary line
+P1-FW1,1002,118.0,1,Primary line
+P1-FW1,1004,92.4,2,Alternate line at 80% of primary efficiency
+P1-FW2,1003,40.7,1,Primary line
+P1-FW2,1004,81.5,1,Primary line
+P1-INJ,1005,5.4,1,Primary line
+P1-KN,1006,139.5,1,Primary line
+P1-KN,1007,155.0,1,Primary line
+P1-KN,1009,116.2,1,Primary line
+P1-WV,1007,43.2,2,Alternate line at 80% of primary efficiency
+P1-WV,1008,18.0,1,Primary line
+P1-SK,1010,7.0,1,Primary line
+P2-SW,1011,92.0,1,Primary line
+P2-SW,1012,153.4,1,Primary line
+P2-MT,1013,28.9,1,Primary line
+P2-MT,1017,19.3,1,Primary line
+P2-AS,1014,40.5,1,Primary line
+P2-AS,1015,121.5,1,Primary line
+P2-AS,1016,60.8,1,Primary line
+P2-RM,1018,6.4,1,Primary line
+P3-BG,1019,49.6,1,Primary line
+P3-BG,1024,38.1,1,Primary line
+P3-BG,1021,88.2,2,Alternate line at 80% of primary efficiency
+P3-CP,1021,31.9,1,Primary line
+P3-BT,1020,40.6,1,Primary line
+P3-MD,1022,12.9,1,Primary line
+P3-EX,1023,13.3,1,Primary line

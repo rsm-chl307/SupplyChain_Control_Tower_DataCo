@@ -1,0 +1,17 @@
+Receipt_ID,Plant_ID,Product_ID,Week,External_Receipts_Qty,Provenance_Type,Receipt_Schedule_Version
+R001,P1,1002,2017-01-22,4000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R002,P1,1006,2017-02-05,6000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R003,P2,1011,2017-03-05,2000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R004,P2,1015,2017-03-12,4000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R005,P3,1019,2017-03-12,3000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R006,P1,1001,2017-03-12,5000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R007,P2,1012,2017-02-19,1200.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R008,P3,1020,2017-01-29,2500.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R009,P1,1003,2017-03-19,1500.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R010,P1,1008,2017-03-05,1000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R011,P2,1013,2017-04-23,2200.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R012,P2,1015,2017-04-23,7000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R013,P3,1019,2017-04-23,6000.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R014,P3,1020,2017-04-23,3500.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R015,P3,1021,2017-04-23,2600.0,SYNTHETIC_TEST,synthetic-enterprise-v2
+R016,P2,1014,2017-04-23,1800.0,SYNTHETIC_TEST,synthetic-enterprise-v2

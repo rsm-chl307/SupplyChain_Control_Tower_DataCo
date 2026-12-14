@@ -1,0 +1,16 @@
+Plant_ID,Line_ID,Line_Name,Process,Workshop,Shifts_Per_Day,Hours_Per_Shift,Days_Per_Week,Rationale
+P1,P1-FW1,Running-shoe assembly,Cementing,Footwear,2,8,6,Trail and road shoes share the same cemented construction; only lasts and outsole molds change.
+P1,P1-FW2,Heavy footwear assembly,Lasting + waterproof bonding,Footwear,2,8,6,Hiking boots need heavy lasting and membrane bonding; casual sneakers can also be built here.
+P1,P1-INJ,EVA injection,One-piece injection,Footwear,2,8,6,One-piece injected sandals need no assembly; the injection machine makes nothing else.
+P1,P1-KN,Knit sewing,Knit cut & sew,Sewing,2,8,5,"T-shirts, shorts and base layers are all knit garments; only needle setups and patterns change."
+P1,P1-WV,Waterproof outerwear,Woven + seam taping,Sewing,2,8,5,Seam-taping equipment is specific to waterproof jackets; woven shorts can borrow the line after re-qualification.
+P1,P1-SK,Circular knitting,Circular knit,Sewing,2,8,5,Circular sock-knitting machines cannot make any other product.
+P2,P2-SW,Heavy sewing,Heavy-duty sewing,Soft goods,2,8,5,Tents and sleeping bags are both large-panel sewing.
+P2,P2-MT,Tube processing,"Cut, bend, rivet",Hard goods,2,8,5,Trekking poles and folding chairs share aluminium tube cutting and bending.
+P2,P2-AS,Assembly & test,Assembly + functional test,Hard goods,2,8,5,"Small assembly line shared by stoves, headlamps and filters; each needs its own test station."
+P2,P2-RM,Rotomolding,Rotomolding,Hard goods,2,8,5,The rotomolding oven makes only cooler boxes.
+P3,P3-BG,Bag sewing,Sewing,Accessories,2,8,5,Daypacks and duffel bags share bag sewing; caps can be made here less efficiently.
+P3,P3-CP,Cap sewing,Small-part sewing,Accessories,2,8,5,Dedicated cap line.
+P3,P3-BT,Vacuum bottle,"Draw, weld, vacuum",Accessories,2,8,5,Dedicated vacuum-bottle line.
+P3,P3-MD,Silicone molding,Compression molding,Accessories,2,8,5,Dedicated silicone molding press.
+P3,P3-EX,TPE extrusion,Extrusion,Accessories,2,8,5,Dedicated TPE extrusion line.
