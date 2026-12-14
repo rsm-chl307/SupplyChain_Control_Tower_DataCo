@@ -38,6 +38,7 @@ from dashboard.user_guide.guide_navigation import SECTION_IDS, navigation
 from dashboard.cloud_paths import load_packaged_config, resolve_published_run
 from dashboard.copilot_view import render as render_copilot
 from dashboard import ui_shell
+from dashboard import enterprise_views
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
 from src.planning_risk import (
@@ -568,7 +569,7 @@ def _render_readiness_report(report: dict) -> None:
 def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, status_eligibility: dict,
                          already_qualified: bool, source_is_complete: bool, quantity_step: float,
                          assumption_version: str, start_week: date, end_week: date, interpretation: str,
-                         surge_pct: float, disruption_pct: float, disrupted_plants: list[str], backlog_policy: str,
+                         surge_pct: float, disruption_pct: float, disrupted_plants: list[str], lost_sales_pct: float,
                          assumptions: dict) -> tuple[dict, list[str]]:
     """Build the established JSON config shape from the upload form values."""
     errors: list[str] = []
@@ -650,14 +651,14 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
         "demand_format": demand_format, "files": files, "assumptions": assumptions_out,
         "scenarios": [
             {"Scenario": "Baseline", "Demand_Multiplier": 1.0, "Capacity_Multiplier": 1.0,
-             "Disruption_Plants": [], "Disruption_Weeks": None, "Backlog_Policy": backlog_policy},
+             "Disruption_Plants": [], "Disruption_Weeks": None, "Lost_Sales_Pct": float(lost_sales_pct)},
             {"Scenario": "Demand_Surge", "Demand_Multiplier": 1 + surge_pct / 100, "Capacity_Multiplier": 1.0,
-             "Disruption_Plants": [], "Disruption_Weeks": None, "Backlog_Policy": backlog_policy},
+             "Disruption_Plants": [], "Disruption_Weeks": None, "Lost_Sales_Pct": float(lost_sales_pct)},
             {"Scenario": "Capacity_Disruption", "Demand_Multiplier": 1.0, "Capacity_Multiplier": 1 - disruption_pct / 100,
-             "Disruption_Plants": disrupted_plants, "Disruption_Weeks": None, "Backlog_Policy": backlog_policy},
+             "Disruption_Plants": disrupted_plants, "Disruption_Weeks": None, "Lost_Sales_Pct": float(lost_sales_pct)},
             {"Scenario": "Combined_Stress", "Demand_Multiplier": 1 + surge_pct / 100,
              "Capacity_Multiplier": 1 - disruption_pct / 100,
-             "Disruption_Plants": disrupted_plants, "Disruption_Weeks": None, "Backlog_Policy": backlog_policy},
+             "Disruption_Plants": disrupted_plants, "Disruption_Weeks": None, "Lost_Sales_Pct": float(lost_sales_pct)},
         ],
     }
     if capacity_calibration is not None:
@@ -868,7 +869,9 @@ def _user_csv_upload_workflow() -> None:
         plants = _preview_identifiers(previews.get("plants"), mappings.get("plants", {}).get("Plant_ID"))
         plants_key = "_".join(plants) or "none"
         disrupted_plants = st.multiselect(t('ui.user_csv_upload_workflow.955fc3a56a5a'), plants, default=plants[:1], key=f"upload_disrupted_plants_{plants_key}", help=t('planning.help.plants'))
-        backlog_policy = st.selectbox(t('ui.user_csv_upload_workflow.3d234b7e424e'), ["CARRY_FORWARD", "LOST_SALES"], key="upload_backlog_policy", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale), help=t('planning.help.backlog_policy'))
+        # Owner decision 2026-12-14 (Q7): a lost-sales percentage replaces the two-way policy choice.
+        lost_sales_pct = st.number_input(t('live.lost_pct'), min_value=0.0, max_value=100.0, value=0.0, step=5.0,
+                                         key="upload_lost_sales_pct", help=t('planning.help.lost_sales_pct'))
 
         with st.expander(t('ui.user_csv_upload_workflow.53f5e4818535')):
             st.markdown(t('ui.user_csv_upload_workflow.984844251384'))
@@ -900,7 +903,7 @@ def _user_csv_upload_workflow() -> None:
         quantity_step=quantity_step, assumption_version=assumption_version,
         start_week=start_week, end_week=end_week, interpretation=interpretation,
         surge_pct=surge_pct, disruption_pct=disruption_pct, disrupted_plants=disrupted_plants,
-        backlog_policy=backlog_policy,
+        lost_sales_pct=lost_sales_pct,
         assumptions={"quantity_unit": quantity_unit, "use_priority": use_priority, "planning_priority": assumed_priority,
                     "use_factor": use_factor, "uniform_factor": uniform_factor, "workload_unit": workload_unit,
                     "zero_inventory": zero_inventory, "zero_backlog": zero_backlog, "no_receipts": no_receipts,
@@ -922,11 +925,13 @@ def _user_csv_upload_workflow() -> None:
         output_root = input_root / "planning_upgrade_runs"
         input_root.mkdir(parents=True, exist_ok=True)
         try:
-            with tempfile.TemporaryDirectory(prefix="control_tower_upload_", dir=input_root) as temporary:
-                upload_dir = Path(temporary)
-                _write_upload_inputs(upload_dir, config, uploads)
-                paths = run_csv_planning(config, inputs_dir=upload_dir, output_root=output_root)
+            # Kept for the session (not a temporary directory) so the live adjustment panel can
+            # recalculate from the same inputs without a re-upload (SCOPE WP-B).
+            upload_dir = Path(tempfile.mkdtemp(prefix="control_tower_upload_", dir=input_root))
+            _write_upload_inputs(upload_dir, config, uploads)
+            paths = run_csv_planning(config, inputs_dir=upload_dir, output_root=output_root)
             st.session_state["sequential_run_dir"] = str(paths["run_manifest"].parent)
+            enterprise_views.remember_run_source(st.session_state, config, upload_dir)
             # UI/UX U1: confirm on the next run, after the Data page shows the new active run.
             st.session_state["_upload_run_published"] = str(paths["run_manifest"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -1231,7 +1236,19 @@ def _investigation_conclusion(views: dict[str, pd.DataFrame], plant: object) -> 
     product_short = float(row.Unmet_Workload) > 1e-9   # this product's own requirement was not fully allocated
     values = dict(qty=ui_shell.format_quantity(unmet_qty), plant=plant, util=ui_shell.format_ratio(utilization),
                   k=position, n=count, unit=unit)
-    if unmet_qty > 1e-9 and short and product_short:
+    values["unit"] = enterprise_views.unit_label(unit)
+    reason = enterprise_views.reason_text(row.get("Binding_Constraint", ""), row.get("Binding_Detail", ""),
+                                          st.session_state.get("_active_extra"))
+    if reason and float(row.get("Unmet_Production_Qty", 0) or 0) > 1e-9 and unmet_qty > 1e-9:
+        # Line/material model: the engine names the binding constraint, so the verdict uses it
+        # instead of the plant-pool reading below (which cannot see materials or changeovers).
+        st.error(t("rca.verdict.binding", qty=values["qty"], reason=reason), icon=":material/error:")
+    elif reason and float(row.get("Unmet_Production_Qty", 0) or 0) > 1e-9:
+        st.info(t("rca.binding", reason=reason), icon=":material/link:")
+        reason = ""
+    if reason and unmet_qty > 1e-9:
+        pass  # verdict already shown from the engine's binding constraint
+    elif unmet_qty > 1e-9 and short and product_short:
         before = peers.iloc[:position - 1]
         if position == 1:
             st.error(t("rca.verdict.capacity_first", **values), icon=":material/error:")
@@ -1589,7 +1606,7 @@ def _plant_bottlenecks(outputs: dict[str, pd.DataFrame], plants: pd.DataFrame, s
                 st.metric(t("plant.card.utilization"), ui_shell.format_ratio(plant.Capacity_Utilization))
                 st.caption(t("plant.card.detail", short=short, weeks=int(plant.Plant_Weeks),
                              unmet=ui_shell.format_quantity(plant.Unmet_Workload),
-                             unit=units.get(str(plant.Plant_ID), "")))
+                             unit=enterprise_views.unit_label(units.get(str(plant.Plant_ID), ""))))
 
     plant_ids = plants.Plant_ID.astype(str).tolist()
     key, last_key = f"risk_plant_{scenario}", f"risk_plant_last_{scenario}"
@@ -1615,6 +1632,11 @@ def _plant_bottlenecks(outputs: dict[str, pd.DataFrame], plants: pd.DataFrame, s
         else:
             st.caption(t("plant.weekly_short", short=len(short_weeks), weeks=len(weekly),
                          first=pd.Timestamp(short_weeks.Order_Date.iloc[0]).strftime("%Y-%m-%d")))
+    extra = st.session_state.get("_active_extra")
+    if extra and "line_results" in extra:
+        st.caption(t("ent.lines.plant_note"))
+        with st.container(border=True):
+            enterprise_views.render_line_view(extra, scenario, plant, _display_dataframe)
 
     products = _plant_products(outputs["allocation"], scenario, plant)
     if products.empty:
@@ -1844,7 +1866,8 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
 
 
 DEMO_CONFIG = "examples/planning/synthetic_demo/config.json"
-EXTENDED_DEMO_CONFIG = "examples/planning/synthetic_realistic/config.json"  # Owner decision 2026-12-03
+# Owner decision 2026-12-03; demo v2 with lines and materials since 2026-12-14 (SCOPE WP-F).
+EXTENDED_DEMO_CONFIG = "examples/planning/synthetic_enterprise/config.json"
 
 
 def _run_packaged_config(config_text: str) -> bool:
@@ -1863,6 +1886,10 @@ def _run_packaged_config(config_text: str) -> bool:
             _render_readiness_report(exc.report)
         return False
     _set_active_run(str(paths["run_manifest"].parent))
+    if "data_mode" in configuration:
+        enterprise_views.remember_run_source(st.session_state, configuration, path.parent)
+    else:
+        st.session_state.pop(enterprise_views.SOURCE_KEY, None)
     return True
 
 
@@ -1888,10 +1915,26 @@ def _active_run() -> dict | None:
         run_dir = resolve_published_run(selected_path, REPOSITORY_ROOT, _session_runtime_root())
         outputs = load_sequential_outputs(run_dir, include_evidence=True)
         manifest = json.loads((run_dir / "run_manifest.json").read_text())
+        extra = enterprise_views.load_enterprise_outputs(run_dir, manifest)
     except (OSError, ValueError, KeyError) as exc:
         st.warning(diagnostic(str(exc)))
         return None
-    return {"run_dir": run_dir, "outputs": outputs, "manifest": manifest}
+    return {"run_dir": run_dir, "outputs": outputs, "manifest": manifest, "extra": extra}
+
+
+def _recalculate(config: dict, inputs_dir: Path) -> bool:
+    """Live adjustment panel (SCOPE WP-B): rerun the same inputs with new percentages, no re-upload."""
+    try:
+        paths = run_csv_planning(config, inputs_dir=inputs_dir,
+                                 output_root=_session_runtime_root() / "planning_upgrade_runs")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        st.error(diagnostic(str(exc)))
+        if hasattr(exc, "report"):
+            _render_readiness_report(exc.report)
+        return False
+    _set_active_run(str(paths["run_manifest"].parent))
+    enterprise_views.remember_run_source(st.session_state, config, inputs_dir)
+    return True
 
 
 def _copilot_dataset(run: dict | None) -> tuple[str, Path | None]:
@@ -1900,7 +1943,7 @@ def _copilot_dataset(run: dict | None) -> tuple[str, Path | None]:
     The packaged demos map to their pinned fixtures; a user upload is read from its published Run.
     """
     manifest = (run or {}).get("manifest", {})
-    if manifest.get("Data_Mode") == "USER_DATA":
+    if manifest.get("Data_Mode") == "USER_DATA" or manifest.get("Planning_Model") in {"LINES", "LINES_AND_MATERIALS"}:
         return "published_run", Path(run["run_dir"])
     configuration = manifest.get("Configuration", {})
     return ("extended_v1" if configuration.get("assumption_version") == "synthetic-realistic-v1" else "v1_1"), None
@@ -2170,6 +2213,8 @@ def _overview_page(run: dict) -> None:
     _risk_alert(outputs, scenario)
     _risk_status(outputs, scenario, row, counts=False)
     _kpi_tiles(row, weekly, scenario)
+    if run.get("extra"):
+        enterprise_views.render_kpi_tiles(run["extra"], scenario)
     heat_column, risk_column = st.columns([2, 1], gap="medium")
     with heat_column:
         _capacity_hotspots(performance, outputs["pools"], scenario, manifest["Run_ID"])
@@ -2596,7 +2641,7 @@ def _persist_page_state() -> None:
 def _top_bar() -> str:
     """Brand, page navigation, language and User Guide in one row."""
     st.session_state.setdefault("ui_language_request", None)
-    brand, nav, language, guide = st.columns([1.8, 4.0, 2.2, 1.4], gap="small",
+    brand, nav, language, guide = st.columns([1.6, 4.8, 1.9, 1.3], gap="small",
                                              vertical_alignment="center")
     with brand:
         ui_shell.brand()
@@ -2642,6 +2687,9 @@ def main() -> None:
             if _run_packaged_config(EXTENDED_DEMO_CONFIG):
                 run = _active_run()
                 st.toast(t("shell.demo.autoloaded"), icon=":material/info:")
+    st.session_state["_active_extra"] = (run or {}).get("extra")
+    if run is not None and page in {"overview", "scenarios", "risks", "materials"}:
+        enterprise_views.render_live_panel(st.session_state.get(enterprise_views.SOURCE_KEY), _recalculate)
     if page == "overview":
         # Owner decision (2026-12-03): the Copilot is part of the Overview page, below the plan.
         # It keeps its own synthetic Context, so it is available before a plan is loaded.
@@ -2655,7 +2703,18 @@ def main() -> None:
     if run is None:
         _empty_state()
         return
-    {"scenarios": _scenarios_page, "risks": _risks_page}[page](run)
+    {"scenarios": _scenarios_page, "risks": _risks_page, "materials": _materials_page}[page](run)
+
+
+def _materials_page(run: dict) -> None:
+    """Buyer view (SCOPE WP-G): material shortages, supply timeline, planned purchase orders."""
+    summary = scenario_kpis(run["outputs"]["performance"])
+    ui_shell.page_header(t("shell.materials.title"), t("shell.materials.subtitle"))
+    if not run.get("extra") or "material_results" not in run["extra"]:
+        st.info(t("ent.materials.none"))
+        return
+    scenario = _scenario_selector(summary)
+    enterprise_views.render_materials_page(run, run["extra"], scenario, _display_dataframe)
 
 
 if __name__ == "__main__":

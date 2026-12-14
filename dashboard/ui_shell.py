@@ -15,11 +15,13 @@ import streamlit as st
 from dashboard.i18n import current_locale, dictionary, localize, t
 
 # Stable page identifiers (tests and session state use these, never labels).
-PAGES = ("overview", "scenarios", "risks", "data")  # Copilot is part of Overview (Owner decision 2026-12-03)
+# Copilot is part of Overview (Owner decision 2026-12-03); Materials added 2026-12-14 (SCOPE WP-G).
+PAGES = ("overview", "scenarios", "risks", "materials", "data")
 PAGE_ICONS = {
     "overview": ":material/space_dashboard:",
     "scenarios": ":material/compare_arrows:",
     "risks": ":material/report:",
+    "materials": ":material/inventory_2:",
     "data": ":material/database:",
 }
 NAV_KEY = "ui_workspace"

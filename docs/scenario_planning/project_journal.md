@@ -423,3 +423,26 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Unchanged:** Planning Engine, allocation rules, KPI definitions, scenario definitions (only the demand percentage range of the existing Demand Surge scenario was widened, approved by the Owner).
 - **Checks:** preliminary only, at the Owner's request. Several UI tests still assume English as the default or the removed Copilot page; they are listed in `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x for full acceptance.
 - **Record:** `docs/ui_ux/UI_UX_REDESIGN_PLAN.md` §10.x; demo guide `docs/ui_ux/FEATURES_AND_DEMO_GUIDE_zh-TW.md`.
+
+## 2026-12-14 — Enterprise realism phase (lines, changeover, materials, lost-sales %, live panel)
+
+- **Owner decisions:**
+  - Grill Q1–Q22 all accepted as recommended.
+  - Scope fixed in `docs/enterprise_realism/SCOPE.md` before coding.
+  - Changed frozen rules (approved):
+    - allocation is also limited by line hours after changeover and by material availability (same priority order);
+    - the lost-sales share is user-defined (0–100%) and applies to all unfilled quantity.
+- **Delivered:**
+  - WP-A: lost-sales %.
+  - WP-C: production lines in hours, with primary and alternate lines and changeover carried across weeks.
+  - WP-D: single-level BOM, scrap, per-plant stock, open POs, MRP planned POs and past-due releases.
+  - WP-E: Binding_Constraint per product-week.
+  - WP-F: demo v2 with 3 plants, 15 lines, demand ×100 and four storylines.
+  - WP-B: live adjustment panel with Recalculate (~3.1–3.4 s on v2).
+  - WP-G: Materials page, Lines view, five KPI tiles, and binding constraint in Root Cause.
+  - WP-H: docs, templates, Copilot compatibility and Cloud allowlist.
+- **Unchanged:**
+  - Net Demand definition and priority order.
+  - Legacy runs without line data.
+  - The Copilot tools. The Copilot is not extended this phase; the 71.7% evaluation applies to the pre-v2 demo.
+- **Record:** SCOPE §9 implementation notes, `docs/04_KPI_Definition.md`, `docs/planning_csv_inputs.md`, and the feature guide.

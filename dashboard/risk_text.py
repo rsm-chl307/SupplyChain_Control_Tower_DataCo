@@ -43,6 +43,8 @@ def _short_number(text: str) -> str:
         number = float(text)
     except ValueError:
         return text
+    if 0 < abs(number) < 0.1:
+        return f"{number:.2g}"  # small rates such as hours per unit (line model) must not show as 0
     return f"{number:,.0f}" if abs(number - round(number)) < 0.05 else f"{number:,.1f}"
 
 
@@ -54,6 +56,7 @@ def translate(value: object, locale: str | None = None) -> object:
     text = value
     for pattern, key, names in _PHRASES:
         text = re.sub(pattern, lambda match, key=key, names=names: t(key, locale=locale, **{
-            name: _short_number(group) if name == "n" else group
+            name: _short_number(group) if name == "n"
+            else t("ent.unit.hours", locale=locale) if name == "unit" and group == "HOURS" else group
             for name, group in zip(names, match.groups())}), text)
     return text.replace("; ", "；") if locale == "zh-TW" else text

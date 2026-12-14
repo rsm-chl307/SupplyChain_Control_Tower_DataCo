@@ -353,7 +353,10 @@ def run_sequential_planning(
                 "line_results": result["lines"], "material_results": result["materials"],
                 "planned_purchase_orders": result["planned_pos"], "past_due_releases": result["past_due_releases"],
                 "line_material_kpis": calculate_line_material_kpis(result),
+                "line_master": line_material.lines,
             }
+            if line_material.has_materials:
+                extra_artifacts["material_master"] = line_material.materials
             manifest["Planning_Model"] = "LINES_AND_MATERIALS" if line_material.has_materials else "LINES"
             manifest["Limitations"] = [item for item in manifest["Limitations"] if not item.startswith("No production lead-time")] + [
                 "Weekly time buckets: changeover is charged per product change on a line, not sequenced within the week.",

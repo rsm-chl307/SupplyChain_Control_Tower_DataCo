@@ -279,3 +279,24 @@ Business Purpose:
 
 Measure product concentration risk and identify dominant products.
 
+
+---
+
+# Line and Material KPIs (enterprise realism phase, 2026-12-14)
+
+Added with the optional production-line / material data layer (docs/enterprise_realism/SCOPE.md §4.6). They exist only for runs that include `lines` (and, for the material KPIs, `materials`). Computed by `src/line_material_kpis.py` at Scenario and Scenario × Plant level; existing KPIs above are unchanged.
+
+| KPI | Formula | Business purpose |
+|---|---|---|
+| Material_Availability_Rate | Σ min(required production, material-feasible quantity) ÷ Σ required production | Share of the production need that materials could support (Buyer view) |
+| Line_Production_Utilization | production hours ÷ available line hours | How busy the lines are with real output |
+| Line_Changeover_Utilization = Changeover_Loss_Pct | changeover hours ÷ available line hours | Capacity lost to switching products on shared lines |
+| Unmet_Material_Qty / Unmet_Line_Capacity_Qty / Unmet_Changeover_Qty / Unmet_Other_Qty | production shortfall split by Binding_Constraint (MATERIAL, LINE_CAPACITY, CHANGEOVER, DEMAND_EXCEEDS_AVAILABLE) | Why demand was not produced |
+| Planned_PO_Count | planned purchase orders in the horizon (MRP, rounded to MOQ and lot size) | Buyer workload |
+| Past_Due_Release_Count | material needs whose order release week falls before week 1 (inside the supplier lead time) | Gaps that can only be covered by stock and open POs |
+
+Granularity: Scenario; Scenario × Plant. Stakeholders: Planner (line KPIs), Buyer (material KPIs).
+
+## Lost-sales percentage (changed definition, 2026-12-14)
+
+Lost_Sales_Qty per week = Lost_Sales_Pct × all still-unfilled quantity at week end (current, older and opening backlog). Ending backlog = the remainder. 0% reproduces CARRY_FORWARD, 100% reproduces LOST_SALES. Owner-approved (SCOPE Q7).

@@ -11,7 +11,9 @@ PACKAGED_CONFIG = Path("examples/planning/synthetic_demo/config.json")
 # Owner decision 2026-12-03: a second, larger synthetic demo may be loaded. The accepted set is
 # fixed here; a caller-supplied path is never added to it.
 EXTENDED_CONFIG = Path("examples/planning/synthetic_realistic/config.json")
-PACKAGED_CONFIGS = (PACKAGED_CONFIG, EXTENDED_CONFIG)
+# Demo v2 (enterprise realism, 2026-12-14): production lines, changeovers and materials.
+ENTERPRISE_CONFIG = Path("examples/planning/synthetic_enterprise/config.json")
+PACKAGED_CONFIGS = (PACKAGED_CONFIG, EXTENDED_CONFIG, ENTERPRISE_CONFIG)
 
 
 def load_packaged_config(value: str, repository_root: Path) -> tuple[Path, dict]:

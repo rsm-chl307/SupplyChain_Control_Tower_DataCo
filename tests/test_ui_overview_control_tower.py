@@ -1,8 +1,10 @@
 """Overview control tower (Owner requests, 2026-12-04): automatic demo loading, risk alert,
 scenario stress strip with Baseline changes, and the heat-map hand-off to Root Cause Investigation.
 No network; values come from the engine's published outputs."""
+import json
 import os
 import socket
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -14,7 +16,34 @@ from tests import ui_nav
 APP = "dashboard/scenario_planning_app.py"
 
 
+V1_DEMO = "examples/planning/synthetic_realistic"
+
+
 class OverviewControlTowerTests(unittest.TestCase):
+    """The figures below are those of the v1 extended demo (single capacity pool per plant).
+    Since 2026-12-14 the app autoloads demo v2 (lines and materials); tests that check v1
+    figures load a published v1 run first, which keeps the single-pool path covered."""
+
+    @classmethod
+    def setUpClass(cls):
+        from src.run_planning import run_csv_planning
+        allowed_root = os.path.join("tmp", "planning_source_runs")  # approved published-run location
+        os.makedirs(allowed_root, exist_ok=True)
+        cls._v1_out = tempfile.TemporaryDirectory(dir=allowed_root)
+        config = json.loads(open(os.path.join(V1_DEMO, "config.json"), encoding="utf-8").read())
+        paths = run_csv_planning(config, inputs_dir=V1_DEMO, output_root=cls._v1_out.name)
+        cls.v1_run_dir = str(paths["run_manifest"].parent)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._v1_out.cleanup()
+
+    def use_v1(self, page: str = "overview"):
+        ui_nav.load_run(self.app, self.v1_run_dir, page=page)
+        self.assertFalse(self.app.exception)
+        self.assertEqual(self.app.session_state["sequential_run_dir"], self.v1_run_dir)
+        return self.app
+
     def setUp(self):
         deny = patch.object(socket.socket, "connect", side_effect=AssertionError("No network"))
         deny.start()
@@ -37,7 +66,7 @@ class OverviewControlTowerTests(unittest.TestCase):
         self.assertEqual(app.session_state["sequential_run_dir"], run_dir)
 
     def test_stress_strip_shows_baseline_change_and_switches_scenario(self):
-        app = self.app
+        app = self.use_v1()
         markdown = [str(item.value) for item in app.markdown]
         self.assertTrue(any("-14.4 pp" in text for text in markdown), markdown)  # Combined Stress vs Baseline
         app.button(key="ui_overview_strip_Combined_Stress").click().run()
@@ -70,8 +99,7 @@ class OverviewControlTowerTests(unittest.TestCase):
         self.assertTrue(any("P1 · 2017-03-05" in item.value for item in app.info))
 
     def test_investigate_product_opens_first_problem_week(self):
-        app = self.app
-        ui_nav.go(app, "risks")
+        app = self.use_v1("risks")
         app.selectbox(key="risk_product_Baseline").set_value("1006").run()
         app.button(key="investigate_product").click().run()
         self.assertFalse(app.exception)
@@ -82,8 +110,7 @@ class OverviewControlTowerTests(unittest.TestCase):
         self.assertEqual(pd.Timestamp(app.selectbox(key="investigation_week").value), pd.Timestamp("2017-02-05"))
 
     def test_product_dashboard_shows_weekly_trend_and_scenarios(self):
-        app = self.app
-        ui_nav.go(app, "risks")
+        app = self.use_v1("risks")
         app.selectbox(key="risk_product_Baseline").set_value("1006").run()
         self.assertFalse(app.exception)
         self.assertTrue(any("1006" in str(item.value) and "產品儀表板" in str(item.value) for item in app.markdown))
@@ -112,8 +139,7 @@ class OverviewControlTowerTests(unittest.TestCase):
 
     def test_plant_bottlenecks_lead_to_product_root_cause(self):
         """Owner request 2026-12-06: plant level first, then one product's root cause, evidence on request."""
-        app = self.app
-        ui_nav.go(app, "risks")
+        app = self.use_v1("risks")
         allocation, pools = self._baseline_tables()
         self.assertEqual(app.button_group(key="risk_plant_Baseline").value, "P1")  # most constrained plant
         captions = [str(item.value) for item in app.caption]

@@ -55,6 +55,10 @@ _EXTENDED_APPROVED = {
 # (manifest and artifacts), re-checks every artifact digest and the lifecycle, and never re-runs or edits it.
 _PUBLISHED_RUN_ID = 'published_run'
 _PUBLISHED_DATA_MODES = ('SYNTHETIC_DEMO', 'USER_DATA')
+# Line/material artifacts (enterprise realism phase, SCOPE WP-H): a published Run may carry
+# them, but the Copilot reads only ARTIFACT_TABLES; these names are tolerated, never read.
+_TOLERATED_EXTRA_ARTIFACTS = frozenset({'line_results', 'material_results', 'planned_purchase_orders',
+                                        'past_due_releases', 'line_material_kpis', 'material_master', 'line_master'})
 
 # Separate P5 admission. The manifest itself is pinned in trusted code; a
 # caller-supplied manifest or path is never an authority to add fixture bytes.
@@ -268,7 +272,7 @@ class SyntheticHarness:
                         or m.get('Data_Mode') not in modes
                         or m.get('Configuration') != self._config
                         or m.get('Source_Hashes') != self._source_hashes
-                        or set(m.get('Artifacts', {})) != set(ARTIFACT_TABLES)):
+                        or not set(ARTIFACT_TABLES) <= set(m.get('Artifacts', {})) <= set(ARTIFACT_TABLES) | _TOLERATED_EXTRA_ARTIFACTS):
                     raise ContextRejected('Unapproved Run provenance')
                 tables, hashes = {}, []
                 for name, table in ARTIFACT_TABLES.items():

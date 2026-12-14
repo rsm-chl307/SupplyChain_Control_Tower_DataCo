@@ -17,11 +17,15 @@ Use the app to prepare and check your data, run planning scenarios, inspect risk
 
 ### Navigation and language
 
-The app opens in Traditional Chinese by default. Open **語言選單/Select Language** in the top-right corner and pick English or 繁體中文 from the list; a check mark shows the current language. The interface and guide update together. Use the page bar at the top to move between **Overview**, **Scenarios**, **Risks**, and **Data**. Open or close the guide without leaving your planning work. Changing the display language does not change your data, the selected scenario, or planning results.
+The app opens in Traditional Chinese by default. Open **語言選單/Select Language** in the top-right corner and pick English or 繁體中文 from the list; a check mark shows the current language. The interface and guide update together. Use the page bar at the top to move between **Overview**, **Scenarios**, **Risks**, **Materials**, and **Data**. Open or close the guide without leaving your planning work. Changing the display language does not change your data, the selected scenario, or planning results.
 
 ### Important concepts
 
 Key performance indicators (KPIs) summarize results such as service and capacity use. CSV is a table file that spreadsheet software can open. ID means a record’s identifier. READY means required input checks passed; BLOCKED means issues must be corrected before planning. N/A means a measure is unavailable or not applicable. These checks do not constitute business approval.
+
+**Live adjustment:** after a demo or upload, the panel at the top changes demand %, capacity % and lost-sales % and recalculates all four scenarios from the same data.
+
+**Production lines and materials:** when the data include lines (hours per week, products per line, changeover hours) and a bill of materials, production is also limited by line hours after changeovers and by the scarcest material. The **Materials** page shows material shortages, a supply timeline and planned purchase orders; each unmet product-week names its main constraint.
 
 ### Limits to keep in mind
 
@@ -94,7 +98,7 @@ The following defaults and entry ranges are provided by the current form. Input 
 | Demand change | Percent; default +10%, minimum -100%, no form maximum; negative values decrease demand | Applies to Demand Change and Combined Stress; +10% multiplies demand by 1.10 and -30% by 0.70, which helps explore falling demand or excess inventory |
 | Capacity reduction | Percent; default 20%, 0–100% | Reduces selected plants’ capacity in Capacity Disruption and Combined Stress |
 | Affected plants | Multiple selections; first available plant selected by default | Limits the capacity reduction to selected plants |
-| Shortage policy | CARRY_FORWARD by default, or LOST_SALES | Carry unfulfilled obligations forward, or discard current-week unserved demand; Lost Sales requires zero opening backlog |
+| Lost sales % of unfilled orders | Percent; default 0, range 0–100 | At each week end this share of all still-unfilled quantity (older backlog included) is lost; the rest stays as backlog. 0 = keep everything as backlog, 100 = lose everything. It can be changed later in the live adjustment panel |
 | Fallback quantity unit | Text, empty by default | Needed when product units are missing; enter the actual unit, such as case |
 | Assumed priority | Off by default; value 2, options 1–3 | Use only when priorities are absent; 1 lower, 3 higher |
 | Uniform workload factor | Off; default 1.0, minimum 0.000001, entry step 0.25; unit EqWU | Assumed workload per quantity unit, rather than measured production standard |
@@ -117,7 +121,7 @@ CSV planning prepares Baseline, Demand Change, Capacity Disruption, and Combined
 
 Select a scenario and inspect Overview, Scenario Comparison, Capacity Allocation Detail, Planning Risk Summary, and Scenario Trade-off Analysis. Selecting a scenario changes the view without running planning again. Use the glossary to interpret units and indicators.
 
-Do not add ending inventory or backlog across weeks. Under CARRY_FORWARD, shortages remain as backlog; under LOST_SALES, unserved current demand is discarded. Zero backlog under LOST_SALES does not mean all demand was served.
+Do not add ending inventory or backlog across weeks. With 0% lost sales, shortages remain as backlog; with a higher percentage, that share of the unfilled quantity is discarded each week. Zero backlog under LOST_SALES does not mean all demand was served.
 
 Avoid treating READY as business approval, mixing quantity with workload, counting opening backlog twice, or assuming missing weeks mean zero demand. Saved files are checked for completeness and changes. Original inputs may be unavailable even when saved results can still be viewed. Cloud restarts or app updates may remove generated files; download important results.
 
@@ -263,7 +267,7 @@ For demand of 8 with 5 served that week, Weekly Service Level is 62.5%. If all r
 | Unmet Workload | Uncompleted production requirement converted to workload units | Can be totaled over weeks; differs from terminal backlog |
 | Backlog | Unfulfilled obligations carried under CARRY_FORWARD; quantity | Check the week; never add ending balances across weeks |
 | Ending Inventory | Usable stock left after receipts, production, and fulfillment; quantity | Never add across weeks; no automatic replenishment or safety-stock target |
-| Lost Sales (`Lost_Sales_Qty`) | Current demand unserved and discarded under LOST_SALES; quantity | Not lost revenue; zero under CARRY_FORWARD does not prove no shortage |
+| Lost Sales (`Lost_Sales_Qty`) | Unfilled quantity discarded each week according to the lost-sales %; quantity | Not lost revenue; zero under CARRY_FORWARD does not prove no shortage |
 
 ### Planning and comparison terms
 

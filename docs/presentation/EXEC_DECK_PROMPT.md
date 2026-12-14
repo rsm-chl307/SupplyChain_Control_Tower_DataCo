@@ -62,6 +62,8 @@ You are a senior presentation designer for supply-chain and operations leaders. 
 **AI model, one line only:** an OpenAI GPT model (gpt-6-luna). Through tool calling it reads only validated
 planning results.
 
+**Demo measurements (synthetic data, Baseline vs Combined_Stress).** These are the v1 extended demo numbers, which the published Cloud Demo shows today. After the enterprise-realism release (demo v2), use the v2 table that follows this section.
+
 **Demo measurements (synthetic data, Baseline vs Combined_Stress):**
 
 | Metric | Baseline | Combined_Stress |
@@ -75,6 +77,17 @@ Other Baseline facts:
 - 989.6 units of demand were not met in the week they were due.
 - P3 runs at only 58.3% utilisation while P1 is the bottleneck. This is an example insight: capacity is
   unbalanced across plants.
+
+**Demo v2 numbers (enterprise-realism release, 2026-12-14). Use them only once v2 is live on the Cloud Demo:**
+
+| Metric | Baseline | Combined_Stress |
+|---|---|---|
+| Demand fulfillment rate | 97.7% | 87.7% (−10.0 pp) |
+| Products at risk (of 24) | 15 | 19 |
+| Ending backlog (units, demand ×100) | 17,496.4 | 104,206.1 |
+| Plant P1 weeks short of capacity (of 16) | 16 | 16 |
+
+v2 also has a Baseline material availability of 98.5% and a changeover loss of 6.0% of line hours. 12,671 units are unmet because of materials (the membrane shortage in weeks 4–7). There are 239 planned purchase orders, plus 17 past-due releases. In v2, a plant-week counts as short when any one of its lines limited a product. The Copilot evaluation (71.7%) was run on the pre-v2 demo, and the Copilot does not read the line or material results.
 
 **Copilot reliability.** Use exactly these figures and this wording:
 

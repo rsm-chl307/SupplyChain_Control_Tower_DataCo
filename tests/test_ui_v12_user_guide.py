@@ -147,7 +147,7 @@ class PlanningCopyTests(unittest.TestCase):
             already_qualified=True, source_is_complete=False, quantity_step=0,
             assumption_version="test", start_week=date(2026, 12, 6), end_week=date(2026, 12, 6),
             interpretation="USER_PROVIDED_PLAN", surge_pct=10, disruption_pct=20,
-            disrupted_plants=[], backlog_policy="CARRY_FORWARD", assumptions=assumptions,
+            disrupted_plants=[], lost_sales_pct=0.0, assumptions=assumptions,
         )
         self.assertEqual(errors, [])
         self.assertEqual(config["capacity_calibration"]["target_utilization"], 0.75)

@@ -83,8 +83,11 @@ class DashboardUploadWorkflowTests(unittest.TestCase):
         app.selectbox(key="investigation_week").select_index(1).run()
         app.toggle(key="investigation_show_evidence").set_value(True).run()
         self.assertFalse(app.exception)
-        self.assertTrue(any("Unavailable: original source file is missing" in str(item.value)
-                            for item in app.dataframe if "Source_Status" in item.value))
+        # Since 2026-12-14 (live adjustment panel) uploaded files stay available for the session,
+        # so the evidence can still read the original source rows.
+        statuses = [item.value for item in app.dataframe if "Source_Status" in item.value]
+        self.assertTrue(statuses)
+        self.assertFalse(any("original source file is missing" in str(frame) for frame in statuses))
 
     def test_duplicate_column_mapping_is_reported_and_blocks_execution(self):
         app = self.app_with_user_example()

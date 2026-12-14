@@ -168,3 +168,39 @@ The Cloud Copilot path (`CloudAIService.ask_with_tools`) requests `answer_format
 - **Dark theme:** the light primary color needs dark button text; `ui_shell.inject_style()` adds it when `st.context.theme.type == "dark"`.
 - **zh-TW Markdown:** write bold labels as `**標籤**：`, not `**標籤：**`. A closing `**` after full-width punctuation followed by CJK text is not parsed as bold.
 - **Copilot auto-prepare:** `copilot_view._auto_prepare()` builds the Context and Brief after unlock and on scenario change; "Close" sets `copilot_auto_paused`.
+
+
+## Enterprise realism phase (2026-12-14)
+
+Scope: `docs/enterprise_realism/SCOPE.md` (Q1–Q22, Owner-approved).
+
+- **Optional layer:**
+  - Line/material planning switches on only when the config lists a `lines` file (`CanonicalPlanningInputs.line_material`).
+  - Without it, the legacy EqWU path is unchanged.
+  - Engine: `src/line_material_planner.py`. Validator: `src/line_material_validator.py`, which runs before publication. KPIs: `src/line_material_kpis.py`. None of them do file I/O.
+- **Derived values:**
+  - With lines, workload factors are 1 / primary run rate (hours per unit, unit `HOURS`).
+  - Plant capacity is the sum of line hours.
+  - Supplying `workload_factors`, `weekly_capacity` or a calibration together with `lines` is an input error.
+- **Shortage policy:**
+  - `resolve_shortage_policy()` in `src/planning_inputs.py` is the single place that maps `Lost_Sales_Pct` and the legacy `Backlog_Policy`.
+  - Do not re-derive the label elsewhere.
+- **Artifacts:**
+  - Line runs publish extra tables: `line_results`, `material_results`, `planned_purchase_orders`, `past_due_releases`, `line_material_kpis`, `line_master`, `material_master`.
+  - `dashboard/enterprise_views.load_enterprise_outputs()` verifies their hashes and Run_ID.
+  - The Copilot (`src/synthetic_context.py`) tolerates exactly these names and never reads them.
+  - Adding another artifact requires updating `_TOLERATED_EXTRA_ARTIFACTS`.
+- **Live panel:**
+  - `enterprise_views.remember_run_source()` stores the base config and the inputs folder of the active run (`ui_run_source`).
+  - `build_live_config()` rewrites only the scenario multipliers and `Lost_Sales_Pct`.
+  - Uploads are kept in a `tempfile.mkdtemp` folder for the session so recalculation needs no re-upload.
+- **Demo v2:**
+  - `scripts/generate_synthetic_enterprise.py` writes `examples/planning/synthetic_enterprise/`.
+  - Keep v1 (`synthetic_realistic`) for the frozen Copilot evaluation.
+  - Calibration and storyline tests are in `tests/test_enterprise_demo_v2.py`. Re-run them after any generator change.
+- **Display:**
+  - `risk_text._short_number` keeps two significant digits below 0.1, so hours-per-unit factors no longer show as 0.
+  - Use `enterprise_views.unit_label()` for `HOURS`.
+- **Cloud:**
+  - The new modules and the v2 demo files are in `docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt`, and `ALLOWLIST_SHA256` has been updated.
+  - A release is still a separate Owner decision.
