@@ -9,6 +9,9 @@ import pandas as pd
 
 WORKLOAD_ALLOCATION_POLICY = "PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT"
 ITEM_KEY = ["Plant_ID", "Product Card Id"]
+# Shortage policies. PARTIAL_LOST_SALES (Owner decision 2026-12-14, Q7) loses a
+# user-set percentage of all still-unfilled quantity at the end of each week.
+SHORTAGE_POLICIES = frozenset({"CARRY_FORWARD", "LOST_SALES", "PARTIAL_LOST_SALES"})
 WEEK_KEY = ITEM_KEY + ["Order_Date"]
 
 
@@ -52,6 +55,30 @@ def horizon(start: object, end: object) -> pd.DatetimeIndex:
     if bounds.iloc[0] > bounds.iloc[1]:
         raise ValueError("planning horizon is reversed")
     return pd.date_range(bounds.iloc[0], bounds.iloc[1], freq="W-SUN")
+
+
+def resolve_shortage_policy(definition: dict) -> tuple[str, float]:
+    """Return (Backlog_Policy, Lost_Sales_Pct) for one scenario definition.
+
+    Lost_Sales_Pct (0-100) is the primary setting; Backlog_Policy is the label
+    derived from it (0 -> CARRY_FORWARD, 100 -> LOST_SALES, otherwise
+    PARTIAL_LOST_SALES). Older definitions may give only CARRY_FORWARD or
+    LOST_SALES. When both are given they must agree.
+    """
+    import math
+
+    policy = definition.get("Backlog_Policy")
+    pct = definition.get("Lost_Sales_Pct")
+    if pct is None:
+        if policy not in {"CARRY_FORWARD", "LOST_SALES"}:
+            raise ValueError("scenario requires Lost_Sales_Pct or an explicit CARRY_FORWARD/LOST_SALES policy")
+        return policy, 0.0 if policy == "CARRY_FORWARD" else 100.0
+    if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not math.isfinite(pct) or not 0 <= pct <= 100:
+        raise ValueError("Lost_Sales_Pct must be a number from 0 to 100")
+    derived = "CARRY_FORWARD" if pct == 0 else "LOST_SALES" if pct == 100 else "PARTIAL_LOST_SALES"
+    if policy is not None and policy != derived:
+        raise ValueError(f"Backlog_Policy {policy} conflicts with Lost_Sales_Pct {pct}")
+    return derived, float(pct)
 
 
 @dataclass

@@ -245,9 +245,17 @@ class CSVPlanningInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(InputValidationError, "plant IDs"):
             self.load()
         self.config["scenarios"][0]["Disruption_Plants"] = ["SITE-1"]
+        # Owner decision 2026-12-14 (Q7): full loss may now discard opening backlog.
         self.config["scenarios"][0]["Backlog_Policy"] = "LOST_SALES"
         self.edit("opening_backlog.csv", lambda f: f.assign(open_qty="1"))
-        with self.assertRaisesRegex(InputValidationError, "nonzero opening"):
+        self.load()
+        self.config["scenarios"][0]["Lost_Sales_Pct"] = 30
+        with self.assertRaisesRegex(InputValidationError, "Lost_Sales_Pct"):
+            self.load()  # LOST_SALES label conflicts with 30%
+        del self.config["scenarios"][0]["Backlog_Policy"]
+        self.load()
+        self.config["scenarios"][0]["Lost_Sales_Pct"] = 120
+        with self.assertRaisesRegex(InputValidationError, "Lost_Sales_Pct"):
             self.load()
 
     def test_literal_na_identifier_survives_input_and_published_output(self):

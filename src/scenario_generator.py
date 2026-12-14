@@ -265,7 +265,7 @@ def generate_sequential_scenarios(
     Historical Gross/Qualified/Excluded remain immutable. Multipliers, affected
     pools and shortage policy have no implicit business defaults.
     """
-    from src.planning_inputs import WEEK_KEY, numeric, require_frame, weekly_dates
+    from src.planning_inputs import WEEK_KEY, numeric, require_frame, resolve_shortage_policy, weekly_dates
 
     source = weekly_dates(demand)
     pools = weekly_dates(capacity_pools)
@@ -278,9 +278,9 @@ def generate_sequential_scenarios(
     if not ((source.Gross_Demand - source.Qualified_Demand - source.Excluded_Demand).abs() <= 1e-9).all():
         raise ValueError("historical gross/qualified/excluded reconciliation failed")
     names, demand_outputs, pool_outputs = set(), [], []
-    required = {"Scenario", "Demand_Multiplier", "Capacity_Multiplier", "Disruption_Plants", "Disruption_Weeks", "Backlog_Policy"}
+    required = {"Scenario", "Demand_Multiplier", "Capacity_Multiplier", "Disruption_Plants", "Disruption_Weeks"}
     for definition in definitions:
-        if not required.issubset(definition):
+        if not required.issubset(definition) or not ({"Backlog_Policy", "Lost_Sales_Pct"} & set(definition)):
             raise ValueError(f"scenario requires explicit fields: {sorted(required - set(definition))}")
         name = definition["Scenario"]
         if not isinstance(name, str) or not name.strip() or name in names:
@@ -292,8 +292,10 @@ def generate_sequential_scenarios(
                 raise ValueError("scenario multipliers must be finite numbers")
         if dm < 0 or not 0 <= cm <= 1:
             raise ValueError("invalid scenario multipliers")
-        if definition["Backlog_Policy"] not in {"LOST_SALES", "CARRY_FORWARD"}:
-            raise ValueError("scenario requires an explicit shortage policy")
+        try:
+            policy, lost_pct = resolve_shortage_policy(definition)
+        except ValueError as exc:
+            raise ValueError(f"scenario requires an explicit shortage policy: {exc}") from exc
         plants = definition["Disruption_Plants"]
         if not isinstance(plants, list) or len(set(plants)) != len(plants) or set(plants) - set(pools.Plant_ID):
             raise ValueError("invalid disruption plants")
@@ -310,7 +312,8 @@ def generate_sequential_scenarios(
             raise ValueError("Baseline must preserve demand and workload capacity")
         out = source.copy(deep=True)
         out["Scenario"] = name
-        out["Backlog_Policy"] = definition["Backlog_Policy"]
+        out["Backlog_Policy"] = policy
+        out["Lost_Sales_Pct"] = lost_pct
         out["Scenario_Qualified_Demand"] = out.Qualified_Demand * dm
         out["Incremental_Demand"] = out.Scenario_Qualified_Demand - out.Qualified_Demand
         numeric(out, ["Scenario_Qualified_Demand"])

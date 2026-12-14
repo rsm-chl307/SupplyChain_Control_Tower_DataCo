@@ -6,7 +6,7 @@ import pandas as pd
 
 from src.allocation_engine import allocate_workload
 from src.inventory_engine import transition_inventory
-from src.planning_inputs import ITEM_KEY, WEEK_KEY, WORKLOAD_ALLOCATION_POLICY, horizon, numeric, require_frame, weekly_dates
+from src.planning_inputs import ITEM_KEY, SHORTAGE_POLICIES, WEEK_KEY, WORKLOAD_ALLOCATION_POLICY, horizon, numeric, require_frame, weekly_dates
 from src.workload_model import validate_workload_factors
 
 ALLOCATION_POLICY = WORKLOAD_ALLOCATION_POLICY
@@ -68,10 +68,10 @@ def simulate_sequential(
         expected = {(plant, product, week) for plant, product in items for week in weeks}
         if set(group[WEEK_KEY].itertuples(index=False, name=None)) != expected:
             raise ValueError(f"{scenario}: every initialized item needs explicit full-horizon coverage")
-        if group.Backlog_Policy.nunique() != 1 or group.Backlog_Policy.iloc[0] not in {"LOST_SALES", "CARRY_FORWARD"}:
+        if group.Backlog_Policy.nunique() != 1 or group.Backlog_Policy.iloc[0] not in SHORTAGE_POLICIES:
             raise ValueError("one explicit backlog policy required per scenario")
-        if group.Backlog_Policy.iloc[0] == "LOST_SALES" and initial_state.Beginning_Backlog.ne(0).any():
-            raise ValueError("LOST_SALES cannot accept opening backlog")
+        if "Lost_Sales_Pct" in group and group.Lost_Sales_Pct.nunique() != 1:
+            raise ValueError("one lost-sales percentage required per scenario")
     if any((plant, product) not in items or week not in weeks for plant, product, week in deliveries[WEEK_KEY].itertuples(index=False, name=None)):
         raise ValueError("receipt outside declared planning items/horizon")
     resolved = source.merge(factors[["Product Card Id", "Workload_Factor", "Factor_Version", "Workload_Unit"]], on="Product Card Id", validate="many_to_one")
@@ -115,6 +115,7 @@ def simulate_sequential(
                         external_receipts=float(row.External_Receipts_Qty),
                         internal_production=float(row.Internal_Production_Qty),
                         backlog_policy=row.Backlog_Policy,
+                        lost_sales_pct=float(row.Lost_Sales_Pct) if "Lost_Sales_Pct" in row else None,
                     )
                     record = row.to_dict()
                     record.update(values)

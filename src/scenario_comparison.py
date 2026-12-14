@@ -284,7 +284,7 @@ def _policy(value: ComparisonInput, scope: ComparisonScope) -> tuple[str, str]:
     if "Backlog_Policy" not in rows or rows.empty or rows.Backlog_Policy.isna().any():
         return "Unavailable", "Missing Backlog_Policy"
     policies = set(rows.Backlog_Policy)
-    if len(policies) != 1 or not policies.issubset({"CARRY_FORWARD", "LOST_SALES"}):
+    if len(policies) != 1 or not policies.issubset({"CARRY_FORWARD", "LOST_SALES", "PARTIAL_LOST_SALES"}):
         return "Unavailable", "Invalid or inconsistent Backlog_Policy"
     return str(rows.Backlog_Policy.iloc[0]), ""
 

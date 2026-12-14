@@ -37,7 +37,7 @@ DATE={'type':'string','format':'date'}
 DATETIME={'type':'string','format':'date-time'}
 ALIAS={'type':'string','pattern':r'^(?:[RPC]|PRD|PLT)-[1-9][0-9]*$'}
 SCENARIO=enum('Baseline','Demand_Surge','Capacity_Disruption','Combined_Stress')
-POLICY=enum('CARRY_FORWARD','LOST_SALES')
+POLICY=enum('CARRY_FORWARD','LOST_SALES','PARTIAL_LOST_SALES')
 LEVEL=enum(*GRAINS)
 
 # Each source-specific values object is closed. No Product Name/order rows/paths.

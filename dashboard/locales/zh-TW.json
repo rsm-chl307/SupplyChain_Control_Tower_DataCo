@@ -708,5 +708,7 @@
   "rca.show_evidence": "顯示完整佐證與下載",
   "rca.show_evidence_help": "完整調查表格、來源沿革與 CSV 下載。",
   "rca.problem_mark": "⚠ 未滿足",
-  "rca.verdict.allocated": "本週有 {qty} 件需求未能在當週滿足。工廠 {plant} 本週產能不足（使用率 {util}），但此產品自己的生產需求已全部排入產能（分配順序第 {k}/{n}）。請看下方明細。"
+  "rca.verdict.allocated": "本週有 {qty} 件需求未能在當週滿足。工廠 {plant} 本週產能不足（使用率 {util}），但此產品自己的生產需求已全部排入產能（分配順序第 {k}/{n}）。請看下方明細。",
+  "shell.code.PARTIAL_LOST_SALES": "部分流失",
+  "planning.help.lost_sales_pct": "每週結束時，未滿足訂單（含之前延後的欠單）中流失的比例。0% 表示全部延後成欠單，100% 表示全部流失；等越久的訂單流失越多。"
 }

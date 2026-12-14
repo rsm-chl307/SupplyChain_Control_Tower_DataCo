@@ -81,8 +81,16 @@ def validate_sequential_results(
     initial = initial_state.set_index(ITEM_KEY)
     for scenario, group in actual.groupby("Scenario", sort=True):
         policies = source[source.Scenario.eq(scenario)].Backlog_Policy.unique()
-        check("SEQ-POLICY", len(policies) == 1 and policies[0] in {"LOST_SALES", "CARRY_FORWARD"}, "explicit consistent source policy", len(group))
+        check("SEQ-POLICY", len(policies) == 1 and policies[0] in {"LOST_SALES", "CARRY_FORWARD", "PARTIAL_LOST_SALES"}, "explicit consistent source policy", len(group))
         policy = policies[0]
+        scenario_source = source[source.Scenario.eq(scenario)]
+        if "Lost_Sales_Pct" in scenario_source:
+            pcts = scenario_source.Lost_Sales_Pct.unique()
+            check("SEQ-POLICY", len(pcts) == 1, "one lost-sales percentage per scenario", len(group))
+            share = float(pcts[0]) / 100.0
+        else:
+            share = 1.0 if policy == "LOST_SALES" else 0.0
+        check("SEQ-POLICY", policy == ("CARRY_FORWARD" if share == 0 else "LOST_SALES" if share == 1 else "PARTIAL_LOST_SALES"), "policy label matches lost-sales percentage", len(group))
         delivery = arrivals if "Scenario" not in arrivals else arrivals[arrivals.Scenario.eq(scenario)]
         receipt_lookup = delivery.groupby(WEEK_KEY).External_Receipts_Qty.sum().to_dict()
         previous = {}
@@ -122,21 +130,23 @@ def validate_sequential_results(
                 fcurrent = min(float(row.Scenario_Qualified_Demand), supply - fback)
                 unfilled = float(row.Scenario_Qualified_Demand) - fcurrent
                 end_stock = supply - fback - fcurrent
-                end_backlog = backlog - fback + unfilled if policy == "CARRY_FORWARD" else 0
-                losses = unfilled if policy == "LOST_SALES" else 0
+                outstanding = backlog - fback + unfilled
+                losses = outstanding * share
+                end_backlog = outstanding - losses
+                end_opening = (old_origin - fopening) * (1 - share)
                 expected_values = {
                     "Fulfilled_Backlog_Qty": fback, "Fulfilled_Current_Qty": fcurrent,
                     "Fulfilled_Opening_Backlog_Qty": fopening, "Fulfilled_Horizon_Backlog_Qty": fback - fopening,
                     "Current_Unfulfilled_Qty": unfilled, "Ending_Inventory": end_stock,
                     "Ending_Backlog": end_backlog, "Lost_Sales_Qty": losses,
-                    "Ending_Opening_Backlog": old_origin - fopening,
-                    "Ending_Horizon_Backlog": end_backlog - (old_origin - fopening),
+                    "Ending_Opening_Backlog": end_opening,
+                    "Ending_Horizon_Backlog": end_backlog - end_opening,
                     "Unmet_Production_Qty": requirement - quantity, "Unmet_Workload": (requirement - quantity) * factor,
                 }
                 check("SEQ-CONSERVATION", all(close(float(row[k]), v) for k, v in expected_values.items()), "independent stock, obligation and cohort fulfillment balances", 1)
                 if policy == "LOST_SALES":
-                    check("SEQ-LOSS-MODE", backlog == 0 and row.Fulfilled_Backlog_Qty == 0, "loss mode has no carried obligations", 1)
-                previous[(plant, product)] = (end_stock, end_backlog, old_origin - fopening)
+                    check("SEQ-LOSS-MODE", abs(float(row.Ending_Backlog)) <= 1e-9, "full loss mode carries no obligation forward", 1)
+                previous[(plant, product)] = (end_stock, end_backlog, end_opening)
                 used += load
                 unmet += (requirement - quantity) * factor
             candidate = result_pools.loc[(scenario, plant, week)]

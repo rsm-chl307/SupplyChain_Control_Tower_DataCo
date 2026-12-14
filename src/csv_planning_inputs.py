@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.demand_preparation import build_demand_coverage, prepare_order_demand
-from src.planning_inputs import CanonicalPlanningInputs, ITEM_KEY, WEEK_KEY, WORKLOAD_ALLOCATION_POLICY, horizon, numeric, require_frame, weekly_dates
+from src.planning_inputs import CanonicalPlanningInputs, ITEM_KEY, WEEK_KEY, WORKLOAD_ALLOCATION_POLICY, horizon, numeric, require_frame, resolve_shortage_policy, weekly_dates
 from src.workload_model import calibrate_workload_capacity, validate_workload_factors
 
 DATA_MODES = {"SYNTHETIC_DEMO", "USER_DATA"}
@@ -150,8 +150,8 @@ def load_csv_planning_inputs(
             fail("nonempty explicit scenarios required", ["Scenario_Comparison"])
         scenario_names = set()
         for definition in definitions:
-            needed = {"Scenario", "Demand_Multiplier", "Capacity_Multiplier", "Disruption_Plants", "Disruption_Weeks", "Backlog_Policy"}
-            if not isinstance(definition, dict) or not needed.issubset(definition):
+            needed = {"Scenario", "Demand_Multiplier", "Capacity_Multiplier", "Disruption_Plants", "Disruption_Weeks"}
+            if not isinstance(definition, dict) or not needed.issubset(definition) or not ({"Backlog_Policy", "Lost_Sales_Pct"} & set(definition)):
                 fail("scenario definition missing required fields", ["Scenario_Comparison"])
             name = definition["Scenario"]
             if not isinstance(name, str) or not name.strip() or name in scenario_names:
@@ -162,8 +162,10 @@ def load_csv_planning_inputs(
                 fail("invalid scenario multipliers", ["Scenario_Comparison"])
             if name == "Baseline" and (dm != 1 or cm != 1):
                 fail("Baseline must preserve source demand and capacity", ["Scenario_Comparison"])
-            if definition["Backlog_Policy"] not in {"LOST_SALES", "CARRY_FORWARD"}:
-                fail("explicit backlog policy required", ["Backlog_Planning"])
+            try:
+                resolve_shortage_policy(definition)
+            except ValueError:
+                fail("explicit backlog policy or Lost_Sales_Pct (0-100) required", ["Backlog_Planning"])
         if "Baseline" not in scenario_names:
             fail("Baseline scenario required", ["Scenario_Comparison"])
         products = table("products", ["Product_ID", "Product_Name"])
@@ -451,8 +453,6 @@ def load_csv_planning_inputs(
                 parsed = weekly_dates(pd.DataFrame({"Order_Date": selected_weeks})).Order_Date
                 if set(parsed) - set(weeks):
                     fail("disruption weeks outside planning horizon", ["Scenario_Comparison"])
-            if definition["Backlog_Policy"] == "LOST_SALES" and initial.Beginning_Backlog.ne(0).any():
-                fail("LOST_SALES cannot discard nonzero opening backlog", ["Backlog_Planning"])
         report["Canonical_Datasets"] = {
             name: {"Rows": len(frame), "Columns": list(frame.columns), "Dtypes": {column: str(dtype) for column, dtype in frame.dtypes.items()}, "Business_Key": key}
             for name, frame, key in [

@@ -708,5 +708,7 @@
   "rca.show_evidence": "Show full evidence and downloads",
   "rca.show_evidence_help": "Full investigation tables, source lineage and CSV downloads.",
   "rca.problem_mark": "⚠ unmet",
-  "rca.verdict.allocated": "{qty} units were not met in this week. Plant {plant} was short of capacity this week (utilization {util}), but this product's own production requirement was fully allocated (number {k} of {n} in the allocation order). See the details below."
+  "rca.verdict.allocated": "{qty} units were not met in this week. Plant {plant} was short of capacity this week (utilization {util}), but this product's own production requirement was fully allocated (number {k} of {n} in the allocation order). See the details below.",
+  "shell.code.PARTIAL_LOST_SALES": "Partial lost sales",
+  "planning.help.lost_sales_pct": "Share of still-unfilled orders lost at the end of each week (0% = all carried forward as backlog, 100% = all lost). Applies to older backlog too, so orders that wait longer are more likely to be lost."
 }
