@@ -699,8 +699,9 @@ def _ordered_products(clause: str, names: dict[str, str]) -> list[str]:
 
 
 # Unit words written right after a number (2026-12-11, eval finding RB06.1: EqWU workload written as 件).
+# 產能單位 / capacity units added 2026-12-14 with the plain capacity terms (planner/buyer SCOPE WP-10).
 _UNIT_AFTER_NUMBER = re.compile(
-    r"(?<![A-Za-z0-9.])([0-9][0-9,]*(?:\.[0-9]+)?)\s*(EqWU|工作量單位|件|個|units?\b|pcs\b|pieces\b)", re.IGNORECASE)
+    r"(?<![A-Za-z0-9.])([0-9][0-9,]*(?:\.[0-9]+)?)\s*(EqWU|工作量單位|產能單位|capacity units?\b|件|個|units?\b|pcs\b|pieces\b)", re.IGNORECASE)
 _QUANTITY_WORDS = frozenset({"件", "個", "unit", "units", "pcs", "pieces"})
 
 
@@ -722,7 +723,7 @@ def unit_mismatch_reasons(text: str, cited_facts: list[dict], names: dict[str, s
         word = match[2].casefold()
         if units == {"EqWU"} and word in _QUANTITY_WORDS:
             return ["NUMBER_UNIT_MISMATCH"]
-        if units == {"EA"} and word in ("eqwu", "工作量單位"):
+        if units == {"EA"} and word in ("eqwu", "工作量單位", "產能單位", "capacity unit", "capacity units"):
             return ["NUMBER_UNIT_MISMATCH"]
     return []
 

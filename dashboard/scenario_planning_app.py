@@ -39,6 +39,9 @@ from dashboard.cloud_paths import load_packaged_config, resolve_published_run
 from dashboard.copilot_view import render as render_copilot
 from dashboard import ui_shell
 from dashboard import enterprise_views
+from dashboard import action_views
+from dashboard import buyer_views
+from dashboard import upload_cleanup
 
 from src.run_planning import PlanningRunError, run_csv_planning, run_planning, run_sequential_planning
 from src.planning_risk import (
@@ -104,16 +107,33 @@ CSV_INPUT_SCHEMAS = {
     "demand": ("Demand", [], ["Product_ID", "Plant_ID", "Week", "Demand_Qty", "Status", "Quantity_Unit",
                                   "Order_Line_ID", "Date", "Quantity", "Coverage_Status"]),
     "priorities": ("Optional planning priorities", ["Product_ID", "Planning_Priority"], []),
-    "weekly_capacity": ("Weekly workload capacity", ["Plant_ID", "Week", "Capacity", "Workload_Unit"],
+    "weekly_capacity": ("Weekly capacity", ["Plant_ID", "Week", "Capacity", "Workload_Unit"],
                         ["Capacity_Version", "Factor_Version"]),
-    "workload_factors": ("Product workload factors", ["Product_ID", "Workload_Factor", "Workload_Unit"],
+    "workload_factors": ("Capacity used per unit", ["Product_ID", "Workload_Factor", "Workload_Unit"],
                          ["Factor_Version", "Quantity_Unit"]),
     "initial_inventory": ("Initial inventory", ["Plant_ID", "Product_ID", "Beginning_Inventory"],
                           ["Week", "Quantity_Unit", "Beginning_Backlog"]),
     "opening_backlog": ("Opening backlog", ["Plant_ID", "Product_ID", "Beginning_Backlog"], ["Quantity_Unit"]),
     "external_receipts": ("External receipts", ["Receipt_ID", "Plant_ID", "Product_ID", "Week", "External_Receipts_Qty"],
                           ["Scenario", "Quantity_Unit"]),
+    # Production lines and materials (planner/buyer SCOPE WP-1); columns follow docs/planning_csv_inputs.md.
+    "lines": ("Production lines", ["Plant_ID", "Line_ID"],
+              ["Line_Name", "Weekly_Hours", "Shifts_Per_Day", "Hours_Per_Shift", "Days_Per_Week", "Process", "Workshop"]),
+    "line_calendar": ("Line calendar", ["Line_ID", "Week", "Available_Hours"], ["Reason"]),
+    "line_products": ("Line products and run rates", ["Line_ID", "Product_ID", "Run_Rate", "Preference"], []),
+    "changeovers": ("Changeover times", ["Line_ID", "From_Product_ID", "To_Product_ID", "Changeover_Hours"], ["Reason"]),
+    "materials": ("Materials master", ["Material_ID", "Supplier", "Lead_Time_Weeks", "MOQ", "Lot_Size"],
+                  ["Material_Name", "Unit", "Material_Class"]),
+    "bom": ("Bill of materials", ["Product_ID", "Material_ID", "Qty_Per_Unit", "Scrap_Pct"], []),
+    "material_inventory": ("Material inventory", ["Plant_ID", "Material_ID", "On_Hand", "Safety_Stock"], []),
+    "open_purchase_orders": ("Open purchase orders", ["PO_ID", "Plant_ID", "Material_ID", "Week", "PO_Qty"], ["Note"]),
 }
+# Optional line and material files, shown in their own expander (SCOPE WP-1).
+LINE_DATASETS = ("lines", "line_calendar", "line_products", "changeovers")
+MATERIAL_DATASETS = ("materials", "bom", "material_inventory", "open_purchase_orders")
+ENTERPRISE_DATASETS = LINE_DATASETS + MATERIAL_DATASETS
+# The loader rejects these together with lines (src/csv_planning_inputs.py): lines give hours per unit and line hours.
+REPLACED_BY_LINES = ("weekly_capacity", "workload_factors")
 CSV_FIELD_ALIASES = {
     "Product_ID": ["sku", "product_id", "Product Card Id", "Product ID"],
     "Product_Name": ["title", "product_name", "Product Name"],
@@ -134,6 +154,12 @@ CSV_FIELD_ALIASES = {
     "Beginning_Backlog": ["open_qty", "beginning_backlog"],
     "Receipt_ID": ["event", "receipt", "receipt_id"],
     "External_Receipts_Qty": ["received_units", "qty", "external_receipts_qty"],
+    "Line_ID": ["line", "line_id", "Line ID"],
+    "Material_ID": ["material", "material_id", "Material ID", "component"],
+    "Run_Rate": ["units_per_hour", "run_rate", "rate"],
+    "PO_ID": ["po", "po_number", "po_id", "PO Number"],
+    "PO_Qty": ["po_qty", "order_qty", "qty"],
+    "Qty_Per_Unit": ["qty_per", "usage", "qty_per_unit"],
 }
 
 _USER_UPLOAD_DATA_KEY = "_user_csv_upload_data"
@@ -611,12 +637,16 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
             assumptions_out["planning_priority"] = int(assumptions["planning_priority"])
         elif not priority_provided:
             errors.append("Provide Planning_Priority in Products or upload Priorities, or explicitly enable the common priority assumption.")
-    if uploads.get("workload_factors") is None:
+    lines_mode = uploads.get("lines") is not None
+    errors.extend(_line_material_upload_errors(uploads))
+    if lines_mode:
+        pass  # Lines give hours per unit and plant hour pools; factors and capacity must not be supplied.
+    elif uploads.get("workload_factors") is None:
         if assumptions["use_factor"] and assumptions["workload_unit"].strip():
             assumptions_out["uniform_workload_factor"] = float(assumptions["uniform_factor"])
             assumptions_out["workload_unit"] = assumptions["workload_unit"].strip()
         else:
-            errors.append("Upload workload factors or explicitly enable the uniform synthetic factor and workload unit.")
+            errors.append("Upload capacity used per unit, or explicitly enable one assumed value for all products and its capacity unit.")
     if uploads.get("initial_inventory") is None:
         if assumptions["zero_inventory"]:
             assumptions_out["initial_inventory"] = "ZERO"
@@ -633,7 +663,9 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
             assumptions_out["external_receipts"] = "NONE"
         else:
             errors.append("Upload External receipts or explicitly declare that no external receipts are modeled.")
-    if uploads.get("weekly_capacity") is None:
+    if lines_mode:
+        pass
+    elif uploads.get("weekly_capacity") is None:
         if assumptions["capacity_calibration"]:
             capacity_calibration = {
                 "start_week": start_week.isoformat(), "end_week": end_week.isoformat(),
@@ -641,7 +673,7 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
                 "capacity_version": "ui-synthetic-calibration-v1",
             }
         else:
-            errors.append("Upload Weekly workload capacity or explicitly choose synthetic demand-calibrated capacity.")
+            errors.append("Upload Weekly capacity or explicitly choose synthetic demand-calibrated capacity.")
 
     config = {
         "data_mode": "USER_DATA", "assumption_version": assumption_version.strip(),
@@ -676,6 +708,26 @@ def _build_upload_config(*, uploads: dict, mappings: dict, demand_format: str, s
     if not assumption_version.strip():
         errors.append("Provide an assumption version to identify this input and scenario bundle.")
     return config, errors
+
+
+def _line_material_upload_errors(uploads: dict) -> list[str]:
+    """Which line and material files belong together (same rules as the loader, stated before validation)."""
+    present = {dataset for dataset in ENTERPRISE_DATASETS if uploads.get(dataset) is not None}
+    errors: list[str] = []
+    if not present:
+        return errors
+    label = lambda dataset: CSV_INPUT_SCHEMAS[dataset][0]
+    if present - {"lines"} and "lines" not in present:
+        errors.append("Line and material files need the Production lines file: upload Production lines, "
+                      "Line products and run rates, and Changeover times.")
+    if "lines" in present:
+        errors.extend(f"Production lines need the {label(dataset)} file." for dataset in ("line_products", "changeovers")
+                      if dataset not in present)
+    material_files = present & set(MATERIAL_DATASETS)
+    if material_files:
+        errors.extend(f"Material files need the {label(dataset)} file." for dataset in ("materials", "bom", "material_inventory")
+                      if dataset not in present)
+    return errors
 
 
 def _blocked_upload_report(errors: list[str]) -> dict:
@@ -758,18 +810,19 @@ def _upload_format_help(dataset: str, demand_format: str) -> str:
 def _user_csv_upload_workflow() -> None:
     """Upload, map, validate, and execute user CSVs through the existing runner."""
     st.subheader(t('ui.user_csv_upload_workflow.9cc5634cda5d'))
-    st.caption(t('ui.user_csv_upload_workflow.7f92cfa151a3'))
+    ui_shell.info_tip(t('ui.user_csv_upload_workflow.7f92cfa151a3'))
     ui_shell.step(1, t("shell.data.step_format"))
     demand_format = st.radio(t('ui.user_csv_upload_workflow.b95a1f51b901'), ["WEEKLY", "ORDER_LINES"], horizontal=True, label_visibility="collapsed", key="upload_demand_format", format_func=lambda value, locale=current_locale(): ui_shell.code_label(value, locale=locale))
     required_uploads = {"products", "plants", "product_plant_mapping", "demand"}
     ui_shell.step(2, t("shell.data.step_upload"))
-    st.caption(t('ui.user_csv_upload_workflow.2098ebab834b'))
+    ui_shell.info_tip(t('ui.user_csv_upload_workflow.2098ebab834b'))
     # Owner-approved notice 2026-12-05 (Copilot item 9c): uploaded plans may be summarized for the AI service.
     st.info(t("shell.data.ai_notice"), icon=":material/info:")
     with st.expander(t('ui.user_csv_upload_workflow.02d310afbef5'), icon=":material/download:"):
         template_columns = st.columns(3)
         template_names = ["products", "plants", "product_plant_mapping", "demand", "weekly_capacity",
-                          "initial_inventory", "workload_factors", "external_receipts", "opening_backlog"]
+                          "initial_inventory", "workload_factors", "external_receipts", "opening_backlog",
+                          *ENTERPRISE_DATASETS]
         for index, name in enumerate(template_names):
             path = REPOSITORY_ROOT / "examples" / "planning" / "templates" / f"{name}.csv"
             template_columns[index % 3].download_button(t('ui.user_csv_upload_workflow.6fa9e12bf7fc' , p0=localize(CSV_INPUT_SCHEMAS[name][0])),
@@ -779,19 +832,28 @@ def _user_csv_upload_workflow() -> None:
     previews: dict[str, pd.DataFrame | None] = {}
     parse_errors: list[str] = []
     progress = st.empty()
+    lines_mode = (st.session_state.get("upload_widget_lines") is not None
+                  or st.session_state.get(_USER_UPLOAD_DATA_KEY, {}).get("lines") is not None)
     required_columns = st.columns(2)
-    optional_count = sum(1 for dataset in CSV_INPUT_SCHEMAS if dataset not in required_uploads)
+    optional_count = sum(1 for dataset in CSV_INPUT_SCHEMAS
+                         if dataset not in required_uploads and dataset not in ENTERPRISE_DATASETS)
     optional_columns = st.expander(t("shell.data.optional_files", n=optional_count),
                                    icon=":material/add_circle:").columns(2)
-    positions = {"required": 0, "optional": 0}
+    enterprise_box = st.expander(t("shell.data.enterprise_files", n=len(ENTERPRISE_DATASETS)),
+                                 icon=":material/factory:", expanded=lines_mode)
+    enterprise_box.caption(t("upload.lines.intro"))
+    enterprise_columns = enterprise_box.columns(2)
+    positions = {"required": 0, "optional": 0, "enterprise": 0}
     for dataset, (label, _, _) in CSV_INPUT_SCHEMAS.items():
-        group = "required" if dataset in required_uploads else "optional"
-        columns = required_columns if group == "required" else optional_columns
+        group = ("required" if dataset in required_uploads else
+                 "enterprise" if dataset in ENTERPRISE_DATASETS else "optional")
+        columns = {"required": required_columns, "optional": optional_columns, "enterprise": enterprise_columns}[group]
+        replaced = lines_mode and dataset in REPLACED_BY_LINES
         with columns[positions[group] % 2]:
             positions[group] += 1
             st.file_uploader(t('ui.user_csv_upload_workflow.8cbaa55a52ef' , p0=localize(label), p1=t('upload.required') if dataset in required_uploads else t('upload.optional')),
                              type=["csv"], accept_multiple_files=False, key=f"upload_widget_{dataset}",
-                             help=_upload_format_help(dataset, demand_format))
+                             help=_upload_format_help(dataset, demand_format), disabled=replaced)
             uploaded = st.session_state.get(f"upload_widget_{dataset}")
             if uploaded is not None:
                 st.session_state.setdefault(_USER_UPLOAD_DATA_KEY, {})[dataset] = (uploaded.name, uploaded.getvalue())
@@ -799,7 +861,12 @@ def _user_csv_upload_workflow() -> None:
                 retained = st.session_state.get(_USER_UPLOAD_DATA_KEY, {}).get(dataset)
                 if retained is not None:
                     uploaded = _StoredCSVUpload(*retained)
-                    st.caption(t('ui.user_csv_upload_workflow.3de7154cc847' , p0=uploaded.name))
+                    if not replaced:
+                        st.caption(t('ui.user_csv_upload_workflow.3de7154cc847' , p0=uploaded.name))
+            if replaced:
+                # Kept in the session but not used while lines are uploaded (the loader rejects both together).
+                st.caption(t("upload.lines.replaced"))
+                uploaded = None
         uploads[dataset] = uploaded
         if uploaded is not None:
             previews[dataset], error = _csv_preview(uploaded)
@@ -878,13 +945,16 @@ def _user_csv_upload_workflow() -> None:
             quantity_unit = st.text_input(t('ui.user_csv_upload_workflow.52a08ee9a085'), value="", key="upload_quantity_unit", help=t('planning.help.quantity_unit'))
             use_priority = st.checkbox(t('ui.user_csv_upload_workflow.350885b217bf'), value=False, key="upload_use_priority")
             assumed_priority = st.selectbox(t('ui.user_csv_upload_workflow.c7bb626a504f'), [1, 2, 3], index=1, key="upload_assumed_priority", format_func=lambda value, locale=current_locale(): localize(value, locale=locale), help=t('planning.help.priority'))
-            use_factor = st.checkbox(t('ui.user_csv_upload_workflow.0d92b4c13ed0'), value=False, key="upload_use_factor")
+            if lines_mode:
+                st.caption(t("upload.lines.options_disabled"))
+            use_factor = st.checkbox(t('ui.user_csv_upload_workflow.0d92b4c13ed0'), value=False, key="upload_use_factor",
+                                     disabled=lines_mode)
             uniform_factor = st.number_input(t('ui.user_csv_upload_workflow.540c922746b5'), min_value=0.000001, value=1.0, step=0.25, key="upload_uniform_factor", help=t('planning.help.factor'))
             workload_unit = st.text_input(t('ui.user_csv_upload_workflow.2cfdc8a6fe8f'), value="EqWU", key="upload_workload_unit", help=t('planning.help.workload_unit'))
             zero_inventory = st.checkbox(t('ui.user_csv_upload_workflow.92ca2fc427c4'), value=False, key="upload_zero_inventory")
             zero_backlog = st.checkbox(t('ui.user_csv_upload_workflow.99caf326c4ba'), value=False, key="upload_zero_backlog")
             no_receipts = st.checkbox(t('ui.user_csv_upload_workflow.c67ea6e1d864'), value=False, key="upload_no_receipts")
-            calibrate_capacity = st.checkbox(t('ui.user_csv_upload_workflow.e10917b8fa24'), value=False, key="upload_calibrate_capacity", help=t('planning.help.capacity_calibration'))
+            calibrate_capacity = st.checkbox(t('ui.user_csv_upload_workflow.e10917b8fa24'), value=False, key="upload_calibrate_capacity", help=t('planning.help.capacity_calibration'), disabled=lines_mode)
             target_utilization = st.number_input(t('ui.user_csv_upload_workflow.a73f263428d9'), min_value=0.01, max_value=1.0, value=0.75, step=0.05, key="upload_target_utilization", help=t('planning.help.capacity_target'))
 
         ui_shell.step(4, t("shell.data.step_run"))
@@ -932,6 +1002,9 @@ def _user_csv_upload_workflow() -> None:
             paths = run_csv_planning(config, inputs_dir=upload_dir, output_root=output_root)
             st.session_state["sequential_run_dir"] = str(paths["run_manifest"].parent)
             enterprise_views.remember_run_source(st.session_state, config, upload_dir)
+            # SCOPE WP-8: keep only the session's latest upload folder.
+            upload_cleanup.remove_previous_upload(st.session_state.get("_latest_upload_dir"), input_root, upload_dir)
+            st.session_state["_latest_upload_dir"] = str(upload_dir)
             # UI/UX U1: confirm on the next run, after the Data page shows the new active run.
             st.session_state["_upload_run_published"] = str(paths["run_manifest"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -1589,7 +1662,7 @@ def _plant_bottlenecks(outputs: dict[str, pd.DataFrame], plants: pd.DataFrame, s
     """
     if plants.empty:
         return
-    st.caption(t("plant.intro"))
+    ui_shell.info_tip(t("plant.intro"))
     if run_id is not None:   # one published run only, as in Root Cause Investigation
         outputs = {**outputs, "pools": outputs["pools"].loc[outputs["pools"].Run_ID.eq(run_id)],
                    "allocation": outputs["allocation"].loc[outputs["allocation"].Run_ID.eq(run_id)]}
@@ -1699,7 +1772,7 @@ def _planning_risk_summary(outputs: dict[str, pd.DataFrame], selected_scenario: 
     product_tab, plant_tab, driver_tab, scenario_tab = st.tabs(labels, key=_RISK_TABS_KEY, on_change="rerun")
     current_products = product_risks[product_risks.Scenario.eq(selected_scenario)].copy()
     with product_tab:
-        st.caption(t('ui.planning_risk_summary.0d67cc257fa2'))
+        ui_shell.info_tip(t('ui.planning_risk_summary.0d67cc257fa2'))
         columns = ["Risk_Category", "Product_Name", "Product Card Id", "Planning_Priority", "Plants",
                    "Qualified_Demand", "Demand_Fulfillment_Rate", "Current_Demand_Unfulfilled_Qty",
                    "Production_Coverage_Rate", "Ending_Inventory", "Ending_Backlog", "Lost_Sales_Qty",
@@ -1770,13 +1843,68 @@ def _choose_pair(reference: str, candidate: str) -> None:
     st.session_state["wp2_candidate"] = candidate
 
 
+_CONTEXT_KPIS = ("Horizon_Service_Level", "Fulfilled_Quantity", "Current_Unfulfilled_Quantity", "Terminal_Backlog",
+                 "Lost_Sales", "Allocated_Workload", "Unmet_Workload")
+
+
+def _rounded(value: object, unit: str, *, delta: bool = False) -> str:
+    """One decimal: ratios as percentages (changes in percentage points), quantities with their unit."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    if pd.isna(number):
+        return "—"
+    if unit in ("ratio", "percentage points"):
+        if delta:
+            return f"{number:+,.1f} {t('cmp.pp')}"
+        return f"{number * 100:,.1f}%"
+    text = f"{number:+,.1f}" if delta else f"{number:,.1f}"
+    shown = {"EA": t("shell.unit.units")}.get(unit) or risk_text.unit_text(unit)
+    return f"{text} {shown}".strip()
+
+
+def comparison_context_tables(context: dict, metrics: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Readable comparison context (WP-5): scope, policies, input differences and the main KPIs, rounded."""
+    scope = context.get("Scope", {})
+    priorities = scope.get("selected_priorities") or []
+    summary = context.get("Comparability_Summary", {})
+    rows = [
+        (t("cmp.ctx.pair"), f"{ui_shell.scenario_label(context['Reference_Scenario'])} → "
+                            f"{ui_shell.scenario_label(context['Candidate_Scenario'])}"),
+        (t("cmp.ctx.scope"), t("cmp.ctx.scope_value", products=len(scope.get("product_ids", [])),
+                               plants=", ".join(map(str, scope.get("plant_ids", []))),
+                               start=scope.get("start_week", "—"), end=scope.get("end_week", "—"))),
+        (t("cmp.ctx.priorities"), ", ".join(map(str, priorities)) if priorities else t("cmp.ctx.none")),
+        (t("cmp.ctx.policy"), f"{ui_shell.code_label(context.get('Reference_Backlog_Policy', '—'))} → "
+                              f"{ui_shell.code_label(context.get('Candidate_Backlog_Policy', '—'))} · "
+                              + t("cmp.policy." + str(context.get("Policy_Comparison")))),
+        (t("cmp.ctx.inputs"), "; ".join(context.get("Input_Differences") or []) or t("cmp.ctx.none")),
+        (t("cmp.ctx.comparable"), ", ".join(f"{STATUS[status][1 if current_locale() == 'zh-TW' else 0] if status in STATUS else status} "
+                                            f"{count}" for status, count in summary.items())
+                                  or t("cmp.ctx.none")),
+        (t("cmp.ctx.priority_changed"), str(context.get("Priority_Changed_Product_Count", 0))),
+    ]
+    context_table = pd.DataFrame(rows, columns=[t("cmp.col.item"), t("cmp.col.value")])
+    selected = metrics[metrics.Cohort_ID.eq("ALL") & metrics.Aggregation_Level.eq("Scenario")
+                       & metrics.Metric_ID.isin(_CONTEXT_KPIS)].copy()
+    selected["_order"] = selected.Metric_ID.map(_CONTEXT_KPIS.index)
+    kpis = [{t("cmp.col.metric"): display_label(row.Metric_ID, current_locale()),
+             t("cmp.col.reference"): _rounded(row.Reference_Value, row.Unit),
+             t("cmp.col.candidate"): _rounded(row.Candidate_Value, row.Unit),
+             t("cmp.col.change"): _rounded(row.Delta, row.Delta_Unit, delta=True)}
+            for row in selected.sort_values("_order").itertuples(index=False)]
+    return context_table, pd.DataFrame(kpis, columns=[t("cmp.col.metric"), t("cmp.col.reference"),
+                                                      t("cmp.col.candidate"), t("cmp.col.change")])
+
+
 def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
     """Render WP2 from the pure comparison API; no planning is executed here."""
     from src.comparison_io import comparison_csv_exports, load_comparison_input
     from src.scenario_comparison import ComparisonInput, ComparisonScope, compare_published_results
 
     st.subheader(t('nav.scenario_trade_off_analysis'))
-    st.caption(t('ui.scenario_tradeoff_analysis.95cf7d4c2eff'))
+    ui_shell.info_tip(t('ui.scenario_tradeoff_analysis.95cf7d4c2eff'))
     scenarios = sorted(d["Scenario"] for d in manifest["Configuration"]["scenarios"])
     if st.session_state.get("wp2_run") != manifest["Run_ID"]:
         st.session_state["wp2_run"] = manifest["Run_ID"]
@@ -1822,7 +1950,12 @@ def _scenario_tradeoff_analysis(run_dir: Path, manifest: dict) -> None:
         st.error(t('ui.scenario_tradeoff_analysis.b0bbd9d34b9c' , p0=exc))
         return
     st.markdown(t('ui.scenario_tradeoff_analysis.5f1a54c23f19'))
-    st.json({k: v for k, v in result.context.items() if k != "Plant_Capacity_Pool_Context"})
+    # Planner/buyer SCOPE WP-5: a labelled, rounded table; the raw context stays in a collapsed expander.
+    context_table, kpi_table = comparison_context_tables(result.context, result.metrics)
+    st.dataframe(context_table, hide_index=True, width="stretch")
+    st.dataframe(kpi_table, hide_index=True, width="stretch")
+    with st.expander(t("cmp.details")):
+        st.json({k: v for k, v in result.context.items() if k != "Plant_Capacity_Pool_Context"}, expanded=False)
     if result.context['Policy_Comparison'] == 'POLICY_CONTRAST':
         st.warning(t('ui.scenario_tradeoff_analysis.2255a08a7ddc'))
     if result.context['Input_Differences']:
@@ -2205,6 +2338,7 @@ def _overview_page(run: dict) -> None:
     performance = outputs["performance"]
     summary = scenario_kpis(performance)
     ui_shell.page_header(t("shell.overview.title"), _run_caption(manifest))
+    _first_use_guide()
     scenario = _scenario_selector(summary)
     row = summary[summary.Scenario.eq(scenario)].iloc[0]
     weekly = performance[performance.Aggregation_Level.eq("Scenario × Week")
@@ -2212,6 +2346,7 @@ def _overview_page(run: dict) -> None:
     # Control-tower layout (Owner request 2026-12-04): the problems first, then the detail.
     _risk_alert(outputs, scenario)
     _risk_status(outputs, scenario, row, counts=False)
+    action_views.render_main_causes(run, scenario)   # SCOPE WP-9: where the shortfall comes from
     _kpi_tiles(row, weekly, scenario)
     if run.get("extra"):
         enterprise_views.render_kpi_tiles(run["extra"], scenario)
@@ -2534,7 +2669,7 @@ def _apply_locale(request_key):
     st.session_state["ui_locale_restore"] = snapshot
     requested = st.session_state.get(request_key)
     st.session_state["ui_locale"] = requested if requested in ("en", "zh-TW") else current_locale()
-    # The menu always shows its "語言選單/Select Language" placeholder; the choice is applied above.
+    # The menu always shows its "語言 / Language" placeholder (shortened 2026-12-14, SCOPE WP-8); the choice is applied above.
     st.session_state["ui_language_request"] = None
 
 
@@ -2557,6 +2692,33 @@ def _close_user_guide():
 def _select_guide_section(section_id: str):
     if section_id in SECTION_IDS:
         st.session_state["ui_guide_section"] = section_id
+
+
+_TOUR_CLOSED_KEY = "ui_tour_closed"
+
+
+def _close_first_use_guide() -> None:
+    st.session_state[_TOUR_CLOSED_KEY] = True
+
+
+def _reopen_first_use_guide() -> None:
+    st.session_state[_TOUR_CLOSED_KEY] = False
+    ui_shell.set_page("overview")
+
+
+def _first_use_guide() -> None:
+    """First-use card on Overview (planner/buyer SCOPE WP-7): three steps; closed for the rest of the session."""
+    if st.session_state.get(_TOUR_CLOSED_KEY):
+        return
+    with st.container(border=True):
+        title, close = st.columns([6, 1], vertical_alignment="center")
+        title.markdown(f"**{t('tour.title')}**")
+        close.button(t("tour.close"), key="ui_button_tour_close", on_click=_close_first_use_guide,
+                     icon=":material/close:", width="stretch")
+        steps = st.columns(3, gap="medium")
+        for number, column in enumerate(steps, 1):
+            column.markdown(f"**{number}. {t(f'tour.step{number}.title')}**")
+            column.caption(t(f"tour.step{number}.body"))
 
 
 def _render_user_guide() -> None:
@@ -2595,6 +2757,8 @@ def _render_user_guide() -> None:
                           type="primary" if section_id == active_id else "secondary",
                           use_container_width=True)
             st.caption(t("guide.active", section=section.title))
+            st.button(t("tour.reopen"), key="ui_guide_button_reopen_tour", on_click=_reopen_first_use_guide,
+                      icon=":material/tour:", use_container_width=True)
         with content_column:
             st.markdown(f"### {section.title}")
             st.markdown(section.introduction)
@@ -2669,6 +2833,7 @@ def _autoload_enabled() -> bool:
 
 def main() -> None:
     st.set_page_config(page_title=t("shell.brand"), page_icon=":material/hub:", layout="wide")
+    upload_cleanup.cleanup_once_per_process()   # SCOPE WP-8: upload folders older than 24 hours
     _restore_locale_state()
     _capture_user_upload_state()
     _persist_page_state()
@@ -2688,7 +2853,7 @@ def main() -> None:
                 run = _active_run()
                 st.toast(t("shell.demo.autoloaded"), icon=":material/info:")
     st.session_state["_active_extra"] = (run or {}).get("extra")
-    if run is not None and page in {"overview", "scenarios", "risks", "materials"}:
+    if run is not None and page in {"overview", "thisweek", "scenarios", "risks", "materials"}:
         enterprise_views.render_live_panel(st.session_state.get(enterprise_views.SOURCE_KEY), _recalculate)
     if page == "overview":
         # Owner decision (2026-12-03): the Copilot is part of the Overview page, below the plan.
@@ -2703,7 +2868,16 @@ def main() -> None:
     if run is None:
         _empty_state()
         return
-    {"scenarios": _scenarios_page, "risks": _risks_page, "materials": _materials_page}[page](run)
+    {"thisweek": _this_week_page, "scenarios": _scenarios_page, "risks": _risks_page,
+     "materials": _materials_page}[page](run)
+
+
+def _this_week_page(run: dict) -> None:
+    """Planner/buyer action list (SCOPE WP-3): what to handle in planning week 1 and the next weeks."""
+    summary = scenario_kpis(run["outputs"]["performance"])
+    ui_shell.page_header(t("shell.thisweek.title"), t("shell.thisweek.subtitle"))
+    scenario = _scenario_selector(summary)
+    action_views.render_this_week(run, scenario)
 
 
 def _materials_page(run: dict) -> None:
@@ -2714,7 +2888,10 @@ def _materials_page(run: dict) -> None:
         st.info(t("ent.materials.none"))
         return
     scenario = _scenario_selector(summary)
-    enterprise_views.render_materials_page(run, run["extra"], scenario, _display_dataframe)
+    supplier = buyer_views.supplier_filter(run["extra"])          # SCOPE WP-4 / D9
+    enterprise_views.render_materials_page(
+        run, run["extra"], scenario, _display_dataframe, supplier=supplier,
+        after_shortages=lambda: buyer_views.render_buyer_sections(run, run["extra"], scenario, supplier, _display_dataframe))
 
 
 if __name__ == "__main__":

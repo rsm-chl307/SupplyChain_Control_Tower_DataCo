@@ -246,4 +246,9 @@ All answers: "全部照建議" (accept the recommendation).
 
 ## Progress
 
-- 2026-12-14: scope decisions settled; waiting for Owner final confirmation before coding.
+- 2026-12-14: scope decisions settled; the Owner confirmed and asked to implement everything that needs no further approval.
+- 2026-12-14: built WP-1, WP-3, WP-9, WP-10, WP-5, WP-6, WP-7, WP-8 and WP-4 (display only; engine unchanged). Tests: `test_upload_lines_materials`, `test_action_views`, `test_capacity_terms`, `test_tradeoff_table`, `test_first_use_and_cleanup`, `test_buyer_views`.
+- Not built, waiting for the Owner:
+  - WP-2 countermeasure simulation. One run with a fifth "countermeasure" scenario needs per-scenario input overrides (line hours, plant capacity, PO arrival, priority) inside the scenario generator and planners, which is an architecture change. The "Add to countermeasures" button of WP-4 depends on it.
+  - D7 detail: the literal rule can suggest the same open PO for several shortage weeks.
+- Cloud release is not done.

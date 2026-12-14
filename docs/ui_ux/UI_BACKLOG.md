@@ -4,7 +4,7 @@ Items deferred from the UI/UX redesign (U1–U5, 2026-12-03). Each needs an Owne
 
 | # | Item | Source | Notes |
 |---|---|---|---|
-| 1 | Prose above the fold over 40 words on desktop Risks, Data, Copilot and Scenarios | U5 acceptance §7.3 | Candidate for the polish round: move captions into help text or expanders |
+| 1 | Prose above the fold over 40 words on desktop Risks, Data, Copilot and Scenarios | U5 acceptance §7.3 | **Partly done 2026-12-14** (docs/planner_buyer_usability/SCOPE.md WP-6): long captions on Data, Scenarios and Risks moved into "ⓘ About this" tooltips; live-panel caption moved into a tooltip |
 | 2 | One AI notice on the Copilot page instead of two (demo-scope note and "AI can make mistakes") | U3 | Stage 8 tests assert both texts; merging changes those tests |
 | 3 | Engine `Risk_Reason` text is English in the zh-TW view | U2 | **Done 2026-12-04:** `dashboard/risk_text.py` translates Risk_Reason and Risk_Signals phrase by phrase for display (443 distinct texts from both demos checked, none left untranslated); engine values, exports and the AI brief keep the English text |
 | 4 | Chart colors in dark mode are fixed hex values | U2 | Readable in the U5 screenshots; a theme-aware palette is optional |

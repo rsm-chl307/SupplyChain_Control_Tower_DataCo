@@ -134,7 +134,7 @@ EXPLANATION_V2_INSTRUCTIONS = (
     # Owner decision 2026-12-12 (item E): recommendations are concrete and decisive (eval RP12, RB11).
     "Recommendations must be concrete and decisive: start with the action you recommend first and say why it "
     "comes first; name the product, plant or week it applies to and the cited value that justifies it (for "
-    "example the product's Risk_Rank, Risk_Category, in-week shortfall or the plant's unmet workload); use the "
+    "example the product's Risk_Rank, Risk_Category, in-week shortfall or the plant's capacity shortfall); use the "
     "levers of this plan (raise or lower a product's Planning_Priority, add or move capacity at a named plant "
     "and week, expedite or pull in a named product, accept the backlog and tell customers). When the user asks "
     "what to do, what to expedite or what to prioritize, follow the engine's risk order and always give at least "
@@ -249,7 +249,7 @@ COPILOT_HISTORY_SENTENCE = (
     "Ending_Backlog at the end of the plan is the upper bound, a hypothetical the plan does not simulate, and say "
     "so; out of stock can mean demand not delivered in its week or no Ending_Inventory at the end of the plan, "
     "so say which one you mean, and when a product has positive Ending_Inventory but undelivered demand in some "
-    "week, do not say it never runs out; EqWU is a capacity workload unit, not pieces.")
+    "week, do not say it never runs out; EqWU is a capacity unit (產能單位), not pieces.")
 EXPLANATION_V2_MULTI_SENTENCE = (
     " The results may come from several function calls. A function output with status NOT_AVAILABLE "
     "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
@@ -340,11 +340,11 @@ RETRY_HINTS = {
     "NUMBER_ENTITY_MISMATCH": ("A number was written next to a product, plant or week it does not belong to. In "
                                "each sentence, put every number next to the product, plant or week of the fact "
                                "it comes from."),
-    "NUMBER_UNIT_MISMATCH": ("A number was written with the wrong unit. Workload fields (EqWU) are capacity "
-                             "workload, never pieces or units: write EqWU (中文：EqWU 工作量). Quantity fields (EA) "
+    "NUMBER_UNIT_MISMATCH": ("A number was written with the wrong unit. Capacity fields (EqWU) are capacity "
+                             "units, never pieces or units: write capacity units (EqWU) (中文：產能單位（EqWU）). Quantity fields (EA) "
                              "are units (件)."),
     "NEGATION_CONTRADICTS_FACT": ("A segment said none, no or never (沒有) while a fact it cites shows a shortfall, "
-                                  "backlog, unmet workload or lost sales above zero. Do not deny a shortfall the "
+                                  "backlog, capacity shortfall or lost sales above zero. Do not deny a shortfall the "
                                   "data shows: name the items that are short with their values, or remove that "
                                   "fact and the claim."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",

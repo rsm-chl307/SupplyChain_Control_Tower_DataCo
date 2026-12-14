@@ -9,7 +9,7 @@ Use the app to prepare and check your data, run planning scenarios, inspect risk
 
 ### End-to-end workflow
 
-1. Select a planning model. Use **Sequential weekly planning** for a multi-week inventory/workload trajectory. **Independent-week analysis** reproduces the separate independent-week workflow.
+1. Select a planning model. Use **Sequential weekly planning** for a multi-week inventory/capacity trajectory. **Independent-week analysis** reproduces the separate independent-week workflow.
 2. In Sequential Planning, either upload/map CSV inputs or provide an existing JSON configuration path. Review and validate input readiness.
 3. Run planning only after reviewing READY status and explicit assumptions, or load a previously completed sequential planning results folder.
 4. Inspect the selected scenario in Overview, Comparison, Allocation Detail, Planning Risk Summary, and Scenario Trade-off Analysis.
@@ -17,7 +17,7 @@ Use the app to prepare and check your data, run planning scenarios, inspect risk
 
 ### Navigation and language
 
-The app opens in Traditional Chinese by default. Open **語言選單/Select Language** in the top-right corner and pick English or 繁體中文 from the list; a check mark shows the current language. The interface and guide update together. Use the page bar at the top to move between **Overview**, **Scenarios**, **Risks**, **Materials**, and **Data**. Open or close the guide without leaving your planning work. Changing the display language does not change your data, the selected scenario, or planning results.
+The app opens in Traditional Chinese by default. Open **語言 / Language** in the top-right corner and pick English or 繁體中文 from the list; a check mark shows the current language. The interface and guide update together. Use the page bar at the top to move between **Overview**, **This week**, **Scenarios**, **Risks**, **Materials**, and **Data**. Open or close the guide without leaving your planning work. Changing the display language does not change your data, the selected scenario, or planning results.
 
 ### Important concepts
 
@@ -26,6 +26,16 @@ Key performance indicators (KPIs) summarize results such as service and capacity
 **Live adjustment:** after a demo or upload, the panel at the top changes demand %, capacity % and lost-sales % and recalculates all four scenarios from the same data.
 
 **Production lines and materials:** when the data include lines (hours per week, products per line, changeover hours) and a bill of materials, production is also limited by line hours after changeovers and by the scarcest material. The **Materials** page shows material shortages, a supply timeline and planned purchase orders; each unmet product-week names its main constraint.
+
+**Main causes of shortage:** the card at the top of **Overview** splits the units that could not be produced by the engine's main constraint: material shortage, line capacity, changeover time, or demand above available supply. It lists the top 3 materials and top 3 lines; click a name to open the **Materials** page or the Lines view. Without line data it shows two groups: plant capacity short and other.
+
+**This week:** the purchase orders to release in planning week 1, the gaps that need expediting, the products short in the next 2, 4 or 8 weeks (with the main cause) and the bottleneck lines. Tick **Done** to mark an item (kept for this browser session only) and export one CSV that Excel opens with Chinese text intact. "This week" means planning week 1, not today's date.
+
+**Buyer view:** the **Materials** page has a supplier filter, a supplier summary, expedite suggestions (pull in the earliest later open purchase order to the shortage week, or an emergency order when there is none) and coverage weeks (how long on-hand stock plus open purchase orders last; planned orders are not counted). These are suggestions; they do not change the plan.
+
+**Capacity used per unit:** the capacity units one product unit uses. Example: 1.5 means one unit uses 1.5 capacity units; with 1,000 units this week the plant can make about 667. Capacity used = units made × capacity used per unit; capacity shortfall = capacity needed that could not be scheduled. With production lines the unit is hours.
+
+**First-use guide:** a three-step card appears on **Overview** at first visit. Close it with **Close**; reopen it from **Show the first-use guide again** below the guide contents.
 
 ### Limits to keep in mind
 
@@ -57,7 +67,7 @@ Use Sequential Planning to explore how demand, available stock, receipts, priori
 
 ### Choose a model and prepare inputs
 
-Sequential weekly planning is the default. It carries ending inventory and backlog into the next week and uses shared workload capacity for each plant and week. Independent-week analysis allocates quantity separately each week without carrying inventory or backlog forward.
+Sequential weekly planning is the default. It carries ending inventory and backlog into the next week and uses shared capacity for each plant and week. Independent-week analysis allocates quantity separately each week without carrying inventory or backlog forward.
 
 - Upload CSV data: download templates, upload your files, match columns, classify demand, and check the results before running planning.
 - Use existing JSON configuration: JSON is a text settings format. Use this option if someone has prepared a settings file. Enter its location on the computer running the app; files on your own computer are not automatically available to a hosted app. There is no JSON upload button.
@@ -75,11 +85,26 @@ CSV files are tables you can open in spreadsheet software. Download templates fi
 | Demand — WEEKLY | `Product_ID`, `Demand_Qty`, `Week` | Plant, Status, unit, source references; classify statuses or confirm already-qualified demand |
 | Demand — ORDER_LINES | `Product_ID`, `Order_Line_ID`, `Date`, `Quantity`, `Status` | Classify every status and confirm complete coverage of the stated period |
 | Optional planning priorities | `Product_ID`, `Planning_Priority` | Use only when Products does not already provide priorities |
-| Weekly workload capacity | `Plant_ID`, `Week`, `Capacity`, `Workload_Unit` | Capacity and factor versions; compatible units |
-| Product workload factors | `Product_ID`, `Workload_Factor`, `Workload_Unit` | Factor version and quantity unit; positive factors |
+| Weekly capacity | `Plant_ID`, `Week`, `Capacity`, `Workload_Unit` | Capacity and factor versions; compatible units |
+| Capacity used per unit | `Product_ID`, `Workload_Factor`, `Workload_Unit` | Factor version and quantity unit; positive factors |
 | Initial inventory | `Plant_ID`, `Product_ID`, `Beginning_Inventory` | `Week`, `Quantity_Unit`, `Beginning_Backlog`; Week must be the first planning week |
 | Opening backlog | `Plant_ID`, `Product_ID`, `Beginning_Backlog` | `Quantity_Unit`; avoid duplicating backlog in Initial inventory |
 | External receipts | `Receipt_ID`, `Plant_ID`, `Product_ID`, `Week`, `External_Receipts_Qty` | Scenario and quantity unit; Week is when receipts become usable |
+
+Production lines and materials (optional, in the "Production lines and materials" box):
+
+| Dataset | Required fields | Optional fields or instructions |
+|---|---|---|
+| Production lines | `Plant_ID`, `Line_ID`, and `Weekly_Hours` or `Shifts_Per_Day` + `Hours_Per_Shift` + `Days_Per_Week` | `Line_Name`, `Process`, `Workshop` for display |
+| Line calendar | `Line_ID`, `Week`, `Available_Hours` | Optional; overrides that week's hours (maintenance, holidays) |
+| Line products and run rates | `Line_ID`, `Product_ID`, `Run_Rate`, `Preference` | Preference 1 = primary line, 2+ = alternate lines |
+| Changeover times | `Line_ID`, `From_Product_ID`, `To_Product_ID`, `Changeover_Hours` | Every pair of products that share a line |
+| Materials master | `Material_ID`, `Supplier`, `Lead_Time_Weeks`, `MOQ`, `Lot_Size` | `Material_Name`, `Unit`, `Material_Class` |
+| Bill of materials | `Product_ID`, `Material_ID`, `Qty_Per_Unit`, `Scrap_Pct` | Single level |
+| Material inventory | `Plant_ID`, `Material_ID`, `On_Hand`, `Safety_Stock` | One row per material each plant uses |
+| Open purchase orders | `PO_ID`, `Plant_ID`, `Material_ID`, `Week`, `PO_Qty` | Optional; Week is the arrival week |
+
+Production lines, Line products and Changeover times go together; Materials master, Bill of materials and Material inventory go together and need lines. With lines, capacity comes from line hours, so Weekly capacity, Capacity used per unit and calibrated capacity are disabled.
 
 Products, Plants, Product to plant mapping, and Demand are always required. Supply other datasets unless you explicitly select their supported assumption. Product/plant identifiers and measurement units must agree across files. Missing rows do not prove zero demand.
 
@@ -101,7 +126,7 @@ The following defaults and entry ranges are provided by the current form. Input 
 | Lost sales % of unfilled orders | Percent; default 0, range 0–100 | At each week end this share of all still-unfilled quantity (older backlog included) is lost; the rest stays as backlog. 0 = keep everything as backlog, 100 = lose everything. It can be changed later in the live adjustment panel |
 | Fallback quantity unit | Text, empty by default | Needed when product units are missing; enter the actual unit, such as case |
 | Assumed priority | Off by default; value 2, options 1–3 | Use only when priorities are absent; 1 lower, 3 higher |
-| Uniform workload factor | Off; default 1.0, minimum 0.000001, entry step 0.25; unit EqWU | Assumed workload per quantity unit, rather than measured production standard |
+| Uniform capacity used per unit | Off; default 1.0, minimum 0.000001, entry step 0.25; unit EqWU (capacity units) | Capacity units one product unit uses. Example: 1.5 means one unit uses 1.5 capacity units; with 1,000 units this week the plant can make about 667. An assumption, not a measured production standard; not used when production lines are uploaded |
 | Zero initial inventory | Off | Explicitly assumes zero stock when the inventory file is missing |
 | Zero opening backlog | Off | Explicitly assumes zero missing backlog; does not erase supplied balances |
 | No external receipts | Off | Explicitly assumes no modeled external receipts when the file is missing |
@@ -123,7 +148,7 @@ Select a scenario and inspect Overview, Scenario Comparison, Capacity Allocation
 
 Do not add ending inventory or backlog across weeks. With 0% lost sales, shortages remain as backlog; with a higher percentage, that share of the unfilled quantity is discarded each week. Zero backlog under LOST_SALES does not mean all demand was served.
 
-Avoid treating READY as business approval, mixing quantity with workload, counting opening backlog twice, or assuming missing weeks mean zero demand. Saved files are checked for completeness and changes. Original inputs may be unavailable even when saved results can still be viewed. Cloud restarts or app updates may remove generated files; download important results.
+Avoid treating READY as business approval, mixing quantity with capacity units, counting opening backlog twice, or assuming missing weeks mean zero demand. Saved files are checked for completeness and changes. Original inputs may be unavailable even when saved results can still be viewed. Cloud restarts or app updates may remove generated files; download important results.
 
 <!-- section:wp1 -->
 ## Operational Risk Investigation
@@ -134,7 +159,7 @@ Investigate product, plant, and weekly observations to understand possible opera
 
 Load completed Sequential Planning results, open Planning Risk Summary, and choose Product Risk, Plant Bottlenecks, Scenario Risk, or Root Cause Investigation. These are the current screen labels. Product/plant risk actions and Scenario Trade-off Analysis can preselect a product and scenario for investigation.
 
-The recommended route starts at Plant Bottlenecks: the plant cards show which plant is short of capacity and in how many weeks, the weekly chart shows when, and the affected-products table ranks the products by unmet workload. Choose a product and select **View root cause** to open Root Cause Investigation on that plant, that product and its first week with demand not met in its own week. The Overview heat map opens the most affected product of the clicked plant-week.
+The recommended route starts at Plant Bottlenecks: the plant cards show which plant is short of capacity and in how many weeks, the weekly chart shows when, and the affected-products table ranks the products by capacity shortfall. Choose a product and select **View root cause** to open Root Cause Investigation on that plant, that product and its first week with demand not met in its own week. The Overview heat map opens the most affected product of the clicked plant-week.
 
 In Root Cause Investigation choose a plant, a product and a Sunday-ending week (weeks with demand not met in their own week are marked). You need saved results and available supporting records for those selections. If a record is unavailable, check its source message rather than treating it as zero.
 
@@ -158,12 +183,12 @@ Open **Risk criteria** on the **Risks** page to adjust these values, for example
 
 ### Interpret findings carefully
 
-Priority, workload, shared capacity, and another product’s shortage are review signals, not proof that one product caused another’s result. Product quantities and plant workload use different units. Do not add ending inventory or backlog across weeks. If original inputs are missing or changed, the app may still show checked saved evidence and warn about source availability; it does not invent replacement source records.
+Priority, capacity required, shared capacity, and another product’s shortage are review signals, not proof that one product caused another’s result. Product quantities and plant capacity use different units. Do not add ending inventory or backlog across weeks. If original inputs are missing or changed, the app may still show checked saved evidence and warn about source availability; it does not invent replacement source records.
 
 <!-- section:wp2 -->
 ## Scenario Comparison
 
-Compare two scenarios within the same completed Sequential Planning results to understand service and workload trade-offs. The app describes differences; you decide which outcomes matter.
+Compare two scenarios within the same completed Sequential Planning results to understand service and capacity trade-offs. The app describes differences; you decide which outcomes matter.
 
 ### Choose scenarios and products
 
@@ -173,9 +198,9 @@ Choose zero or more priorities from 1–3 to define a product group. ALL include
 
 ### Read measures and comparison warnings
 
-Review Horizon Service Level, Terminal Backlog, Lost Sales, Allocated Workload, and Unmet Workload for each group. Expand reasons and supporting references before relying on a difference. Definitions and units are in the glossary.
+Review Horizon Service Level, Terminal Backlog, Lost Sales, Capacity Used, and Capacity Shortfall for each group. Expand reasons and supporting references before relying on a difference. Definitions and units are in the glossary.
 
-Delta equals **Candidate − Reference**. Service differences use percentage points: 60% to 75% is +15 percentage points. Quantity and workload differences keep their own units. A positive value is not always better; additional backlog can be undesirable.
+Delta equals **Candidate − Reference**. Service differences use percentage points: 60% to 75% is +15 percentage points. Quantity and capacity differences keep their own units. A positive value is not always better; additional backlog can be undesirable.
 
 COMPARABLE means comparable; DESCRIPTIVE_ONLY means describe with limitations; BLOCKED means comparison is prevented; POLICY_CONTRAST indicates different shortage policies; N/A means unavailable or not applicable. Read the reason next to each measure. Zero backlog under LOST_SALES does not itself show better service.
 
@@ -262,9 +287,9 @@ For demand of 8 with 5 served that week, Weekly Service Level is 62.5%. If all r
 
 | Term | Definition and unit | Interpretation and limit |
 |---|---|---|
-| Capacity Utilization | Allocated workload divided by available workload capacity; ratio | Shows capacity use; count each shared plant-week capacity once; zero capacity gives N/A |
-| Allocated Workload | Internal production quantity multiplied by product workload factor; workload units | Receipts do not consume this workload; units and factor versions must agree |
-| Unmet Workload | Uncompleted production requirement converted to workload units | Can be totaled over weeks; differs from terminal backlog |
+| Capacity Utilization | Capacity used divided by available capacity; ratio | Shows capacity use; count each shared plant-week capacity once; zero capacity gives N/A |
+| Capacity Used | Internal production quantity multiplied by capacity used per unit; capacity units (hours with production lines) | Receipts use no capacity; units and versions must agree |
+| Capacity Shortfall | Capacity that was needed but could not be scheduled: uncompleted production requirement × capacity used per unit; capacity units | Can be totaled over weeks; differs from terminal backlog |
 | Backlog | Unfulfilled obligations carried under CARRY_FORWARD; quantity | Check the week; never add ending balances across weeks |
 | Ending Inventory | Usable stock left after receipts, production, and fulfillment; quantity | Never add across weeks; no automatic replenishment or safety-stock target |
 | Lost Sales (`Lost_Sales_Qty`) | Unfilled quantity discarded each week according to the lost-sales %; quantity | Not lost revenue; zero under CARRY_FORWARD does not prove no shortage |
@@ -314,7 +339,7 @@ Every source status must be classified. Status-free WEEKLY input requires the ex
 
 ### Capacity or factor assumptions
 
-Provide compatible Weekly workload capacity and Product workload factors, or select the supported explicit factor and/or synthetic capacity assumptions. Synthetic capacity is calculated from qualified demand and the target utilization, then labeled as an assumption; it is not measured production capacity.
+Provide compatible Weekly capacity and Capacity used per unit, or select the supported explicit value and/or synthetic capacity assumptions. Synthetic capacity is calculated from qualified demand and the target utilization, then labeled as an assumption; it is not measured production capacity.
 
 ### Planning did not run or failed
 

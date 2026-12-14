@@ -124,7 +124,7 @@ class WorkflowTests(unittest.TestCase):
         from dashboard.scenario_planning_app import _planning_model_label, _planning_model_help
         from dashboard.i18n import t
         # Commit 875150a (Owner request 2026-12-03): zh-TW is the default language and the language
-        # menu always shows its "語言選單/Select Language" placeholder; the choice lives in ui_locale.
+        # menu always shows its "語言 / Language" placeholder (shortened 2026-12-14, SCOPE WP-8); the choice lives in ui_locale.
         selector = self.app.selectbox(key='ui_language_request')
         self.assertIsNone(selector.value)
         self.assertEqual(self.app.session_state['ui_locale'] if 'ui_locale' in self.app.session_state

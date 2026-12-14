@@ -41,6 +41,8 @@ METRICS = {
     'Lost_Sales_Qty': MetricDisplay('Lost_Sales_Qty', 'quantity', 2),
     'Allocated_Workload': MetricDisplay('Allocated_Workload', 'workload', 2),
     'Unmet_Workload': MetricDisplay('Unmet_Workload', 'workload', 2),
+    # Planner/buyer SCOPE WP-10: plain name and a worked example in the column tooltip.
+    'Workload_Factor': MetricDisplay('Workload_Factor', 'workload', 2),
     'Capacity_Utilization': MetricDisplay('Capacity_Utilization', 'ratio', 1),
     'Delta': MetricDisplay('Delta', 'quantity', 2),
     'Required_Production_Qty': MetricDisplay('Required_Production_Qty', 'quantity', 2),

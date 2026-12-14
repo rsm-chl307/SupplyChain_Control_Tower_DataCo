@@ -446,3 +446,25 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - Legacy runs without line data.
   - The Copilot tools. The Copilot is not extended this phase; the 71.7% evaluation applies to the pre-v2 demo.
 - **Record:** SCOPE §9 implementation notes, `docs/04_KPI_Definition.md`, `docs/planning_csv_inputs.md`, and the feature guide.
+
+## 2026-12-14 — Planner/Buyer usability phase (Part 1 and WP-4)
+
+- **Owner decisions:**
+  - Grill Q1–Q30 all accepted as recommended.
+  - The Owner added WP-9 (root-cause overview) and WP-10 (plain capacity terms).
+  - Scope and decision log: `docs/planner_buyer_usability/SCOPE.md`.
+- **Delivered:**
+  - WP-1: line/material upload in the UI.
+  - WP-3: This week page with done marks and CSV export.
+  - WP-9: Main causes card on Overview with links to Materials and the Lines view.
+  - WP-10: plain capacity terms in UI, guides and Copilot wording.
+  - WP-5: trade-off tables.
+  - WP-6: info tooltips.
+  - WP-7: first-use guide.
+  - WP-8: shorter language menu and temporary-upload cleanup.
+  - WP-4: supplier filter and summary, expedite suggestions, and coverage weeks.
+- **Unchanged:** the planning engine, frozen rules, KPI definitions, artifacts, and Copilot tools.
+- **Waiting for Owner:**
+  - WP-2 countermeasure simulation, which needs an engine architecture change.
+  - The D7 duplicate-PO interpretation.
+  - Cloud release.

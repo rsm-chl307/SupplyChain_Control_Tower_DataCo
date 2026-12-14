@@ -969,3 +969,14 @@ The new comparison interface consumes two explicit scenarios in one published se
 ## Phase 2 presentation implementation — 2026-11-19
 
 Owner-authorized P2-A–E delivered canonical display metadata, English/Traditional Chinese application-owned presentation, stable locale/widget state and existing-flow context guidance. No Run Picker, automatic tab activation, new planning capability or business/data-contract change. CSV-mode language application is an explicit form submit for state only; it never validates or runs planning. Raw IDs/statuses/details and CSV filenames/data remain canonical. At the implementation checkpoint, Chromium Chinese font rendering was unresolved. Subsequent final acceptance records T01–T33 and P2-G00–G08 PASS at their declared layers and recommends Phase 2 COMPLETE — PASS WITH LIMITATIONS, pending owner review. T32 is readable in the tested runtime; CJK fonts remain container-local. Phase 1 deferred items remain unchanged. See [final acceptance](docs/phase_2/PHASE_2_FINAL_ACCEPTANCE_REPORT.md) and [service verification](docs/phase_2/PHASE_2_FINAL_SERVICE_VERIFICATION_REPORT.md). No production certification is implied.
+
+## Planner/Buyer usability — Copilot wording sync — 2026-12-14
+
+The display terms for capacity changed. Workload Factor is now "Capacity used per unit" (每件耗用產能). Allocated Workload is now "Capacity Used" (已使用產能). Unmet Workload is now "Capacity Shortfall" (產能缺口). EqWU is now "capacity units" (產能單位). Scope: `docs/planner_buyer_usability/SCOPE.md` WP-10.
+
+The Copilot was synced in three places:
+- metric catalog labels, descriptions and the unit text;
+- the instruction text;
+- the unit checks in the orchestrator. "產能單位" and "capacity units" now count as a capacity unit after a number and in the EqWU/EA mismatch check.
+
+Nothing else changed: no tool, tool contract field, metric value or verification rule. Canonical column and metric names (`Workload_Factor`, `Unmet_Workload`, `EqWU`) are unchanged. No live evaluation was re-run for this wording change.

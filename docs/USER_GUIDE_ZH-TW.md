@@ -397,10 +397,10 @@ flowchart TD
 | Lost Sales | 流失銷售 |
 | External Receipts | 外部到貨 |
 | Required Production Quantity | 所需生產數量 |
-| Workload | 工作負荷 |
-| Workload Factor | 工作負荷係數 |
-| Allocated Workload | 已分配工作負荷 |
-| Unmet Workload | 未滿足工作負荷 |
+| Workload | 產能需求 |
+| Workload Factor | 每件耗用產能（2026-12-14 起的畫面用詞） |
+| Allocated Workload | 已使用產能 |
+| Unmet Workload | 產能缺口 |
 | Capacity Utilization | 產能利用率 |
 | Production Coverage Rate | 生產覆蓋率 |
 | Demand Fulfillment Rate | 需求履約率 |

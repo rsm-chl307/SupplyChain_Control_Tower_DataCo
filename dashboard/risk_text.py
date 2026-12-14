@@ -48,15 +48,25 @@ def _short_number(text: str) -> str:
     return f"{number:,.0f}" if abs(number - round(number)) < 0.05 else f"{number:,.1f}"
 
 
+def unit_text(unit: str, locale: str | None = None) -> str:
+    """Readable capacity unit: HOURS (line model) and EqWU (equivalent capacity units) in plain words."""
+    if unit == "HOURS":
+        return t("ent.unit.hours", locale=locale)
+    if unit == "EqWU":
+        return t("ent.unit.capacity_units", locale=locale)
+    return unit
+
+
 def translate(value: object, locale: str | None = None) -> object:
     """Return the engine explanation in the interface language (English stays unchanged)."""
     locale = locale or current_locale()
-    if not isinstance(value, str) or locale == "en":
+    if not isinstance(value, str):
         return value
+    # English is rewritten too (planner/buyer SCOPE WP-10): the engine's "workload" wording is
+    # shown with the plain capacity terms in both languages; the stored text is unchanged.
     text = value
     for pattern, key, names in _PHRASES:
         text = re.sub(pattern, lambda match, key=key, names=names: t(key, locale=locale, **{
-            name: _short_number(group) if name == "n"
-            else t("ent.unit.hours", locale=locale) if name == "unit" and group == "HOURS" else group
+            name: _short_number(group) if name == "n" else unit_text(group, locale) if name == "unit" else group
             for name, group in zip(names, match.groups())}), text)
     return text.replace("; ", "；") if locale == "zh-TW" else text

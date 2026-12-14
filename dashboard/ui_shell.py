@@ -16,9 +16,10 @@ from dashboard.i18n import current_locale, dictionary, localize, t
 
 # Stable page identifiers (tests and session state use these, never labels).
 # Copilot is part of Overview (Owner decision 2026-12-03); Materials added 2026-12-14 (SCOPE WP-G).
-PAGES = ("overview", "scenarios", "risks", "materials", "data")
+PAGES = ("overview", "thisweek", "scenarios", "risks", "materials", "data")
 PAGE_ICONS = {
     "overview": ":material/space_dashboard:",
+    "thisweek": ":material/checklist:",
     "scenarios": ":material/compare_arrows:",
     "risks": ":material/report:",
     "materials": ":material/inventory_2:",
@@ -137,6 +138,11 @@ def step(number: int, title: str) -> None:
     """Numbered step heading for multi-step flows (Data page)."""
     st.markdown(f'<div class="ui-step"><span class="ui-step-n">{number}</span>{title}</div>',
                 unsafe_allow_html=True)
+
+
+def info_tip(text: str) -> None:
+    """Explanation moved off the page into a hover tooltip (planner/buyer SCOPE WP-6; wording unchanged)."""
+    st.caption(t("shell.more_info"), help=text)
 
 
 def rule() -> None:

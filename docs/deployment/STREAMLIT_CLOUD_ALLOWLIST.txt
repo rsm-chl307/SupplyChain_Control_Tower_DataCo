@@ -46,6 +46,14 @@ examples/planning/templates/product_plant_mapping.csv
 examples/planning/templates/products.csv
 examples/planning/templates/weekly_capacity.csv
 examples/planning/templates/workload_factors.csv
+examples/planning/templates/bom.csv
+examples/planning/templates/changeovers.csv
+examples/planning/templates/line_calendar.csv
+examples/planning/templates/line_products.csv
+examples/planning/templates/lines.csv
+examples/planning/templates/material_inventory.csv
+examples/planning/templates/materials.csv
+examples/planning/templates/open_purchase_orders.csv
 requirements.txt
 src/ai_brief/__init__.py
 src/ai_brief/adapter.py
@@ -92,7 +100,10 @@ src/sequential_planner.py
 src/sequential_validator.py
 src/synthetic_context.py
 src/workload_model.py
+dashboard/action_views.py
+dashboard/buyer_views.py
 dashboard/enterprise_views.py
+dashboard/upload_cleanup.py
 src/line_material_planner.py
 src/line_material_validator.py
 src/line_material_kpis.py

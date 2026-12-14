@@ -204,3 +204,39 @@ Scope: `docs/enterprise_realism/SCOPE.md` (Q1–Q22, Owner-approved).
 - **Cloud:**
   - The new modules and the v2 demo files are in `docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt`, and `ALLOWLIST_SHA256` has been updated.
   - A release is still a separate Owner decision.
+
+## Planner/Buyer usability phase (2026-12-14)
+
+Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved). Display-only. The engine, the frozen rules and the published artifacts are unchanged.
+
+- **Upload (WP-1):**
+  - `CSV_INPUT_SCHEMAS` in `dashboard/scenario_planning_app.py` lists the eight line/material datasets (`LINE_DATASETS`, `MATERIAL_DATASETS`).
+  - Group rules are in `_line_material_upload_errors()`.
+  - When lines are present, `REPLACED_BY_LINES` uploads and the factor/calibration options are disabled, and `_build_upload_config()` skips their requirements.
+  - Schema labels must equal the en `dataset.*` locale values, because `localize()` maps them back.
+- **Cause logic (WP-3, WP-9):**
+  - `dashboard/action_views.py` holds the one place that turns allocation rows into causes (`_short_rows`, `cause_text`).
+  - Line runs use `Binding_Constraint`; single-pool runs use pool `Unmet_Workload` (PLANT_CAPACITY/OTHER).
+  - The cause split equals `line_material_kpis`, and the tests check this.
+- **This week page:**
+  - Thisweek page = planning week 1.
+  - Done marks live only in `st.session_state["_action_done"]`.
+  - CSV export uses `utf-8-sig`.
+- **Buyer (WP-4):**
+  - `dashboard/buyer_views.py` implements D7 (expedite = pull in the earliest later open PO, else emergency order) and D8 (coverage weeks from on-hand plus open POs, without planned POs).
+  - Open PO IDs come from the run's `open_purchase_orders` source file through the existing loader. Without that file it falls back to `Open_PO_Receipts` with PO_ID "—".
+- **Terms (WP-10):**
+  - Display terms are in the locale files: Capacity used per unit, Capacity Used, Capacity Shortfall, capacity units.
+  - `risk_text.unit_text()` renders units; `translate()` now also rewrites English engine text.
+  - Canonical column names and engine text are unchanged.
+  - Copilot wording in `src/ai_copilot` (metric catalog, instructions, unit regex) was synced; no tool or logic changed.
+- **Shell:**
+  - `ui_shell.PAGES` includes `thisweek`.
+  - `ui_shell.info_tip()` puts long captions into a help tooltip.
+  - Session-state keys of buttons that start with `ui_` must contain `_button_`. Otherwise `_apply_locale()` restores them on a language switch, and Streamlit raises an error.
+- **Upload cleanup (WP-8):**
+  - `dashboard/upload_cleanup.py` removes only `control_tower_upload_*` directories inside `supply_chain_copilot_*` directories.
+  - It never follows symlinks.
+  - It runs once per process, plus after each successful upload.
+- **Not built:**
+  - WP-2 countermeasure simulation needs per-scenario input overrides in the scenario generator and planners. That is an architecture change waiting for Owner approval.

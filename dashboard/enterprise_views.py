@@ -85,8 +85,7 @@ def render_live_panel(source: dict | None, recalculate) -> None:
     with st.container(border=True):
         title, demand, capacity, lost, action = st.columns([2.2, 1.4, 1.4, 1.4, 1.2], vertical_alignment="bottom")
         with title:
-            st.markdown(f"**{t('live.title')}**")
-            st.caption(t("live.caption"))
+            st.markdown(f"**{t('live.title')}**", help=t("live.caption"))
         with demand:
             st.number_input(t("live.demand_pct"), min_value=-50.0, max_value=100.0, step=5.0,
                             value=settings["demand_pct"], key="live_demand_pct", help=t("live.demand_help"))
@@ -154,8 +153,9 @@ def reason_text(reason: str, detail: str, extra: dict | None = None, locale: str
 
 
 def unit_label(unit: str) -> str:
-    """Readable workload unit: line-model hours are shown in the interface language."""
-    return t("ent.unit.hours") if unit == "HOURS" else unit
+    """Readable capacity unit: line-model hours and EqWU (capacity units) in the interface language."""
+    from dashboard.risk_text import unit_text
+    return unit_text(unit)
 
 
 # ---------------------------------------------------------------- KPI tiles (WP-G)
@@ -227,7 +227,10 @@ def render_line_view(extra: dict, scenario: str, plant: str, display_dataframe) 
 
 # ---------------------------------------------------------------- Materials page (WP-G)
 
-def render_materials_page(run: dict, extra: dict | None, scenario: str, display_dataframe) -> None:
+def render_materials_page(run: dict, extra: dict | None, scenario: str, display_dataframe,
+                          supplier: str | None = None, after_shortages=None) -> None:
+    """Materials page. ``supplier`` filters every table to one supplier (planner/buyer SCOPE D9);
+    ``after_shortages`` draws the buyer sections (expedite, coverage) below the shortage table."""
     if extra is None or "material_results" not in extra or extra["material_results"].empty:
         st.info(t("ent.materials.none"))
         return
@@ -237,6 +240,15 @@ def render_materials_page(run: dict, extra: dict | None, scenario: str, display_
     states = run["outputs"]["allocation"]
     states = states[states.Scenario.eq(scenario)]
     render_kpi_tiles(extra, scenario)
+    if supplier is not None and master is not None:
+        chosen = set(master.index[master.Supplier.astype(str) == supplier].astype(str))
+        materials = materials[materials.Material_ID.astype(str).isin(chosen)]
+        states = states[~(states.get("Binding_Constraint", pd.Series(dtype=str)) == "MATERIAL")
+                        | states.Binding_Detail.astype(str).isin(chosen)]
+        extra = {**extra}
+        for name in ("planned_purchase_orders", "past_due_releases"):
+            if name in extra:
+                extra[name] = extra[name][extra[name].Material_ID.astype(str).isin(chosen)]
 
     st.markdown(f"#### {t('ent.materials.shortages')}")
     st.caption(t("ent.materials.shortages_caption"))
@@ -254,12 +266,23 @@ def render_materials_page(run: dict, extra: dict | None, scenario: str, display_
                          "Unmet_Production_Qty": float(group.Unmet_Production_Qty.sum()),
                          "Affected_Products": ", ".join(sorted(group["Product Name"].unique()))})
         display_dataframe(pd.DataFrame(rows).sort_values("Unmet_Production_Qty", ascending=False), hide_index=True, width="stretch")
+    if after_shortages is not None:
+        after_shortages()
 
     st.markdown(f"#### {t('ent.materials.timeline')}")
+    if materials.empty:
+        return
     keys = sorted(materials[["Plant_ID", "Material_ID"]].drop_duplicates().itertuples(index=False, name=None))
     flagged = set(short[["Plant_ID", "Binding_Detail"]].itertuples(index=False, name=None)) if not short.empty else set()
     default = next((i for i, key in enumerate(keys) if key in flagged), 0)
-    choice = st.selectbox(t("ent.materials.select"), keys, index=default, key="risk_material_choice",
+    # A hand-off (Overview "Main causes", SCOPE WP-9) may preset the choice; otherwise start at the first shortage.
+    preset = st.session_state.get("risk_material_choice")
+    if preset is not None and tuple(preset) not in keys:
+        st.session_state.pop("risk_material_choice")
+    elif preset is not None:
+        st.session_state["risk_material_choice"] = tuple(preset)
+    position = {} if "risk_material_choice" in st.session_state else {"index": default}
+    choice = st.selectbox(t("ent.materials.select"), keys, key="risk_material_choice", **position,
                           format_func=lambda key: f"{key[0]} · {names.get(key[1], key[1])}" + ("  ⚠" if key in flagged else ""))
     one = materials[(materials.Plant_ID == choice[0]) & (materials.Material_ID == choice[1])].copy()
     one["Week"] = one.Order_Date.dt.strftime("%Y-%m-%d")
