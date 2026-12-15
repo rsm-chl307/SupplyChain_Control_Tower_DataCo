@@ -47,3 +47,23 @@ Both refusals showed all phase-1 elements:
 3. **Page names in English inside a Chinese decline.** The instruction now gives the zh-TW names (「物料」「本週待辦」).
 
 These fixes need a release, a Reboot, and a re-run of RF01, RF02 and RE05: 3 requests, ≤ US$0.12.
+
+## Re-run after the fixes (Demo `73b2beb`, 2026-12-15)
+
+- **Owner:** "我也已經reboot了，可以開始測試".
+- **Evidence:**
+  - `evidence/COPILOT_REFUSAL_FEEDBACK_RERUN.json`: RF01, RF02.
+  - `evidence/COPILOT_REFUSAL_FEEDBACK_RERUN_RF01.json`: RF01 retry.
+  - `evidence/COPILOT_WORDING_RERUN.json`: RE05.
+- **Spend:** 4 AI requests, upper bound US$0.16: RF01 twice, RF02, RE05. This is one request more than planned, because the first RF01 hit a provider error.
+
+| Turn | Outcome | Check |
+|---|---|---|
+| RF01 (1st) | PROVIDER_ERROR | The OpenAI call failed after 11 s. It was shown as an error; no number was shown. |
+| RF01 (retry) | answered, partial | The Copilot ran its what-if with demand ×1.2 and P1. The numbers are code-verified against the what-if tool result: fulfillment 99.95 % vs 100 %, ending backlog 435.95 vs 0, utilization 74.04 % vs 61.04 %, plus first-shortfall weeks for Kids Sandal, Cooler Box and Folding Chair. It is the known single-pool approximation, so its baseline is not the line plan's 97.72 %. Minor (as RF04): English "multiplier" and "backlog" appear in a zh-TW answer. |
+| RF02 | **CORRECT** | Engine check: the ten products with the lowest Baseline in-week fill rate, in order (Thermal Base Layer 15.62 % … Sleeping Bag 84.00 %), and each demand-fulfillment rate match the engine to 0.01 pp. The clarification step worked. |
+| RE05.1 | **CORRECT** | Fix 3 confirmed: "請查看「物料」和「本週待辦」頁面", with zh-TW page names. The runner now records it as ANSWERED. |
+
+**New minor finding (RF02).** In "已驗算的計算", one verified line pairs the wrong products. It shows Duffel Bag's in-week rate minus Road Running Shoe's rate (= −49.43 pp). The sentence it supports (Water Filter, 49.43 pp) has the same value by coincidence. The shown answer is right. The verifier matched the number to the first pair that gives it. Recorded only; no change was made.
+
+**Open:** none from this check. The "this week" = planning week 1 decision (RE01.1) is still the Owner's.

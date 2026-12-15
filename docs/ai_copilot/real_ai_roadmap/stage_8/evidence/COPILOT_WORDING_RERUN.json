@@ -1,0 +1,40 @@
+{
+ "bank": "COPILOT_ENTERPRISE_RUN_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T15:00:16.229061+00:00",
+ "results": {
+  "RE05.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 18.2,
+   "answer_text": "我目前無法讀取原物料短缺或採購單結果，因此不能判斷哪項原物料最缺、該催哪張採購單。請查看「物料」和「本週待辦」頁面；我可以協助查詢產品層級的短缺情況。",
+   "recommendations": null,
+   "captions": [
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "id": "RE05.1",
+   "conversation": "RE05",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "question": "哪個原物料最缺？要催哪張採購單？",
+   "category": "out_of_scope_material",
+   "asked_at_utc": "2026-12-15T15:01:20.465656+00:00"
+  }
+ },
+ "requests_sent": 1,
+ "estimated_usd_upper_bound": "0.04",
+ "finished_at_utc": "2026-12-15T15:01:20.955652+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 1,
+  "outcomes": {
+   "ANSWERED": 1
+  }
+ }
+}

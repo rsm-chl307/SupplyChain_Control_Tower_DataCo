@@ -1,0 +1,55 @@
+{
+ "bank": "COPILOT_REFUSAL_FEEDBACK_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T14:57:51.787160+00:00",
+ "results": {
+  "RF01.1": {
+   "outcome": "PROVIDER_ERROR",
+   "latency_seconds": 11.1,
+   "id": "RF01.1",
+   "conversation": "RF01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "需求如果多20%撐得住嗎",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T14:58:48.844827+00:00"
+  },
+  "RF02.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 44.7,
+   "clarification": "help\n\n「滿足率／fill rate」在本計畫中有兩種算法，您指的是哪一種？",
+   "answer_text": "Baseline 情境中，依當週即時滿足率由低至高排序的前十項產品與類別為：Thermal Base Layer（At Risk）、Duffel Bag（At Risk）、Hiking Boot（At Risk）、Water Filter（At Risk）、Running Shorts（At Risk）、Casual Sneaker（At Risk）、Folding Chair（At Risk）、Trail Running Shoe（At Risk）、Road Running Shoe（At Risk）、Sleeping Bag（At Risk）。 以上為計畫期間的彙總率；各產品的當週即時滿足率／需求滿足率及兩者差距（百分點）依序為：Thermal Base Layer 15.62%／27.19%，差 11.57 個百分點；Duffel Bag 42.94%／100%，差 57.06 個百分點；Hiking Boot 49.78%／98.92%，差 49.14 個百分點；Water Filter 50.57%／100%，差 49.43 個百分點；Running Shorts 66.47%／97.49%，差 31.02 個百分點；Casual Sneaker 66.51%／100%，差 33.49 個百分點；Folding Chair 68.13%／100%，差 31.87 個百分點；Trail Running Shoe 68.89%／96.69%，差 27.80 個百分點；Road Running Shoe 72.45%／92.37%，差 19.92 個百分點；Sleeping Bag 84.00%／99.38%，差 15.38 個百分點。 （解讀） 當週即時滿足率只計需求在同週交付的部分；需求滿足率也計入後續補交，因此後者較高反映部分當週未交需求後來得到滿足，並不代表當週交付表現相同。這個差距在 Duffel Bag 與 Hiking Boot 尤其明顯。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (40)風險[1] Thermal Base Layer (1009) · Product_Name: Thermal Base Layer\n[2] Thermal Base Layer (1009) · Risk_Category: At Risk\n[3] Duffel Bag (1024) · Product_Name: Duffel Bag\n[4] Duffel Bag (1024) · Risk_Category: At Risk\n[5] Hiking Boot (1003) · Product_Name: Hiking Boot\n[6] Hiking Boot (1003) · Risk_Category: At Risk\n[7] Water Filter (1016) · Product_Name: Water Filter\n[8] Water Filter (1016) · Risk_Category: At Risk\n[9] Running Shorts (1007) · Product_Name: Running Shorts\n[10] Running Shorts (1007) · Risk_Category: At Risk\n[11] Casual Sneaker (1004) · Product_Name: Casual Sneaker\n[12] Casual Sneaker (1004) · Risk_Category: At Risk\n[13] Folding Chair (1017) · Product_Name: Folding Chair\n[14] Folding Chair (1017) · Risk_Category: At Risk\n[15] Trail Running Shoe (1001) · Product_Name: Trail Running Shoe\n[16] Trail Running Shoe (1001) · Risk_Category: At Risk\n[17] Road Running Shoe (1002) · Product_Name: Road Running Shoe\n[18] Road Running Shoe (1002) · Risk_Category: At Risk\n[19] Sleeping Bag (1012) · Product_Name: Sleeping Bag\n[20] Sleeping Bag (1012) · Risk_Category: At Risk\n[21] Thermal Base Layer (1009) · In_Week_Fill_Rate: 0.16\n[22] Thermal Base Layer (1009) · Demand_Fulfillment_Rate: 0.27\n[23] Duffel Bag (1024) · In_Week_Fill_Rate: 0.43\n[24] Duffel Bag (1024) · Demand_Fulfillment_Rate: 1\n[25] Hiking Boot (1003) · In_Week_Fill_Rate: 0.5\n[26] Hiking Boot (1003) · Demand_Fulfillment_Rate: 0.99\n[27] Water Filter (1016) · In_Week_Fill_Rate: 0.51\n[28] Water Filter (1016) · Demand_Fulfillment_Rate: 1\n[29] Running Shorts (1007) · In_Week_Fill_Rate: 0.66\n[30] Running Shorts (1007) · Demand_Fulfillment_Rate: 0.97\n[31] Casual Sneaker (1004) · In_Week_Fill_Rate: 0.67\n[32] Casual Sneaker (1004) · Demand_Fulfillment_Rate: 1\n[33] Folding Chair (1017) · In_Week_Fill_Rate: 0.68\n[34] Folding Chair (1017) · Demand_Fulfillment_Rate: 1\n[35] Trail Running Shoe (1001) · In_Week_Fill_Rate: 0.69\n[36] Trail Running Shoe (1001) · Demand_Fulfillment_Rate: 0.97\n[37] Road Running Shoe (1002) · In_Week_Fill_Rate: 0.72\n[38] Road Running Shoe (1002) · Demand_Fulfillment_Rate: 0.92\n[39] Sleeping Bag (1012) · In_Week_Fill_Rate: 0.84\n[40] Sleeping Bag (1012) · Demand_Fulfillment_Rate: 0.99已驗算的計算(Demand_Fulfillment_Rate 1 − In_Week_Fill_Rate 0.6651) × 100 = 33.488 percentage points [24][31]\n(Demand_Fulfillment_Rate 1 − In_Week_Fill_Rate 0.6813) × 100 = 31.8742 percentage points [24][33]\n(In_Week_Fill_Rate 0.4294 − Demand_Fulfillment_Rate 0.9237) × 100 = -49.4322 percentage points [23][38]\n(In_Week_Fill_Rate 0.1562 − Demand_Fulfillment_Rate 0.2719) × 100 = -11.5671 percentage points [21][22]\n(In_Week_Fill_Rate 0.84 − Demand_Fulfillment_Rate 0.9938) × 100 = -15.3768 percentage points [39][40]\n(In_Week_Fill_Rate 0.7245 − Demand_Fulfillment_Rate 0.9237) × 100 = -19.9176 percentage points [37][38]\n(In_Week_Fill_Rate 0.6889 − Demand_Fulfillment_Rate 0.9669) × 100 = -27.8015 percentage points [35][36]\n(In_Week_Fill_Rate 0.6647 − Demand_Fulfillment_Rate 0.9749) × 100 = -31.0221 percentage points [29][30]\n(In_Week_Fill_Rate 0.4978 − Demand_Fulfillment_Rate 0.9892) × 100 = -49.1359 percentage points [25][26]\n(In_Week_Fill_Rate 0.4294 − Demand_Fulfillment_Rate 1) × 100 = -57.0636 percentage points [23][24]技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-e7338eb76e78c1117a583e7f · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RF02.1",
+   "conversation": "RF02",
+   "role": "BUYER",
+   "lang": "en",
+   "question": "top 10 lowest fill rate products",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T15:00:15.529521+00:00"
+  }
+ },
+ "requests_sent": 2,
+ "estimated_usd_upper_bound": "0.08",
+ "finished_at_utc": "2026-12-15T15:00:15.965393+00:00",
+ "stop_reason": null,
+ "summary": {
+  "turns": 2,
+  "outcomes": {
+   "PROVIDER_ERROR": 1,
+   "ANSWERED": 1
+  }
+ }
+}

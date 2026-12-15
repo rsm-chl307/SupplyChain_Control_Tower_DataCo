@@ -1,0 +1,43 @@
+{
+ "bank": "COPILOT_REFUSAL_FEEDBACK_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T15:02:20.605974+00:00",
+ "results": {
+  "RF01.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 48.1,
+   "answer_text": "以需求 multiplier 1.2、產能 multiplier 1.0 重播整個計畫週期（這是模擬，不是預測）：需求履約率為 99.95%，基準為 100%；期末 backlog 為 435.95 件，基準為 0 件；產能使用率為 74.04%，基準為 61.04%。 （解讀） 這表示需求增加 20% 時無法完全按週交付：Kids Sandal 最早於 2017-02-19 出現 346.88 件當週未交付；Cooler Box 於 2017-03-12 出現 222.01 件；Folding Chair 於 2017-03-19 出現 480 件。這些結果可能與產能瓶頸有關：P1 有 3 個瓶頸週、產能缺口 167.67 產能單位（EqWU）；P2 有 2 個瓶頸週、產能缺口 83.18 產能單位（EqWU）。其中 P1 在 2017-04-23 的單週產能缺口為 80.73 產能單位（EqWU）。\n模擬使用的參數: 工廠 P1 · 需求 ×1.2 · 產能 ×1",
+   "recommendations": "建議（非已驗證結果）: 先拉前 Kids Sandal，因為它是最早出現當週未交付的產品，首週短缺為 346.88 件。接著優先安排在 P1、2017-04-23 增移產能，因該週已呈現 80.73 產能單位（EqWU）的產能缺口；這些是可採取的應對選項，模擬沒有計算其效果。",
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P1 · 需求 ×1.2 · 產能 ×1",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (22)What-if 模擬[1] Demand_Fulfillment_Rate: 1\n[2] Demand_Fulfillment_Rate: 1\n[3] Ending_Backlog: 435.95\n[4] Ending_Backlog: 0\n[5] Capacity_Utilization: 0.74\n[6] Capacity_Utilization: 0.61\n[7] Kids Sandal (1005) · Product_Name: Kids Sandal\n[8] Kids Sandal (1005) · First_Shortfall_Week: 2017-02-19\n[9] Kids Sandal (1005) · First_Shortfall_Qty: 346.88\n[10] Cooler Box (1018) · Product_Name: Cooler Box\n[11] Cooler Box (1018) · First_Shortfall_Week: 2017-03-12\n[12] Cooler Box (1018) · First_Shortfall_Qty: 222.01\n[13] Folding Chair (1017) · Product_Name: Folding Chair\n[14] Folding Chair (1017) · First_Shortfall_Week: 2017-03-19\n[15] Folding Chair (1017) · First_Shortfall_Qty: 480\n[16] P1 · Bottleneck_Weeks: 3\n[17] P1 · Unmet_Workload: 167.67\n[18] P2 · Bottleneck_Weeks: 2\n[19] P2 · Unmet_Workload: 83.18\n[20] P1 · 2017-04-23 · Order_Date: 2017-04-23\n[21] P1 · 2017-04-23 · Plant_ID: PLT-1\n[22] P1 · 2017-04-23 · Unmet_Workload: 80.73技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-a7f341e0287b7ed2aa3f4bb9 · section simulated_scenario",
+   "status_badge": null,
+   "whatif_inputs": "模擬使用的參數: 工廠 P1 · 需求 ×1.2 · 產能 ×1",
+   "no_planning_data": false,
+   "id": "RF01.1",
+   "conversation": "RF01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "需求如果多20%撐得住嗎",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T15:03:52.167211+00:00"
+  }
+ },
+ "requests_sent": 1,
+ "estimated_usd_upper_bound": "0.04",
+ "finished_at_utc": "2026-12-15T15:03:52.303283+00:00",
+ "stop_reason": null,
+ "summary": {
+  "turns": 1,
+  "outcomes": {
+   "ANSWERED": 1
+  }
+ }
+}

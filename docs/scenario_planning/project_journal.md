@@ -541,3 +541,12 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Isolation:** no file under `dashboard/`, `src/`, `requirements.txt` or `.streamlit/` changed. A test enforces this.
 - **Tests:** API 18 OK; web 11 OK; typecheck and production build OK. The existing 148 modules pass (1,355 tests; 4 load timeouts under 8-way parallel runs passed on re-run).
 - **Next:** W1 (Overview, Scenarios, Copilot), then the Owner's screenshot review.
+
+## 2026-12-15 — Copilot refusal fixes re-run on Cloud
+
+- **Owner:** "我也已經reboot了，可以開始測試" (Demo `73b2beb`).
+- **Spend:** 4 AI requests, ≤ US$0.16.
+- **Results:**
+  - RF02 and RE05 are correct. The zh-TW page names are confirmed.
+  - The first RF01 hit an OpenAI provider error. The retry answered with the known what-if approximation.
+- **Report:** `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_LIVE_CHECK.md`, last section.
