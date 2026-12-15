@@ -267,5 +267,9 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
   - `refusal_details` builds the stored chat entry: tips per class (`_REFUSAL_TIPS`), context (planning period from `data_scope.Planning_Horizon`, active scenario), fact groups (`source_groups`) and up to 3 code-built questions (`refusal_suggestions`: one per cited metric, then the role suggestions). Clicking one only fills the question box; no AI call.
   - `_ai_failure_message` no longer says "nothing was retried" and no longer appends `(ref: …)`; the code is a caption "錯誤代碼（供支援用）".
   - Not built: D (try-again button), E (second automatic retry).
+  - Live-check fixes (2026-12-15):
+    - The refusal list shows only `METRICS` fields, under their catalog names.
+    - Suggestions skip CONFIG fields and `*_Numerator`/`*_Denominator`.
+    - The eval runner counts only `stAlertContentError` as a refusal.
   - Tests: `tests/test_copilot_refusal_feedback.py` (12).
 - **Header layout (2026-12-14):** the top-bar columns are `[1.35, 5.3, 1.45, 1.3]`, so the six English page buttons fit in one row at 1440 px.

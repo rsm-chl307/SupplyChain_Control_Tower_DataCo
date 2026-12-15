@@ -397,7 +397,8 @@ def refusal_suggestions(executions, facts, labels: dict, *, zh: bool, role: str,
     out: list[str] = []
     for fact in facts:
         metric = METRICS.get(fact.get('field'))
-        if metric is None:
+        # Live check 2026-12-15: helper fields (ratio parts) and settings make poor questions.
+        if metric is None or metric.period == 'CONFIG' or fact['field'].endswith(('_Numerator', '_Denominator')):
             continue
         values = records.get((fact.get('tool_name'), fact.get('source_ref')), {})
         entity = ' '.join(_resolve_aliases(str(values[key]), labels) for key in ('Product_Name', 'Product Card Id',
@@ -440,9 +441,14 @@ def refusal_details(exc, *, review=None, role: str = 'PLANNER', question: str = 
             context.append(label('ai_period').format(start=period[0], end=period[1]))
     if kind == 'scenario' and scenario:
         context.append(label('ai_active_scenario').format(scenario=scenario))
-    facts = tuple(getattr(exc, 'verified_facts', ()) or ())
+    # Live check 2026-12-15: only plan metrics are listed; row descriptors (level, policy, date fields) are noise.
+    facts = tuple(fact for fact in getattr(exc, 'verified_facts', ()) or () if fact.get('field') in METRICS)
     executions = tuple(getattr(exc, 'executions', ()) or ())
-    groups = source_groups(SimpleNamespace(executions=executions, facts=facts), labels) if facts else []
+    def field_name(field):  # Live check 2026-12-15: plain metric names instead of raw field names.
+        metric = METRICS.get(field)
+        return (metric.zh if zh else metric.en) if metric else field
+    groups = (source_groups(SimpleNamespace(executions=executions, facts=facts), labels, field_name)
+              if facts else [])
     return {'kind': kind, 'tips': list(_REFUSAL_TIPS[kind][1 if zh else 0]), 'context': context,
             'ref': getattr(exc, 'ref', None), 'fact_groups': groups,
             'suggestions': refusal_suggestions(executions, facts, labels, zh=zh, role=role, question=question)}
@@ -856,7 +862,7 @@ def _fact_value(value) -> str:
     return f"{value:.2f}".rstrip('0').rstrip('.') if isinstance(value, float) else str(value)
 
 
-def source_groups(answer, labels: dict | None = None) -> list[tuple[str, list[str]]]:
+def source_groups(answer, labels: dict | None = None, field_name=None) -> list[tuple[str, list[str]]]:
     """Q6 (P3): cited numbers grouped by Brief section, in answer order, each as one readable line.
 
     Pure (no Streamlit) so it can be tested. A line reads "[n] row · field: value"; the row names the
@@ -878,7 +884,8 @@ def source_groups(answer, labels: dict | None = None) -> list[tuple[str, list[st
         if len(scenarios) > 1 and scenario:
             row.insert(0, scenario)
         line = (f"[{fact.get('id')}] " + (' · '.join(row) + ' · ' if row else '')
-                + f"{fact.get('field')}: {_fact_value(fact.get('value'))}")
+                + f"{field_name(fact.get('field')) if field_name else fact.get('field')}: "
+                + _fact_value(fact.get('value')))
         groups.setdefault(section, []).append(line)
     return list(groups.items())
 

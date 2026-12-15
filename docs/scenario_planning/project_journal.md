@@ -516,3 +516,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Unchanged:** answer rules, retry policy, AI cost and the planning engine.
 - **Tests:** `tests/test_copilot_refusal_feedback.py` (12), plus the Copilot-related modules.
 - **Platform evaluation:** `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md`. Recommended a $0 static showcase site plus demo video, with the app kept as the live demo; optionally move the app to Cloud Run or HF Spaces. Awaits Owner decisions.
+- **Live check, after the Owner Reboot of `c7b08a5`:**
+  - Report: `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_LIVE_CHECK.md`. 6 AI requests.
+  - The refusal view works on Cloud.
+  - The wording fixes pass: 產能缺口 in RE01.2, and the line/material decline in RE05.1.
+  - Fixed the same day: the runner misread an info alert as a refusal; refusal lists now show only plan metrics, under plain names; suggestions skip ratio parts; the zh-TW page names are given to the model.
+  - RF01, RF02 and RE05 are to be re-run after the next Reboot.
+- **Platform deep dive:** Cloud Run vs FastAPI + React, `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md` §7. Awaits the Owner.

@@ -256,7 +256,7 @@ COPILOT_HISTORY_SENTENCE = (
     "available capacity (可用產能); never translate the field names word by word (never 未滿足工作量 or unmet "
     "workload). Lines and materials: the plan may include production lines, materials, BOM and purchase orders, "
     "but this Copilot cannot read those results yet; when asked about them, say that the Copilot cannot read "
-    "line or material results yet and that they are on the Materials and This week pages, never that the plan "
+    "line or material results yet and that they are on the Materials and This week pages (in Chinese replies 「物料」 and 「本週待辦」), never that the plan "
     "has no such data; then offer what you can read, such as the product shortfalls.")
 EXPLANATION_V2_MULTI_SENTENCE = (
     " The results may come from several function calls. A function output with status NOT_AVAILABLE "

@@ -1,0 +1,69 @@
+{
+ "bank": "COPILOT_ENTERPRISE_RUN_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T09:22:27.366033+00:00",
+ "results": {
+  "RE01.1": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 33.4,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "refusal_text": "smart_toy\n\nAI 的說明中有數字或計算無法與計畫結果核對，為避免顯示錯誤數字，未顯示說明。 系統已自動重試一次。\n\n可以試試\n\n一次只問一個數字。\n指定產品、工廠或週。\n需要比較或加總時，先分別問每個數字。\n\nAI 讀到的計畫數字（由程式抄錄並核對；AI 的說明未顯示）\n\n規劃摘要\n\n[1] planning_end_week: 2017-04-23\n[6] Backlog_Policy: CARRY_FORWARD\n\n服務水準\n\n[2] 2017-04-23 · Demand_Fulfillment_Rate: 0.78\n[3] 2017-04-23 · Demand_Fulfillment_Denominator: 48800\n[4] 2017-04-23 · Demand_Fulfillment_Numerator: 37827.9\n[5] 2017-04-23 · Ending_Backlog: 17496.43\n[7] 2017-04-23 · Current_Demand_Unfulfilled_Qty: 10972.1\n[8] 2017-04-23 · In_Week_Fill_Rate: 0.78\n[9] 2017-04-23 · Scenario_Qualified_Demand: 48800\n[10] 2017-04-23 · Fulfilled_Current_Qty: 37827.9\n[11] 2017-04-23 · Ending_Inventory: 11900\n\n可以改問（點選後放入提問框，再按「詢問」）：\n\nsubdirectory_arrow_right\n\n2017-04-23 的需求滿足率是多少？\n\nsubdirectory_arrow_right\n\n2017-04-23 的滿足率分母是多少？\n\nsubdirectory_arrow_right\n\n此情境中哪些產品有風險？\n\n錯誤代碼（供支援用）：EX_DERIVED_NUMBER_UNVERIFIED",
+   "id": "RE01.1",
+   "conversation": "RE01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "這週整體狀況怎樣？需求達成率多少？",
+   "category": "status_overview",
+   "asked_at_utc": "2026-12-15T09:23:42.609664+00:00"
+  },
+  "RE01.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 18.3,
+   "answer_text": "P1 最吃緊：觀察到的最高產能缺口為 178.98 產能單位（EqWU）。最早從 2017-01-08 起就出現產能缺口，當週為 5.71 產能單位（EqWU）。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (4)產能[1] P1 · 2017-03-26 · Plant_ID: PLT-1\n[2] P1 · 2017-03-26 · Unmet_Workload: 178.98\n[3] P1 · 2017-01-08 · Order_Date: 2017-01-08\n[4] P1 · 2017-01-08 · Unmet_Workload: 5.71技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-9835147048f9d885d1ea9b7f · section capacity_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE01.2",
+   "conversation": "RE01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "最吃緊的是哪座廠？從哪一週開始不夠？",
+   "category": "status_overview",
+   "asked_at_utc": "2026-12-15T09:24:04.332210+00:00"
+  },
+  "RE05.1": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 11.0,
+   "reject_ref": null,
+   "refusal_text": "smart_toy\nAI 回答\n目前這個 Copilot 還無法讀取原物料短缺或採購單結果；請到「Materials」和「This week」頁面查看。若有幫助，我可以查詢 Baseline 情境中哪些產品最先出現需求未能當週交付的短缺。\n\n這個回答沒有使用計畫資料。\n\nAI 對示範規劃結果的說明；並非業務決策。\n\nAI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。",
+   "id": "RE05.1",
+   "conversation": "RE05",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "question": "哪個原物料最缺？要催哪張採購單？",
+   "category": "out_of_scope_material",
+   "asked_at_utc": "2026-12-15T09:24:53.836216+00:00"
+  }
+ },
+ "requests_sent": 3,
+ "estimated_usd_upper_bound": "0.12",
+ "finished_at_utc": "2026-12-15T09:24:54.016791+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 3,
+  "outcomes": {
+   "FAIL_CLOSED": 2,
+   "ANSWERED": 1
+  }
+ }
+}

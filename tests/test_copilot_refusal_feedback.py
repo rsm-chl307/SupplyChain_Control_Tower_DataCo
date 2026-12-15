@@ -83,6 +83,8 @@ class RefusalServiceTests(unittest.TestCase):
         self.assertEqual(details["kind"], "ai_check")
         self.assertEqual(details["ref"], refused.ref)
         self.assertTrue(details["fact_groups"])
+        lines = " ".join(line for _, group in details["fact_groups"] for line in group)
+        self.assertNotRegex(lines, r"\b[A-Z][a-z]+_[A-Z][A-Za-z_]+:")  # Plain metric names, not raw fields.
         self.assertEqual(len(details["tips"]), 3)
         self.assertTrue(1 <= len(details["suggestions"]) <= 3)
 
@@ -156,11 +158,14 @@ class RefusalClassTests(unittest.TestCase):
         facts = ({"id": 1, "tool_name": "read_planning_section", "source_ref": "s1", "field": "Ending_Backlog",
                   "value": 4},
                  {"id": 2, "tool_name": "read_planning_section", "source_ref": "s1", "field": "Order_Date",
-                  "value": "2017-02-05"})  # Not a metric: no question.
+                  "value": "2017-02-05"},  # Not a metric: no question.
+                 {"id": 3, "tool_name": "read_planning_section", "source_ref": "s1",
+                  "field": "Demand_Fulfillment_Denominator", "value": 9})  # Ratio part: no question.
         zh = self.view.refusal_suggestions((execution,), facts, {"PRD-1": "Trail Shoe"}, zh=True, role="PLANNER",
                                            question="x")
         self.assertEqual(zh[0], "Trail Shoe 2017-02-05 的期末積壓是多少？")
         self.assertEqual(len(zh), 3)
+        self.assertFalse(any("分母" in text for text in zh))
         en = self.view.refusal_suggestions((execution,), facts, {}, zh=False, role="PLANNER",
                                            question="Which products are at risk in this scenario?")
         self.assertEqual(en[0], "What is the ending backlog for PRD-1 2017-02-05?")

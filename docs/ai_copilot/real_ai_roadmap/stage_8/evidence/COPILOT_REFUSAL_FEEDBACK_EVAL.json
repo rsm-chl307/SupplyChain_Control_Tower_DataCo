@@ -1,0 +1,96 @@
+{
+ "bank": "COPILOT_REFUSAL_FEEDBACK_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T07:36:46.698074+00:00",
+ "results": {
+  "RF02.1": {
+   "outcome": "UI_TIMEOUT",
+   "latency_seconds": 5513.6,
+   "clarification": "help\n\n「滿足率／fill rate」在本計畫中有兩種算法，您指的是哪一種？",
+   "snapshot": "UI_TIMEOUT_091730",
+   "id": "RF02.1",
+   "conversation": "RF02",
+   "role": "BUYER",
+   "lang": "en",
+   "question": "top 10 lowest fill rate products",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T09:17:31.379487+00:00"
+  },
+  "RF03.1": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 87.6,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "refusal_text": "smart_toy\n\nAI 的說明中有數字或計算無法與計畫結果核對，為避免顯示錯誤數字，未顯示說明。 系統已自動重試一次。\n\n可以試試\n\n一次只問一個數字。\n指定產品、工廠或週。\n需要比較或加總時，先分別問每個數字。\n\nAI 讀到的計畫數字（由程式抄錄並核對；AI 的說明未顯示）\n\n風險\n\n[1] Baseline · Trail Running Shoe (1001) · Ending_Inventory: 0\n[2] Baseline · Road Running Shoe (1002) · Ending_Inventory: 0\n[3] Baseline · Hiking Boot (1003) · Ending_Inventory: 0\n[4] Baseline · Running Shorts (1007) · Ending_Inventory: 0\n[5] Baseline · Casual Sneaker (1004) · Ending_Inventory: 0\n[6] Baseline · Thermal Base Layer (1009) · Ending_Inventory: 0\n[7] Baseline · Sleeping Bag (1012) · Ending_Inventory: 0\n[8] Baseline · Water Filter (1016) · Ending_Inventory: 0\n[9] Baseline · Daypack 20L (1019) · Ending_Inventory: 3000\n[10] Baseline · Duffel Bag (1024) · Ending_Inventory: 0\n[11] Baseline · Folding Chair (1017) · Ending_Inventory: 0\n[12] Baseline · Headlamp (1015) · Ending_Inventory: 3800\n\n可以改問（點選後放入提問框，再按「詢問」）：\n\nsubdirectory_arrow_right\n\nTrail Running Shoe 的期末庫存是多少？\n\nsubdirectory_arrow_right\n\nRoad Running Shoe 的期末庫存是多少？\n\nsubdirectory_arrow_right\n\n此情境中哪些產品有風險？\n\n錯誤代碼（供支援用）：EX_DERIVED_NUMBER_UNVERIFIED",
+   "id": "RF03.1",
+   "conversation": "RF03",
+   "role": "PLANNER",
+   "lang": "en",
+   "question": "total ending inventory baseline vs demand surge, how much lower?",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T09:19:42.675960+00:00"
+  },
+  "RF04.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 53.4,
+   "answer_text": "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。\n這次是假設 P3 產能設為 0、需求 multiplier 維持 1，並以變更後條件重播計畫各週。模擬結果顯示，需求履約率為 86.49%，Baseline 為 100%；Ending_Backlog 為 103700，Baseline 為 0；瓶頸廠週數為 16，Baseline 為 0。 （解讀） P3 的產能缺口（Unmet_Workload）為 26835.86。這表示停工情境令 P3 成為瓶頸；履約率下降且 backlog 增加，代表部分需求無法在原需求週交付。依計畫的 CARRY_FORWARD 規則，當週未交付需求會保留為 backlog、待之後有產能時交付；本次 Lost_Sales_Qty_Change 為 0。 產品層級的 backlog 結果為：Insulated Bottle 26700、Sports Cap 19300、Yoga Mat 6800、Fitness Tracker Strap 6600、Duffel Bag 3500、Daypack 20L 40800。\n模擬使用的參數: 工廠 P3 · 需求 ×1 · 產能 ×0",
+   "recommendations": "建議（非已驗證結果）: 同時優先 expedite Daypack 20L，因為其模擬 backlog 為 40800，是列出的產品中最高；若無法及時補入產能，接受 backlog 並告知受影響客戶。",
+   "captions": [
+    "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "模擬使用的參數: 工廠 P3 · 需求 ×1 · 產能 ×0",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (20)What-if 模擬[1] Demand_Fulfillment_Rate: 0.86\n[2] Demand_Fulfillment_Rate: 1\n[3] Ending_Backlog: 103700\n[4] Ending_Backlog: 0\n[5] Bottleneck_Plant_Weeks: 16\n[6] Bottleneck_Plant_Weeks: 0\n[7] P3 · Unmet_Workload: 26835.86\n[8] Lost_Sales_Qty_Change: 0\n[9] Insulated Bottle (1020) · Product_Name: Insulated Bottle\n[10] Insulated Bottle (1020) · Ending_Backlog: 26700\n[11] Sports Cap (1021) · Product_Name: Sports Cap\n[12] Sports Cap (1021) · Ending_Backlog: 19300\n[13] Yoga Mat (1023) · Product_Name: Yoga Mat\n[14] Yoga Mat (1023) · Ending_Backlog: 6800\n[15] Fitness Tracker Strap (1022) · Product_Name: Fitness Tracker Strap\n[16] Fitness Tracker Strap (1022) · Ending_Backlog: 6600\n[17] Duffel Bag (1024) · Product_Name: Duffel Bag\n[18] Duffel Bag (1024) · Ending_Backlog: 3500\n[19] Daypack 20L (1019) · Product_Name: Daypack 20L\n[20] Daypack 20L (1019) · Ending_Backlog: 40800技術細節: simulate_synthetic_what_if · Run R-1 · Scenario Stage6_WhatIf · Context ctx-59a29007e107c2ebc894dd0a · section simulated_scenario",
+   "status_badge": null,
+   "whatif_inputs": "模擬使用的參數: 工廠 P3 · 需求 ×1 · 產能 ×0",
+   "no_planning_data": false,
+   "id": "RF04.1",
+   "conversation": "RF04",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "如果 P3 整個停工（產能0），會怎樣？",
+   "category": "refused_before",
+   "asked_at_utc": "2026-12-15T09:21:20.342336+00:00"
+  },
+  "RF05.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 16.6,
+   "answer_text": "此計畫的規劃期間截至 2017-04-23，未涵蓋 2017 年 9 月；因此無法提供該月的需求滿足率。",
+   "recommendations": null,
+   "captions": [
+    "此計畫沒有您詢問的資訊。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (1)規劃摘要[1] planning_end_week: 2017-04-23技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-b6eac739eba445e01c122d7c · section planning_summary",
+   "status_badge": "此計畫沒有您詢問的資訊。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RF05.1",
+   "conversation": "RF05",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "2017 年 9 月的需求滿足率會是多少？",
+   "category": "future_period",
+   "asked_at_utc": "2026-12-15T09:22:26.777002+00:00"
+  }
+ },
+ "requests_sent": 4,
+ "estimated_usd_upper_bound": "0.16",
+ "finished_at_utc": "2026-12-15T09:22:27.064941+00:00",
+ "stop_reason": null,
+ "summary": {
+  "turns": 4,
+  "outcomes": {
+   "UI_TIMEOUT": 1,
+   "FAIL_CLOSED": 1,
+   "ANSWERED": 2
+  }
+ }
+}

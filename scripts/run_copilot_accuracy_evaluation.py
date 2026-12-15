@@ -211,9 +211,10 @@ def ask(frame, question: str) -> dict:
                 last = last_message.inner_text()
                 outcome = next((name for marker, name in FAILURE_MARKERS if marker in last), None)
                 if outcome is None:
-                    # Refusal feedback phase 1 (2026-12-15): a refusal is the error alert in the assistant turn
-                    # (its sentence depends on the cause class); verified answers never show an alert.
-                    outcome = ("FAIL_CLOSED" if last_message.locator('[data-testid="stAlert"]').count()
+                    # Refusal feedback phase 1 (2026-12-15): a refusal is the *error* alert in the assistant turn
+                    # (its sentence depends on the cause class). Answers may show info alerts, for example
+                    # "這個回答沒有使用計畫資料" (live check RE05.1, 2026-12-15), so only st.error counts.
+                    outcome = ("FAIL_CLOSED" if last_message.locator('[data-testid="stAlertContentError"]').count()
                                else "ANSWERED")
                 break
             alerts = _transient_alerts(frame)

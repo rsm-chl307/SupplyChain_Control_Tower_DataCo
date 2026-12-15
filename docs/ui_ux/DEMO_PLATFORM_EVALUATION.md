@@ -106,3 +106,127 @@ The search date is 2026-12-15. These are mostly secondary 2026 pricing guides, p
 - Cloudflare Workers/Pages: https://developers.cloudflare.com/workers/platform/limits/ , https://developers.cloudflare.com/pages/functions/pricing
 - stlite: https://github.com/whitphx/stlite , https://bergam0t.github.io/streamlit_book/stlite_github_pages.html
 - Power BI / Tableau Public: https://www.datafuji.com/en/power-bi-pricing , https://algoscale.com/blog/tableau-vs-power-bi-key-differences/
+
+## 7. Deep dive: H3 (same app on Google Cloud Run) and P2 (FastAPI + React) — 2026-12-15
+
+**Owner request:** "評估 同一個程式換到 Google Cloud Run 以及 FastAPI + React 重寫前端這兩者".
+
+### 7.1 Facts measured in this repository
+
+| Item | Value |
+|---|---|
+| Streamlit UI code (`dashboard/*.py`) | 6,372 lines; `scenario_planning_app.py` 2,903 and `copilot_view.py` 1,427 |
+| UI state | 264 `st.session_state` references. Chat log, clarification choices, AI unlock grant, Copilot context and harness, uploads, live adjustments. |
+| UI-independent backend (`src/`, `src/ai_brief`, `src/ai_copilot`) | 19,850 lines. Only `credential_provider` imports Streamlit, lazily, for `st.secrets`. |
+| Tests | 148 modules; 36 use Streamlit or `AppTest` |
+| Import time (streamlit, pandas, plotly, Copilot) | 1.3 s, about 160 MB RSS (local WSL) |
+| Auto-load of the extended demo plan (one engine run) | 4.5 s locally, about 160 MB |
+| AI usage guards | Per-process, in memory (`CloudAIService` lock, daily counter, session reservations), plus the OpenAI project spend limit as the hard cap |
+| Background work | One `threading.Timer` per Copilot context (cleanup after about 5 min) |
+
+### 7.2 H3 — the same Streamlit app on Google Cloud Run
+
+**What changes:**
+
+| Part | Work |
+|---|---|
+| Container | A `Dockerfile` from `python:3.12-slim`. It installs `requirements.txt` and runs `streamlit run dashboard/scenario_planning_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`. The packaged file list from `scripts/build_streamlit_demo_source.py` is reused, so the same 126 files ship. |
+| Secrets | Secret Manager holds the current Streamlit secrets file. It is mounted as `/app/.streamlit/secrets.toml`, so the code that reads `st.secrets` is unchanged. |
+| Service settings | `--max-instances 1` (keeps the in-memory AI counters single, and session affinity is moot). `--min-instances 0` (free; cold start). `--timeout 3600` (Streamlit WebSocket). `--session-affinity`. 1 vCPU and 1 GiB (the in-memory filesystem also holds uploads). Region `asia-east1` (Taiwan) or `us-central1`. |
+| Release | One script: build, push and `gcloud run deploy`. It replaces "push the Demo repo, then the Owner clicks Reboot". A new revision serves traffic automatically. The old revision stays for a one-command rollback. |
+| Owner setup (once) | Create the GCP project and billing account. Set a budget alert at US$1–5. Grant a deploy identity. Credentials are needed to deploy, so this needs fresh Owner approval (credential rule). |
+
+**Cost at portfolio traffic:**
+- **Cloud Run:** $0 within 180,000 vCPU-s, 360,000 GiB-s and 2 M requests a month. Each open browser tab holds a WebSocket and is billed as an active request. 180,000 vCPU-s is about 50 tab-hours a month at 1 vCPU.
+- **Secret Manager:** $0. One secret is used, within 6 active versions and 10,000 accesses a month.
+- **Artifact Registry:** $0 up to 0.5 GB. One image of about 300–400 MB, with old images cleaned up.
+- **Cloud Build:** $0 within 2,500 build-minutes a month. Alternatively, build locally.
+- **Egress:** cents a month.
+- **Optional `--min-instances 1`** removes cold starts but is billed for idle time: about US$5–10/month for 1 vCPU / 0.5–1 GiB. Not recommended.
+- **Risk:** a link shared widely could exceed the free tier. Mitigations are `--max-instances 1`, the budget alert and the existing OpenAI spend cap.
+
+**Visitor experience:**
+- No sleep page. A cold visit waits about 10–20 s: container start, 1.3 s imports and 4.5 s demo load, slower on 1 vCPU. A warm visit is instant.
+- The URL is `*.run.app`, or a custom domain via a domain mapping or load balancer.
+- **The look is unchanged.** This fixes the sleep page and the URL, not the prototype look.
+
+**Effects on behaviour:**
+- **AI counters reset on every cold start** (as today on a Reboot), so with scale to zero the per-process daily cap is weaker. The OpenAI project spend limit stays the hard cap. A shared counter (Firestore free tier) is optional, about 0.5 day.
+- **Session affinity is best effort** and the WebSocket timeout is at most 60 min. A tab open for more than an hour reconnects and loses its Streamlit session state, the same as a Streamlit Cloud restart.
+- Uploads and run folders live in instance memory and disappear when it scales to zero. This matches today's "results are not kept permanently" note.
+
+**Effort:** about 1–1.5 days. That covers the Dockerfile, the secrets mount, the deploy script, a smoke test, a 7-question live Copilot check and docs. Add about 30 minutes of Owner console setup.
+
+**Architecture:** unchanged. The Streamlit app and backend are the same; only the host differs. Streamlit Cloud can be kept as a fallback during the switch.
+
+### 7.3 P2 — FastAPI back end + React front end
+
+**Target shape:**
+- **API:** FastAPI on Cloud Run, the same host as H3, so the container work is reused. It wraps the existing `src/` modules: planning runs, results, uploads and mapping, live adjustments, countermeasures, downloads, Copilot unlock/ask.
+- **Server-side sessions:** a signed cookie plus an in-memory store, single instance. This replaces `st.session_state`.
+- **Long calls:** an engine run takes seconds and a Copilot answer 20–90 s, so they run as jobs with polling or server-sent events.
+- **Front end:** React + TypeScript (Vite) on Cloudflare Pages or Vercel Hobby ($0). It uses a component library (for example MUI or shadcn/ui), charts (Plotly.js or ECharts), tables (TanStack/AG Grid Community), and `react-i18next` reusing `dashboard/locales/*.json`.
+
+**Work breakdown (full parity):**
+
+| Part | Estimate |
+|---|---|
+| API layer over `src/`: about 25–35 endpoints, sessions, jobs, upload handling, CORS, CSRF and auth for the AI unlock | 1.5–2 weeks |
+| Move the Copilot UI logic out of `copilot_view.py` into a backend service: chat log, clarification, refusal details, alias labels, context/harness lifecycle, password gate and budgets. **Re-verify the Stage 8 security controls.** | 0.5–1 week |
+| React front end: header and navigation, six pages (Overview, This week, Risk, Materials, Scenarios with countermeasures, Data/upload), Copilot chat, the in-app guide, tour, zh-TW/en | 2.5–3.5 weeks |
+| Tests: API tests replacing the 36 Streamlit/AppTest modules, Playwright end-to-end tests, and re-pointing the live-eval runner | 1 week |
+| Deploy, docs, live Copilot check, cut-over | 0.5 week |
+| **Total** | **about 6–8 weeks** for parity. This is longer than §2's rough 3–5 weeks, which did not count the Copilot logic move and test rewrite. |
+
+A **reduced scope** (Overview, Scenarios and the Copilot chat in React; everything else stays in Streamlit behind a link) is about 3–4 weeks. It leaves two UIs to maintain.
+
+**Cost:**
+- **Hosting:** $0, with the API under the Cloud Run free tier and the front end on free static hosting.
+- **Custom domain:** about US$10–15/year, optional.
+- **New dependencies need approval:** fastapi, uvicorn and python-multipart (Python), plus a Node toolchain and npm packages.
+
+**Benefits:**
+- A product-grade look and own design system, without Streamlit's full-page rerun.
+- Each page has its own URL and is responsive on mobile.
+- The API can serve other clients later, such as Power BI or scripts.
+
+**Risks:**
+- **Architecture change** (AGENTS.md: stop and get approval) and new dependencies.
+- Weeks with two UIs, or a feature freeze.
+- **Regression risk in the validated Copilot path:** the unlock, budgets, verification display and refusal feedback must be rebuilt and re-tested, including a live check.
+- The Owner's review time grows, because every page needs a UX pass again.
+
+### 7.4 Side by side
+
+| | H3 Cloud Run (same app) | P2 FastAPI + React |
+|---|---|---|
+| Fixes the sleep page | ✅ cold start of about 10–20 s | ✅ static front end instant; API cold start about 10 s on first data call |
+| Fixes the prototype look | ❌ | ✅ |
+| Hosting cost | $0 (card on file; budget alert) | $0 (same, plus free static hosting) |
+| Effort | 1–1.5 days | 6–8 weeks (parity) / 3–4 weeks (reduced) |
+| Architecture change | No | Yes (approval) |
+| New dependencies | No (Docker and gcloud are tooling, not app dependencies) | Yes |
+| Risk to the Copilot | Low (same code; one live check) | Medium–high (rebuild and full re-verification) |
+| Reusable for the other | Its container and Cloud Run service become the P2 API host | — |
+
+### 7.5 Recommendation
+
+1. **Do H3 first.** It is small, $0, and changes no architecture. It removes the sleep page and the manual Reboot, and every part of it is reused by P2.
+2. **Decide P2 separately,** after H3 and the static showcase (§4 stage 1). The showcase site already solves the "first impression" problem for recruiters. P2 is worth it only if the goal becomes a product-grade interactive UI. If chosen, write a scope document first (pages, parity vs reduced, cut-over plan) and take it through a grill and approval, as for earlier phases.
+
+### 7.6 Decisions needed
+
+1. Proceed with H3 (Cloud Run)? If yes, the Owner creates the GCP project and billing account with a budget alert, and approves the deploy credentials.
+2. Region: `asia-east1` (Taiwan, closer for zh-TW reviewers) or `us-central1` (closer for US reviewers)?
+3. Keep Streamlit Cloud running in parallel as a fallback for a few weeks?
+4. P2: not now; revisit after H3 and the showcase. Or start a scope document now (reduced or full parity)?
+
+**Sources added for §7:**
+- Cloud Run WebSockets: https://docs.cloud.google.com/run/docs/triggering/websockets
+- Cloud Run minimum instances: https://docs.cloud.google.com/run/docs/configuring/min-instance
+- Cloud Run cost optimization: https://docs.cloud.google.com/run/docs/tips/services-cost-optimization
+- Streamlit on Cloud Run (community): https://discuss.streamlit.io/t/how-to-configure-an-idle-timeout-for-a-streamlit-app-deployed-on-gcp-cloud-run/89252
+- Secret Manager pricing: https://cloud.google.com/secret-manager/pricing
+- Cloud Build: https://cloud.google.com/build
+- Artifact Registry free tier: https://agentdeals.dev/vendor/google-artifact-registry
+- Min-instance idle cost estimate: https://www.usage.ai/blogs/gcp/cloud-run-pricing/
