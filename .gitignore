@@ -22,3 +22,10 @@ venv/
 .env.*
 !*.env.example
 /deployment_source/
+
+# FastAPI + React web app (docs/web_app/SCOPE.md)
+.venv-api/
+web/node_modules/
+web/dist/
+web/coverage/
+web/src/locales/generated/

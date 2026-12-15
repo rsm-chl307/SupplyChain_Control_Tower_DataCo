@@ -1,0 +1,14 @@
+{
+  "web.overview.subtitle": "Plan risk, capacity and the four-scenario stress test.",
+  "web.lang.label": "Language",
+  "web.theme.toggle": "Toggle dark / light",
+  "web.footer.version": "Build {commit} · engine {engine}",
+  "web.footer.offline": "Cannot reach the server",
+  "web.placeholder": "This page is built in a later phase ({phase}).",
+  "web.error.title": "Something went wrong",
+  "web.error.body": "The page could not be shown. Reload it; if it happens again, try later.",
+  "web.error.reload": "Reload",
+  "web.notfound.title": "Page not found",
+  "web.notfound.back": "Back to overview",
+  "web.loading": "Loading…"
+}

@@ -531,3 +531,13 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - "開始寫 FastAPI + React 版本的範圍文件".
 - **Written:** `docs/web_app/SCOPE.md`. It covers approvals A1–A5, frozen rules, the isolation rules, phases W0–W4 (about 6–8 weeks), acceptance and decisions Q1–Q11.
 - **Status:** no code yet; waiting for the Owner's decisions.
+
+## 2026-12-15 — FastAPI + React web app: scope approved, W0 built
+
+- **Owner decision:** "全部照建議並核准". All SCOPE §9 recommendations and approvals A1–A5 were accepted. `docs/web_app/SCOPE.md` is now APPROVED.
+- **W0 built (foundations):**
+  - `api/`: health, version and session endpoints; a signed session cookie with an in-memory store; CSRF and Origin checks; CORS limited to the web origin; background jobs with polling; security headers; a Dockerfile for Cloud Run.
+  - `web/`: the app shell with the brand, six pages with their own URLs, zh-TW/en switch (reusing the Streamlit locale files read-only), light/dark Graphite theme, error and not-found states, and a build footer.
+- **Isolation:** no file under `dashboard/`, `src/`, `requirements.txt` or `.streamlit/` changed. A test enforces this.
+- **Tests:** API 18 OK; web 11 OK; typecheck and production build OK. The existing 148 modules pass (1,355 tests; 4 load timeouts under 8-way parallel runs passed on re-run).
+- **Next:** W1 (Overview, Scenarios, Copilot), then the Owner's screenshot review.

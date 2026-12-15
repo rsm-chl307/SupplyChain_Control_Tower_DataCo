@@ -1,0 +1,8 @@
+# Allowlist: everything is excluded except what the API image needs.
+*
+!api/
+!src/
+!examples/
+**/__pycache__
+**/*.pyc
+api/tests/

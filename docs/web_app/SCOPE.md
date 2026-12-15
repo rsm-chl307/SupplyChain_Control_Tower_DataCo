@@ -1,6 +1,6 @@
-# FastAPI + React Web App — Development Scope (draft)
+# FastAPI + React Web App — Development Scope
 
-Status: **DRAFT, waiting for Owner decisions (§9), then final confirmation before any code** (2026-12-15).
+Status: **APPROVED** (2026-12-15). The Owner answered 「全部照建議並核准」: every §9 recommendation is accepted and approvals A1–A5 are granted. GCP credentials are still read only with fresh approval at the time of use.
 Source: the Owner asked "如果開發 fastapi+react 版本的話 原版本可以不受影響嗎", then decided "用你的建議先用 a，然後開始寫 FastAPI + React 版本的範圍文件". Background: `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md` §7 (option P2).
 
 Purpose: fix what this phase builds, what it does not build, how the existing Streamlit app is protected, and how "done" is judged. Anything not listed in §5 is out of scope. A new idea found during development goes to §8 (future items) and is not built.
@@ -167,7 +167,7 @@ The first visible version and the main portfolio story.
 - Server-sent events / streaming Copilot answers.
 - A custom domain for the web app and API.
 
-## 9. Decisions needed before coding (recommendations in **bold**)
+## 9. Decisions (Owner accepted every recommendation in **bold**, 2026-12-15)
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -187,7 +187,13 @@ The first visible version and the main portfolio story.
 
 ## Progress
 
-- 2026-12-15: draft written. Decisions in §9 are open; no code.
+- 2026-12-15: draft written.
+- 2026-12-15: Owner approved the scope: all §9 recommendations, A1–A5. W0 started.
+- 2026-12-15: **W0 done.**
+  - API foundations: health, version, session cookie, CSRF/Origin checks, CORS, jobs, security headers, Dockerfile.
+  - Web shell: 6 routed pages, zh-TW/en, light/dark theme, error and not-found states.
+  - Isolation tests are in place. Tests: API 18, web 11; the existing 148 modules pass.
+  - Details: `docs/scenario_planning/developer_notes.md`. Next: W1.
 
 ### Streamlit changes to port later (backlog)
 

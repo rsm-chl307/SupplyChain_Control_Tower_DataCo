@@ -273,3 +273,40 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
     - The eval runner counts only `stAlertContentError` as a refusal.
   - Tests: `tests/test_copilot_refusal_feedback.py` (12).
 - **Header layout (2026-12-14):** the top-bar columns are `[1.35, 5.3, 1.45, 1.3]`, so the six English page buttons fit in one row at 1440 px.
+
+## FastAPI + React web app — W0 foundations (2026-12-15)
+
+Scope: `docs/web_app/SCOPE.md` (Owner-approved 2026-12-15, option A isolation). The Streamlit app is not touched.
+
+- **Layout:**
+  - `api/` holds the FastAPI back end: `main.create_app`, `settings`, `sessions`, `deps`, `jobs`, `routers/`, `tests/`, a `Dockerfile` with its own `.dockerignore`, and its own `requirements*.txt`.
+  - `web/` holds the Vite + React + TypeScript front end: MUI, ECharts, React Router, TanStack Query, i18next, Vitest.
+- **Local setup:**
+  - `.venv312/bin/python -m venv .venv-api && .venv-api/bin/pip install -r api/requirements-test.txt`
+  - `cd web && npm install`
+  - Run both servers with `web/scripts/dev.sh`: the API on :8000 and the web app on :5173, with `/api` proxied.
+- **Sessions:**
+  - The cookie `ct_session` holds only `<id>.<HMAC-SHA256>`. Session state lives in memory on one instance: 4 h idle expiry, at most 200 sessions, the least recently used dropped first.
+  - Deployed (`WEB_COOKIE_SECURE=1`): `WEB_SESSION_SECRET` (32+ chars) is required, the cookie is `SameSite=None; Secure`, and the OpenAPI docs are off.
+- **CSRF:** a state-changing route depends on `deps.require_csrf`. It needs an existing session, an allowed `Origin` (`WEB_ORIGINS`) when the header is present, and an `X-CSRF-Token` equal to the session token from `GET /api/session`. CORS allows only `WEB_ORIGINS`.
+- **Jobs:**
+  - `JobRunner` runs on a 2-thread pool. A job is readable only by the session that created it (`GET /api/jobs/{id}`).
+  - On failure the client sees only an error code; the traceback goes to the log.
+- **Version:** `GET /api/version` returns the API version, the commit (`APP_GIT_COMMIT` or git) and `sequential_v1`. A test pins that value to `src/run_planning.py`.
+- **Locales:**
+  - `web/scripts/sync-locales.mjs` copies `dashboard/locales/*.json` (read-only) into the git-ignored `web/src/locales/generated/` before dev, build and test.
+  - Web-only keys use the `web.` prefix in `web/src/locales/web.*.json`. A test fails if one overrides a Streamlit key.
+  - i18next uses single-brace placeholders and no key separator, matching the Streamlit files.
+- **Theme:** `web/src/theme.ts` copies the Graphite tokens from `.streamlit/config.toml` (light and dark). The page ids and order match `dashboard/ui_shell.PAGES`.
+- **Isolation tests** (`api/tests/test_isolation.py`):
+  - `dashboard/`, `requirements.txt`, `.streamlit/` and the Cloud allowlist are unchanged since `862c84c`.
+  - `src/` changes are additions only.
+  - `api/` never imports `dashboard` or `streamlit`.
+  - `api/tests/test_w0_foundations.py` skips itself in the Streamlit venv, so root discovery stays green.
+- **Tests:**
+  - API: `.venv-api/bin/python -m unittest api.tests.test_w0_foundations api.tests.test_isolation` (18).
+  - Web: `cd web && npm test` (11).
+- **Known:**
+  - The JS bundle is 760 kB (243 kB gzip) because it carries both full locale files plus MUI. Code-splitting per page comes with W1.
+  - Starlette warns that its TestClient will move to `httpx2`. We keep the approved `httpx` for now.
+  - The Dockerfile is not built locally (no Docker here). Cloud Build verifies it in W4.

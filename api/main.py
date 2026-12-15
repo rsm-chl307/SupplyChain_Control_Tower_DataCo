@@ -1,0 +1,60 @@
+"""FastAPI application factory for the web app (docs/web_app/SCOPE.md, W0).
+
+Run locally:  .venv-api/bin/uvicorn api.main:app --reload --port 8000
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from api.deps import CSRF_HEADER
+from api.jobs import JobRunner
+from api.routers import jobs, system
+from api.sessions import SessionStore
+from api.settings import API_VERSION, Settings
+
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Cache-Control": "no-store",
+}
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build the API with its own session store and job runner."""
+    settings = settings or Settings.from_env()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        app.state.jobs.shutdown()
+
+    deployed = settings.cookie_secure
+    app = FastAPI(title="Control Tower API", version=API_VERSION, lifespan=lifespan,
+                  docs_url=None if deployed else "/api/docs", redoc_url=None,
+                  openapi_url=None if deployed else "/api/openapi.json")
+    app.state.settings = settings
+    app.state.sessions = SessionStore(settings.session_ttl_seconds, settings.max_sessions)
+    app.state.jobs = JobRunner(settings.job_workers)
+
+    app.add_middleware(
+        CORSMiddleware, allow_origins=list(settings.web_origins), allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Content-Type", CSRF_HEADER],
+    )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for key, value in _SECURITY_HEADERS.items():
+            response.headers.setdefault(key, value)
+        return response
+
+    app.include_router(system.router)
+    app.include_router(jobs.router)
+    return app
+
+
+app = create_app()

@@ -1,0 +1,14 @@
+{
+  "web.overview.subtitle": "整體計畫的風險、產能與四個情境的壓力測試。",
+  "web.lang.label": "語言",
+  "web.theme.toggle": "切換深色／淺色",
+  "web.footer.version": "版本 {commit} · 引擎 {engine}",
+  "web.footer.offline": "無法連線到伺服器",
+  "web.placeholder": "這一頁將在後續階段（{phase}）完成。",
+  "web.error.title": "發生錯誤",
+  "web.error.body": "畫面無法顯示。請重新整理頁面；如果仍然發生，請稍後再試。",
+  "web.error.reload": "重新整理",
+  "web.notfound.title": "找不到這一頁",
+  "web.notfound.back": "回到總覽",
+  "web.loading": "載入中…"
+}

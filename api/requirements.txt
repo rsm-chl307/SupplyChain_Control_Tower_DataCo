@@ -1,0 +1,8 @@
+# FastAPI web app back end (docs/web_app/SCOPE.md, approval A2, 2026-12-15).
+# Separate from the Streamlit requirements.txt by design (option A isolation).
+fastapi==0.168.1
+uvicorn==0.57.0
+python-multipart==0.0.34
+pandas==2.3.3
+numpy==2.2.6
+jsonschema==4.26.0

@@ -1,0 +1,2 @@
+/* Base layer only; colours and type come from the MUI theme (src/theme.ts). */
+body { margin: 0; font-variant-numeric: tabular-nums; }
