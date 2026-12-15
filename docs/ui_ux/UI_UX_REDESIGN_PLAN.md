@@ -309,7 +309,8 @@ On Risks → Product risk, choosing a product now opens a single-product dashboa
 - **Release (planner/buyer usability: line/material upload, This week page, main causes card, plain capacity terms, trade-off tables, tooltips, first-use guide, upload cleanup, expedite suggestions with each PO once, coverage weeks, supplier filter; scope docs/planner_buyer_usability/SCOPE.md):** main `0bcdbd7`, Demo `d17d395` (124 files; fresh-clone manifest check: 0 mismatches; standalone package smoke test: all six pages load with no exception). Superseded by the next release.
 - **Release (WP-2 countermeasure simulation, Copilot brief fix for line/material and Lost_Sales_Pct plans, one-row English header):** main `db384e7`, Demo `bc563d0` (126 files; fresh-clone manifest check: 0 mismatches; standalone package smoke test: all six pages load with no exception; Copilot brief VALIDATED for the default extended demo). Superseded by the next release.
 - **Release (Copilot capacity shortfall wording and line/material decline, Owner decisions 2026-12-15):** main `a102083`, Demo `d6ad09c` (126 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
-- **Release (Copilot refusal feedback phase 1, Owner decision 2026-12-15):** main `0523174`, Demo `c7b08a5` (126 files; fresh-clone manifest check: 0 mismatches). It includes the `d6ad09c` wording. Owner Reboot pending.
+- **Release (Copilot refusal feedback phase 1, Owner decision 2026-12-15):** main `0523174`, Demo `c7b08a5` (126 files; fresh-clone manifest check: 0 mismatches). It includes the `d6ad09c` wording. Rebooted and live-checked.
+- **Release (Copilot refusal list and wording fixes from the live check, 2026-12-15):** main `da9d59c`, Demo `73b2beb` (126 files; fresh-clone manifest check: 0 mismatches). Owner Reboot pending.
 
 ### 10.z Plant Bottlenecks and Root Cause Investigation simplification, 2026-12-06 (Owner request)
 
