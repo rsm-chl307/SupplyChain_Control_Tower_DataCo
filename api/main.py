@@ -11,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.deps import CSRF_HEADER
 from api.jobs import JobRunner
-from api.routers import jobs, plan, system
+from api.copilot.service import env_settings
+from api.routers import copilot, jobs, plan, system
+from src.ai_copilot.cloud_ai_service import CloudAIService
 from api.sessions import SessionStore
 from api.settings import API_VERSION, Settings
 
@@ -39,6 +41,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.sessions = SessionStore(settings.session_ttl_seconds, settings.max_sessions)
     app.state.jobs = JobRunner(settings.job_workers)
+    # Copilot: settings are read from the environment on each call; the service holds only process-local
+    # limits (daily and monthly budget). Tests replace the settings and the model transport here.
+    app.state.copilot_settings = env_settings
+    app.state.copilot_service = CloudAIService()
+    app.state.copilot_transport = None
 
     app.add_middleware(
         CORSMiddleware, allow_origins=list(settings.web_origins), allow_credentials=True,
@@ -55,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system.router)
     app.include_router(jobs.router)
     app.include_router(plan.router)
+    app.include_router(copilot.router)
     return app
 
 

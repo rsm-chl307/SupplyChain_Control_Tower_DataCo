@@ -550,3 +550,12 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - RF02 and RE05 are correct. The zh-TW page names are confirmed.
   - The first RF01 hit an OpenAI provider error. The retry answered with the known what-if approximation.
 - **Report:** `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_LIVE_CHECK.md`, last section.
+
+## 2026-12-15 — FastAPI + React web app: W1 built
+
+- **Owner:** "開始做w1".
+- **Overview and Scenarios** (`db2033c`): alert, main causes, KPI tiles, heat map, top risks, stress test, weekly chart, live adjustment and the trade-off comparison. The numbers match the engine outputs.
+- **Copilot** on the Overview page: password unlock with lockout, viewpoint switch, suggested questions, 10-question chat, clarification of ambiguous terms, verified answers with Sources, and refusal feedback. Checks and budgets are the unchanged `src/ai_copilot` code; the page logic is copied (option A) and a parity test compares it with Streamlit.
+- **Tests:** API 40 OK, parity 4 OK, web 23 OK; typecheck, lint and build OK. Screenshots used a scripted offline model; no real AI was called.
+- **Next:** Owner screenshot review of W1; then W2–W4.
+

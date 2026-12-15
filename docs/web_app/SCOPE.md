@@ -194,6 +194,11 @@ The first visible version and the main portfolio story.
   - Web shell: 6 routed pages, zh-TW/en, light/dark theme, error and not-found states.
   - Isolation tests are in place. Tests: API 18, web 11; the existing 148 modules pass.
   - Details: `docs/scenario_planning/developer_notes.md`. Next: W1.
+- 2026-12-15: **W1 built** (awaiting the Owner's screenshot review).
+  - Overview and Scenarios pages with live adjustment (`db2033c`); numbers match the engine outputs.
+  - Copilot on the Overview page: unlock with lockout, viewpoint, suggested questions, 10-question chat, clarification, verified answers with Sources, refusal feedback A+B+C. Logic copied into `api/copilot/` (option A); a parity test compares it with `dashboard/copilot_view.py`.
+  - Tests: API 40 (plus 4 parity tests in the Streamlit venv); web 23.
+  - Differences from Streamlit, for review: the Copilot follows the page scenario instead of its own selector; the expired 5-minute Context is rebuilt automatically; no simulated-AI preview and no `copilot_debug` draft view.
 
 ### Streamlit changes to port later (backlog)
 

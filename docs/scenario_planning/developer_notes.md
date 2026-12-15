@@ -310,3 +310,25 @@ Scope: `docs/web_app/SCOPE.md` (Owner-approved 2026-12-15, option A isolation). 
   - The JS bundle is 760 kB (243 kB gzip) because it carries both full locale files plus MUI. Code-splitting per page comes with W1.
   - Starlette warns that its TestClient will move to `httpx2`. We keep the approved `httpx` for now.
   - The Dockerfile is not built locally (no Docker here). Cloud Build verifies it in W4.
+
+## FastAPI + React web app — W1 Overview, Scenarios and Copilot (2026-12-15)
+
+- **Plan API** (`api/plan.py`, `api/views/`, `api/routers/plan.py`):
+  - Each session runs the packaged extended demo in its own temporary folder (`POST /api/plan/demo`, a job). `POST /api/plan/recalculate` takes the live demand, capacity and lost-sales settings (same bounds as Streamlit).
+  - `GET /api/plan/overview?scenario=` and `GET /api/plan/scenarios` return raw numbers and codes; the front end formats them like `ui_shell`.
+  - The run and comparison loaders are copied, because `src/comparison_io` imports the dashboard.
+- **Copilot API** (`api/copilot/`, `api/routers/copilot.py`):
+  - `texts.py` and `view.py` are copies of the `dashboard/copilot_view.py` labels and pure view logic. `api/tests/test_copilot_parity.py` compares them with the original (runs in `.venv312`; it is the one file under `api/` allowed to import the dashboard).
+  - `service.py` keeps the Streamlit session-state flow in `session.data['copilot']`: unlock (`authenticate_ai_access`, 5 wrong → 15 min lockout), the 10-question chat and 3-question history per plan run, scenario and role, clarification, and `CloudAIService.ask_with_tools` (unchanged checks, retry, salvage and budgets).
+  - The trusted Context is built from the session's published run (`SyntheticHarness(fixture_id='published_run')`, about 8 s) and rebuilt when fewer than 90 s of its 300 s remain.
+  - Settings come from environment variables with the Streamlit Secrets names (`AI_ACCESS_SALT_HEX`, `AI_ACCESS_SCRYPT_HEX`, `AI_REAL_PROVIDER_ENABLED`, `AI_MODEL_ID`, `AI_PRICE_*`, `AI_SESSION_ESTIMATED_USD_LIMIT`, `AI_PROCESS_DAILY_QUESTION_LIMIT`, `OPENAI_API_KEY`). The web service gets its own values (approval A5).
+  - Endpoints: `GET /api/copilot`, `POST /api/copilot/unlock|lock|new|ask`. An ask returns a clarification at once, or a job whose result is a chat turn or a not-sent message.
+  - Tests inject `app.state.copilot_settings` and `app.state.copilot_transport` (a scripted model); the network is blocked.
+- **Web:** `OverviewPage` renders `components/copilot/CopilotPanel` below the plan; answers and refusals are plain text (no markdown or HTML). Copilot labels are `web.copilot.<Streamlit key>`.
+- **Tests:**
+  - API: `.venv-api/bin/python -m unittest api.tests.test_w0_foundations api.tests.test_isolation api.tests.test_w1_plan api.tests.test_w1_copilot` (40).
+  - Parity: `.venv312/bin/python -m unittest api.tests.test_copilot_parity` (4).
+  - Web: `cd web && npm test` (23).
+- **Known:**
+  - Like Streamlit, the password lockout is per session; a new session starts a new count. The process-wide daily and monthly budgets still apply.
+  - The EChart chunk is 1.1 MB (361 kB gzip) and loads with the Overview page.

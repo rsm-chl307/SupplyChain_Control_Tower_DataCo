@@ -2,6 +2,7 @@ import TableChartIcon from '@mui/icons-material/TableChart'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Grid, Skeleton, Stack, Typography } from '@mui/material'
 import { useOverview, type PlanSummary } from '../api/plan'
+import CopilotPanel from '../components/copilot/CopilotPanel'
 import DataTable from '../components/DataTable'
 import LivePanel from '../components/LivePanel'
 import CapacityHeatmap from '../components/overview/CapacityHeatmap'
@@ -16,8 +17,8 @@ import ScenarioSwitch from '../components/ScenarioSwitch'
 import { useScenario } from '../lib/useScenario'
 import { useLabels } from '../lib/labels'
 
-/** Overview page (Streamlit _overview_page); the Copilot panel is added below in W1 step 3. */
-export default function OverviewPage({ plan, copilot }: { plan: PlanSummary; copilot?: React.ReactNode }) {
+/** Overview page (Streamlit _overview_page); the Copilot is part of the page, below the plan. */
+export default function OverviewPage({ plan }: { plan: PlanSummary }) {
   const { t, code } = useLabels()
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
@@ -51,7 +52,7 @@ export default function OverviewPage({ plan, copilot }: { plan: PlanSummary; cop
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>{t('ui.sequential_views.1414d57755db')}</Typography>
         </>
       )}
-      {copilot}
+      {scenario && <CopilotPanel scenario={scenario} />}
     </Box>
   )
 }
