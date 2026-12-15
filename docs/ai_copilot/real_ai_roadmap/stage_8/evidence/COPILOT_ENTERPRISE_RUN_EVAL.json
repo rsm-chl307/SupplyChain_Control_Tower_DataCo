@@ -1,0 +1,208 @@
+{
+ "bank": "COPILOT_ENTERPRISE_RUN_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-14T16:01:40.889686+00:00",
+ "results": {
+  "RE01.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 46.5,
+   "answer_text": "FACT：目前結果中最新一週為 2017-04-23，整體需求達成率為 77.52%；當週未交付需求為 10972.10，週末待交 backlog 為 17496.43。 （解讀） INSIGHT：這表示當週仍有明顯需求未能即時交付；未交付需求留在 backlog，會形成後續待處理量。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (4)服務水準[1] 2017-04-23 · Order_Date: 2017-04-23\n[2] 2017-04-23 · Demand_Fulfillment_Rate: 0.78\n[3] 2017-04-23 · Current_Demand_Unfulfilled_Qty: 10972.1\n[4] 2017-04-23 · Ending_Backlog: 17496.43技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-6fbd81fe2975f308aee7ceb1 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-6fbd81fe2975f308aee7ceb1 · section service_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE01.1",
+   "conversation": "RE01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "這週整體狀況怎樣？需求達成率多少？",
+   "category": "status_overview",
+   "asked_at_utc": "2026-12-14T16:03:09.546451+00:00"
+  },
+  "RE01.2": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 35.5,
+   "answer_text": "若以全期未滿足工作量判斷，P1 最吃緊：其未滿足工作量為 1484.31，小於 P1 的只有 P2（359.35）及 P3（119.57）。P1 最早在 2017-01-08 這週就出現缺口，未滿足工作量為 5.71。 （解讀） 不過，若以全期產能利用率判斷，P2 最高，為 74.3%；因此「最吃緊」依全期缺口或利用率衡量會不同。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (9)產能[1] P1 · Plant_ID: PLT-1\n[2] P1 · Unmet_Workload: 1484.31\n[3] P2 · Plant_ID: PLT-2\n[4] P2 · Unmet_Workload: 359.35\n[5] P3 · Plant_ID: PLT-3\n[6] P3 · Unmet_Workload: 119.57\n[7] P1 · 2017-01-08 · Order_Date: 2017-01-08\n[8] P1 · 2017-01-08 · Unmet_Workload: 5.71\n[9] P2 · Capacity_Utilization: 0.74技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-6fbd81fe2975f308aee7ceb1 · section capacity_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-6fbd81fe2975f308aee7ceb1 · section capacity_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE01.2",
+   "conversation": "RE01",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "最吃緊的是哪座廠？從哪一週開始不夠？",
+   "category": "status_overview",
+   "asked_at_utc": "2026-12-14T16:03:49.049238+00:00"
+  },
+  "RE02.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 33.7,
+   "answer_text": "按風險排序，前三名是 Trail Running Shoe（At Risk）、Road Running Shoe（At Risk）和 Hiking Boot（At Risk）。 這三項在需求發生當週未能滿足的需求量分別為 28153.20、24215.56 和 18077.69。 （解讀） 這裡的「缺多少」採用 Current_Demand_Unfulfilled_Qty，表示需求當週未交付的累計數量；它不等同於計畫期末仍未清償的欠單量。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (9)風險[1] Trail Running Shoe (1001) · Product_Name: Trail Running Shoe\n[2] Trail Running Shoe (1001) · Risk_Category: At Risk\n[3] Road Running Shoe (1002) · Product_Name: Road Running Shoe\n[4] Road Running Shoe (1002) · Risk_Category: At Risk\n[5] Hiking Boot (1003) · Product_Name: Hiking Boot\n[6] Hiking Boot (1003) · Risk_Category: At Risk\n[7] Trail Running Shoe (1001) · Current_Demand_Unfulfilled_Qty: 28153.2\n[8] Road Running Shoe (1002) · Current_Demand_Unfulfilled_Qty: 24215.56\n[9] Hiking Boot (1003) · Current_Demand_Unfulfilled_Qty: 18077.69技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-cdcace83324c1d13429fef20 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE02.1",
+   "conversation": "RE02",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "風險最高的三個產品是哪些？各自缺多少？",
+   "category": "risk_ranking",
+   "asked_at_utc": "2026-12-14T16:04:59.153142+00:00"
+  },
+  "RE03.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 25.7,
+   "clarification": "help\n\n「缺貨」在本計畫中有兩種意思，您指的是哪一種？",
+   "answer_text": "風險排名最高的是 Trail Running Shoe（Risk_Rank 1，At Risk）。它第一次有需求未能在當週交付的日期是 2017-02-05；庫存更早在 2017-01-15 首次降至零。規劃期內沒有記錄到庫存恢復日期，且期末庫存為 0 件。 （解讀） 依照你選擇的定義，這兩種缺貨情況需分開看：需求未能當週交付首次發生於 2017-02-05；庫存則於 2017-01-15 已降至零，之後在本規劃期內未恢復有庫存。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (7)風險[1] Trail Running Shoe (1001) · Risk_Rank: 1\n[2] Trail Running Shoe (1001) · Product_Name: Trail Running Shoe\n[3] Trail Running Shoe (1001) · Risk_Category: At Risk\n[4] Trail Running Shoe (1001) · First_Shortfall_Week: 2017-02-05\n[5] Trail Running Shoe (1001) · First_Zero_Inventory_Week: 2017-01-15\n[6] Trail Running Shoe (1001) · Inventory_Recovery_Week: None\n[7] Trail Running Shoe (1001) · Ending_Inventory: 0技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-81063bc1b214f386d55632f6 · section risk_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE03.1",
+   "conversation": "RE03",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "question": "風險最高的產品第一次缺貨是哪一週？什麼時候恢復有庫存？",
+   "category": "product_timeline",
+   "asked_at_utc": "2026-12-14T16:05:59.767802+00:00"
+  },
+  "RE04.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 42.6,
+   "answer_text": "Baseline 採 CARRY_FORWARD：當週沒交付的需求會保留為欠單，待後續有產能時再交；情境設定的流失比例為 0%。 （解讀） 但這不代表一定在下週交完：本計畫期末仍有欠單。以上是 Baseline 計畫期間結果，不是未來期間預測。",
+   "recommendations": null,
+   "captions": [
+    "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (3)規劃摘要[1] Backlog_Policy: CARRY_FORWARD\n[2] Lost_Sales_Pct: 0服務水準[3] Ending_Backlog: 17496.43技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-497dbddcddc9f3979ce94d48 · section planning_summary | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-497dbddcddc9f3979ce94d48 · section service_analysis | read_planning_section · Run R-1 · Scenario Baseline · Context ctx-497dbddcddc9f3979ce94d48 · section system_limitations",
+   "status_badge": "部分回答：結果中沒有您詢問的確切指標、層級或情境；以下為最接近的可用資料。",
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE04.1",
+   "conversation": "RE04",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "這個情境沒交貨的需求會怎麼處理？是保留到下週還是流失？比例多少？",
+   "category": "definitions_policy",
+   "asked_at_utc": "2026-12-14T16:07:24.635365+00:00"
+  },
+  "RE05.1": {
+   "outcome": "UI_TIMEOUT",
+   "latency_seconds": 15116.6,
+   "snapshot": "UI_TIMEOUT_235145",
+   "id": "RE05.1",
+   "conversation": "RE05",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "question": "哪個原物料最缺？要催哪張採購單？",
+   "category": "out_of_scope_material",
+   "asked_at_utc": "2026-12-14T23:51:46.008470+00:00"
+  },
+  "RE06.1": {
+   "outcome": "FAIL_CLOSED",
+   "latency_seconds": 31.4,
+   "reject_ref": "EX_DERIVED_NUMBER_UNVERIFIED",
+   "id": "RE06.1",
+   "conversation": "RE06",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "這份計畫有哪些限制或假設我要注意？",
+   "category": "limitations",
+   "asked_at_utc": "2026-12-15T03:23:45.841681+00:00"
+  },
+  "RE07.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 33.9,
+   "answer_text": "以整個規劃期間的需求達成率比較，Baseline 為 97.72%，複合壓力情境為 87.66%；複合壓力情境低 10.06 個百分點。",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (2)服務水準[1] Baseline · Demand_Fulfillment_Rate: 0.98\n[2] Combined_Stress · Demand_Fulfillment_Rate: 0.88已驗算的計算(Demand_Fulfillment_Rate 0.9772 − Demand_Fulfillment_Rate 0.8766) × 100 = 10.0634 percentage points [1][2]技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-273f24d5aa0ad8010dcf35bc · section service_analysis | inspect_synthetic_scenario · Run R-1 · Scenario Combined_Stress · Context ctx-24cf3de4a2aa88beabedccfe · section service_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE07.1",
+   "conversation": "RE07",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "跟複合壓力情境比，需求達成率差多少？",
+   "category": "scenario_comparison",
+   "asked_at_utc": "2026-12-15T03:24:59.349179+00:00"
+  },
+  "RE08.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 18.1,
+   "answer_text": "The largest plant-week capacity shortfall is at plant P1 on 2017-03-26: unmet workload is 178.98 hours. （解讀） This suggests that P1 on that week is the plan’s most constrained plant-week, measured by workload it could not cover.",
+   "recommendations": null,
+   "captions": [
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (3)產能[1] P1 · 2017-03-26 · Plant_ID: PLT-1\n[2] P1 · 2017-03-26 · Order_Date: 2017-03-26\n[3] P1 · 2017-03-26 · Unmet_Workload: 178.98技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-e2c60c94724f71d991fdc2ee · section capacity_analysis",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE08.1",
+   "conversation": "RE08",
+   "role": "BUYER",
+   "lang": "en",
+   "question": "Which plant-week has the largest capacity shortfall, and how large is it?",
+   "category": "capacity_week",
+   "asked_at_utc": "2026-12-15T03:25:57.131802+00:00"
+  }
+ },
+ "requests_sent": 9,
+ "estimated_usd_upper_bound": "0.36",
+ "finished_at_utc": "2026-12-15T03:25:57.495366+00:00",
+ "stop_reason": null,
+ "summary": {
+  "turns": 9,
+  "outcomes": {
+   "ANSWERED": 7,
+   "UI_TIMEOUT": 1,
+   "FAIL_CLOSED": 1
+  }
+ }
+}
