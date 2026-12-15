@@ -257,4 +257,8 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
     - Its `simulate_synthetic_what_if` stays the single-pool Stage 6 what-if, so on a line run its result is an approximation.
     - The countermeasure scenario is not offered in the Copilot scenario list.
   - **Tests:** `tests/test_copilot_brief_enterprise_runs.py`.
+- **Copilot wording (Owner decisions 2026-12-15, live check findings):** `stage6_local_validation.COPILOT_HISTORY_SENTENCE` tells the model two things:
+  - Write Unmet_Workload as 產能缺口 (capacity shortfall), and never translate field names word by word.
+  - For line or material questions, say that the Copilot cannot read those results yet and point to the Materials and This week pages. Never say that the plan has no such data.
+- **Refusal feedback:** the proposal is `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_PROPOSAL.md` (not built).
 - **Header layout (2026-12-14):** the top-bar columns are `[1.35, 5.3, 1.45, 1.3]`, so the six English page buttons fit in one row at 1440 px.

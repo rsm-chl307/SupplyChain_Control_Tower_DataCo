@@ -494,3 +494,13 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Tests:** `tests/test_copilot_brief_enterprise_runs.py` (5), plus the existing Copilot and brief modules.
 - **Live check:** a 9-question bank `COPILOT_ENTERPRISE_RUN_BANK_V1.json` was prepared. It runs on the deployed app after release.
 - **Released:** main `db384e7` to Demo `bc563d0`. Fresh-clone check: 126 files, 0 mismatches. Package smoke test: six pages, no exception. Copilot brief VALIDATED on the default plan. Owner Reboot pending.
+
+## 2026-12-15 — Copilot live check follow-up
+
+- **Live check:** re-ran RE05 and RE06 after a session loss. Final tally 8 CORRECT, 1 PARTIAL. Report: `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_ENTERPRISE_RUN_LIVE_CHECK.md`.
+- **Owner approved and built:**
+  - capacity shortfall wording (產能缺口);
+  - the "cannot read lines or materials yet" decline in the Copilot instructions.
+- **Tests:** 19 Copilot modules, 345 tests OK.
+- **Refusal feedback:** evaluated. The proposal (phase 1: actionable message, verified numbers on refusal, suggested follow-ups) awaits the Owner.
+

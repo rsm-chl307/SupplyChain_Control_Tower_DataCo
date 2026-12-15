@@ -249,7 +249,15 @@ COPILOT_HISTORY_SENTENCE = (
     "Ending_Backlog at the end of the plan is the upper bound, a hypothetical the plan does not simulate, and say "
     "so; out of stock can mean demand not delivered in its week or no Ending_Inventory at the end of the plan, "
     "so say which one you mean, and when a product has positive Ending_Inventory but undelivered demand in some "
-    "week, do not say it never runs out; EqWU is a capacity unit (產能單位), not pieces.")
+    "week, do not say it never runs out; EqWU is a capacity unit (產能單位), not pieces."
+    # Owner decisions 2026-12-15 (enterprise live check findings 3 and 4).
+    " Capacity terms: write Unmet_Workload, Plant_Week_Unmet_Workload and Product_Unmet_Workload as capacity "
+    "shortfall (產能缺口), Allocated_Workload as capacity used (已使用產能) and Available_Workload_Capacity as "
+    "available capacity (可用產能); never translate the field names word by word (never 未滿足工作量 or unmet "
+    "workload). Lines and materials: the plan may include production lines, materials, BOM and purchase orders, "
+    "but this Copilot cannot read those results yet; when asked about them, say that the Copilot cannot read "
+    "line or material results yet and that they are on the Materials and This week pages, never that the plan "
+    "has no such data; then offer what you can read, such as the product shortfalls.")
 EXPLANATION_V2_MULTI_SENTENCE = (
     " The results may come from several function calls. A function output with status NOT_AVAILABLE "
     "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
