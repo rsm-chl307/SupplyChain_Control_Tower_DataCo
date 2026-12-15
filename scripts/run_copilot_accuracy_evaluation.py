@@ -207,8 +207,14 @@ def ask(frame, question: str) -> dict:
             messages = frame.locator('[data-testid="stChatMessage"]')
             count = messages.count()
             if count >= messages_before + 2 and probe in messages.nth(count - 2).inner_text():
-                last = messages.nth(count - 1).inner_text()
-                outcome = next((name for marker, name in FAILURE_MARKERS if marker in last), "ANSWERED")
+                last_message = messages.nth(count - 1)
+                last = last_message.inner_text()
+                outcome = next((name for marker, name in FAILURE_MARKERS if marker in last), None)
+                if outcome is None:
+                    # Refusal feedback phase 1 (2026-12-15): a refusal is the error alert in the assistant turn
+                    # (its sentence depends on the cause class); verified answers never show an alert.
+                    outcome = ("FAIL_CLOSED" if last_message.locator('[data-testid="stAlert"]').count()
+                               else "ANSWERED")
                 break
             alerts = _transient_alerts(frame)
             running = frame.locator('[data-testid="stStatusWidget"]').count() > 0
@@ -234,8 +240,14 @@ def ask(frame, question: str) -> dict:
         except Exception:
             pass
     if outcome == "FAIL_CLOSED":  # Safe rule identifier shown by the app, e.g. ROLE_FORBIDDEN (newest one).
-        refs = re.findall(r"\(ref: ([A-Z][A-Z0-9_]{2,47})\)", frame.inner_text("body"))
+        refs = re.findall(r"(?:\(ref: |錯誤代碼（供支援用）：|Error code \(for support\): )([A-Z][A-Z0-9_]{2,47})",
+                          frame.inner_text("body"))
         record["reject_ref"] = refs[-1] if refs else None
+        try:  # What the user saw (2026-12-15): cause sentence, tips, checked numbers and suggested questions.
+            turns = frame.locator('[data-testid="stChatMessage"]')
+            record["refusal_text"] = turns.nth(turns.count() - 1).inner_text()[:2000] if turns.count() else None
+        except Exception:
+            record["refusal_text"] = None
     if outcome == "ANSWERED":
         # Round 2 (P17): the user bubble can render before the answer text; wait for the text.
         end = time.time() + 20

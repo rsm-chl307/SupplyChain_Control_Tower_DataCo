@@ -34,7 +34,8 @@ from src.ai_copilot.local_tool_contracts import LocalToolRejected
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway
 from src.ai_copilot.local_tool_orchestrator import (
     LocalToolAnswer, SAFETY_REASONS, namespace_execution, no_tool_rejection_reasons, real_data_claim,
-    rejection_diagnostics, salvage_structured_answer, validate_tool_explanation, _segment_failures,
+    rejection_diagnostics, salvage_structured_answer, validate_tool_explanation, verified_cited_facts,
+    _segment_failures,
 )
 from src.ai_copilot.stage6_local_validation import (
     MAX_OUTPUT_TOKENS as TOOL_MAX_OUTPUT_TOKENS, MAX_TOOL_CALLS, MAX_TOOL_ROUNDS, NOT_AVAILABLE_REASONS,
@@ -123,6 +124,11 @@ class CloudAIRejected(RuntimeError):
         # Rejected-draft diagnostics (Owner request 2026-12-11): kept in memory for the debug view only;
         # never logged, never part of the message.
         self.diagnostics: tuple[dict, ...] = ()
+        # Refusal feedback (Owner decision 2026-12-15, phase 1 A+B+C): whether an automatic retry was made, and
+        # for a non-safety answer refusal the plan numbers the draft cited, copied by code from the tool results.
+        self.retried = False
+        self.verified_facts: tuple[dict, ...] = ()
+        self.executions: tuple = ()
         super().__init__(code)
 
 
@@ -481,7 +487,11 @@ class CloudAIService:
             raise CloudAIRejected("MISSING_API_KEY") from None
         transport = transport if transport is not None else HTTPSResponsesTransport()
         loop = _ToolLoop(self, nonce, price, timestamp, daily_limit, key, transport, gateway, question)
-        return loop.run(selection_request, first_cost, role)
+        try:
+            return loop.run(selection_request, first_cost, role)
+        except CloudAIRejected as exc:
+            exc.retried = loop.retried  # The refusal message must not say "nothing was retried" when it was.
+            raise
 
 
 class _ToolLoop:
@@ -736,5 +746,12 @@ class _ToolLoop:
                                             for candidate in reversed(candidates))
             except Exception:  # noqa: BLE001
                 refused.diagnostics = ()
+            if not safety:
+                # Owner decision 2026-12-15 (B): the cited plan numbers, values copied from the tool results.
+                try:
+                    refused.verified_facts = verified_cited_facts(executions, tuple(candidates))
+                    refused.executions = executions if refused.verified_facts else ()
+                except Exception:  # noqa: BLE001
+                    refused.verified_facts, refused.executions = (), ()
             raise refused
         return answer

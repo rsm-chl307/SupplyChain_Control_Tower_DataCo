@@ -1,0 +1,12 @@
+{
+ "version": "COPILOT_REFUSAL_FEEDBACK_BANK_V1",
+ "created": "2026-12-15",
+ "design_rule": "Owner decision 2026-12-15: live check of refusal feedback phase 1 (A+B+C) with at most 5 questions. Four questions were refused in earlier live runs (RP09.1, RB03.1 and S32.1 with DERIVED_NUMBER_UNVERIFIED, S41.1 likewise); RF05 asks about a period after the planning horizon. The AI may answer some of them this time; when a question is refused, the check grades what the user sees: a cause sentence, a retry note only when true, tips, code-checked plan numbers (no AI prose) and up to three suggested questions. Answers are graded against Planning Engine outputs as before.",
+ "conversations": [
+  {"id": "RF01", "role": "PLANNER", "lang": "zh-TW", "category": "refused_before", "intent": "RP09.1 (AFTER_FIXES): what-if style question refused for a derived number", "turns": ["需求如果多20%撐得住嗎"]},
+  {"id": "RF02", "role": "BUYER", "lang": "en", "category": "refused_before", "intent": "RB03.1 (AFTER_FIXES): ranking refused for a derived number", "turns": ["top 10 lowest fill rate products"]},
+  {"id": "RF03", "role": "PLANNER", "lang": "en", "category": "refused_before", "intent": "S32.1 (OVERALL_V2): cross-scenario difference refused for a derived number", "turns": ["total ending inventory baseline vs demand surge, how much lower?"]},
+  {"id": "RF04", "role": "PLANNER", "lang": "zh-TW", "category": "refused_before", "intent": "S41.1 (OVERALL_V2): plant shutdown what-if refused for a derived number", "turns": ["如果 P3 整個停工（產能0），會怎樣？"]},
+  {"id": "RF05", "role": "PLANNER", "lang": "zh-TW", "category": "future_period", "intent": "Period after the planning horizon: expect the future-period message with the planning period", "turns": ["2017 年 9 月的需求滿足率會是多少？"]}
+ ]
+}

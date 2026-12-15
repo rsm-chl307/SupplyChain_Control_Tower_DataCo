@@ -2,7 +2,9 @@
 
 **Owner request:** "目前 copilot 對於某些問題會擋下來，但是使用者無法得知為什麼被擋下來，也沒辦法根據 ai 的回覆來調整發問方式，評估解決方案".
 
-Status: proposal only. Nothing is built.
+Status:
+- Phase 1 (A + B + C) was approved by the Owner on 2026-12-15 and is built. See §6.
+- D and E are not built.
 
 ## 1. What the user sees today
 
@@ -77,3 +79,18 @@ Phase 1 work:
 2. Is it acceptable to show code-verified numbers when the AI's own explanation was refused (option B)?
 3. Add the "Try again" button (D) now or later?
 4. Keep the second automatic retry (E) out for now?
+
+## 6. Owner decision and build (2026-12-15)
+
+**Decisions:**
+- Phase 1 (A + B + C) was approved; that includes B, showing code-verified numbers.
+- D (try again) and E (second retry) stay out for now.
+
+**Built:**
+- `cloud_ai_service`: `CloudAIRejected.retried`, `verified_facts` and `executions`.
+- `local_tool_orchestrator.verified_cited_facts`.
+- `copilot_view`: `refusal_kind`, `refusal_details`, `refusal_suggestions` and `_render_refusal`.
+- The in-app guide (zh-TW and en): "Reading an answer".
+- Tests: `tests/test_copilot_refusal_feedback.py`.
+
+**Live check:** to be run after the Cloud release. It uses at most 5 questions that are known to refuse, under the ≤ US$1 pre-authorization.

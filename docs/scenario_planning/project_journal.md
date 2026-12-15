@@ -504,3 +504,15 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Tests:** 19 Copilot modules, 345 tests OK.
 - **Refusal feedback:** evaluated. The proposal (phase 1: actionable message, verified numbers on refusal, suggested follow-ups) awaits the Owner.
 
+## 2026-12-15 — Copilot refusal feedback phase 1; demo platform evaluation
+
+- **Owner decision:** "做第一階段（A + B + C），另外開始評估如果不使用 STREAMLIT 作為展示平台，有沒有其他更專業的展示方式，要評估成本".
+- **Built (A+B+C):**
+  - A refusal now says why by cause class: the AI's own check, or a question-side cause such as the period, the data, the scenario or a filter.
+  - It says that a retry was made only when one was. The false "系統未自動重試" is gone.
+  - It gives concrete rewrites and moves the rule code to a small caption.
+  - For non-safety refusals it lists the plan numbers the AI read, with values copied by code from the tool results.
+  - It offers up to three narrower questions built by code; clicking one fills the box.
+- **Unchanged:** answer rules, retry policy, AI cost and the planning engine.
+- **Tests:** `tests/test_copilot_refusal_feedback.py` (12), plus the Copilot-related modules.
+- **Platform evaluation:** `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md`. Recommended a $0 static showcase site plus demo video, with the app kept as the live demo; optionally move the app to Cloud Run or HF Spaces. Awaits Owner decisions.

@@ -55,11 +55,13 @@ class SafeRefTests(unittest.TestCase):
         self.assertEqual(no_tool_rejection_reasons("I can only answer Planning questions."), ())
 
     def test_ui_message_appends_ref_only_for_rephrase_codes(self):
-        from dashboard.copilot_view import _ai_failure_message
-        message = _ai_failure_message(CloudAIRejected("TOOL_SELECTION_REJECTED", "ROLE_FORBIDDEN"))
-        self.assertTrue(message.endswith("(ref: ROLE_FORBIDDEN)"))
-        self.assertNotIn("ref:", _ai_failure_message(CloudAIRejected("ANSWER_REJECTED")))
-        self.assertNotIn("ref:", _ai_failure_message(CloudAIRejected("ACCESS_DENIED", "ROLE_FORBIDDEN")))
+        # Refusal feedback phase 1 (2026-12-15): the rule code is a separate caption, only for refusals.
+        from dashboard.copilot_view import _ai_failure_message, refusal_details
+        self.assertNotIn("ref:", _ai_failure_message(CloudAIRejected("TOOL_SELECTION_REJECTED", "ROLE_FORBIDDEN")))
+        self.assertEqual(refusal_details(CloudAIRejected("TOOL_SELECTION_REJECTED", "ROLE_FORBIDDEN"))["ref"],
+                         "ROLE_FORBIDDEN")
+        self.assertIsNone(refusal_details(CloudAIRejected("ANSWER_REJECTED"))["ref"])
+        self.assertIsNone(refusal_details(CloudAIRejected("ACCESS_DENIED", "ROLE_FORBIDDEN")))
 
 
 class CloudBuyerFixTests(CloudToolServiceTests):

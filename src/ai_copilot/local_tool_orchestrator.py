@@ -1425,6 +1425,44 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
     return out
 
 
+MAX_REFUSAL_FACTS = 12
+
+
+def verified_cited_facts(executions: tuple[LocalToolExecution, ...],
+                         evaluations: "tuple[StructuredEvaluation, ...]") -> tuple[dict, ...]:
+    """Plan numbers a refused draft cited, copied by code from the tool results (Owner decision 2026-12-15, B).
+
+    Only the citation (source_ref, field and, when given, tool and scenario) is taken from the draft; the value
+    always comes from the verified result, so a wrong value in the draft is never shown. The draft's prose is
+    not used. Facts are deduplicated, renumbered from 1 and capped at ``MAX_REFUSAL_FACTS``.
+    """
+    index = _source_facts(executions)
+    out: list[dict] = []
+    seen: set[tuple] = set()
+    for evaluation in evaluations:
+        proposed = evaluation.proposed
+        if not isinstance(proposed, dict) or not isinstance(proposed.get("facts"), list):
+            continue
+        for fact in proposed["facts"]:
+            if type(fact) is not dict or not isinstance(fact.get("source_ref"), str) \
+                    or not isinstance(fact.get("field"), str):
+                continue
+            found = index.get((fact["source_ref"], fact["field"]), [])
+            match = next((item for item in found
+                          if item["tool_name"] == fact.get("tool_name", item["tool_name"])
+                          and item["scenario_id"] == fact.get("scenario_id", item["scenario_id"])), None)
+            if match is None:
+                continue
+            identity = (match["tool_name"], match["scenario_id"], match["source_ref"], match["field"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            out.append({"id": len(out) + 1, **match})
+            if len(out) >= MAX_REFUSAL_FACTS:
+                return tuple(out)
+    return tuple(out)
+
+
 def salvage_structured_answer(executions: tuple[LocalToolExecution, ...], evaluation: StructuredEvaluation, *,
                               question: str | None, depth: str,
                               reply_language: str | None = None) -> LocalToolAnswer | None:

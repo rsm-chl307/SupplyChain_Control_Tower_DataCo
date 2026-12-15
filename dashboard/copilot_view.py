@@ -25,6 +25,7 @@ from src.ai_copilot.cloud_question import CloudOpenAIProvider
 from src.ai_copilot.credential_provider import credential_provider
 from src.ai_copilot.local_tool_contracts import LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS
 from src.ai_copilot.local_tool_orchestrator import run_offline_product_question
+from src.ai_copilot.metric_catalog import METRICS
 
 
 LABELS = {
@@ -204,8 +205,21 @@ LABELS = {
         '這個回答沒有使用計畫資料。'),
     'ai_tool_labels': ('AI explanation of demo planning results; not a business decision.',
         'AI 對示範規劃結果的說明；並非業務決策。'),
-    'ai_rephrase': ('Could not give an answer with checked sources. Please rephrase the question; nothing was retried.',
-        '無法產生來源已核對的回答。請換個問法；系統未自動重試。'),
+    # Refusal feedback phase 1 (Owner decision 2026-12-15): no false "nothing was retried"; the code is a caption.
+    'ai_rephrase': ('Could not give an answer with checked sources.',
+        '無法產生來源已核對的回答。'),
+    'ai_check_failed': ("The AI's explanation contained a number or calculation that could not be checked against "
+                        "the plan, so the explanation is not shown, to avoid showing a wrong number.",
+        'AI 的說明中有數字或計算無法與計畫結果核對，為避免顯示錯誤數字，未顯示說明。'),
+    'ai_retried': ('One automatic retry was already made.', '系統已自動重試一次。'),
+    'ai_try_tips': ('You can try', '可以試試'),
+    'ai_refusal_facts': ('Plan numbers the AI read (copied and checked by code; the AI explanation is not shown)',
+        'AI 讀到的計畫數字（由程式抄錄並核對；AI 的說明未顯示）'),
+    'ai_refusal_suggest': ('Ask instead (click to put the question in the box, then press Ask):',
+        '可以改問（點選後放入提問框，再按「詢問」）：'),
+    'ai_error_code': ('Error code (for support): {ref}', '錯誤代碼（供支援用）：{ref}'),
+    'ai_period': ('Planning period of this plan: {start} to {end}.', '本計畫的規劃期間：{start}～{end}。'),
+    'ai_active_scenario': ('Active scenario: {scenario}.', '目前使用中的情境：{scenario}。'),
     'ai_monthly_budget': ('The monthly AI budget has been reached; AI is unavailable until next month. Planning remains available.',
         '本月 AI 額度已用完；下個月前無法使用 AI。規劃功能仍可使用。'),
 }
@@ -285,6 +299,11 @@ _REASON_GROUPS = {
     "role": ({"ROLE_FORBIDDEN"},
              ("That data or tool is not available for this question.",
               "這個問題無法使用該資料或工具。")),
+    # Refusal feedback phase 1 (2026-12-15): a filter that matched nothing (question-side).
+    "no_records": ({"NO_MATCHING_RECORDS", "SOURCE_EMPTY_OR_OVERSIZED", "SCENARIO_SOURCE_UNAVAILABLE",
+                    "SORT_FIELD_UNAVAILABLE"},
+                   ("No plan records matched the product, plant, week or scenario in the question.",
+                    "計畫中找不到符合問題中產品、工廠、週或情境的資料。")),
     # P3 (2026-12-10): the Copilot what-if range and filters, from the contract bounds (was the Stage 6 P1 range).
     "range": ({"ARGUMENTS_SCHEMA_INVALID", "ARGUMENTS_INVALID", "SCENARIO_ARGUMENTS_INVALID"},
               ("The request is outside the approved range: a what-if needs a plant of this plan, demand "
@@ -295,14 +314,138 @@ _REASON_GROUPS = {
 }
 
 
-def _reason_explanation(ref: str | None) -> str | None:
+def _reason_code(ref: str) -> str:
+    return ref.split('_', 1)[1] if ref.split('_', 1)[0] in {'SEL', 'NT', 'TL', 'EX'} else ref
+
+
+def _reason_group(ref: str | None) -> str | None:
     if not ref:
         return None
-    reason = ref.split('_', 1)[1] if ref.split('_', 1)[0] in {'SEL', 'NT', 'TL', 'EX'} else ref
-    for codes, texts in _REASON_GROUPS.values():
-        if reason in codes:
-            return texts[1 if current_locale() == 'zh-TW' else 0]
-    return None
+    reason = _reason_code(ref)
+    return next((key for key, (codes, _) in _REASON_GROUPS.items() if reason in codes), None)
+
+
+def _reason_explanation(ref: str | None) -> str | None:
+    group = _reason_group(ref)
+    return _REASON_GROUPS[group][1][1 if current_locale() == 'zh-TW' else 0] if group else None
+
+
+# Refusal feedback phase 1 (Owner decision 2026-12-15, option A): what the user can change, per cause class.
+# "ai_check" is the AI's own number check (the question is usually fine); the others are question-side or safety.
+_REFUSAL_TIPS = {
+    'ai_check': (("Ask for one number at a time.", "Name the product, plant or week.",
+                  "To compare or add numbers, first ask for each number separately."),
+                 ("一次只問一個數字。", "指定產品、工廠或週。", "需要比較或加總時，先分別問每個數字。")),
+    'future': (("Ask about a week inside the planning period.",),
+               ("改問規劃期間內的週。",)),
+    'unavailable': (("The Copilot can read demand, capacity, backlog, inventory and service by product, plant "
+                     "and week.",
+                     "Production line and material results cannot be read by the Copilot yet; see the "
+                     "Materials and This week pages."),
+                    ("Copilot 可以讀取各產品、工廠、週的需求、產能、欠單、庫存與服務水準。",
+                     "產線與物料結果 Copilot 目前讀不到，請看「物料」與「本週待辦」頁。")),
+    'scenario': (("Name the scenario in the question, for example Baseline or Demand_Surge.",
+                  "Or ask about the active scenario."),
+                 ("在問題中寫出情境名稱，例如 Baseline 或 Demand_Surge。", "或改問目前使用中的情境。")),
+    'metric': (("Use a metric name shown on the pages, for example demand fulfillment rate, ending backlog or "
+                "capacity shortfall.",),
+               ("使用頁面上的指標名稱，例如需求滿足率、期末欠單或產能缺口。",)),
+    'level': (("Say which level you want: the whole plan, one plant, one product or one week.",),
+              ("說明要的層級：整個計畫、某個工廠、某個產品或某一週。",)),
+    'real_data': (("This is a synthetic demo plan; ask about the plan results, not about real market data.",),
+                  ("這是合成的示範計畫；請問計畫結果，不要詢問真實市場資料。",)),
+    'role': (("Switch the viewpoint (Planner or Buyer) above, or ask about data this viewpoint can read.",),
+             ("切換上方的觀點（規劃員或採購），或改問此觀點可讀取的資料。",)),
+    'no_records': (("Check the product, plant or week name.", "Remove one filter and ask again."),
+                   ("檢查產品、工廠或週的名稱是否正確。", "拿掉一個篩選條件再問。")),
+    'range': ((), ()),
+    'generic': (("Ask for one number at a time.", "Name the product, plant or week."),
+                ("一次只問一個數字。", "指定產品、工廠或週。")),
+}
+_REPHRASE_CODES = frozenset({'TOOL_SELECTION_REJECTED', 'TOOL_REJECTED', 'ANSWER_REJECTED'})
+
+
+def refusal_kind(code: str, ref: str | None) -> str | None:
+    """Cause class of a refused question, or None when the failure is not a refusal (budget, access, ...)."""
+    if code not in _REPHRASE_CODES:
+        return None
+    group = _reason_group(ref)
+    if group in ('number', 'contradiction'):
+        return 'ai_check'
+    if group is not None:
+        return group
+    # An unknown rule in the AI's own output (format, citation) is the AI's check, not the question.
+    return 'ai_check' if ref and ref.split('_', 1)[0] in {'EX', 'NT', 'SEL'} else 'generic'
+
+
+def _planning_period(review) -> tuple[str, str] | None:
+    try:
+        horizon = json.loads(review.canonical_json)['data_scope']['Planning_Horizon']
+        return (str(horizon[0]), str(horizon[1])) if len(horizon) == 2 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def refusal_suggestions(executions, facts, labels: dict, *, zh: bool, role: str, question: str,
+                        limit: int = 3) -> list[str]:
+    """Option C: up to ``limit`` narrower questions built by code (no AI call). First one question per cited
+    plan number (its product, plant or week and its metric name), then the role's standard questions."""
+    records = {}
+    for execution in executions:
+        for record in execution.result.get('records', ()):
+            records[(execution.tool_name, record['source_ref'])] = record['values']
+    out: list[str] = []
+    for fact in facts:
+        metric = METRICS.get(fact.get('field'))
+        if metric is None:
+            continue
+        values = records.get((fact.get('tool_name'), fact.get('source_ref')), {})
+        entity = ' '.join(_resolve_aliases(str(values[key]), labels) for key in ('Product_Name', 'Product Card Id',
+                                                                                  'Plant_ID', 'Order_Date')
+                          if values.get(key) not in (None, '')
+                          and not (key == 'Product Card Id' and values.get('Product_Name')))
+        name = metric.zh if zh else metric.en
+        if zh:
+            text = f"{entity} 的{name}是多少？" if entity else f"{name}是多少？"
+        else:
+            text = f"What is the {name} for {entity}?" if entity else f"What is the {name}?"
+        if text not in out and text.strip() != question.strip():
+            out.append(text)
+        if len(out) >= 2:
+            break
+    for text in _SUGGESTIONS.get(role, ((), ()))[1 if zh else 0]:
+        if len(out) >= limit:
+            break
+        if text not in out and text.strip() != question.strip():
+            out.append(text)
+    return out[:limit]
+
+
+def refusal_details(exc, *, review=None, role: str = 'PLANNER', question: str = '',
+                    labels: dict | None = None, scenario: str | None = None) -> dict | None:
+    """Options A+B+C for one refused question, as plain data kept in the chat log (no Streamlit calls).
+
+    ``fact_groups`` holds only plan numbers copied by code from the tool results (``exc.verified_facts``); the
+    refused AI text is never included.
+    """
+    kind = refusal_kind(exc.code, getattr(exc, 'ref', None))
+    if kind is None:
+        return None
+    zh = current_locale() == 'zh-TW'
+    labels = labels or {}
+    context = []
+    if kind == 'future' and review is not None:
+        period = _planning_period(review)
+        if period:
+            context.append(label('ai_period').format(start=period[0], end=period[1]))
+    if kind == 'scenario' and scenario:
+        context.append(label('ai_active_scenario').format(scenario=scenario))
+    facts = tuple(getattr(exc, 'verified_facts', ()) or ())
+    executions = tuple(getattr(exc, 'executions', ()) or ())
+    groups = source_groups(SimpleNamespace(executions=executions, facts=facts), labels) if facts else []
+    return {'kind': kind, 'tips': list(_REFUSAL_TIPS[kind][1 if zh else 0]), 'context': context,
+            'ref': getattr(exc, 'ref', None), 'fact_groups': groups,
+            'suggestions': refusal_suggestions(executions, facts, labels, zh=zh, role=role, question=question)}
 
 
 def _debug_view() -> bool:
@@ -341,15 +484,45 @@ def _render_rejection_diagnostics(exc: CloudAIRejected) -> None:
 
 
 def _ai_failure_message(exc: CloudAIRejected) -> str:
-    """User-facing failure text plus the safe rule identifier (never content)."""
-    message = _ai_failure_label(exc.code)
-    ref = getattr(exc, 'ref', None)
-    if ref and exc.code in {'TOOL_SELECTION_REJECTED', 'TOOL_REJECTED', 'ANSWER_REJECTED'}:
-        explanation = _reason_explanation(ref)
-        if explanation:
-            message = explanation + ' ' + message
-        message += ' (ref: ' + ref + ')'
+    """User-facing failure text (never content). Refusal feedback phase 1 (Owner decision 2026-12-15): the cause
+    sentence by class, and the retry only when one was made; the rule code is shown separately as a caption."""
+    kind = refusal_kind(exc.code, getattr(exc, 'ref', None))
+    if kind is None:
+        return _ai_failure_label(exc.code)
+    if kind == 'ai_check':
+        message = label('ai_check_failed')
+    else:
+        message = _reason_explanation(getattr(exc, 'ref', None)) or label('ai_rephrase')
+    if getattr(exc, 'retried', False):
+        message += ' ' + label('ai_retried')
     return message
+
+
+def _set_question(text: str) -> None:
+    st.session_state['copilot_question'] = text
+
+
+def _render_refusal(details: dict | None, *, key: str, latest: bool) -> None:
+    """Options A+B+C under a refused question: what to change, the checked plan numbers, narrower questions."""
+    if not details:
+        return
+    for line in details.get('context') or ():
+        st.caption(line)
+    if details.get('tips'):
+        st.markdown('**' + _md(label('ai_try_tips')) + '**\n' + '\n'.join('- ' + _md(tip) for tip in details['tips']))
+    if details.get('fact_groups'):
+        st.caption(label('ai_refusal_facts'))
+        for section, lines in details['fact_groups']:
+            name = 'sec_' + section
+            st.markdown('**' + _md(label(name) if name in LABELS else section or label('ai_tool_facts')) + '**')
+            st.text('\n'.join(lines))
+    if latest and details.get('suggestions'):
+        st.caption(label('ai_refusal_suggest'))
+        for number, text in enumerate(details['suggestions']):
+            st.button(text, key=f'{key}_suggest_{number}', on_click=_set_question, args=(text,),
+                      icon=':material/subdirectory_arrow_right:')
+    if details.get('ref'):
+        st.caption(label('ai_error_code').format(ref=details['ref']))
 
 
 def _ai_failure_label(code: str) -> str:
@@ -519,7 +692,7 @@ def render_chat_log(context, review, role: str) -> None:
     if button.button(label('ai_chat_new'), key='copilot_chat_new', icon=':material/refresh:'):
         _new_conversation(context, role)
         st.rerun()
-    for entry in log:
+    for number, entry in enumerate(log):
         with st.chat_message('user'):
             st.markdown(_md(entry['question']))
         with st.chat_message('assistant'):
@@ -527,6 +700,7 @@ def render_chat_log(context, review, role: str) -> None:
                 _render_tool_answer(entry['answer'], review)
             else:
                 st.error(entry['error'])
+                _render_refusal(entry.get('refusal'), key=f'copilot_refusal_{number}', latest=number == len(log) - 1)
                 _render_rejection_diagnostics(SimpleNamespace(diagnostics=entry.get('diagnostics', ())))
 
 
@@ -605,8 +779,13 @@ def _real_tool_section(harness, context, review, role: str, question: str) -> No
             if exc.code in _NOT_SENT_CODES:
                 st.error(_ai_failure_message(exc))  # Nothing reached the AI: not a chat turn.
                 return
+            try:
+                details = refusal_details(exc, review=review, role=role, question=question.strip(),
+                                          labels=_alias_labels(review), scenario=context.scenario)
+            except Exception:  # noqa: BLE001  The plain message is still shown.
+                details = None
             _append_chat(context, role, {'question': question.strip()[:500], 'error': _ai_failure_message(exc),
-                                         'diagnostics': getattr(exc, 'diagnostics', ())})
+                                         'refusal': details, 'diagnostics': getattr(exc, 'diagnostics', ())})
         st.rerun()  # The chat log above the question box shows the new turn.
 
 

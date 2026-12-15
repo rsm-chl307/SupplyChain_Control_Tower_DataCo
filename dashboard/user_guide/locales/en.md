@@ -250,7 +250,8 @@ Pick a **suggested question** or type your own, then ask. When the button reads 
 - **Numbers**: numbers in the answer are checked against the planning results; markers such as `[1]` point to entries in the **Sources** list.
 - **(Interpretation)**: marks the AI's reading or advice, which is not number-checked. Use your own judgment.
 - **Suggested steps**: for reference only; they are not verified results.
-- **Partial or withheld answers**: the exact measure or scenario you asked for was not found. Rephrase the question; nothing is retried automatically.
+- **Partial answers**: part of the answer could not be checked and was removed; the rest is checked.
+- **Withheld answers**: the message says why. When the AI's own number or calculation could not be checked (one automatic retry is already made), the plan numbers the AI read are listed instead, copied and checked by code. When the cause is the question (for example a period outside the plan, or data the Copilot cannot read), the message says what you can ask instead. **You can try** lists ways to rephrase; the **Ask instead** buttons put a narrower question in the box, then press Ask. The small error code is only for reporting a problem.
 
 ### Limits
 

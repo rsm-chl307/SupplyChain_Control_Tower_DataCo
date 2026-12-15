@@ -107,7 +107,9 @@ class Stage7CopilotRealUITests(unittest.TestCase):
         self.app.button(key="copilot_ask_live").click().run()
         self.assertFalse(self.app.exception)
         self.assertNotIn("copilot_ai_tool_answer", self.app.session_state)
-        self.assertIn("Please rephrase", self._texts())
+        # Refusal feedback phase 1 (2026-12-15): cause sentence, retry note, tips and the code as a caption.
+        self.assertIn("could not be checked against the plan", self._texts())
+        self.assertIn("You can try", self._texts())
 
     def test_provider_spend_limit_message(self):
         self.transport = FakeTransport(status=429, error_code="project_spend_limit_exceeded")
@@ -179,8 +181,9 @@ class CopilotChatRoomTests(Stage7CopilotRealUITests):
         self.app.button(key="copilot_ask_live").click().run()
         log = self._log()
         self.assertEqual(len(log), 1)
-        self.assertIn("Please rephrase", log[0]["error"])
-        self.assertIn("Please rephrase", self._texts())
+        self.assertIn("could not be checked against the plan", log[0]["error"])
+        self.assertEqual(log[0]["refusal"]["kind"], "ai_check")
+        self.assertIn("Error code (for support):", self._texts())
 
     def test_refusal_before_any_request_is_not_a_chat_turn(self):
         self.transport = FakeTransport(status=429, error_code="project_spend_limit_exceeded")

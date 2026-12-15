@@ -260,5 +260,12 @@ Scope: `docs/planner_buyer_usability/SCOPE.md` (grill Q1–Q30, Owner-approved).
 - **Copilot wording (Owner decisions 2026-12-15, live check findings):** `stage6_local_validation.COPILOT_HISTORY_SENTENCE` tells the model two things:
   - Write Unmet_Workload as 產能缺口 (capacity shortfall), and never translate field names word by word.
   - For line or material questions, say that the Copilot cannot read those results yet and point to the Materials and This week pages. Never say that the plan has no such data.
-- **Refusal feedback:** the proposal is `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_PROPOSAL.md` (not built).
+- **Refusal feedback phase 1 (Owner decision 2026-12-15, options A+B+C of `docs/ai_copilot/real_ai_roadmap/stage_8/COPILOT_REFUSAL_FEEDBACK_PROPOSAL.md`):**
+  - `CloudAIRejected` carries `retried` (set by `ask_with_tools` from the tool loop), and for a non-safety answer refusal `verified_facts` + `executions`.
+  - `local_tool_orchestrator.verified_cited_facts` takes only the citation from the refused drafts; every value is copied from the tool result (max 12). Safety refusals carry no numbers.
+  - `copilot_view.refusal_kind` maps the rule code to a cause class (`ai_check` for the number/contradiction groups and unknown EX_/NT_/SEL_ rules; question-side `future`, `unavailable`, `scenario`, `range`, `role`, `no_records`; safety `real_data`, `metric`, `level`; else `generic`).
+  - `refusal_details` builds the stored chat entry: tips per class (`_REFUSAL_TIPS`), context (planning period from `data_scope.Planning_Horizon`, active scenario), fact groups (`source_groups`) and up to 3 code-built questions (`refusal_suggestions`: one per cited metric, then the role suggestions). Clicking one only fills the question box; no AI call.
+  - `_ai_failure_message` no longer says "nothing was retried" and no longer appends `(ref: …)`; the code is a caption "錯誤代碼（供支援用）".
+  - Not built: D (try-again button), E (second automatic retry).
+  - Tests: `tests/test_copilot_refusal_feedback.py` (12).
 - **Header layout (2026-12-14):** the top-bar columns are `[1.35, 5.3, 1.45, 1.3]`, so the six English page buttons fit in one row at 1440 px.

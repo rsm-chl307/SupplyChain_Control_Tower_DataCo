@@ -49,17 +49,20 @@ class FriendlyMessageTests(unittest.TestCase):
             with self.subTest(ref=ref):
                 code = "TOOL_SELECTION_REJECTED" if ref.startswith("SEL_") else "ANSWER_REJECTED"
                 en = self.message(code, ref)
-                self.assertIn(english, en)
-                self.assertIn("Please rephrase", en)
-                self.assertTrue(en.endswith(f"(ref: {ref})"))
+                # Refusal feedback phase 1 (2026-12-15): the number group gets the "AI check" sentence; the rule
+                # code moved to a caption and the false "nothing was retried" is gone.
+                self.assertIn("could not be checked" if "NUMBER" in ref else english, en)
+                self.assertNotIn("ref:", en)
+                self.assertNotIn("nothing was retried", en)
                 zh = self.message(code, ref, "zh-TW")
-                self.assertIn(chinese, zh)
-                self.assertTrue(zh.endswith(f"(ref: {ref})"))
+                self.assertIn("無法與計畫結果核對" if "NUMBER" in ref else chinese, zh)
+                self.assertNotIn("系統未自動重試", zh)
 
-    def test_unknown_rule_keeps_the_generic_message(self):
+    def test_unknown_rule_is_the_ai_check(self):
         message = self.message("ANSWER_REJECTED", "EX_FACT_VALUE_MISMATCH")
-        # Generic text reworded in plain language in 875150a (UI/UX plan 10.x); still no rule-specific prefix.
-        self.assertTrue(message.startswith("Could not give an answer with checked sources"))
+        self.assertTrue(message.startswith("The AI's explanation contained a number or calculation"))
+        generic = self.message("TOOL_REJECTED", "TL_RESULT_INVALID")
+        self.assertTrue(generic.startswith("Could not give an answer with checked sources"))
         self.assertNotIn("ref:", self.message("ACCESS_DENIED", "EX_PERIOD_MISMATCH"))
 
 
