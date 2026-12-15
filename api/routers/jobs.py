@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from api.deps import require_session
+from api.deps import get_session
 from api.sessions import Session
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
 @router.get("/{job_id}")
-def job_status(job_id: str, request: Request, session: Session = Depends(require_session)) -> dict:
+def job_status(job_id: str, request: Request, session: Session = Depends(get_session)) -> dict:
     """Return the status (and result when done) of the caller's own job."""
     job = request.app.state.jobs.get(job_id, session.id)
     if job is None:

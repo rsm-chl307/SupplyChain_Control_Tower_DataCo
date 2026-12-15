@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.deps import CSRF_HEADER
 from api.jobs import JobRunner
-from api.routers import jobs, system
+from api.routers import jobs, plan, system
 from api.sessions import SessionStore
 from api.settings import API_VERSION, Settings
 
@@ -54,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(system.router)
     app.include_router(jobs.router)
+    app.include_router(plan.router)
     return app
 
 

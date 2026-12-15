@@ -1,15 +1,20 @@
-import { CssBaseline, ThemeProvider } from '@mui/material'
+import { CssBaseline, LinearProgress, ThemeProvider } from '@mui/material'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ensureSession } from './api/client'
 import AppShell from './components/AppShell'
+import PlanGate from './components/PlanGate'
 import NotFound from './pages/NotFound'
 import PageView from './pages/PageView'
 import { PAGES } from './pages/pages'
 import { buildTheme } from './theme'
 
 const MODE_KEY = 'ct.mode'
+const BUILT = new Set(['overview', 'scenarios'])
+// One chunk per page keeps the first load small (charts and data grid load with the page that uses them).
+const OverviewPage = lazy(() => import('./pages/OverviewPage'))
+const ScenariosPage = lazy(() => import('./pages/ScenariosPage'))
 type Mode = 'light' | 'dark'
 
 function initialMode(): Mode {
@@ -20,11 +25,15 @@ function initialMode(): Mode {
 
 export function AppRoutes() {
   return (
+    <Suspense fallback={<LinearProgress aria-label="loading" />}>
     <Routes>
       <Route path="/" element={<Navigate to="/overview" replace />} />
-      {PAGES.map((page) => <Route key={page.id} path={`/${page.id}`} element={<PageView page={page} />} />)}
+      <Route path="/overview" element={<PlanGate>{(plan) => <OverviewPage plan={plan} />}</PlanGate>} />
+      <Route path="/scenarios" element={<PlanGate>{(plan) => <ScenariosPage plan={plan} />}</PlanGate>} />
+      {PAGES.filter((p) => !BUILT.has(p.id)).map((page) => <Route key={page.id} path={`/${page.id}`} element={<PageView page={page} />} />)}
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   )
 }
 

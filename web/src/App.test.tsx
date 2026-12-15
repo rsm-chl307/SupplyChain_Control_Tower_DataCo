@@ -31,10 +31,10 @@ describe('app shell', () => {
   })
 
   it('switches language and remembers it', async () => {
-    renderAt('/scenarios')
+    renderAt('/thisweek')
     await userEvent.click(screen.getByRole('combobox', { name: '語言' }))
     await userEvent.click(await screen.findByRole('option', { name: 'English' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Scenarios' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'This week' })).toBeInTheDocument()
     expect(localStorage.getItem('ct.locale')).toBe('en')
     expect(document.documentElement.lang).toBe('en')
   })
@@ -51,7 +51,7 @@ describe('app shell', () => {
 
   it('reports an unreachable API instead of failing', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
-    renderAt('/overview')
+    renderAt('/materials')
     expect(await screen.findByText('無法連線到伺服器', {}, { timeout: 4000 })).toBeInTheDocument()
   })
 })

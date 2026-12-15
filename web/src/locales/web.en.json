@@ -10,5 +10,6 @@
   "web.error.reload": "Reload",
   "web.notfound.title": "Page not found",
   "web.notfound.back": "Back to overview",
-  "web.loading": "Loading…"
+  "web.loading": "Loading…",
+  "web.plan.failed": "The plan could not be run or loaded. Please try again later."
 }
