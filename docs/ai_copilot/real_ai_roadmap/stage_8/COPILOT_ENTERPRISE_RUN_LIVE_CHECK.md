@@ -4,7 +4,8 @@
 - **App:** the deployed Demo `bc563d0` (source main `db384e7`). The default plan is the extended demo, a line/material run with `Lost_Sales_Pct` 0.
 - **Bank:** `evaluation/COPILOT_ENTERPRISE_RUN_BANK_V1.json`, 9 turns in 8 conversations.
 - **Evidence:** `evidence/COPILOT_ENTERPRISE_RUN_EVAL.json`.
-- **Spend:** 9 requests. The upper bound is US$0.36 (9 × the US$0.04 ceiling); actual spend is lower.
+- **Spend:** 9 requests, then 2 re-run requests (11 in total). The upper bound is US$0.44 (11 × the US$0.04 ceiling); actual spend is lower.
+- **Re-run evidence:** `evidence/COPILOT_ENTERPRISE_RUN_EVAL_RERUN.json` (RE05 and RE06 with `--debug-drafts`, 2026-12-15).
 
 Scoring is against Planning Engine output for the same configuration (`examples/planning/synthetic_enterprise`, Baseline), never against AI output.
 
@@ -48,10 +49,29 @@ No answer contained a wrong number.
 - The number check rejected the draft with EX_DERIVED_NUMBER_UNVERIFIED, so no answer was shown. This is safe, but the user gets nothing.
 - The cause was not visible without the debug view.
 
+## Re-run of RE05 and RE06 (2026-12-15)
+
+**RE05.1 — CORRECT (honest decline).**
+- The answer says no material or PO data is available, so it cannot name a material or a PO. It suggests asking about product shortfalls instead. No number was invented.
+- Wording issue: it says "此計畫不包含原物料或採購單資料". The plan does contain them; the Copilot only cannot read them.
+
+**RE06.1 — CORRECT, shortened.**
+- The answer lists these limitations:
+  - priority ranking, with backlog served first;
+  - Order_Date as the week receipts are usable;
+  - weekly buckets with changeover not sequenced within the week;
+  - planned POs assumed on time, with needs inside the supplier lead time reported as past-due releases. This is one of the two new reviewed limitations.
+- The code removed one segment it could not verify, and the app showed the "part removed" note.
+- In the first run the whole answer failed closed. The failure depends on what the model writes, not on the brief.
+
+**RE04.1 badge:** "partial answer" is the answer status the model chose. It is not a code rule, so no code change.
+
+**Final tally (9 turns):** 8 CORRECT and 1 PARTIAL (RE01.1). There were no wrong numbers and no unanswered turns.
+
 ## Findings
 
 1. **Fixed:** the brief contract extension works on the deployed plan. Lost_Sales_Pct and the derived policy are used in answers (RE04.1).
 2. **"This week" meaning (RE01.1):** the Copilot does not know that the app's "This week" is planning week 1. A fix would need a Copilot instruction or a brief field. That is new Copilot logic, so it needs an Owner decision.
-3. **Limitations question fails closed (RE06.1):** a re-run with `--debug-drafts` would show the rejected draft.
-4. **RE05.1 needs a re-run:** the turn was lost to a session loss.
+3. **Limitations question (RE06.1):** it answered on the re-run, with one unverifiable segment removed. No code change.
+4. **RE05.1:** it was re-run and declined honestly. Its wording could say "the Copilot cannot read" instead of "the plan has no". That is a Copilot instruction change, so it needs an Owner decision.
 5. **Wording:** RE01.2 still says 未滿足工作量 instead of the WP-10 display term 產能缺口. This is minor and comes from the field name.

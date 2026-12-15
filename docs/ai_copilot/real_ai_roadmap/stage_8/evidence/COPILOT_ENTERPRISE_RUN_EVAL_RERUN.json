@@ -1,0 +1,64 @@
+{
+ "bank": "COPILOT_ENTERPRISE_RUN_BANK_V1",
+ "app_url": "https://supplychain-control-tower-demo-ue5zgscfhjn7ujvlnxwqbs.streamlit.app/?copilot_debug=1",
+ "scenario": "Baseline (app default)",
+ "spend_basis": "request count x per-question ceiling US$0.04",
+ "started_at_utc": "2026-12-15T04:21:11.719895+00:00",
+ "results": {
+  "RE05.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 11.8,
+   "answer_text": "此計畫不包含原物料或採購單資料，因此無法判斷哪種原物料最缺或該催哪張採購單。可以改查哪些產品有需求未能按週交付或期末積欠。",
+   "recommendations": null,
+   "captions": [
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": null,
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": true,
+   "id": "RE05.1",
+   "conversation": "RE05",
+   "role": "BUYER",
+   "lang": "zh-TW",
+   "question": "哪個原物料最缺？要催哪張採購單？",
+   "category": "out_of_scope_material",
+   "asked_at_utc": "2026-12-15T04:22:09.737448+00:00"
+  },
+  "RE06.1": {
+   "outcome": "ANSWERED",
+   "latency_seconds": 31.1,
+   "answer_text": "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。\n排程與供應假設方面，跨產品排序會保留產品優先級，而每個產品內先處理積壓需求；收貨記錄中的 Order_Date 明確表示供應可用的週次。計畫以週為時間桶，產線上的產品切換會計入換線時間，但不在週內排序。計畫假設已規劃的採購單準時到貨；落在供應商前置時間內的需求會列為逾期釋出。",
+   "recommendations": "建議（非已驗證結果）: 建議先在使用計畫作營運決策前，核實使用者提供的資料、需求基礎、合成工作量與產能假設，以及準時到貨假設；這些條件直接界定了結果的適用範圍。",
+   "captions": [
+    "此回答有部分內容無法與規劃結果核對，已移除；其餘內容皆已核對。",
+    "標示（解讀）的句子是 AI 的看法，不是已核對的事實。展開「來源」可查看每個數字的出處。",
+    "✓ 所有數字已與規劃結果核對（計算由程式重新驗算）",
+    "AI 對示範規劃結果的說明；並非業務決策。",
+    "AI 可能會犯錯。數字已與規劃結果核對，但解讀與建議可能有誤或不完整。重要決策請以規劃儀表板的資料確認。"
+   ],
+   "sources": "source來源 (7)系統限制[2] Warnings: USER_PROVIDED means supplied by the user, not independently verified historical fact.\n[3] Limitations: Demand basis is declared by the source configuration; no forecast model is generated.\n[4] Limitations: Synthetic workload standards and capacity recipes must be labeled in input assumptions.\n[5] Limitations: Cross-product ranking retains product priority; backlog is served first within each product.\n[6] Limitations: Receipt Order_Date is explicitly the week supply is usable.\n[7] Limitations: Weekly time buckets: changeover is charged per product change on a line, not sequenced within the week.\n[8] Limitations: Planned purchase orders are assumed to arrive on time; needs inside the supplier lead time are reported as past-due releases.技術細節: read_planning_section · Run R-1 · Scenario Baseline · Context ctx-59cb0c8370ca0d210940fd4f · section system_limitations",
+   "status_badge": null,
+   "whatif_inputs": null,
+   "no_planning_data": false,
+   "id": "RE06.1",
+   "conversation": "RE06",
+   "role": "PLANNER",
+   "lang": "zh-TW",
+   "question": "這份計畫有哪些限制或假設我要注意？",
+   "category": "limitations",
+   "asked_at_utc": "2026-12-15T04:23:20.881340+00:00"
+  }
+ },
+ "requests_sent": 2,
+ "estimated_usd_upper_bound": "0.08",
+ "finished_at_utc": "2026-12-15T04:23:21.152420+00:00",
+ "stop_reason": "USD_LIMIT_REACHED",
+ "summary": {
+  "turns": 2,
+  "outcomes": {
+   "ANSWERED": 2
+  }
+ }
+}
