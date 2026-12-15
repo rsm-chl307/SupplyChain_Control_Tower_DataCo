@@ -523,3 +523,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - Fixed the same day: the runner misread an info alert as a refusal; refusal lists now show only plan metrics, under plain names; suggestions skip ratio parts; the zh-TW page names are given to the model.
   - RF01, RF02 and RE05 are to be re-run after the next Reboot.
 - **Platform deep dive:** Cloud Run vs FastAPI + React, `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md` §7. Awaits the Owner.
+
+## 2026-12-15 — FastAPI + React web app: scope draft
+
+- **Owner decisions:**
+  - The original Streamlit app must stay unaffected. Option A was chosen: new code only in `api/` and `web/`; additive-only `src/` changes; Copilot UI logic copied, not shared.
+  - "開始寫 FastAPI + React 版本的範圍文件".
+- **Written:** `docs/web_app/SCOPE.md`. It covers approvals A1–A5, frozen rules, the isolation rules, phases W0–W4 (about 6–8 weeks), acceptance and decisions Q1–Q11.
+- **Status:** no code yet; waiting for the Owner's decisions.

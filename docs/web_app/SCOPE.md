@@ -1,0 +1,194 @@
+# FastAPI + React Web App — Development Scope (draft)
+
+Status: **DRAFT, waiting for Owner decisions (§9), then final confirmation before any code** (2026-12-15).
+Source: the Owner asked "如果開發 fastapi+react 版本的話 原版本可以不受影響嗎", then decided "用你的建議先用 a，然後開始寫 FastAPI + React 版本的範圍文件". Background: `docs/ui_ux/DEMO_PLATFORM_EVALUATION.md` §7 (option P2).
+
+Purpose: fix what this phase builds, what it does not build, how the existing Streamlit app is protected, and how "done" is judged. Anything not listed in §5 is out of scope. A new idea found during development goes to §8 (future items) and is not built.
+
+---
+
+## 1. Goal
+
+Build a second, product-grade front end for the same planning engine and Copilot:
+- A React single-page app with its own design system, per-page URLs, fast navigation and a responsive layout.
+- A FastAPI back end that calls the existing `src/` engine, brief and Copilot modules.
+
+The Streamlit app keeps running unchanged and stays the reference until the Owner decides otherwise (§9 Q1).
+
+## 2. Approvals this phase needs
+
+These go beyond the current architecture, so they need explicit Owner approval (AGENTS.md, "Architecture Changes" and "Approval / Permission Policy"):
+
+| # | Item | Why it needs approval |
+|---|---|---|
+| A1 | A second UI and an HTTP API layer | Architecture change (new layer; the UI is no longer only Streamlit) |
+| A2 | New Python dependencies, kept in a separate `api/requirements.txt`: `fastapi`, `uvicorn`, `python-multipart`, plus `httpx` for tests | New dependency rule |
+| A3 | A Node.js toolchain and npm packages in `web/`: React, TypeScript, Vite, a UI library, a chart library, a router, a data-fetching library, i18n, Vitest | New dependency and environment |
+| A4 | Hosting: the API on Google Cloud Run, the front end on free static hosting | New cloud resources; GCP credentials need fresh approval |
+| A5 | A separate OpenAI API key or project with its own spend cap, and a separate access password for the new app | Credentials and AI spend |
+
+## 3. Frozen rules
+
+**Business rules.** The following stay unchanged:
+- Net Demand definition, priority order, allocation, backlog / lost-sales %, line, changeover and material rules, KPI definitions and scenario definitions.
+- Countermeasure rules (WP-2), risk thresholds and defaults.
+
+The new app only **presents** engine outputs and passes parameters, exactly as the Streamlit UI does (AGENTS.md, UI rules).
+
+**Copilot rules.** No new tools, no new answer rules, and no change to verification, retry, salvage or refusal behaviour:
+- Number checks run in `src/ai_copilot`, unchanged.
+- Spend guards keep the same limits: per-question reserve, session, daily and monthly budgets, 5 wrong passwords → about 15 min lockout, unlock for up to 30 min.
+
+**Data.** Only synthetic demo data and user uploads, as today. No DataCo raw or processed files are served. The upload privacy notice is kept.
+
+## 4. Isolation of the existing Streamlit app (Owner decision 2026-12-15: option A)
+
+The Streamlit app, its tests and its Cloud release must not change because of this phase.
+
+| Rule | How it is enforced |
+|---|---|
+| New code lives only in `api/` (FastAPI) and `web/` (React). No file under `dashboard/` is edited for this phase. | Review of every diff; a test fails if the phase touches `dashboard/` (see §7). |
+| `src/` changes are **additive only**: new functions or modules. No signature or behaviour change to existing functions. | All existing test modules (148 today) must pass before every merge. |
+| Copilot UI logic (chat log, clarification, refusal details, alias labels, unlock gate) is **copied** into `api/` (option A). `dashboard/copilot_view.py` is not imported by the API, because it imports Streamlit, and it is not changed. | The duplication is accepted. A later move to shared code (option B) needs a separate decision. |
+| Streamlit dependencies stay in `requirements.txt`. API dependencies go in `api/requirements.txt`. Front-end dependencies go in `web/package.json`. | `requirements.txt` is unchanged (checked by test). |
+| The Streamlit Cloud package is unaffected. The build allowlist (`docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt`, hash-locked, roots `dashboard`, `src`, `examples`, `docs`, `.streamlit`) cannot include `api/` or `web/`. | Release check: the allowlist hash is unchanged, and the package diff contains only intended `src/` additions. |
+| Locale texts are reused **read-only**: the web build copies `dashboard/locales/*.json` and adds web-only keys in `web/src/locales/`. | The source files are never edited by the web build. |
+| A separate Cloud Run service, URL, OpenAI key or spend cap, and password. | Testing the new app never uses the Streamlit app's AI budget. |
+| No feature freeze: the Streamlit app may still get Owner-requested changes. They are listed in the web backlog and ported in a later phase. | Backlog section in §Progress. |
+
+## 5. In scope (phased)
+
+Build order: W0 → W1 → W2 → W3 → W4. Each phase ends with tests, a screenshot review set and a progress entry. If the Owner keeps the UI-redesign autonomy, phases run without a per-phase review (§9 Q10).
+
+### W0 Foundations (about 3–4 days)
+- **Repository layout:** `api/` (FastAPI app, routers, session store, job runner, tests) and `web/` (Vite + React + TypeScript).
+- **API foundations:**
+  - Health endpoint and version endpoint (git commit, engine schema version).
+  - Signed session cookie with a server-side in-memory store, single instance.
+  - CORS restricted to the web origin; CSRF protection for state-changing calls.
+  - A job runner for long calls (plan runs, Copilot questions) with polling. Server-sent events only if polling proves too slow.
+- **Web foundations:**
+  - App shell: header, navigation for the 6 pages, language switch (zh-TW default, en).
+  - Design tokens and a theme; error and loading states; routing with one URL per page.
+- **Tooling:** a local dev script that runs API and web together; a Dockerfile for the API (reused from the Cloud Run work if H3 is done first).
+
+### W1 Overview, Scenarios and Copilot (about 2 weeks)
+
+The first visible version and the main portfolio story.
+
+**Overview:**
+- Automatic load of the extended demo plan.
+- Risk alert sentence and KPI cards with trends.
+- Plant × week capacity heat map; clicking a cell opens the root-cause view in W2. Until then it links to the Risks page.
+- Top-5 risk list.
+- Four-scenario stress-test cards with a scenario switch.
+- "Main shortage causes" card; first-use tour.
+
+**Scenarios:**
+- Scenario comparison and the trade-off table.
+- Live adjustments (demand %, capacity %, lost-sales %) with a recalculation of the 4 scenarios.
+
+**Copilot:**
+- Password unlock, viewpoint switch and suggested questions.
+- Chat log with up to 10 turns and a "new conversation" button.
+- Clarification options for ambiguous terms.
+- Verified answer display: "✓ all numbers checked", collapsible Sources, labels for interpretation and recommendations, repair notes.
+- Refusal feedback phase 1 (A+B+C).
+- The same budgets and lockout.
+
+### W2 This week, Risks and Materials (about 1.5–2 weeks)
+
+**This week:** the four action groups, mark done (session only), CSV export.
+
+**Risks:**
+- Product risk list and product dashboard; custom risk thresholds.
+- Plant bottlenecks with the line view.
+- Root-cause investigation (plant → product → week) and scenario risk.
+
+**Materials:**
+- Shortage list, material supply/demand timeline, planned purchase orders.
+- Expedite suggestions, coverage weeks, supplier filter and summary.
+- "Add to countermeasures".
+
+### W3 Data and countermeasures (about 1.5–2 weeks)
+
+**Data page:**
+- Upload of the 9 core CSVs and the 8 optional line/material CSVs, with column mapping and aliases.
+- Order-status selection and template download.
+- Readiness check (READY/BLOCKED with reasons) and the privacy notice.
+- Run the plan; downloads (KPI results, allocation detail, run log, evidence).
+
+**Countermeasure simulation (WP-2):** line hours / plant capacity, PO pull-in and priorities, producing the fifth scenario and the side-by-side comparison.
+
+**In-app user guide:** the 9 chapters, rendered from the existing guide markdown, read-only.
+
+### W4 Hardening, deployment and acceptance (about 1 week)
+- **Deploy:** API on Cloud Run (`--max-instances 1`, secrets from Secret Manager); front end on static hosting (§9 Q5).
+- **Security review of the API:** session, CSRF, CORS, upload limits, path handling, rate limits, error messages without content.
+- **Accessibility and performance:** keyboard navigation, contrast, first load under 3 s warm.
+- **Tests:** Playwright end-to-end for the main journeys in both languages.
+- **Live Copilot check:** at most 10 questions under the ≤ US$1 pre-authorization, taken from existing banks.
+- **Docs:** README section, developer notes, project journal, feature guide (`FEATURES_AND_DEMO_GUIDE_zh-TW.md`), deployment notes.
+
+**Total:** about 6–8 weeks for parity with today's Streamlit app.
+
+## 6. Out of scope this phase
+
+- Any change to the engine, KPIs, scenarios, countermeasure rules or Copilot rules, tools and answer behaviour.
+- Retiring, changing or restyling the Streamlit app.
+- Moving shared Copilot UI logic into `src/` (option B).
+- User accounts, multi-user collaboration, persistent storage of uploads or runs between sessions, databases.
+- Multi-instance scaling, or shared AI counters across instances (Firestore etc.).
+- Mobile-native apps, PDF export, Power BI integration.
+- The static showcase site and demo video (separate decision, `DEMO_PLATFORM_EVALUATION.md` §4).
+- "This week" = planning week 1 for the Copilot (open Owner item).
+
+## 7. Acceptance for the phase
+
+1. **Parity of numbers.** For the extended demo plan, every KPI, table and chart value shown by the web app equals the engine output and the value the Streamlit app shows. This is checked by API tests against engine CSVs, and by an end-to-end check that compares a fixed list of on-screen values.
+2. **Feature parity.** Every feature in §5 W1–W3 works in zh-TW and en. A checklist maps each Streamlit feature to its web counterpart.
+3. **Copilot parity.**
+   - The same verification, budgets, lockout and refusal feedback, covered by offline API tests mirroring the existing Copilot UI tests.
+   - A live check of ≤ 10 questions scores no worse than the latest Streamlit live checks, and shows no unverified number.
+4. **Isolation (option A).**
+   - `dashboard/` and `requirements.txt` are unchanged by the phase.
+   - All existing test modules pass.
+   - The Streamlit Cloud package built after the phase differs from the one before only by intended additive `src/` files.
+   - The allowlist hash is unchanged.
+5. **Security.** The API review findings are fixed. No secret is in the repository or the front-end bundle. The upload privacy notice is shown.
+6. **Cost.** Hosting stays at $0 within free tiers; a budget alert is set. AI spend in testing stays within the separate cap.
+7. **Docs updated** as listed in W4.
+
+## 8. Future items (recorded, not built)
+
+- Option B: share Copilot UI logic between both UIs.
+- Retire the Streamlit app, or keep it as an "engineering view" (Owner decision after acceptance).
+- Persistent runs and shareable result links.
+- Server-sent events / streaming Copilot answers.
+- A custom domain for the web app and API.
+
+## 9. Decisions needed before coding (recommendations in **bold**)
+
+| # | Question | Options | Recommendation |
+|---|---|---|---|
+| Q1 | End goal | (a) The web app replaces Streamlit after acceptance; (b) both stay long-term | **Decide after acceptance; until then both run, and Streamlit stays the reference** |
+| Q2 | Scope | (a) Full parity W0–W4, 6–8 weeks; (b) stop after W1 (about 3 weeks) and decide again | **(a), but with a checkpoint after W1. The Owner can stop there with a usable showcase.** |
+| Q3 | UI library | (a) MUI (enterprise look, rich components, MUI X DataGrid community); (b) shadcn/ui + Tailwind (modern, more custom work) | **(a) MUI**: fastest to a professional dashboard |
+| Q4 | Charts | (a) Apache ECharts (heat maps, large data, polished); (b) Plotly.js (same as today); (c) Recharts | **(a) ECharts** |
+| Q5 | Front-end hosting | (a) Cloudflare Pages; (b) GitHub Pages; (c) Vercel Hobby (non-commercial clause) | **(a) Cloudflare Pages**: unlimited static requests, preview deploys per branch |
+| Q6 | API hosting | (a) Cloud Run, the same project as option H3; (b) Hugging Face Spaces | **(a) Cloud Run**, so H3 (moving the Streamlit app) is done first or alongside |
+| Q7 | Branch strategy | (a) Merge each finished phase to `main` (isolation guaranteed by §4); (b) a long-lived `web-app` branch merged at the end | **(a)** smaller reviews, and the Streamlit release is unaffected by design |
+| Q8 | AI credentials for the new app | (a) Separate OpenAI project/key with its own monthly cap; (b) share the current key | **(a)** |
+| Q9 | Tests | API: unittest + FastAPI TestClient (needs `httpx`). Web: Vitest + Playwright (Playwright is already used for live evals). | **As listed** |
+| Q10 | Review rhythm | (a) Phases run without per-phase review, review points listed at the end (as in the UI redesign); (b) Owner reviews screenshots after each phase | **(b) for W1** (the look is the goal), **(a) for W2–W4** |
+| Q11 | Brand and look | (a) Keep today's colours and "Control Tower" name; (b) new visual identity | **(a)** keep it consistent with the Streamlit app and docs |
+
+---
+
+## Progress
+
+- 2026-12-15: draft written. Decisions in §9 are open; no code.
+
+### Streamlit changes to port later (backlog)
+
+(none yet)
