@@ -558,4 +558,3 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Copilot** on the Overview page: password unlock with lockout, viewpoint switch, suggested questions, 10-question chat, clarification of ambiguous terms, verified answers with Sources, and refusal feedback. Checks and budgets are the unchanged `src/ai_copilot` code; the page logic is copied (option A) and a parity test compares it with Streamlit.
 - **Tests:** API 40 OK, parity 4 OK, web 23 OK; typecheck, lint and build OK. Screenshots used a scripted offline model; no real AI was called.
 - **Next:** Owner screenshot review of W1; then W2–W4.
-
