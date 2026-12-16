@@ -135,6 +135,16 @@ def audit(project: str) -> None:
     listed = gcloud("secrets", "list", *p)
     if listed is not None:
         names = {s["name"].rsplit("/", 1)[-1] for s in listed}
+        for other in sorted(names - set(SECRETS)):
+            access = gcloud("secrets", "get-iam-policy", other, *p)
+            if access is None:
+                continue
+            readers = {m for b in access.get("bindings", []) if b["role"].startswith("roles/secretmanager.")
+                       for m in b.get("members", [])}
+            for member, label in ((runtime, "web-api-runtime"), (deployer, "web-api-deployer")):
+                if member in readers:
+                    record("FAIL", "IAM secret", f"{label} has a Secret Manager role on {other} (outside the 4 app secrets)")
+            record("INFO", "Secret", f"other secret {other} (not used by the app; e.g. the GitHub connection token)")
         for secret in SECRETS:
             if secret not in names:
                 record("FAIL", "Secret", f"{secret} missing")
@@ -174,8 +184,14 @@ def audit(project: str) -> None:
         else:
             record("PASS" if repo.get("format") == "DOCKER" else "FAIL", "Artifact Registry",
                    f"control-tower exists, format {repo.get('format')}")
-            record("PASS" if repo.get("cleanupPolicies") else "WARNING", "Artifact Registry",
-                   f"{len(repo.get('cleanupPolicies') or {})} cleanup policy(ies) (keep the latest 2 to stay in the free 0.5 GB)")
+            policies = list((repo.get("cleanupPolicies") or {}).values())
+            keeps = [c.get("mostRecentVersions", {}).get("keepCount") for c in policies if c.get("action") == "KEEP"]
+            deletes = [c for c in policies if c.get("action") == "DELETE"]
+            text = (f"cleanup: keep most recent {keeps or 'none'}, {len(deletes)} delete rule(s), "
+                    f"dry run {bool(repo.get('cleanupPolicyDryRun'))}")
+            works = bool(keeps) and bool(deletes) and not repo.get("cleanupPolicyDryRun")
+            record("PASS" if works else "WARNING", "Artifact Registry", text + ("" if works else
+                   " — old images are only removed with a KEEP rule plus a DELETE rule and dry run off"))
     billing = gcloud("billing", "projects", "describe", project)
     if billing is not None:
         record("PASS" if billing.get("billingEnabled") else "FAIL", "Billing",
