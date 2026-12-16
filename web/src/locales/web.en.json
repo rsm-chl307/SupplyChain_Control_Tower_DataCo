@@ -23,7 +23,7 @@
   "web.copilot.whatif_capacity": "capacity",
   "web.copilot.question_prefix": "Question: ",
   "web.copilot.ai_sources": "Sources",
-  "web.copilot.scope": "This is a portfolio demo. The Copilot reads the plan results on screen (built-in demo data or data you uploaded) and sends a summary to an external AI service. The AI never takes actions on its own, and every number in an answer is checked against the plan results.",
+  "web.copilot.scope": "The Copilot reads the plan results on screen (built-in demo data or data you uploaded) and sends a summary to an external AI service; every number in an answer is checked against the plan results.",
   "web.copilot.start": "Load demo data for the AI",
   "web.copilot.scenario": "Scenario (demo data)",
   "web.copilot.close": "Remove the AI's demo data",

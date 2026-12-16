@@ -2,6 +2,8 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import baseEn from './locales/generated/en.json'
 import baseZh from './locales/generated/zh-TW.json'
+import overridesEn from './locales/overrides.en.json'
+import overridesZh from './locales/overrides.zh-TW.json'
 import webEn from './locales/web.en.json'
 import webZh from './locales/web.zh-TW.json'
 
@@ -21,11 +23,12 @@ export function setLocale(locale: Locale): void {
   document.documentElement.lang = locale === 'zh-TW' ? 'zh-Hant' : 'en'
 }
 
+// Overrides reword a few Streamlit strings for the web app only (Owner W1 review); dashboard/locales is untouched.
 // Streamlit locale strings use single-brace placeholders ("{n}") and dotted keys.
 void i18n.use(initReactI18next).init({
   resources: {
-    'zh-TW': { translation: { ...baseZh, ...webZh } },
-    en: { translation: { ...baseEn, ...webEn } },
+    'zh-TW': { translation: { ...baseZh, ...overridesZh, ...webZh } },
+    en: { translation: { ...baseEn, ...overridesEn, ...webEn } },
   },
   lng: storedLocale(),
   fallbackLng: DEFAULT_LOCALE,

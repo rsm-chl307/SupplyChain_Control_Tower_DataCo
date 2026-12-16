@@ -200,6 +200,13 @@ The first visible version and the main portfolio story.
   - Tests: API 40 (plus 4 parity tests in the Streamlit venv); web 23.
   - Differences from Streamlit, for review: the Copilot follows the page scenario instead of its own selector; the expired 5-minute Context is rebuilt automatically; no simulated-AI preview and no `copilot_debug` draft view.
 
+- 2026-12-16: **Owner reviewed the W1 screenshots** and asked for wording changes before W2:
+  - Copilot notice: drop "portfolio demo" and "the AI never takes actions on its own".
+  - Past-due purchase orders: "早該下單" (judgemental) becomes "應及早下單" / "to order early".
+  - Scenario name "複合壓力" / "Combined Stress" becomes "需求及產能變動" / "Demand & Capacity Change".
+  - Done in the web app only, through `web/src/locales/overrides.*.json` (dashboard/locales untouched). The screenshot model now answers in the question's language; the real Copilot already does (`reply_language`).
+  - Refusal explanations are still hard to understand: research and options to be reported to the Owner (not built yet). W2 started.
+
 ### Streamlit changes to port later (backlog)
 
-(none yet)
+- The 2026-12-16 wording changes above (Copilot notice, "應及早下單", scenario name), if the Owner wants the Streamlit app to match.
