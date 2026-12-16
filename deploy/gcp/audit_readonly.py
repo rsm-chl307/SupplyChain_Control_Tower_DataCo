@@ -34,7 +34,7 @@ ACCESSOR = "roles/secretmanager.secretAccessor"
 ALLOWED = (("services", "list"), ("iam", "service-accounts", "list"), ("iam", "service-accounts", "keys", "list"),
            ("iam", "service-accounts", "get-iam-policy"), ("projects", "get-iam-policy"), ("projects", "describe"),
            ("secrets", "list"), ("secrets", "describe"), ("secrets", "versions", "list"),
-           ("secrets", "get-iam-policy"), ("artifacts", "repositories", "list"), ("run", "services", "list"),
+           ("secrets", "get-iam-policy"), ("artifacts", "repositories", "list"), ("artifacts", "repositories", "describe"), ("run", "services", "list"),
            ("billing", "projects", "describe"), ("builds", "triggers", "list"), ("builds", "connections", "list"),
            ("run", "services", "describe"), ("run", "services", "get-iam-policy"), ("logging", "read"))
 SERVICE = "control-tower-api"
@@ -184,6 +184,8 @@ def audit(project: str) -> None:
         else:
             record("PASS" if repo.get("format") == "DOCKER" else "FAIL", "Artifact Registry",
                    f"control-tower exists, format {repo.get('format')}")
+            # The list call omits cleanup policies; describe returns them.
+            repo = gcloud("artifacts", "repositories", "describe", "control-tower", "--location", REGION, *p) or repo
             policies = list((repo.get("cleanupPolicies") or {}).values())
             keeps = [c.get("mostRecentVersions", {}).get("keepCount") for c in policies if c.get("action") == "KEEP"]
             deletes = [c for c in policies if c.get("action") == "DELETE"]
@@ -210,13 +212,17 @@ def audit(project: str) -> None:
         branch = (event.get("push") or {}).get("branch")
         repo = event.get("repository", "").rsplit("/", 1)[-1] or event.get("name", "")
         account = (t.get("serviceAccount") or "").rsplit("/", 1)[-1]
+        approval = bool((t.get("approvalConfig") or {}).get("approvalRequired"))
         summary = (f"{t.get('name')}: {'DISABLED, ' if t.get('disabled') else ''}push branch {branch!r}, repo {repo!r}, "
+                   f"approval required {approval}, "
                    f"config {t.get('filename')!r}, service account {account or 'default'!r}, "
                    f"included files {t.get('includedFiles') or 'all'}")
         if not t.get("disabled") and branch:
             deploying.append(t)
         good = (t.get("filename") == CONFIG and account.startswith("web-api-deployer@") and branch == "^main$")
         record("INFO" if good else "WARNING", "Cloud Build trigger", summary + ("" if good else " (differs from the plan)"))
+        if t.get("name") == "deploy-web-api" and not approval:
+            record("WARNING", "Cloud Build trigger", "deploy-web-api runs without approval: every matching push deploys")
     if len(deploying) > 1:
         record("FAIL", "Cloud Build trigger", f"{len(deploying)} enabled push triggers: one push would start several builds")
     connections = gcloud("builds", "connections", "list", "--region", REGION, *p)
