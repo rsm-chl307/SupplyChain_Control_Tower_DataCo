@@ -6,7 +6,7 @@ import { formatQuantity } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
 
 /** One-sentence headline and status badges (Streamlit _risk_alert and _risk_status, counts=False). */
-export default function RiskAlert({ data }: { data: Overview }) {
+export default function RiskAlert({ data, link = true }: { data: Overview; link?: boolean }) {
   const { t, scenario, zh } = useLabels()
   const [params] = useSearchParams()
   const alert = data.alert
@@ -24,7 +24,7 @@ export default function RiskAlert({ data }: { data: Overview }) {
         {alert.level === 'at_risk' && data.watch > 0 && <Chip size="small" color="warning" label={t('shell.status.watch', { n: data.watch })} />}
         {data.bottleneck_weeks > 0 && <Chip size="small" label={t('shell.status.bottlenecks', { n: data.bottleneck_weeks })} />}
         {data.custom_thresholds && <Chip size="small" color="info" label={t('risk.cfg.custom_badge')} />}
-        <Button size="small" component={Link} to={`/risks?${params}`} endIcon={<ArrowForwardIcon />}>{t('shell.status.view_risks')}</Button>
+        {link && <Button size="small" component={Link} to={`/risks?${params}`} endIcon={<ArrowForwardIcon />}>{t('shell.status.view_risks')}</Button>}
       </Stack>
     </>
   )

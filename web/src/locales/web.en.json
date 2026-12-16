@@ -116,5 +116,8 @@
   "web.copilot.thinking": "The AI is reading the plan; every number is then checked. This can take up to a minute.",
   "web.copilot.error": "The question could not be sent. Please try again.",
   "web.copilot.BUSY": "The previous question is still being answered.",
-  "web.copilot.NO_PLAN": "Load a plan first."
+  "web.copilot.NO_PLAN": "Load a plan first.",
+  "web.materials.cm_added": "Added to the countermeasure list. Run the countermeasure simulation on the Scenarios page.",
+  "web.materials.cm_count": "{n} countermeasures in the list",
+  "web.risks.no_evidence_rows": "No matching published evidence rows; no records have been inferred."
 }

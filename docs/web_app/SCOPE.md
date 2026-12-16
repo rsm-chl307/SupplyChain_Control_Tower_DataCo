@@ -206,6 +206,13 @@ The first visible version and the main portfolio story.
   - Scenario name "複合壓力" / "Combined Stress" becomes "需求及產能變動" / "Demand & Capacity Change".
   - Done in the web app only, through `web/src/locales/overrides.*.json` (dashboard/locales untouched). The screenshot model now answers in the question's language; the real Copilot already does (`reply_language`).
   - Refusal explanations are still hard to understand: research and options in `docs/web_app/COPILOT_REFUSAL_EXPLANATION_OPTIONS.md` (awaiting the Owner's choice; not built). W2 started.
+- 2026-12-16: **W2 built.**
+  - This week: four groups, session-only done marks, CSV export.
+  - Risks: product risk list and dashboard, custom risk criteria, plant bottlenecks with the line view, root-cause investigation with evidence downloads, scenario risk.
+  - Materials: KPIs, shortages, supplier filter and summary, expedite suggestions with "add to countermeasures" (simulation in W3), coverage weeks, timeline, planned and past-due POs.
+  - Copied buyer and risk rules are checked by `api/tests/test_w2_parity.py`.
+  - Tests: API 50, parity and isolation 11, web 34.
+  - Review points (autonomy, Q10 (a)): "add to countermeasures" only records the lever until W3; the product risk table shows the compact columns (technical-column switch arrives with the Data page); evidence source-file status and the manifest JSON are not shown (server paths).
 
 ### Streamlit changes to port later (backlog)
 

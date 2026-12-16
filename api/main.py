@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.deps import CSRF_HEADER
 from api.jobs import JobRunner
 from api.copilot.service import env_settings
-from api.routers import copilot, jobs, plan, system
+from api.routers import copilot, jobs, pages, plan, system
 from src.ai_copilot.cloud_ai_service import CloudAIService
 from api.sessions import SessionStore
 from api.settings import API_VERSION, Settings
@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system.router)
     app.include_router(jobs.router)
     app.include_router(plan.router)
+    app.include_router(pages.router)
     app.include_router(copilot.router)
     return app
 

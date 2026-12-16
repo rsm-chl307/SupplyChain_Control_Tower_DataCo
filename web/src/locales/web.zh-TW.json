@@ -116,5 +116,8 @@
   "web.copilot.thinking": "AI 正在讀取計畫，接著會逐一核對數字，最多約需一分鐘。",
   "web.copilot.error": "問題無法送出，請再試一次。",
   "web.copilot.BUSY": "上一個問題仍在回答中。",
-  "web.copilot.NO_PLAN": "請先載入計畫。"
+  "web.copilot.NO_PLAN": "請先載入計畫。",
+  "web.materials.cm_added": "已加入對策清單。對策模擬會在「情境」頁執行。",
+  "web.materials.cm_count": "對策清單目前有 {n} 項",
+  "web.risks.no_evidence_rows": "沒有符合的已發布佐證資料；不會自行推算任何紀錄。"
 }

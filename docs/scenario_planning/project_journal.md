@@ -558,3 +558,18 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Copilot** on the Overview page: password unlock with lockout, viewpoint switch, suggested questions, 10-question chat, clarification of ambiguous terms, verified answers with Sources, and refusal feedback. Checks and budgets are the unchanged `src/ai_copilot` code; the page logic is copied (option A) and a parity test compares it with Streamlit.
 - **Tests:** API 40 OK, parity 4 OK, web 23 OK; typecheck, lint and build OK. Screenshots used a scripted offline model; no real AI was called.
 - **Next:** Owner screenshot review of W1; then W2–W4.
+
+## 2026-12-16 — FastAPI + React web app: W1 review changes, W2 built
+
+- **Owner review of W1:**
+  - Remove "portfolio demo" and "the AI never acts on its own" from the Copilot notice.
+  - "早該下單" becomes "應及早下單".
+  - "複合壓力" becomes "需求及產能變動".
+  - The demo model must answer in the question's language.
+  - Refusal reasons are still unclear: research first. Then continue with W2.
+- **Done:**
+  - Wording through a web-only overrides file (`d81673a`).
+  - Refusal research and options: `docs/web_app/COPILOT_REFUSAL_EXPLANATION_OPTIONS.md` (`9ac437f`), awaiting the Owner's choice.
+  - **W2:** This week (four groups, session-only done marks, CSV), Risks (product risk and dashboard, custom risk criteria, plant bottlenecks with the line view, root-cause investigation with evidence downloads, scenario risk), Materials (KPIs, shortages, supplier filter and summary, expedite suggestions with "add to countermeasures", coverage weeks, timeline, planned and past-due POs).
+- **Tests:** API 50 OK, parity and isolation 11 OK, web 34 OK; typecheck, lint and build OK. Browser check on the real demo plan: no console errors.
+- **Next:** W3 (Data page, countermeasure simulation, user guide).

@@ -1,0 +1,167 @@
+import AddTaskIcon from '@mui/icons-material/AddTask'
+import {
+  Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Skeleton, Snackbar, Stack, Typography,
+} from '@mui/material'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useAddPullIn, useCountermeasures, useMaterials, type ExpediteRow, type MaterialsView } from '../api/pages'
+import type { PlanSummary, Row } from '../api/plan'
+import Card from '../components/Card'
+import EChart from '../components/charts/EChart'
+import DataTable from '../components/DataTable'
+import { EnterpriseKpis } from '../components/overview/KpiTiles'
+import ScenarioSwitch from '../components/ScenarioSwitch'
+import { formatQuantity, shortWeek } from '../lib/format'
+import { useLabels } from '../lib/labels'
+import { useScenario } from '../lib/useScenario'
+
+const ALL = '__all__'
+const LINES: [string, string][] = [['Requirement_Qty', 'ent.materials.requirement'], ['Available_Qty', 'ent.materials.available'],
+  ['Ending_Stock', 'ent.materials.ending'], ['Safety_Stock', 'ent.materials.safety']]
+
+function Timeline({ data, onKey }: { data: MaterialsView; onKey: (plant: string, material: string) => void }) {
+  const { t } = useLabels()
+  const timeline = data.timeline!
+  const rows = timeline.rows
+  const option = useMemo(() => ({
+    color: ['#2f5bd3', '#1a7f4b', '#d08a1c', '#8a94a6', '#94A3B8', '#22C55E'],
+    legend: { bottom: 0 }, grid: { left: 8, right: 16, top: 30, bottom: 48, containLabel: true },
+    tooltip: { trigger: 'axis', valueFormatter: (v: number) => formatQuantity(Math.round(v)) },
+    xAxis: { type: 'category', name: t('shell.unit.week'), nameLocation: 'middle', nameGap: 26, data: rows.map((r) => shortWeek(String(r.Order_Date))) },
+    yAxis: { type: 'value', name: timeline.unit || undefined },
+    series: [
+      ...LINES.map(([column, key]) => ({ type: 'line', name: t(key), symbolSize: 5, data: rows.map((r) => r[column]),
+        lineStyle: column === 'Safety_Stock' ? { type: 'dashed' } : undefined })),
+      { type: 'bar', name: t('ent.materials.open_po'), itemStyle: { opacity: 0.45 }, data: rows.map((r) => (Number(r.Open_PO_Receipts) > 0 ? r.Open_PO_Receipts : null)) },
+      { type: 'bar', name: t('ent.materials.planned_po'), itemStyle: { opacity: 0.45 }, data: rows.map((r) => (Number(r.Planned_PO_Receipts) > 0 ? r.Planned_PO_Receipts : null)) },
+    ],
+  }), [rows, timeline.unit, t])
+  const value = `${timeline.plant}|${timeline.material}`
+  return (
+    <Card title={t('ent.materials.timeline')} sx={{ mb: 2 }}>
+      <FormControl size="small" sx={{ minWidth: 340, mb: 1 }}>
+        <InputLabel id="material-key">{t('ent.materials.select')}</InputLabel>
+        <Select labelId="material-key" label={t('ent.materials.select')} value={value}
+          onChange={(e) => { const [p, m] = String(e.target.value).split('|'); onKey(p, m) }}>
+          {data.keys!.map((k) => <MenuItem key={`${k.plant}|${k.material}`} value={`${k.plant}|${k.material}`}>
+            {`${k.plant} · ${k.name}${k.short ? '  ⚠' : ''}`}</MenuItem>)}
+        </Select>
+      </FormControl>
+      <EChart option={option} height={300} ariaLabel={t('ent.materials.timeline')} />
+      <Typography variant="body2" color="text.secondary">{t('ent.materials.timeline_caption')}</Typography>
+    </Card>
+  )
+}
+
+function Expedite({ rows, scenario }: { rows: ExpediteRow[]; scenario: string }) {
+  const { t } = useLabels()
+  const add = useAddPullIn(scenario)
+  const set = useCountermeasures()
+  const [done, setDone] = useState(false)
+  const pullIns = rows.filter((r) => r.Action === 'PULL_IN' && r.PO_ID && r.PO_ID !== '—')
+  const [choice, setChoice] = useState('')
+  const selected = pullIns.find((r) => `${r.PO_ID}|${r.Shortage_Week}` === choice) ?? pullIns[0]
+  const table: Row[] = rows.map((r) => ({
+    [t('buy.col.Plant_ID')]: r.Plant_ID, [t('buy.col.Material')]: r.Material, [t('buy.col.Supplier')]: r.Supplier,
+    [t('buy.col.Shortage_Week')]: r.Shortage_Week, [t('buy.col.Shortfall_Qty')]: r.Shortfall_Qty,
+    [t('buy.col.Suggestion')]: t(`buy.action.${r.Action}`, { po: r.PO_ID || '—', weeks: r.Weeks_Earlier ?? '', arrival: r.PO_Arrival_Week ?? '' }),
+    [t('buy.col.Suggested_Qty')]: r.Suggested_Qty,
+  }))
+  return (
+    <Card title={t('buy.expedite_title')} caption={t('buy.expedite_caption')} sx={{ mb: 2 }}>
+      {rows.length === 0 ? <Alert severity="success">{t('buy.expedite_none')}</Alert> : (
+        <>
+          <DataTable rows={table} label={t('buy.expedite_title')} header={(c) => c}
+            widths={{ [t('buy.col.Suggestion')]: 340, [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />
+          <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{t('buy.expedite_note')}</Typography>
+          {selected && (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+              <FormControl size="small" sx={{ minWidth: 360 }}>
+                <InputLabel id="cm-pick">{t('buy.add_cm_pick')}</InputLabel>
+                <Select labelId="cm-pick" label={t('buy.add_cm_pick')} value={`${selected.PO_ID}|${selected.Shortage_Week}`}
+                  onChange={(e) => setChoice(String(e.target.value))}>
+                  {pullIns.map((r) => <MenuItem key={`${r.PO_ID}|${r.Shortage_Week}`} value={`${r.PO_ID}|${r.Shortage_Week}`}>
+                    {t('buy.add_cm_option', { po: r.PO_ID, week: r.Shortage_Week, material: r.Material, plant: r.Plant_ID })}</MenuItem>)}
+                </Select>
+              </FormControl>
+              <Button variant="outlined" startIcon={<AddTaskIcon />} disabled={add.isPending}
+                onClick={() => add.mutate({ po_id: selected.PO_ID, week: selected.Shortage_Week }, { onSuccess: () => setDone(true) })}>
+                {t('buy.add_cm')}</Button>
+              {set.data && set.data.count > 0 && <Typography variant="body2" color="text.secondary">{t('web.materials.cm_count', { n: set.data.count })}</Typography>}
+            </Stack>
+          )}
+          <Snackbar open={done} autoHideDuration={5000} onClose={() => setDone(false)} message={t('web.materials.cm_added')} />
+        </>
+      )}
+    </Card>
+  )
+}
+
+/** Materials page (Streamlit _materials_page: enterprise_views.render_materials_page + buyer_views sections). */
+export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
+  const { t } = useLabels()
+  const scenarios = plan.scenarios ?? []
+  const [scenario, setScenario] = useScenario(scenarios)
+  const [params, setParams] = useSearchParams()
+  const supplier = params.get('supplier')
+  const plant = params.get('plant'), material = params.get('material')
+  const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null)
+  const data = view.data
+  const update = (changes: Record<string, string | null>) => setParams((p) => {
+    for (const [k, v] of Object.entries(changes)) { if (v) p.set(k, v); else p.delete(k) }
+    return p
+  }, { replace: true })
+  const coverage: Row[] = (data?.coverage ?? []).map((r) => ({
+    [t('buy.col.Plant_ID')]: r.Plant_ID, [t('buy.col.Material')]: r.Material, [t('buy.col.Supplier')]: r.Supplier,
+    [t('buy.col.On_Hand')]: r.On_Hand, [t('buy.col.Open_PO_Qty')]: r.Open_PO_Qty,
+    [t('buy.col.Coverage_Weeks')]: r.Coverage_Weeks >= r.Horizon_Weeks ? t('buy.coverage_all', { n: r.Horizon_Weeks }) : String(r.Coverage_Weeks),
+    [t('buy.col.First_Uncovered_Week')]: r.First_Uncovered_Week ?? '—',
+  }))
+
+  return (
+    <Box component="section" aria-labelledby="page-materials">
+      <Typography id="page-materials" variant="h1" sx={{ mb: 0.5 }}>{t('shell.materials.title')}</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.materials.subtitle')}</Typography>
+      {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
+      {!data ? <Skeleton variant="rounded" height={420} /> : !data.available ? <Alert severity="info">{t('ent.materials.none')}</Alert> : (
+        <>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ mb: 2, alignItems: { md: 'flex-end' } }}>
+            <ScenarioSwitch scenarios={scenarios} value={scenario} onChange={(s) => { setScenario(s); update({ scenario: s, plant: null, material: null }) }} />
+            <FormControl size="small" sx={{ minWidth: 260 }}>
+              <InputLabel id="supplier-filter">{t('buy.supplier_filter')}</InputLabel>
+              <Select labelId="supplier-filter" label={t('buy.supplier_filter')} value={supplier ?? ALL}
+                onChange={(e) => update({ supplier: e.target.value === ALL ? null : String(e.target.value), plant: null, material: null })}>
+                <MenuItem value={ALL}>{t('buy.all_suppliers')}</MenuItem>
+                {data.suppliers!.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+              </Select>
+            </FormControl>
+          </Stack>
+          {data.kpis && <EnterpriseKpis kpis={data.kpis} />}
+          <Card title={t('ent.materials.shortages')} caption={t('ent.materials.shortages_caption')} sx={{ mb: 2 }}>
+            {data.shortages!.length === 0 ? <Alert severity="success">{t('ent.materials.no_shortage')}</Alert>
+              : <DataTable rows={data.shortages!} label={t('ent.materials.shortages')} />}
+          </Card>
+          <Card title={t('buy.summary_title')} caption={t('buy.summary_caption')} sx={{ mb: 2 }}>
+            <DataTable rows={data.supplier_summary!} label={t('buy.summary_title')} header={(c) => t(`buy.col.${c}`)} />
+          </Card>
+          <Expedite rows={data.expedite!} scenario={scenario} />
+          <Card title={t('buy.coverage_title')} caption={t('buy.coverage_caption')} sx={{ mb: 2 }}>
+            {coverage.length > 0 && <DataTable rows={coverage} label={t('buy.coverage_title')} header={(c) => c}
+              widths={{ [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />}
+          </Card>
+          {data.timeline && <Timeline data={data} onKey={(p, m) => update({ plant: p, material: m })} />}
+          <Card title={t('ent.materials.planned_title')} caption={t('ent.materials.planned_caption')} sx={{ mb: 2 }}>
+            {data.planned!.length > 0 && <DataTable rows={data.planned!} label={t('ent.materials.planned_title')} height={420} />}
+            {data.past_due!.length > 0 && (
+              <Box sx={{ mt: 2 }}>
+                <Typography sx={{ fontWeight: 600 }}>{t('ent.materials.past_due_title', { n: data.past_due!.length })}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('ent.materials.past_due_caption')}</Typography>
+                <DataTable rows={data.past_due!} label={t('ent.materials.past_due_title', { n: data.past_due!.length })} />
+              </Box>
+            )}
+          </Card>
+        </>
+      )}
+    </Box>
+  )
+}

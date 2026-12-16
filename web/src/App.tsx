@@ -11,10 +11,13 @@ import { PAGES } from './pages/pages'
 import { buildTheme } from './theme'
 
 const MODE_KEY = 'ct.mode'
-const BUILT = new Set(['overview', 'scenarios'])
+const BUILT = new Set(['overview', 'thisweek', 'scenarios', 'risks', 'materials'])
 // One chunk per page keeps the first load small (charts and data grid load with the page that uses them).
 const OverviewPage = lazy(() => import('./pages/OverviewPage'))
 const ScenariosPage = lazy(() => import('./pages/ScenariosPage'))
+const ThisWeekPage = lazy(() => import('./pages/ThisWeekPage'))
+const RisksPage = lazy(() => import('./pages/RisksPage'))
+const MaterialsPage = lazy(() => import('./pages/MaterialsPage'))
 type Mode = 'light' | 'dark'
 
 function initialMode(): Mode {
@@ -29,7 +32,10 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/overview" replace />} />
       <Route path="/overview" element={<PlanGate>{(plan) => <OverviewPage plan={plan} />}</PlanGate>} />
+      <Route path="/thisweek" element={<PlanGate>{(plan) => <ThisWeekPage plan={plan} />}</PlanGate>} />
       <Route path="/scenarios" element={<PlanGate>{(plan) => <ScenariosPage plan={plan} />}</PlanGate>} />
+      <Route path="/risks" element={<PlanGate>{(plan) => <RisksPage plan={plan} />}</PlanGate>} />
+      <Route path="/materials" element={<PlanGate>{(plan) => <MaterialsPage plan={plan} />}</PlanGate>} />
       {PAGES.filter((p) => !BUILT.has(p.id)).map((page) => <Route key={page.id} path={`/${page.id}`} element={<PageView page={page} />} />)}
       <Route path="*" element={<NotFound />} />
     </Routes>

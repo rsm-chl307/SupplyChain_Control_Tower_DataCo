@@ -332,3 +332,18 @@ Scope: `docs/web_app/SCOPE.md` (Owner-approved 2026-12-15, option A isolation). 
 - **Known:**
   - Like Streamlit, the password lockout is per session; a new session starts a new count. The process-wide daily and monthly budgets still apply.
   - The EChart chunk is 1.1 MB (361 kB gzip) and loads with the Overview page.
+
+## FastAPI + React web app — W2 This week, Risks and Materials (2026-12-16)
+
+- **API** (`api/views/thisweek.py`, `risks.py`, `materials.py`; `api/routers/pages.py`): view models of the session's published run; nothing plans.
+  - This week: `GET /api/plan/thisweek?scenario&window` (2/4/8 weeks) returns the four groups. Causes come back as `{cause, detail}` codes; the web words them with the `reason.*` / `cause.*` keys. Done marks: `POST /api/plan/thisweek/done`, kept in the session only (scoped by run, scenario, group and item). The CSV export is built in the browser (UTF-8 with BOM).
+  - Risks: `GET /api/plan/risks`, `/risks/product`, `/risks/plant` (with the line view), `/risks/allocation`, `/investigation` (plant → product → week; missing levels resolved like Streamlit's hand-off) and `/investigation/{name}.csv` (evidence with the investigation context columns). `POST /api/plan/risk-thresholds` sets or resets the session's custom risk criteria (display only); the Overview badge follows.
+  - Materials: `GET /api/plan/materials?scenario&supplier&plant&material` returns KPIs, shortages, supplier summary, expedite suggestions (D7), coverage weeks (D8), the timeline for one plant · material, planned and past-due POs. `POST /api/plan/countermeasures/pull-in` adds a pull-in suggestion to the session's countermeasure set (`session.data['cm_set']`, same shape as Streamlit `_cm_set`); the simulation runs in W3.
+- **Copied logic (option A):** buyer rules D7–D9, the action list, plant products, the product weekly view and the investigation resolver are copies. `api/tests/test_w2_parity.py` compares them with `dashboard/action_views`, `buyer_views` and `scenario_planning_app` (runs in `.venv312`; allowed by `test_isolation.py`).
+- **Web:** `pages/ThisWeekPage`, `RisksPage` (four tabs; `?tab`, `plant`, `product`, `week`, `line` in the URL so Overview hand-offs work), `MaterialsPage` (`?supplier`, `plant`, `material`). `lib/riskText.ts` is a copy of `dashboard/risk_text.py`; its test uses strings produced by the Python version.
+- **Wording overrides:** `web/src/locales/overrides.{zh-TW,en}.json` rewords a few Streamlit strings for the web app only (Owner W1 review); a locale test checks they only reword existing keys and keep placeholders.
+- **Tests:**
+  - API: add `api.tests.test_w2_pages` to the W1 command (50 in total).
+  - Parity: `.venv312/bin/python -m unittest api.tests.test_copilot_parity api.tests.test_w2_parity api.tests.test_isolation` (11).
+  - Web: `cd web && npm test` (34). The page tests use `src/test/fixtures/pages.json`, generated from the real API (Baseline).
+- **Known:** the Data page settings "show technical columns" do not exist yet (W3), so the product risk table shows the compact columns only; the full allocation detail is in the collapsible table.

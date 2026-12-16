@@ -1,0 +1,110 @@
+import DownloadIcon from '@mui/icons-material/Download'
+import EventIcon from '@mui/icons-material/Event'
+import {
+  Alert, Box, Button, Checkbox, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+  ToggleButton, ToggleButtonGroup, Typography,
+} from '@mui/material'
+import type { TFunction } from 'i18next'
+import { useState } from 'react'
+import { useMarkDone, useThisWeek, type ActionGroup, type ActionRow } from '../api/pages'
+import type { PlanSummary } from '../api/plan'
+import Card from '../components/Card'
+import ScenarioSwitch from '../components/ScenarioSwitch'
+import { formatQuantity } from '../lib/format'
+import { useLabels } from '../lib/labels'
+import { columnsOf, exportCsv } from '../lib/actionCsv'
+import { causeText } from '../lib/riskText'
+import { useScenario } from '../lib/useScenario'
+
+const NUMERIC = new Set(['Quantity', 'Hours_Used', 'Available_Hours', 'Lead_Time'])
+
+function cellText(column: string, row: ActionRow, t: TFunction): string {
+  if (column === 'Cause') return causeText(row.Cause, t)
+  const value = row[column]
+  return typeof value === 'number' ? formatQuantity(value) : String(value ?? '')
+}
+
+function GroupTable({ group, onToggle, busy }: { group: ActionGroup; onToggle: (row: ActionRow, done: boolean) => void; busy: boolean }) {
+  const { t } = useLabels()
+  const columns = columnsOf(group)
+  return (
+    <TableContainer sx={{ maxHeight: 420 }}>
+      <Table size="small" stickyHeader aria-label={t(`act.group.${group.group}`)}>
+        <TableHead>
+          <TableRow>
+            <TableCell padding="checkbox">{t('act.col.Done')}</TableCell>
+            {columns.map((c) => <TableCell key={c} align={NUMERIC.has(c) ? 'right' : 'left'}>{t(`act.col.${c}`)}</TableCell>)}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {group.rows.map((row) => (
+            <TableRow key={row.Item_ID} sx={row.Done ? { '& td': { color: 'text.disabled', textDecoration: 'line-through' } } : undefined}>
+              <TableCell padding="checkbox">
+                <Checkbox size="small" checked={row.Done} disabled={busy} onChange={(e) => onToggle(row, e.target.checked)}
+                  slotProps={{ input: { 'aria-label': `${t('act.col.Done')} ${row.Item_ID}` } }} />
+              </TableCell>
+              {columns.map((c) => <TableCell key={c} align={NUMERIC.has(c) ? 'right' : 'left'}>{cellText(c, row, t)}</TableCell>)}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  )
+}
+
+/** This week (Streamlit _this_week_page / action_views.render_this_week): the planner and buyer action list. */
+export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
+  const { t } = useLabels()
+  const scenarios = plan.scenarios ?? []
+  const [scenario, setScenario] = useScenario(scenarios)
+  const [window, setWindow] = useState(4)
+  const view = useThisWeek(scenario, window)
+  const mark = useMarkDone(scenario)
+  const data = view.data
+
+  const download = () => {
+    if (!data) return
+    const blob = new Blob([exportCsv(data.groups, t)], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `this_week_${scenario}.csv`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  return (
+    <Box component="section" aria-labelledby="page-thisweek">
+      <Typography id="page-thisweek" variant="h1" sx={{ mb: 0.5 }}>{t('shell.thisweek.title')}</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.thisweek.subtitle')}</Typography>
+      <Stack sx={{ mb: 2 }}><ScenarioSwitch scenarios={scenarios} value={scenario} onChange={setScenario} /></Stack>
+      {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
+      {!data ? <Skeleton variant="rounded" height={420} /> : (
+        <>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 1, alignItems: { md: 'flex-end' } }}>
+            <Alert severity="info" icon={<EventIcon />} sx={{ flex: 1 }}>{t('act.this_week', { week: data.first_week })}</Alert>
+            <Box>
+              <Typography variant="body2" color="text.secondary" id="act-window" sx={{ mb: 0.5 }}>{t('act.window')}</Typography>
+              <ToggleButtonGroup exclusive size="small" value={window} aria-labelledby="act-window"
+                onChange={(_, v: number | null) => v && setWindow(v)}>
+                {data.windows.map((n) => <ToggleButton key={n} value={n} sx={{ px: 2 }}>{t('act.window_option', { n })}</ToggleButton>)}
+              </ToggleButtonGroup>
+            </Box>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('act.done_note')}</Typography>
+          {!data.line_model && <Alert severity="info" sx={{ mb: 2 }}>{t('act.single_pool_note')}</Alert>}
+          {data.groups.map((group) => (
+            <Card key={group.group} sx={{ mb: 2 }} aria-label={t(`act.group.${group.group}`)}
+              title={<>{t(`act.group.${group.group}`)} <Typography component="span" color="text.secondary">· {t('act.count', { n: group.count, open: group.open })}</Typography></>}
+              caption={t(`act.group.${group.group}.caption`, { n: window })}>
+              {group.rows.length === 0 ? <Typography variant="body2" color="text.secondary">{t('act.empty')}</Typography> : (
+                <GroupTable group={group} busy={mark.isPending}
+                  onToggle={(row, done) => mark.mutate({ group: group.group, item: row.Item_ID, done })} />
+              )}
+            </Card>
+          ))}
+          <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download}>{t('act.export')}</Button>
+        </>
+      )}
+    </Box>
+  )
+}

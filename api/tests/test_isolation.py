@@ -20,7 +20,7 @@ class Isolation(unittest.TestCase):
     def test_api_never_imports_dashboard_or_streamlit(self):
         pattern = re.compile(r"^\s*(from|import)\s+(dashboard|streamlit)\b", re.M)
         for path in (REPO_ROOT / "api").rglob("*.py"):
-            if path.name == "test_copilot_parity.py":  # Compares the copied Copilot logic with the original.
+            if path.name in ("test_copilot_parity.py", "test_w2_parity.py"):  # Compare copied logic with the original.
                 continue
             self.assertIsNone(pattern.search(path.read_text(encoding="utf-8")), str(path))
 
