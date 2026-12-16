@@ -394,3 +394,13 @@ Scope: `docs/web_app/SCOPE.md` (Owner-approved 2026-12-15, option A isolation). 
   - `WEB_ORIGINS` is empty until the front end is deployed.
   - A cross-site cookie (`pages.dev` → `run.app`) is blocked by Safari and Incognito; a same-origin proxy is proposed for Phase 2.
   - Report: `docs/web_app/PHASE1_BACKEND_DEPLOYMENT_REPORT.md`.
+
+### W4 Phase 2: same-origin proxy on Cloudflare Pages (2026-12-16)
+
+- `web/functions/api/[[path]].ts` re-exports `onRequest` from `web/src/proxy/apiProxy.ts`. Pages deploys it from the `web` root directory automatically.
+- What the proxy does:
+  - It forwards method, headers and a buffered body to `${API_ORIGIN}${path}${query}`.
+  - It refuses with 502 when `API_ORIGIN` is not a bare `https://host`, and with 404 outside `/api`.
+  - The API's own Origin and CSRF checks are unchanged. `WEB_ORIGINS` must list the `*.pages.dev` origin (set through `_WEB_ORIGINS` in `api/cloudbuild.yaml`).
+- Build: leave `VITE_API_BASE` unset. If it is set, the browser calls Cloud Run directly and the cookie becomes third-party again.
+- Test: `web/src/proxy/apiProxy.test.ts`. `new Request(url, request)` does not copy the method in Node, so the proxy builds the init explicitly.

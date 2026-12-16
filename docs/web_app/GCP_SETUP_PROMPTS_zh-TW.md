@@ -153,9 +153,16 @@ B. web-api-deployer（Cloud Build 部署用）
 - Root directory：web
 - Build command：npm ci && npm run build
 - Build output directory：dist
-- 環境變數：VITE_API_BASE = <Cloud Run 服務網址>、NODE_VERSION = 22
+- Framework preset：None（或 Vite 也可以，但以上面三個欄位為準）
+- 環境變數（Production）：
+  - NODE_VERSION = 22
+  - API_ORIGIN = https://control-tower-api-104425004560.asia-east1.run.app （Cloud Run 服務網址，結尾不要有 /）
+  - **不要**設定 VITE_API_BASE（前端要走同網域的 /api 代理，設了反而會繞過代理）
+- 專案名稱建議用 control-tower-web（會決定網址 https://<專案名稱>.pages.dev）
+- Preview deployments：只保留 main 分支（其他分支的預覽網址不會被後端接受，這是刻意的）
 - 注意：建置時會讀 repo 裡 web 以外的 dashboard/locales（語系檔），所以要整個 repo 一起 clone（預設就是）
-完成後告訴我前端網址在哪裡看。
+- 說明：repo 裡的 web/functions/api/[[path]].ts 是 Cloudflare Pages Function，會把 /api/* 轉送到 API_ORIGIN，Pages 會自動部署它，不需要另外設定
+完成後告訴我前端網址在哪裡看（我要回報的是 https://xxxx.pages.dev 這個網址）。
 ```
 
 ---

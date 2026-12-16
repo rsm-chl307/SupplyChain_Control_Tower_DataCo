@@ -277,6 +277,12 @@ The first visible version and the main portfolio story.
   - Owner question "is the Cloud version the same as Streamlit; retire Streamlit?": not yet; see §8.
   - The presentation prompts (`docs/presentation/`) were updated to the web app and the demo v2 numbers, and the screenshots were re-captured from the web app.
 
+- 2026-12-16: **Owner approved Phase 2** (front end on Cloudflare Pages with a same-origin proxy).
+  - Built: `web/functions/api/[[path]].ts`, a Pages Function that forwards `/api/*` to `API_ORIGIN` (the Cloud Run URL). The logic and 4 tests are in `web/src/proxy/`. The session cookie becomes first-party, so Safari and private windows keep it. The API still checks the Origin and the CSRF token. Web 46 tests, typecheck, lint and build OK.
+  - The front end is built with `VITE_API_BASE` unset (same origin). Setup prompt 8 is updated: `API_ORIGIN`, `NODE_VERSION=22`, production branch only.
+  - Next: the Owner creates the Pages project and reports the `*.pages.dev` URL. Claude then sets `_WEB_ORIGINS` in `api/cloudbuild.yaml`, which redeploys the API, and runs the end-to-end smoke test through the Pages URL.
+  - The Owner asked whether the AI screenshot needs a new key: no, the cloud app uses `web-openai-api-key`. Turning the AI on in the cloud is the Phase 3 switch.
+
 ### Streamlit changes to port later (backlog)
 
 - ~~The 2026-12-16 wording changes (Copilot notice, "應及早下單", scenario name)~~ — ported 2026-12-16 at the Owner's request.

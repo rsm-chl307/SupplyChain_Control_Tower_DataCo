@@ -1,0 +1,54 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { onRequest, upstreamUrl } from './apiProxy'
+
+const API = 'https://control-tower-api-104425004560.asia-east1.run.app'
+const SITE = 'https://control-tower.pages.dev'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Pages API proxy', () => {
+  it('maps the path and query onto the API origin', () => {
+    expect(upstreamUrl(`${SITE}/api/plan/overview?scenario=Baseline`, `${API}/`))
+      .toBe(`${API}/api/plan/overview?scenario=Baseline`)
+  })
+
+  it('forwards method, cookie, Origin, CSRF token and body, and returns Set-Cookie', async () => {
+    const seen: Request[] = []
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      seen.push(req)
+      return new Response('{"ok":true}', { status: 200, headers: { 'Set-Cookie': 'ct_session=abc; Path=/; HttpOnly' } })
+    }))
+    const request = new Request(`${SITE}/api/plan/demo?which=extended`, {
+      method: 'POST', body: '{"x":1}',
+      headers: { Cookie: 'ct_session=abc', Origin: SITE, 'X-CSRF-Token': 'tok', 'Content-Type': 'application/json' },
+    })
+    const response = await onRequest({ request, env: { API_ORIGIN: API } })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Set-Cookie')).toContain('ct_session=abc')
+    const sent = seen[0]
+    expect(sent.url).toBe(`${API}/api/plan/demo?which=extended`)
+    expect(sent.method).toBe('POST')
+    expect(sent.headers.get('Cookie')).toBe('ct_session=abc')
+    expect(sent.headers.get('Origin')).toBe(SITE)
+    expect(sent.headers.get('X-CSRF-Token')).toBe('tok')
+    expect(await sent.text()).toBe('{"x":1}')
+  })
+
+  it('refuses to forward when API_ORIGIN is missing or not a bare https origin', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    for (const bad of [undefined, '', 'http://example.com', `${API}/api`, 'https://evil.example/x?y']) {
+      const response = await onRequest({ request: new Request(`${SITE}/api/health`), env: { API_ORIGIN: bad } })
+      expect(response.status).toBe(502)
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('only proxies /api paths', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    const response = await onRequest({ request: new Request(`${SITE}/apix/health`), env: { API_ORIGIN: API } })
+    expect(response.status).toBe(404)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
