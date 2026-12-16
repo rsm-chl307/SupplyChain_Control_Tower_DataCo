@@ -174,11 +174,37 @@ class PagesApi(unittest.TestCase):
         supplier = body["shortages"][0]["Supplier"]
         filtered = self.get("/api/plan/materials", scenario="Combined_Stress", supplier=supplier)
         self.assertTrue(all(r["Supplier"] == supplier for r in filtered["shortages"] + filtered["expedite"] + filtered["coverage"]))
-        self.assertEqual([r["Supplier"] for r in filtered["supplier_summary"]], [supplier])
+        self.assertEqual([r["Supplier"] for r in filtered["supplier_overview"]], [supplier])
+        self.assertTrue(all(r["Supplier"] == supplier for r in filtered["order_schedule"]))
         self.assertEqual(self.client.get("/api/plan/materials", params={"scenario": "Baseline", "supplier": "Nobody"}).status_code, 404)
         key = body["keys"][-1]
         chosen = self.get("/api/plan/materials", scenario="Combined_Stress", plant=key["plant"], material=key["material"])
         self.assertEqual((chosen["timeline"]["plant"], chosen["timeline"]["material"]), (key["plant"], key["material"]))
+
+    def test_materials_time_range_and_w3_0_columns(self):
+        """W3-0: the supplier overview follows the time range; planned POs show the MOQ / lot-size extra."""
+        default = self.get("/api/plan/materials", scenario="Combined_Stress")
+        self.assertEqual((default["range"]["span"], len(default["range"]["weeks"])), (4, 4))
+        whole = self.get("/api/plan/materials", scenario="Combined_Stress", span=0)
+        first = self.get("/api/plan/materials", scenario="Combined_Stress", span=1)
+        self.assertEqual(first["range"]["weeks"], [first["range"]["start"]])
+        total = lambda body: sum(r["PO_Count"] for r in body["supplier_overview"])
+        self.assertEqual(total(whole), len(whole["planned"]))
+        self.assertLessEqual(total(first), total(default))
+        self.assertEqual(total(first), sum(1 for r in whole["planned"] if r["Release_Week"] <= first["range"]["end"]))
+        self.assertEqual(sum(r["PO_Count"] for r in whole["order_schedule"]), len(whole["planned"]))
+        self.assertEqual(whole["supplier_overview"][0]["Status"], "URGENT")
+        for row in whole["planned"]:
+            self.assertAlmostEqual(row["Extra_Order_Qty"], row["Planned_PO_Qty"] - row["Net_Requirement_Qty"], places=6)
+            self.assertGreaterEqual(row["Extra_Order_Qty"], -1e-6)
+        self.assertTrue(all("PO_Qty" in r for r in whole["expedite"]))
+        affected = whole["kpis"]["Material_Affected_Products"]
+        allocation = self.plan.outputs["allocation"]
+        rows = allocation[allocation.Scenario.eq("Combined_Stress") & allocation.Binding_Constraint.eq("MATERIAL")
+                          & (allocation.Unmet_Production_Qty > 1e-6)]
+        self.assertEqual(affected, rows["Product Card Id"].nunique())
+        self.assertEqual(self.get("/api/plan/overview", scenario="Combined_Stress")["enterprise_kpis"]["Material_Affected_Products"], affected)
+        self.assertEqual(self.client.get("/api/plan/materials", params={"scenario": "Baseline", "span": 3}).status_code, 422)
 
     def test_add_pull_in_to_countermeasures(self):
         body = self.get("/api/plan/materials", scenario="Baseline")
@@ -192,7 +218,7 @@ class PagesApi(unittest.TestCase):
         self.assertEqual(again["count"], added["count"])   # the same PO is replaced, not added twice
         wrong = {**request, "po_id": "PO-NOPE"}
         self.assertEqual(self.client.post("/api/plan/countermeasures/pull-in", json=wrong, headers=self.headers).status_code, 404)
-        self.assertEqual(self.get("/api/plan/countermeasures")["count"], again["count"])
+        self.assertEqual(self.get("/api/plan/countermeasures")["set"]["count"], again["count"])
 
 
 if __name__ == "__main__":

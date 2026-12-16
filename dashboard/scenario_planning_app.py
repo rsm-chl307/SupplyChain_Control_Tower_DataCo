@@ -2350,7 +2350,7 @@ def _overview_page(run: dict) -> None:
     action_views.render_main_causes(run, scenario)   # SCOPE WP-9: where the shortfall comes from
     _kpi_tiles(row, weekly, scenario)
     if run.get("extra"):
-        enterprise_views.render_kpi_tiles(run["extra"], scenario)
+        enterprise_views.render_kpi_tiles(run["extra"], scenario, outputs["allocation"])
     heat_column, risk_column = st.columns([2, 1], gap="medium")
     with heat_column:
         _capacity_hotspots(performance, outputs["pools"], scenario, manifest["Run_ID"])

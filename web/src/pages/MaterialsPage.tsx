@@ -4,11 +4,13 @@ import {
 } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useAddPullIn, useCountermeasures, useMaterials, type ExpediteRow, type MaterialsView } from '../api/pages'
+import { useAddPullIn, useCountermeasurePanel, useMaterials, type ExpediteRow, type MaterialsView } from '../api/pages'
 import type { PlanSummary, Row } from '../api/plan'
 import Card from '../components/Card'
 import EChart from '../components/charts/EChart'
 import DataTable from '../components/DataTable'
+import { OrderSchedule, RangeSwitch, SupplierOverview } from '../components/materials/SupplierSections'
+import { Md } from '../components/risks/shared'
 import { EnterpriseKpis } from '../components/overview/KpiTiles'
 import ScenarioSwitch from '../components/ScenarioSwitch'
 import { formatQuantity, shortWeek } from '../lib/format'
@@ -56,23 +58,31 @@ function Timeline({ data, onKey }: { data: MaterialsView; onKey: (plant: string,
 function Expedite({ rows, scenario }: { rows: ExpediteRow[]; scenario: string }) {
   const { t } = useLabels()
   const add = useAddPullIn(scenario)
-  const set = useCountermeasures()
+  const panel = useCountermeasurePanel(null)
   const [done, setDone] = useState(false)
   const pullIns = rows.filter((r) => r.Action === 'PULL_IN' && r.PO_ID && r.PO_ID !== '—')
   const [choice, setChoice] = useState('')
   const selected = pullIns.find((r) => `${r.PO_ID}|${r.Shortage_Week}` === choice) ?? pullIns[0]
+  const note = (r: ExpediteRow) => {
+    if (r.Action === 'EMERGENCY') return t('buy.emergency_note')
+    const rest = Math.round((r.PO_Qty ?? 0) - r.Suggested_Qty)
+    return rest > 0 ? t('buy.remaining', { n: formatQuantity(rest), week: r.PO_Arrival_Week ?? '—' }) : ''
+  }
+  // buyer_views.expedite_table: one column per fact; a partial pull-in notes the rest of the PO keeps its date.
   const table: Row[] = rows.map((r) => ({
     [t('buy.col.Plant_ID')]: r.Plant_ID, [t('buy.col.Material')]: r.Material, [t('buy.col.Supplier')]: r.Supplier,
     [t('buy.col.Shortage_Week')]: r.Shortage_Week, [t('buy.col.Shortfall_Qty')]: r.Shortfall_Qty,
-    [t('buy.col.Suggestion')]: t(`buy.action.${r.Action}`, { po: r.PO_ID || '—', weeks: r.Weeks_Earlier ?? '', arrival: r.PO_Arrival_Week ?? '' }),
-    [t('buy.col.Suggested_Qty')]: r.Suggested_Qty,
+    [t('buy.col.Action')]: t(`buy.action_short.${r.Action}`), [t('buy.col.PO_ID')]: r.PO_ID || '—',
+    [t('buy.col.Open_PO_Size')]: r.PO_Qty ?? '—', [t('buy.col.PO_Arrival_Week')]: r.PO_Arrival_Week ?? '—',
+    [t('buy.col.New_Arrival_Week')]: r.Shortage_Week, [t('buy.col.Weeks_Earlier')]: r.Weeks_Earlier ?? '—',
+    [t('buy.col.Suggested_Qty')]: r.Suggested_Qty, [t('buy.col.Note')]: note(r),
   }))
   return (
     <Card title={t('buy.expedite_title')} caption={t('buy.expedite_caption')} sx={{ mb: 2 }}>
       {rows.length === 0 ? <Alert severity="success">{t('buy.expedite_none')}</Alert> : (
         <>
           <DataTable rows={table} label={t('buy.expedite_title')} header={(c) => c}
-            widths={{ [t('buy.col.Suggestion')]: 340, [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />
+            widths={{ [t('buy.col.Note')]: 260, [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />
           <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{t('buy.expedite_note')}</Typography>
           {selected && (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
@@ -87,10 +97,10 @@ function Expedite({ rows, scenario }: { rows: ExpediteRow[]; scenario: string })
               <Button variant="outlined" startIcon={<AddTaskIcon />} disabled={add.isPending}
                 onClick={() => add.mutate({ po_id: selected.PO_ID, week: selected.Shortage_Week }, { onSuccess: () => setDone(true) })}>
                 {t('buy.add_cm')}</Button>
-              {set.data && set.data.count > 0 && <Typography variant="body2" color="text.secondary">{t('web.materials.cm_count', { n: set.data.count })}</Typography>}
+              {panel.data && panel.data.set.count > 0 && <Typography variant="body2" color="text.secondary">{t('web.materials.cm_count', { n: panel.data.set.count })}</Typography>}
             </Stack>
           )}
-          <Snackbar open={done} autoHideDuration={5000} onClose={() => setDone(false)} message={t('web.materials.cm_added')} />
+          <Snackbar open={done} autoHideDuration={5000} onClose={() => setDone(false)} message={t('buy.add_cm_done')} />
         </>
       )}
     </Card>
@@ -105,7 +115,8 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
   const [params, setParams] = useSearchParams()
   const supplier = params.get('supplier')
   const plant = params.get('plant'), material = params.get('material')
-  const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null)
+  const span = Number(params.get('range') ?? 4)
+  const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null, [1, 4, 8, 0].includes(span) ? span : 4)
   const data = view.data
   const update = (changes: Record<string, string | null>) => setParams((p) => {
     for (const [k, v] of Object.entries(changes)) { if (v) p.set(k, v); else p.delete(k) }
@@ -137,12 +148,24 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
             </FormControl>
           </Stack>
           {data.kpis && <EnterpriseKpis kpis={data.kpis} />}
+          <Alert severity="info" sx={{ mb: 2 }} data-testid="materials-guide">
+            <Box component="ul" sx={{ m: 0, pl: 2 }}>
+              {['ent.materials.guide_planned', 'ent.materials.guide_expedite', 'ent.materials.guide_past_due'].map((key) =>
+                <li key={key}><Md text={t(key)} /></li>)}
+            </Box>
+          </Alert>
           <Card title={t('ent.materials.shortages')} caption={t('ent.materials.shortages_caption')} sx={{ mb: 2 }}>
             {data.shortages!.length === 0 ? <Alert severity="success">{t('ent.materials.no_shortage')}</Alert>
               : <DataTable rows={data.shortages!} label={t('ent.materials.shortages')} />}
           </Card>
-          <Card title={t('buy.summary_title')} caption={t('buy.summary_caption')} sx={{ mb: 2 }}>
-            <DataTable rows={data.supplier_summary!} label={t('buy.summary_title')} header={(c) => t(`buy.col.${c}`)} />
+          <Card title={t('buy.summary_title')} sx={{ mb: 2 }}>
+            <RangeSwitch range={data.range!} onChange={(n) => update({ range: String(n) })} />
+            <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
+              {t('buy.summary_caption', { start: data.range!.start, end: data.range!.end })}</Typography>
+            <SupplierOverview rows={data.supplier_overview!} />
+          </Card>
+          <Card title={t('buy.schedule_title')} caption={t('buy.schedule_caption')} sx={{ mb: 2 }}>
+            <OrderSchedule rows={data.order_schedule!} weeks={data.range!.weeks} />
           </Card>
           <Expedite rows={data.expedite!} scenario={scenario} />
           <Card title={t('buy.coverage_title')} caption={t('buy.coverage_caption')} sx={{ mb: 2 }}>

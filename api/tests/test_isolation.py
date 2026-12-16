@@ -10,6 +10,13 @@ from api.settings import REPO_ROOT
 # Last commit before web-app code (scope approved on top of it).
 BASELINE = "862c84c"
 PROTECTED = ("dashboard", "requirements.txt", "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt", ".streamlit")
+# Owner-requested Streamlit changes (SCOPE §4 "no feature freeze"); each entry names its decision.
+OWNER_REQUESTED = {
+    # W3-0 Materials review, Owner 2026-12-16: 「streamlit也做對應更新」.
+    "dashboard/buyer_views.py", "dashboard/enterprise_views.py", "dashboard/scenario_planning_app.py",
+    "dashboard/locales/en.json", "dashboard/locales/zh-TW.json",
+    "dashboard/user_guide/locales/en.md", "dashboard/user_guide/locales/zh-TW.md",
+}
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -29,7 +36,8 @@ class Isolation(unittest.TestCase):
             self.skipTest("baseline commit not available (shallow checkout)")
         diff = _git("diff", "--name-only", BASELINE, "--", *PROTECTED)
         self.assertEqual(diff.returncode, 0, diff.stderr)
-        self.assertEqual(diff.stdout.strip(), "", "web-app phase changed protected Streamlit files")
+        changed = set(diff.stdout.split()) - OWNER_REQUESTED
+        self.assertEqual(changed, set(), "web-app phase changed protected Streamlit files without an Owner request")
 
     def test_src_changes_are_additive_only(self):
         if _git("cat-file", "-e", f"{BASELINE}^{{commit}}").returncode != 0:

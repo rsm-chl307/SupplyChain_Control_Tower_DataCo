@@ -69,9 +69,11 @@ def plan_summary(session: Session = Depends(get_session)) -> dict[str, Any]:
 
 
 @router.post("/demo")
-def load_demo(request: Request, session: Session = Depends(require_csrf)) -> dict[str, Any]:
+def load_demo(request: Request, which: str = Query(default="extended", pattern="^(extended|small)$"),
+              session: Session = Depends(require_csrf)) -> dict[str, Any]:
     root = _runtime_root(session)
-    return _start(request, session, "plan", lambda: run_demo(root))
+    session.data.pop("cm_set", None)  # levers name lines, POs and products of the previous data
+    return _start(request, session, "plan", lambda: run_demo(root, which))
 
 
 class LiveSettings(BaseModel):

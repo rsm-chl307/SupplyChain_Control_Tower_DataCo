@@ -168,7 +168,16 @@ def unit_label(unit: str) -> str:
 
 # ---------------------------------------------------------------- KPI tiles (WP-G)
 
-def render_kpi_tiles(extra: dict, scenario: str) -> None:
+def material_affected_products(allocation: pd.DataFrame | None, scenario: str) -> int | None:
+    """Distinct products with at least one week whose binding constraint is MATERIAL (W3-0 KPI)."""
+    if allocation is None or "Binding_Constraint" not in allocation:
+        return None
+    rows = allocation[allocation.Scenario.eq(scenario) & allocation.Binding_Constraint.eq("MATERIAL")
+                      & (pd.to_numeric(allocation.Unmet_Production_Qty, errors="coerce").fillna(0) > 1e-6)]
+    return int(rows["Product Card Id"].astype(str).nunique())
+
+
+def render_kpi_tiles(extra: dict, scenario: str, allocation: pd.DataFrame | None = None) -> None:
     kpis = extra["line_material_kpis"]
     row = kpis[(kpis.Aggregation_Level == "Scenario") & (kpis.Scenario == scenario)]
     if row.empty:
@@ -181,9 +190,10 @@ def render_kpi_tiles(extra: dict, scenario: str) -> None:
         cols[1].metric(t("ent.kpi.line_utilization"), f"{row.Line_Production_Utilization:.1%}",
                        help=t("ent.kpi.line_utilization_help"))
         cols[2].metric(t("ent.kpi.changeover_loss"), f"{row.Changeover_Loss_Pct:.1%}", help=t("ent.kpi.changeover_loss_help"))
-        cols[3].metric(t("ent.kpi.unmet_material"), f"{row.Unmet_Material_Qty:,.0f}",
-                       help=t("ent.kpi.unmet_help", line=f"{row.Unmet_Line_Capacity_Qty:,.0f}",
-                              changeover=f"{row.Unmet_Changeover_Qty:,.0f}"))
+        products = material_affected_products(allocation, scenario)
+        cols[3].metric(t("ent.kpi.material_products"), "—" if products is None else f"{products}",
+                       help=t("ent.kpi.material_products_help", material=f"{row.Unmet_Material_Qty:,.0f}",
+                              line=f"{row.Unmet_Line_Capacity_Qty:,.0f}", changeover=f"{row.Unmet_Changeover_Qty:,.0f}"))
         cols[4].metric(t("ent.kpi.planned_pos"), f"{int(row.Planned_PO_Count)}",
                        delta=t("ent.kpi.past_due", n=int(row.Past_Due_Release_Count)) if row.Past_Due_Release_Count else None,
                        delta_color="inverse", help=t("ent.kpi.planned_pos_help"))
@@ -247,7 +257,10 @@ def render_materials_page(run: dict, extra: dict | None, scenario: str, display_
     materials = extra["material_results"][extra["material_results"].Scenario == scenario].copy()
     states = run["outputs"]["allocation"]
     states = states[states.Scenario.eq(scenario)]
-    render_kpi_tiles(extra, scenario)
+    render_kpi_tiles(extra, scenario, run["outputs"]["allocation"])
+    # W3-0: what the three buyer tables are for (planned PO, expedite, past due).
+    st.info("\n".join(f"- {t(key)}" for key in ("ent.materials.guide_planned", "ent.materials.guide_expedite",
+                                                  "ent.materials.guide_past_due")), icon=":material/info:")
     if supplier is not None and master is not None:
         chosen = set(master.index[master.Supplier.astype(str) == supplier].astype(str))
         materials = materials[materials.Material_ID.astype(str).isin(chosen)]
@@ -320,10 +333,12 @@ def render_materials_page(run: dict, extra: dict | None, scenario: str, display_
     planned = planned[planned.Scenario == scenario].copy()
     if not planned.empty:
         planned.insert(3, "Material_Name", planned.Material_ID.map(names))
+        planned["Extra_Order_Qty"] = planned.Planned_PO_Qty - planned.Net_Requirement_Qty
         for column in ("Release_Week", "Arrival_Week"):
             planned[column] = planned[column].dt.strftime("%Y-%m-%d")
         display_dataframe(planned[["Plant_ID", "Material_ID", "Material_Name", "Supplier", "Release_Week", "Arrival_Week",
-                                   "Net_Requirement_Qty", "Planned_PO_Qty", "Lead_Time_Weeks", "MOQ", "Lot_Size"]],
+                                   "Net_Requirement_Qty", "MOQ", "Lot_Size", "Planned_PO_Qty", "Extra_Order_Qty",
+                                   "Lead_Time_Weeks"]],
                           hide_index=True, width="stretch")
     past = extra.get("past_due_releases")
     past = past[past.Scenario == scenario] if past is not None else pd.DataFrame()

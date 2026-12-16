@@ -6,7 +6,10 @@
   week. With no such PO, suggest an emergency order of the shortfall, marked "inside lead time".
 * D8 Coverage weeks — on-hand stock plus open POs (no planned POs) against the weekly material
   requirement, counted until the projection first falls below zero; per plant and material.
-* D9 Supplier grouping — a supplier filter and a per-supplier summary.
+* D9 Supplier grouping — a supplier filter and a per-supplier overview over a chosen time range
+  (W3-0, Owner review 2026-12-16): materials supplied, lead time, shortage weeks per plant, first
+  shortage week, planned POs to release (count, quantity, next release week), expedite pull-ins and
+  emergency orders, past-due releases and a status; plus a supplier x release-week order schedule.
 
 Display only: nothing here plans or changes a published result.
 """
@@ -114,23 +117,124 @@ def supplier_of(master: pd.DataFrame | None) -> dict[str, str]:
     return dict(zip(master.Material_ID.astype(str), master.Supplier.astype(str)))
 
 
-def supplier_summary(extra: dict, suggestions: pd.DataFrame, scenario: str, first_week: pd.Timestamp) -> pd.DataFrame:
-    """Per supplier: shortage weeks, purchase orders to release this week, expedite suggestions."""
-    suppliers = supplier_of(extra.get("material_master"))
+RANGE_CHOICES = (1, 4, 8, 0)      # planning weeks from week 1; 0 = whole horizon
+DEFAULT_RANGE = 4
+STATUS_ORDER = ("URGENT", "EXPEDITE", "ORDER", "NONE")
+
+
+def range_end(weeks, span: int) -> pd.Timestamp:
+    """Last week of the range made of the first ``span`` planning weeks (0 or more than the horizon = all)."""
+    ordered = sorted(pd.to_datetime(pd.Series(list(weeks))).unique())
+    return pd.Timestamp(ordered[-1] if span <= 0 or span >= len(ordered) else ordered[span - 1])
+
+
+def _master_maps(master: pd.DataFrame | None) -> tuple[dict, dict, dict, dict]:
+    if master is None or master.empty:
+        return {}, {}, {}, {}
+    ids = master.Material_ID.astype(str)
+    names = master.Material_Name if "Material_Name" in master else master.Material_ID
+    units = master.Unit if "Unit" in master else pd.Series("", index=master.index)
+    lead = master.Lead_Time_Weeks if "Lead_Time_Weeks" in master else pd.Series(pd.NA, index=master.index)
+    return (dict(zip(ids, master.Supplier.astype(str))), dict(zip(ids, names.astype(str))),
+            dict(zip(ids, units.fillna("").astype(str))), dict(zip(ids, lead)))
+
+
+def _by_unit(quantities, materials, units: dict) -> dict[str, float]:
+    """Quantities summed per material unit (a supplier may ship materials in different units)."""
+    totals: dict[str, float] = {}
+    for quantity, material in zip(quantities, materials):
+        unit = units.get(str(material), "")
+        totals[unit] = totals.get(unit, 0.0) + float(quantity)
+    return {unit: round(value) for unit, value in sorted(totals.items())}
+
+
+def supplier_overview(extra: dict, suggestions: pd.DataFrame, scenario: str, end: pd.Timestamp) -> pd.DataFrame:
+    """Per supplier, for planning weeks up to ``end``: what to discuss with them and how urgent it is.
+
+    Shortage weeks are distinct material-shortage weeks (material_results Shortage_Qty > 0) per plant;
+    POs are planned purchase orders released in the range; expedite counts are the D7 suggestions whose
+    shortage week is in the range; past due are past-due releases whose need week is in the range.
+    Status: URGENT (past due or emergency order), EXPEDITE (pull-ins), ORDER (POs to release), NONE.
+    """
+    suppliers, names, units, lead = _master_maps(extra.get("material_master"))
+    end = pd.Timestamp(end)
     materials = extra["material_results"]
-    shortages = materials[materials.Scenario.eq(scenario) & (materials.Shortage_Qty > TOLERANCE)]
-    planned = extra.get("planned_purchase_orders", pd.DataFrame(columns=["Scenario", "Release_Week", "Supplier"]))
-    release = planned[planned.Scenario.eq(scenario) & (pd.to_datetime(planned.Release_Week) <= first_week)]
-    names = sorted(set(suppliers.values()))
-    summary = pd.DataFrame({
-        "Supplier": names,
-        "Materials": [sum(1 for s in suppliers.values() if s == name) for name in names],
-        "Shortage_Weeks": [int(shortages.Material_ID.astype(str).map(suppliers).eq(name).sum()) for name in names],
-        "POs_To_Release": [int(release.Supplier.astype(str).eq(name).sum()) for name in names],
-        "Expedite_Suggestions": [int(suggestions.Material_ID.map(suppliers).eq(name).sum()) for name in names],
-    })
-    return summary.sort_values(["Shortage_Weeks", "Expedite_Suggestions", "POs_To_Release", "Supplier"],
-                               ascending=[False, False, False, True], kind="mergesort").reset_index(drop=True)
+    short = materials[materials.Scenario.eq(scenario) & (materials.Shortage_Qty > TOLERANCE)
+                      & (pd.to_datetime(materials.Order_Date) <= end)].copy()
+    short["Supplier"] = short.Material_ID.astype(str).map(suppliers)
+    planned = extra.get("planned_purchase_orders")
+    if planned is None:
+        planned = pd.DataFrame(columns=["Scenario", "Material_ID", "Release_Week", "Planned_PO_Qty"])
+    planned = planned[planned.Scenario.eq(scenario) & (pd.to_datetime(planned.Release_Week) <= end)].copy()
+    planned["Supplier"] = planned.Material_ID.astype(str).map(suppliers)
+    past = extra.get("past_due_releases")
+    if past is None:
+        past = pd.DataFrame(columns=["Scenario", "Material_ID", "Need_Week"])
+    past = past[past.Scenario.eq(scenario) & (pd.to_datetime(past.Need_Week) <= end)].copy()
+    past["Supplier"] = past.Material_ID.astype(str).map(suppliers)
+    advice = suggestions[pd.to_datetime(suggestions.Shortage_Week) <= end].copy()
+    advice["Supplier"] = advice.Material_ID.astype(str).map(suppliers)
+
+    rows = []
+    for name in sorted(set(suppliers.values())):
+        own = sorted(m for m, s in suppliers.items() if s == name)
+        leads = sorted({int(lead[m]) for m in own if pd.notna(lead.get(m))})
+        mine = short[short.Supplier.eq(name)]
+        weeks_by_plant = {str(plant): int(group.Order_Date.nunique())
+                          for plant, group in mine.groupby(mine.Plant_ID.astype(str), sort=True)}
+        pos = planned[planned.Supplier.eq(name)]
+        pull = advice[advice.Supplier.eq(name) & advice.Action.eq("PULL_IN")]
+        emergency = advice[advice.Supplier.eq(name) & advice.Action.eq("EMERGENCY")]
+        expedite = advice[advice.Supplier.eq(name)]
+        past_count = int(past.Supplier.eq(name).sum())
+        status = ("URGENT" if past_count or len(emergency) else "EXPEDITE" if len(pull)
+                  else "ORDER" if len(pos) else "NONE")
+        rows.append({
+            "Supplier": name,
+            "Materials": [names.get(m, m) for m in own],
+            "Lead_Time_Weeks": (f"{leads[0]}" if len(leads) == 1 else f"{leads[0]}–{leads[-1]}") if leads else "",
+            "Shortage_By_Plant": weeks_by_plant,
+            "First_Shortage_Week": pd.to_datetime(mine.Order_Date).min() if not mine.empty else pd.NaT,
+            "PO_Count": int(len(pos)),
+            "PO_Qty": _by_unit(pos.Planned_PO_Qty, pos.Material_ID, units),
+            "Next_Release_Week": pd.to_datetime(pos.Release_Week).min() if not pos.empty else pd.NaT,
+            "Pull_In_Count": int(len(pull)),
+            "Emergency_Count": int(len(emergency)),
+            "Expedite_Qty": _by_unit(expedite.Suggested_Qty, expedite.Material_ID, units),
+            "Past_Due_Count": past_count,
+            "Status": status,
+        })
+    columns = ["Supplier", "Materials", "Lead_Time_Weeks", "Shortage_By_Plant", "First_Shortage_Week", "PO_Count", "PO_Qty",
+               "Next_Release_Week", "Pull_In_Count", "Emergency_Count", "Expedite_Qty", "Past_Due_Count", "Status"]
+    frame = pd.DataFrame(rows, columns=columns)
+    if frame.empty:
+        return frame
+    frame["_rank"] = frame.Status.map(STATUS_ORDER.index)
+    frame["_first"] = frame.First_Shortage_Week.fillna(pd.Timestamp.max)
+    return (frame.sort_values(["_rank", "_first", "Supplier"], kind="mergesort")
+            .drop(columns=["_rank", "_first"]).reset_index(drop=True))
+
+
+def order_schedule(extra: dict, scenario: str, end: pd.Timestamp) -> pd.DataFrame:
+    """Planned purchase orders released up to ``end``, per supplier, material and release week."""
+    suppliers, names, units, _ = _master_maps(extra.get("material_master"))
+    columns = ["Supplier", "Material_ID", "Material_Name", "Unit", "Release_Week", "PO_Count", "Qty"]
+    planned = extra.get("planned_purchase_orders")
+    if planned is None or planned.empty:
+        return pd.DataFrame(columns=columns)
+    planned = planned[planned.Scenario.eq(scenario) & (pd.to_datetime(planned.Release_Week) <= pd.Timestamp(end))].copy()
+    if planned.empty:
+        return pd.DataFrame(columns=columns)
+    planned["Material_ID"] = planned.Material_ID.astype(str)
+    planned["Release_Week"] = pd.to_datetime(planned.Release_Week)
+    grouped = (planned.groupby(["Material_ID", "Release_Week"], sort=True)
+               .agg(PO_Count=("Planned_PO_Qty", "size"), Qty=("Planned_PO_Qty", "sum")).reset_index())
+    grouped["Supplier"] = grouped.Material_ID.map(lambda m: suppliers.get(m, ""))
+    grouped["Material_Name"] = grouped.Material_ID.map(lambda m: names.get(m, m))
+    grouped["Unit"] = grouped.Material_ID.map(lambda m: units.get(m, ""))
+    grouped["PO_Count"] = grouped.PO_Count.astype(int)
+    grouped["Qty"] = grouped.Qty.astype(float)
+    return grouped.sort_values(["Supplier", "Material_ID", "Release_Week"], kind="mergesort")[columns].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- rendering
@@ -149,13 +253,79 @@ def supplier_filter(extra: dict) -> str | None:
     return choice
 
 
+def _quantity_text(quantities: dict) -> str:
+    return " · ".join(f"{value:,.0f} {unit}".strip() for unit, value in quantities.items()) or "—"
+
+
+def _day(value) -> str:
+    return "—" if pd.isna(value) else pd.Timestamp(value).strftime("%Y-%m-%d")
+
+
+def overview_table(overview: pd.DataFrame) -> pd.DataFrame:
+    """The supplier overview with localized headers and readable cells (Streamlit)."""
+    return pd.DataFrame({
+        t("buy.col.Status"): overview.Status.map(lambda s: t(f"buy.status.{s}")),
+        t("buy.col.Supplier"): overview.Supplier,
+        t("buy.col.Materials"): overview.Materials.map(", ".join),
+        t("buy.col.Lead_Time_Weeks"): overview.Lead_Time_Weeks,
+        t("buy.col.Shortage_By_Plant"): overview.Shortage_By_Plant.map(
+            lambda plants: " · ".join(t("buy.plant_weeks", plant=p, n=n) for p, n in plants.items()) or "—"),
+        t("buy.col.First_Shortage_Week"): overview.First_Shortage_Week.map(_day),
+        t("buy.col.PO_Count"): overview.PO_Count,
+        t("buy.col.PO_Qty"): overview.PO_Qty.map(_quantity_text),
+        t("buy.col.Next_Release_Week"): overview.Next_Release_Week.map(_day),
+        t("buy.col.Pull_In_Count"): overview.Pull_In_Count,
+        t("buy.col.Emergency_Count"): overview.Emergency_Count,
+        t("buy.col.Expedite_Qty"): overview.Expedite_Qty.map(_quantity_text),
+        t("buy.col.Past_Due_Count"): overview.Past_Due_Count,
+    })
+
+
+def schedule_table(schedule: pd.DataFrame, weeks: list) -> pd.DataFrame:
+    """Supplier · material rows by release-week columns; blank = nothing to release that week."""
+    labels = [pd.Timestamp(w).strftime("%m-%d") for w in weeks]
+    rows = []
+    for (supplier, material), group in schedule.groupby(["Supplier", "Material_ID"], sort=True):
+        first = group.iloc[0]
+        unit = f" ({first.Unit})" if first.Unit else ""
+        row = {t("buy.col.Supplier"): supplier, t("buy.col.Material"): f"{first.Material_Name}{unit}"}
+        quantities = {pd.Timestamp(r.Release_Week).strftime("%m-%d"): r.Qty for r in group.itertuples(index=False)}
+        row.update({label: f"{quantities[label]:,.0f}" if label in quantities else "" for label in labels})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def expedite_table(view: pd.DataFrame, names: dict, suppliers: dict) -> pd.DataFrame:
+    """D7 suggestions split into columns; a partial pull-in notes the rest of the PO keeps its date."""
+    def note(row) -> str:
+        if row.Action == "EMERGENCY":
+            return t("buy.emergency_note")
+        rest = round(float(row.PO_Qty) - float(row.Suggested_Qty))
+        return t("buy.remaining", n=f"{rest:,.0f}", week=_day(row.PO_Arrival_Week)) if rest > 0 else ""
+    return pd.DataFrame({
+        t("buy.col.Plant_ID"): view.Plant_ID,
+        t("buy.col.Material"): view.Material_ID.map(lambda m: names.get(m, m)),
+        t("buy.col.Supplier"): view.Material_ID.map(lambda m: suppliers.get(m, "")),
+        t("buy.col.Shortage_Week"): _date(view.Shortage_Week),
+        t("buy.col.Shortfall_Qty"): view.Shortfall_Qty.round(0),
+        t("buy.col.Action"): view.Action.map(lambda a: t(f"buy.action_short.{a}")),
+        t("buy.col.PO_ID"): view.PO_ID.replace("", "—"),
+        t("buy.col.Open_PO_Size"): view.PO_Qty.round(0),
+        t("buy.col.PO_Arrival_Week"): _date(view.PO_Arrival_Week),
+        t("buy.col.New_Arrival_Week"): _date(view.Shortage_Week),
+        t("buy.col.Weeks_Earlier"): view.Weeks_Earlier.map(lambda w: "—" if w is None or pd.isna(w) else str(int(w))),
+        t("buy.col.Suggested_Qty"): view.Suggested_Qty.round(0),
+        t("buy.col.Note"): [note(row) for row in view.itertuples(index=False)],
+    })
+
+
 def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str | None, display_dataframe) -> None:
-    """Supplier summary, expedite suggestions and coverage weeks (Materials page)."""
+    """Supplier overview and order schedule, expedite suggestions and coverage weeks (Materials page)."""
     materials = extra["material_results"]
     names = enterprise_views._material_names(extra)
     suppliers = supplier_of(extra.get("material_master"))
     allocation = run["outputs"]["allocation"]
-    first_week = pd.to_datetime(allocation[allocation.Scenario.eq(scenario)].Order_Date).min()
+    weeks = sorted(pd.to_datetime(allocation[allocation.Scenario.eq(scenario)].Order_Date).unique())
     source = st.session_state.get(enterprise_views.SOURCE_KEY)
     pos = open_purchase_orders(materials, source)
     from dashboard import countermeasure_views
@@ -168,12 +338,25 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
         return frame[frame.Material_ID.astype(str).map(suppliers).eq(supplier)]
 
     st.markdown(f"#### {t('buy.summary_title')}")
-    st.caption(t("buy.summary_caption"))
-    summary = supplier_summary(extra, suggestions, scenario, first_week)
+    span = st.segmented_control(t("buy.range"), RANGE_CHOICES, default=DEFAULT_RANGE, key="buy_range",
+                                format_func=lambda n: t(f"buy.range.{n}")) or DEFAULT_RANGE
+    end = range_end(weeks, span)
+    st.caption(t("buy.summary_caption", start=_day(weeks[0]), end=_day(end)))
+    overview = supplier_overview(extra, suggestions, scenario, end)
     if supplier is not None:
-        summary = summary[summary.Supplier.eq(supplier)]
-    display_dataframe(summary.rename(columns={c: t(f"buy.col.{c}") for c in summary.columns}), hide_index=True,
-                      width="stretch")
+        overview = overview[overview.Supplier.eq(supplier)]
+    display_dataframe(overview_table(overview), hide_index=True, width="stretch")
+    st.caption(t("buy.status_help"))
+
+    st.markdown(f"#### {t('buy.schedule_title')}")
+    st.caption(t("buy.schedule_caption"))
+    schedule = order_schedule(extra, scenario, end)
+    if supplier is not None:
+        schedule = schedule[schedule.Supplier.eq(supplier)]
+    if schedule.empty:
+        st.info(t("buy.schedule_none"))
+    else:
+        display_dataframe(schedule_table(schedule, [w for w in weeks if w <= end]), hide_index=True, width="stretch")
 
     st.markdown(f"#### {t('buy.expedite_title')}")
     st.caption(t("buy.expedite_caption"))
@@ -181,20 +364,7 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
     if view.empty:
         st.success(t("buy.expedite_none"))
     else:
-        table = pd.DataFrame({
-            t("buy.col.Plant_ID"): view.Plant_ID,
-            t("buy.col.Material"): view.Material_ID.map(lambda m: names.get(m, m)),
-            t("buy.col.Supplier"): view.Material_ID.map(lambda m: suppliers.get(m, "")),
-            t("buy.col.Shortage_Week"): _date(view.Shortage_Week),
-            t("buy.col.Shortfall_Qty"): view.Shortfall_Qty.round(0),
-            t("buy.col.Suggestion"): [t(f"buy.action.{row.Action}", po=row.PO_ID or "—",
-                                        weeks=row.Weeks_Earlier if row.Weeks_Earlier is not None else "",
-                                        arrival=pd.Timestamp(row.PO_Arrival_Week).strftime("%Y-%m-%d")
-                                        if pd.notna(row.PO_Arrival_Week) else "")
-                                      for row in view.itertuples(index=False)],
-            t("buy.col.Suggested_Qty"): view.Suggested_Qty.round(0),
-        })
-        display_dataframe(table, hide_index=True, width="stretch")
+        display_dataframe(expedite_table(view, names, suppliers), hide_index=True, width="stretch")
         st.caption(t("buy.expedite_note"))
         _add_to_countermeasures(view, names, scenario)
 

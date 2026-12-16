@@ -20,8 +20,10 @@ import pandas as pd
 from api.settings import REPO_ROOT
 from src.run_planning import run_csv_planning
 
-# The extended demo the Streamlit app autoloads (scenario_planning_app.EXTENDED_DEMO_CONFIG).
+# The extended demo the Streamlit app autoloads (scenario_planning_app.EXTENDED_DEMO_CONFIG) and the
+# small one offered next to it on the Data page (scenario_planning_app.DEMO_CONFIG).
 DEMO_CONFIG = Path("examples/planning/synthetic_enterprise/config.json")
+DEMO_CONFIGS = {"extended": DEMO_CONFIG, "small": Path("examples/planning/synthetic_demo/config.json")}
 MAX_CONFIG_BYTES = 64 * 1024
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
 
@@ -68,9 +70,11 @@ class LoadedPlan:
 
 # ---------------------------------------------------------------- packaged demo config
 
-def load_packaged_config(repository_root: Path = REPO_ROOT) -> tuple[Path, dict]:
-    """Read only the reviewed packaged demo configuration and its adjacent CSV files."""
-    expected = (repository_root.resolve() / DEMO_CONFIG)
+def load_packaged_config(repository_root: Path = REPO_ROOT, which: str = "extended") -> tuple[Path, dict]:
+    """Read only a reviewed packaged demo configuration and its adjacent CSV files."""
+    if which not in DEMO_CONFIGS:
+        raise PlanError("DEMO_UNAVAILABLE")
+    expected = (repository_root.resolve() / DEMO_CONFIGS[which])
     try:
         if expected.is_symlink() or not expected.is_file() or expected.stat().st_size > MAX_CONFIG_BYTES:
             raise PlanError("DEMO_UNAVAILABLE")
@@ -159,8 +163,8 @@ def run_config(config: dict, inputs_dir: Path, runtime_root: Path, previous_sour
     return plan
 
 
-def run_demo(runtime_root: Path) -> LoadedPlan:
-    path, config = load_packaged_config()
+def run_demo(runtime_root: Path, which: str = "extended") -> LoadedPlan:
+    path, config = load_packaged_config(which=which)
     return run_config(config, path.parent, runtime_root, None)
 
 

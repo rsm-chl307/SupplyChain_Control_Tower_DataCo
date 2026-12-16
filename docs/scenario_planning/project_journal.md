@@ -573,3 +573,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
   - **W2:** This week (four groups, session-only done marks, CSV), Risks (product risk and dashboard, custom risk criteria, plant bottlenecks with the line view, root-cause investigation with evidence downloads, scenario risk), Materials (KPIs, shortages, supplier filter and summary, expedite suggestions with "add to countermeasures", coverage weeks, timeline, planned and past-due POs).
 - **Tests:** API 50 OK, parity and isolation 11 OK, web 34 OK; typecheck, lint and build OK. Browser check on the real demo plan: no console errors.
 - **Next:** W3 (Data page, countermeasure simulation, user guide).
+
+### 2026-12-16 — Web app W3-0 and W3 (Data page, countermeasures, user guide)
+
+- **Owner review of W2 (Materials):** the supplier summary was hard to read and limited to "this week". Approved: a time range, a supplier overview sorted by status, an order schedule, the KPI "products affected by material shortage", expedite suggestions in columns, MOQ / lot size / extra quantity on planned POs, and three guide lines; in the web app and in Streamlit. A per-material order cycle (option B) would change the planning rule and stays a future item.
+- **Built:** W3-0 in both apps; the web Data page (demos, downloads, uploads with mapping, status classification, assumptions, readiness check, privacy notice, run), countermeasure simulation on the Scenarios page, and the 9-chapter user guide.
+- **Tests:** API 58 OK, parity and isolation 15 OK, web 41 OK; typecheck, lint and build OK; the Streamlit suite passes (Copilot modules re-run one at a time after parallel timeouts).
+- **Next:** the Owner's W3 review, then W4 (hardening, deployment, acceptance).
+

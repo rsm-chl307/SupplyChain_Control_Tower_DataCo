@@ -60,8 +60,9 @@ export function EnterpriseKpis({ kpis }: { kpis: Record<string, number | null> }
     { label: 'ent.kpi.material_availability', value: pct(kpis.Material_Availability_Rate), help: t('ent.kpi.material_availability_help') },
     { label: 'ent.kpi.line_utilization', value: pct(kpis.Line_Production_Utilization), help: t('ent.kpi.line_utilization_help') },
     { label: 'ent.kpi.changeover_loss', value: pct(kpis.Changeover_Loss_Pct), help: t('ent.kpi.changeover_loss_help') },
-    { label: 'ent.kpi.unmet_material', value: whole(kpis.Unmet_Material_Qty),
-      help: t('ent.kpi.unmet_help', { line: whole(kpis.Unmet_Line_Capacity_Qty), changeover: whole(kpis.Unmet_Changeover_Qty) }) },
+    { label: 'ent.kpi.material_products', value: kpis.Material_Affected_Products == null ? '—' : String(kpis.Material_Affected_Products),
+      help: t('ent.kpi.material_products_help', { material: whole(kpis.Unmet_Material_Qty), line: whole(kpis.Unmet_Line_Capacity_Qty),
+        changeover: whole(kpis.Unmet_Changeover_Qty) }) },
     { label: 'ent.kpi.planned_pos', value: String(kpis.Planned_PO_Count ?? '—'), help: t('ent.kpi.planned_pos_help'),
       note: kpis.Past_Due_Release_Count ? t('ent.kpi.past_due', { n: kpis.Past_Due_Release_Count }) : null },
   ]

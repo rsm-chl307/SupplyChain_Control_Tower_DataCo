@@ -7,6 +7,7 @@ import Card from '../components/Card'
 import EChart from '../components/charts/EChart'
 import DataTable from '../components/DataTable'
 import LivePanel from '../components/LivePanel'
+import Countermeasures from '../components/scenarios/Countermeasures'
 import Tradeoff from '../components/scenarios/Tradeoff'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
@@ -25,7 +26,7 @@ function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: stri
   return <EChart option={option} height={200} ariaLabel={title} />
 }
 
-/** Scenarios page (Streamlit _scenarios_page). Countermeasures arrive in W3. */
+/** Scenarios page (Streamlit _scenarios_page): comparison, countermeasure simulation, trade-off. */
 export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const { t, metric, scenario } = useLabels()
   const view = useScenarios()
@@ -58,6 +59,7 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
               <AccordionDetails><DataTable rows={data.all} columns={data.all_columns} render={{ Scenario: (v) => String(v) }} label={t('shell.scenarios.all_columns')} /></AccordionDetails>
             </Accordion>
           </Card>
+          <Card title={t('cm.title')} caption={t('cm.caption')} sx={{ mb: 2 }}><Countermeasures /></Card>
           <Card><Tradeoff view={data} /></Card>
         </>
       )}

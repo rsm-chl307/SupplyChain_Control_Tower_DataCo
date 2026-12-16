@@ -52,9 +52,9 @@ export function usePlanSummary() {
 export function usePlanJob() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (request: { kind: 'demo' } | { kind: 'recalculate'; settings: LiveSettings }) => {
+    mutationFn: async (request: { kind: 'demo'; which?: 'extended' | 'small' } | { kind: 'recalculate'; settings: LiveSettings }) => {
       const job = request.kind === 'demo'
-        ? await api.post<JobState>('/api/plan/demo')
+        ? await api.post<JobState>(request.which === 'small' ? '/api/plan/demo?which=small' : '/api/plan/demo')
         : await api.post<JobState>('/api/plan/recalculate', request.settings)
       return waitForJob<{ run_id: string }>(job.id, { intervalMs: 400 })
     },

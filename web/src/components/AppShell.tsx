@@ -1,16 +1,18 @@
 import DarkModeIcon from '@mui/icons-material/DarkMode'
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import {
-  AppBar, Box, Container, IconButton, MenuItem, Select, Tab, Tabs, Toolbar, Tooltip, Typography,
+  AppBar, Box, Button, Container, IconButton, MenuItem, Select, Tab, Tabs, Toolbar, Tooltip, Typography,
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import { LOCALES, setLocale, type Locale } from '../i18n'
 import { PAGES, navKey } from '../pages/pages'
 import { ErrorBoundary } from './ErrorBoundary'
+import GuideDrawer from './GuideDrawer'
 
 const LOCALE_NAMES: Record<Locale, string> = { 'zh-TW': '繁體中文', en: 'English' }
 
@@ -21,6 +23,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const { pathname } = useLocation()
   const current = PAGES.find((p) => pathname === `/${p.id}`)?.id ?? false
   const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity })
+  const [guide, setGuide] = useState(false)
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
@@ -39,6 +42,8 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
                    icon={<Icon fontSize="small" />} iconPosition="start" />
             ))}
           </Tabs>
+          <Button size="small" startIcon={<HelpOutlineIcon />} onClick={() => setGuide(true)} sx={{ flex: 'none', whiteSpace: 'nowrap' }}>
+            {t('guide.entry')}</Button>
           <Select
             size="small" value={i18n.language as Locale} onChange={(e) => setLocale(e.target.value as Locale)}
             inputProps={{ 'aria-label': t('web.lang.label') }} sx={{ flex: 'none' }}
@@ -52,6 +57,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
           </Tooltip>
         </Toolbar>
       </AppBar>
+      <GuideDrawer open={guide} onClose={() => setGuide(false)} />
       <Container component="main" maxWidth="lg" sx={{ flex: 1, py: 4 }}>
         <ErrorBoundary>{children}</ErrorBoundary>
       </Container>

@@ -1,5 +1,7 @@
 """Planner/buyer SCOPE WP-4: expedite suggestions (D7), coverage weeks (D8), supplier grouping (D9).
 
+The supplier overview over a time range and the order schedule are web app SCOPE W3-0.
+
 Hand-computed fixtures; the Materials page renders the buyer sections on demo v2.
 """
 import os
@@ -82,15 +84,53 @@ class ExpediteRuleTests(unittest.TestCase):
         self.assertEqual(pos.Arrival_Week.tolist(), [W[2], W[3]])
         self.assertEqual(set(pos.PO_ID), {"—"})
 
-    def test_rule_d9_supplier_summary(self):
-        extra = {"material_master": pd.DataFrame({"Material_ID": ["A", "B"], "Supplier": ["Sup 1", "Sup 2"]}),
-                 "material_results": self.results,
-                 "planned_purchase_orders": pd.DataFrame({"Scenario": ["S", "S", "S"], "Supplier": ["Sup 2", "Sup 2", "Sup 1"],
-                                                          "Release_Week": [W[0], W[0], W[2]]})}
-        suggestions = buyer_views.expedite_suggestions(self.results, self.pos, "S")
-        summary = buyer_views.supplier_summary(extra, suggestions, "S", W[0]).set_index("Supplier")
-        self.assertEqual(summary.loc["Sup 1"].tolist(), [1, 2, 0, 2])   # materials, shortage weeks, POs this week, suggestions
-        self.assertEqual(summary.loc["Sup 2"].tolist(), [1, 1, 2, 1])
+    def _extra(self):
+        return {"material_master": pd.DataFrame({"Material_ID": ["A", "B"], "Material_Name": ["Alpha", "Beta"],
+                                                 "Unit": ["kg", "pc"], "Supplier": ["Sup 1", "Sup 2"],
+                                                 "Lead_Time_Weeks": [2, 3]}),
+                "material_results": pd.concat([self.results, materials([("P2", "A", 1, 0, 0, 5, 5)])], ignore_index=True),
+                "planned_purchase_orders": pd.DataFrame({"Scenario": ["S", "S", "S"], "Material_ID": ["B", "B", "A"],
+                                                         "Release_Week": [W[0], W[0], W[2]],
+                                                         "Planned_PO_Qty": [100.0, 50.0, 400.0]}),
+                "past_due_releases": pd.DataFrame({"Scenario": ["S"], "Material_ID": ["B"], "Need_Week": [W[0]]})}
+
+    def test_rule_d9_supplier_overview_whole_horizon(self):
+        extra = self._extra()
+        suggestions = buyer_views.expedite_suggestions(extra["material_results"], self.pos, "S")
+        overview = buyer_views.supplier_overview(extra, suggestions, "S", W[3]).set_index("Supplier")
+        one, two = overview.loc["Sup 1"], overview.loc["Sup 2"]
+        self.assertEqual((one.Materials, one.Lead_Time_Weeks), (["Alpha"], "2"))
+        # A short in weeks 2-3 at P1 and week 2 at P2: distinct weeks per plant, not plant x week rows.
+        self.assertEqual(one.Shortage_By_Plant, {"P1": 2, "P2": 1})
+        self.assertEqual(one.First_Shortage_Week, W[1])
+        self.assertEqual((one.PO_Count, one.PO_Qty, one.Next_Release_Week), (1, {"kg": 400}, W[2]))
+        # P1 week 2 -> PO-1 (30), P1 week 3 -> PO-2 (20); P2 week 2 has no P2 order of A -> emergency 5.
+        self.assertEqual((one.Pull_In_Count, one.Emergency_Count, one.Expedite_Qty), (2, 1, {"kg": 55}))
+        self.assertEqual((one.Past_Due_Count, one.Status), (0, "URGENT"))
+        self.assertEqual(two.Shortage_By_Plant, {"P1": 1})
+        self.assertEqual((two.PO_Count, two.PO_Qty, two.Past_Due_Count, two.Status), (2, {"pc": 150}, 1, "URGENT"))
+
+    def test_supplier_overview_time_range_and_status_order(self):
+        extra = self._extra()
+        extra["past_due_releases"] = extra["past_due_releases"].iloc[0:0]
+        results = extra["material_results"]
+        extra["material_results"] = results[~(results.Material_ID.eq("B"))]
+        suggestions = buyer_views.expedite_suggestions(extra["material_results"], self.pos, "S")
+        end = buyer_views.range_end(W, 1)
+        self.assertEqual(end, W[0])
+        overview = buyer_views.supplier_overview(extra, suggestions, "S", end)
+        # Week 1 only: Sup 1 has nothing yet; Sup 2 releases two orders.
+        self.assertEqual(overview.Supplier.tolist(), ["Sup 2", "Sup 1"])
+        self.assertEqual(overview.Status.tolist(), ["ORDER", "NONE"])
+        self.assertEqual(overview.set_index("Supplier").loc["Sup 1", "Shortage_By_Plant"], {})
+        self.assertEqual(buyer_views.range_end(W, 0), W[3])
+        self.assertEqual(buyer_views.range_end(W, 8), W[3])
+
+    def test_order_schedule(self):
+        schedule = buyer_views.order_schedule(self._extra(), "S", W[3])
+        self.assertEqual(schedule[["Supplier", "Material_ID", "Release_Week", "PO_Count", "Qty"]].values.tolist(),
+                         [["Sup 1", "A", W[2], 1, 400.0], ["Sup 2", "B", W[0], 2, 150.0]])
+        self.assertTrue(buyer_views.order_schedule(self._extra(), "S", W[1]).Supplier.eq("Sup 2").all())
 
 
 class MaterialsPageBuyerTests(unittest.TestCase):
@@ -115,16 +155,26 @@ class MaterialsPageBuyerTests(unittest.TestCase):
         text = " ".join(str(item.value) for item in app.markdown)
         for title in ("Suppliers", "Expedite suggestions", "Coverage weeks"):
             self.assertIn(title, text)
+        for title in ("Order schedule", "Planned purchase orders"):
+            self.assertIn(title, text)
         frames = [frame.value for frame in app.dataframe]
-        expedite = next(frame for frame in frames if "Suggestion" in frame.columns)
-        self.assertTrue(expedite["Suggestion"].str.contains("PO-").any())   # PO numbers come from the inputs
+        expedite = next(frame for frame in frames if "Quantity to pull in" in frame.columns)
+        self.assertTrue(expedite["Purchase order"].str.startswith("PO-").any())   # PO numbers come from the inputs
+        self.assertTrue(expedite["Note"].str.contains("still arrives").any())
+        summary = next(frame for frame in frames if "Orders to release" in frame.columns)
+        self.assertEqual(summary["Status"].iloc[0], "Urgent")
         app.selectbox(key="risk_supplier_filter").set_value("Membrane Supplier A").run()
         self.assertFalse(app.exception)
         frames = [frame.value for frame in app.dataframe]
-        expedite = next(frame for frame in frames if "Suggestion" in frame.columns)
+        expedite = next(frame for frame in frames if "Quantity to pull in" in frame.columns)
         self.assertEqual(set(expedite["Supplier"]), {"Membrane Supplier A"})
-        summary = next(frame for frame in frames if "POs to release this week" in frame.columns)
+        summary = next(frame for frame in frames if "Orders to release" in frame.columns)
         self.assertEqual(summary["Supplier"].tolist(), ["Membrane Supplier A"])
+        app.button_group(key="buy_range").set_value(0).run()
+        self.assertFalse(app.exception)
+        frames = [frame.value for frame in app.dataframe]
+        planned = next(frame for frame in frames if "Extra_Order_Qty" in frame.columns)   # labelled by column_config
+        self.assertTrue((planned["Extra_Order_Qty"] >= -1e-9).all())
 
 
 if __name__ == "__main__":

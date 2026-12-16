@@ -27,7 +27,7 @@ describe('app shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '物料' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: '資料' }))
     expect(window.location.pathname).toBe('/data')
-    expect(screen.getByRole('heading', { level: 1, name: '資料' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '資料' })).toBeInTheDocument()
   })
 
   it('switches language and remembers it', async () => {

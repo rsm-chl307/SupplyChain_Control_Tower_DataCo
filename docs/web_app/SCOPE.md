@@ -125,9 +125,10 @@ The first visible version and the main portfolio story.
    - Past-due releases (count).
    - Status: urgent (past-due or emergency) / expedite / normal ordering; the table sorts by it.
 3. **KPI "Unmet quantity from material shortage" becomes "Products affected by material shortage"**: the number of distinct products with at least one week whose binding constraint is MATERIAL in the scenario. Show the product count only; no product-family breakdown (Owner: 「直接顯示產品類別，不用寫大類」).
-- Not approved / not in W3-0:
-  - Option B, a per-material order cycle (period order quantity) in the MRP. It would change the planning rule; recorded in §8.
-  - From the earlier proposal: split the expedite suggestion into columns with a "rest of the PO keeps its date" note; MOQ and lot-size columns with the extra quantity on planned POs; a three-line explanation of planned PO / expedite / past due at the top of the Materials page. Waiting for the Owner.
+4. **Expedite suggestions in columns** (approved 2026-12-16): action (pull in / emergency order), PO, PO quantity, original arrival week, suggested arrival week, weeks earlier, suggested quantity, and a note "the remaining N still arrives in week W" when only part of the PO is pulled in.
+5. **Planned POs show MOQ, lot size and the extra quantity** (approved 2026-12-16): extra = planned PO quantity − net requirement (e.g. EVA 4,500 − 4,011.2 = 488.8).
+6. **Three-line explanation at the top of the Materials page** (approved 2026-12-16): planned PO = new order with its own release week; expedite = ask for an existing PO earlier; past due = need inside the lead time, only stock, open POs or expediting can help.
+- Not in W3-0: option B, a per-material order cycle (period order quantity) in the MRP. It would change the planning rule; recorded in §8.
 
 **Data page:**
 - Upload of the 9 core CSVs and the 8 optional line/material CSVs, with column mapping and aliases.
@@ -233,6 +234,22 @@ The first visible version and the main portfolio story.
   - Tests: API 50, parity and isolation 11, web 34.
   - Review points (autonomy, Q10 (a)): "add to countermeasures" only records the lever until W3; the product risk table shows the compact columns (technical-column switch arrives with the Data page); evidence source-file status and the manifest JSON are not shown (server paths).
 - 2026-12-16: **Owner review of W2 (Materials), part 1.** Explained the supplier summary columns (counts of materials / plant-week shortages / POs / suggestions), planned POs (MRP to safety stock, MOQ and lot rounding, release = need − lead time) versus expedite suggestions (pull in an existing open PO, min(PO, shortfall), else emergency), and the changeover source (hours per switch from `changeovers.csv`, counts and hours computed by the engine). Decisions: option A time range, the supplier summary redesign, the KPI change, Streamlit updated too. Recorded as W3-0; the Owner is continuing the review before W3 starts.
+
+- 2026-12-16: Owner approved review items 4–6 into W3-0 and started W3 (autonomy: no per-phase review).
+- 2026-12-16: **W3-0 and W3 built** (awaiting the Owner's review).
+  - W3-0, web and Streamlit: time range for the supplier summary; supplier overview by status with per-plant shortage chips; order schedule; KPI "products affected by material shortage"; expedite suggestions in columns with the "remaining N" note; planned POs with MOQ, lot size and the extra quantity; three guide lines on the Materials page; the user guide text.
+  - Data page: small or extended demo, active-run downloads and assumptions, upload of the 9 core and 8 line/material CSVs (raw CSV bodies, 10 MB per file, 40 MB per session, session-only), column mapping with aliases and source classification, order-status classification, templates, explicit assumptions, readiness check, privacy notice, run.
+  - Countermeasure simulation on the Scenarios page (line hours or plant capacity, PO pull-in, priorities), the fifth scenario and the side-by-side comparison; refused levers are worded with the engine limit.
+  - In-app user guide: the 9 chapters from the guide Markdown in a drawer opened from the header; it can reopen the first-use tour.
+  - Copied logic (Data page helpers, guide parsing, countermeasure rules, W3-0 buyer rules) is checked by `api/tests/test_w2_parity.py`; the Streamlit files changed are the Owner-requested ones listed in `api/tests/test_isolation.py`.
+  - Tests: API 58, parity and isolation 15, web 41; typecheck, lint and build OK; the 148 Streamlit modules pass (the Copilot modules that time out under 8-way parallel runs passed when re-run one at a time; 5 Windows-only modules run no tests on Linux). Browser check on the real API: no console errors.
+  - Review points:
+    - The supplier overview and expedite tables are wider than the page and scroll sideways; the right-hand columns (pull-ins, emergency orders, past due) need a scroll.
+    - Loading a demo or running uploaded data clears the countermeasure set (Streamlit keeps it, but its levers name the old lines and POs).
+    - The Data page has no "show technical columns" switch, no saved-results path and no legacy model (Streamlit "Advanced"); validation messages are the engine's English text, as in Streamlit.
+    - A header-only CSV (for example an empty receipts file) is refused at upload, as Streamlit's preview refuses it; use the explicit assumption instead.
+    - The KPI counts products; it does not list them (the Owner's 「直接顯示產品類別，不用寫大類」 was read as "count only").
+    - The guide introduction is reworded for the web drawer (web overrides file).
 
 ### Streamlit changes to port later (backlog)
 

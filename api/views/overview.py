@@ -115,6 +115,16 @@ def main_causes(plan: LoadedPlan, scenario: str) -> dict[str, Any]:
     return body
 
 
+# Copy of dashboard/enterprise_views.material_affected_products (web SCOPE W3-0; parity-tested).
+def material_affected_products(allocation: pd.DataFrame | None, scenario: str) -> int | None:
+    """Distinct products with at least one week whose binding constraint is MATERIAL (W3-0 KPI)."""
+    if allocation is None or "Binding_Constraint" not in allocation:
+        return None
+    rows = allocation[allocation.Scenario.eq(scenario) & allocation.Binding_Constraint.eq("MATERIAL")
+                      & (pd.to_numeric(allocation.Unmet_Production_Qty, errors="coerce").fillna(0) > 1e-6)]
+    return int(rows["Product Card Id"].astype(str).nunique())
+
+
 def _enterprise_kpis(plan: LoadedPlan, scenario: str) -> dict[str, Any] | None:
     kpis = (plan.extra or {}).get("line_material_kpis")
     if kpis is None:
@@ -124,7 +134,8 @@ def _enterprise_kpis(plan: LoadedPlan, scenario: str) -> dict[str, Any] | None:
         return None
     fields = ("Material_Availability_Rate", "Line_Production_Utilization", "Changeover_Loss_Pct", "Unmet_Material_Qty",
               "Unmet_Line_Capacity_Qty", "Unmet_Changeover_Qty", "Planned_PO_Count", "Past_Due_Release_Count")
-    return {f: scalar(row.iloc[0][f]) for f in fields}
+    return {f: scalar(row.iloc[0][f]) for f in fields} | {
+        "Material_Affected_Products": material_affected_products(plan.outputs["allocation"], scenario)}
 
 
 def _strip(plan: LoadedPlan, ranking: pd.DataFrame | None, summary: pd.DataFrame) -> list[dict[str, Any]]:

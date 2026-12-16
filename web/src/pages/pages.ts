@@ -15,7 +15,7 @@ export const PAGES: readonly PageDef[] = [
   { id: 'scenarios', icon: CompareArrowsIcon, phase: 'W1', subtitleKey: 'shell.scenarios.subtitle' },
   { id: 'risks', icon: ReportIcon, phase: 'W2', subtitleKey: 'shell.risks.subtitle' },
   { id: 'materials', icon: Inventory2Icon, phase: 'W2', subtitleKey: 'shell.materials.subtitle' },
-  { id: 'data', icon: StorageIcon, phase: 'W3', subtitleKey: 'shell.data.subtitle' },
+  { id: 'data', icon: StorageIcon, phase: 'W3', subtitleKey: 'web.data.subtitle' },
 ]
 
 export const navKey = (id: string) => `shell.nav.${id}`
