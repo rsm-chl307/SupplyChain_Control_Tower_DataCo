@@ -146,6 +146,13 @@ The first visible version and the main portfolio story.
 - **Accessibility and performance:** keyboard navigation, contrast, first load under 3 s warm.
 - **Tests:** Playwright end-to-end for the main journeys in both languages.
 - **Live Copilot check:** at most 10 questions under the ≤ US$1 pre-authorization, taken from existing banks.
+- **Key handling (proposed 2026-12-16, awaiting the Owner's confirmation): Claude never sees the OpenAI key or the password.**
+  - The Owner creates the separate OpenAI project and key (A5) with a monthly cap, and types it straight into Secret Manager (Console "Create secret", or `read -rs` piped to `gcloud secrets create --data-file=-` in Cloud Shell). It is never in chat, the repository, a local file, a shell argument or Claude's terminal.
+  - The password verifier: the Owner runs `scripts/make_ai_access_verifier.py` and stores the two values the same way.
+  - Only the Cloud Run runtime service account gets `roles/secretmanager.secretAccessor`, on these secrets only. The credential Claude deploys with gets Cloud Run, Artifact Registry and `actAs` on that service account, but no Secret Manager role, so it cannot read the values; deploys refer to secrets by name (`--set-secrets OPENAI_API_KEY=web-openai-api-key:latest`).
+  - Remaining trust point: anyone who can deploy can ship code that reads the environment. Mitigations: the code is reviewed in Git, Secret Manager data-access audit logs are on, the Owner can rotate the key at any time, and the OpenAI project's cap bounds the cost.
+  - The live check runs against the deployed service, so no key is needed on the development machine.
+- **Image fix found 2026-12-16:** `api/Dockerfile.dockerignore` does not allow `dashboard/user_guide/locales/`, which the Dockerfile copies (W3), so an image build would fail. Fix at the start of W4.
 - **Docs:** README section, developer notes, project journal, feature guide (`FEATURES_AND_DEMO_GUIDE_zh-TW.md`), deployment notes.
 
 **Total:** about 6–8 weeks for parity with today's Streamlit app.
@@ -257,6 +264,8 @@ The first visible version and the main portfolio story.
   - "Products affected by material shortage" stays a count (no product names).
   - The supplier summary opens on one week (this week); the user can choose 4, 8 weeks or the whole horizon. A one-week range is worded as a single week.
   - Tests: API 62 (4 new for the refusal explanation), web 42; Streamlit: the buyer, countermeasure, enterprise, guide, locale and Copilot modules re-run.
+
+- 2026-12-16: Owner: O4 and O5 deferred until batches 1 and 2 have been tested.
 
 ### Streamlit changes to port later (backlog)
 
