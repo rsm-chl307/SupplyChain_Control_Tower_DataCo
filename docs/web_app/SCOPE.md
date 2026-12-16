@@ -205,7 +205,7 @@ The first visible version and the main portfolio story.
   - Past-due purchase orders: "早該下單" (judgemental) becomes "應及早下單" / "to order early".
   - Scenario name "複合壓力" / "Combined Stress" becomes "需求及產能變動" / "Demand & Capacity Change".
   - Done in the web app only, through `web/src/locales/overrides.*.json` (dashboard/locales untouched). The screenshot model now answers in the question's language; the real Copilot already does (`reply_language`).
-  - Refusal explanations are still hard to understand: research and options to be reported to the Owner (not built yet). W2 started.
+  - Refusal explanations are still hard to understand: research and options in `docs/web_app/COPILOT_REFUSAL_EXPLANATION_OPTIONS.md` (awaiting the Owner's choice; not built). W2 started.
 
 ### Streamlit changes to port later (backlog)
 
