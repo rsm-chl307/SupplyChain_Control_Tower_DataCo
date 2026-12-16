@@ -7,7 +7,7 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined'
 import {
   Alert, Box, Button, Chip, LinearProgress, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { ApiError } from '../../api/client'
 import { useAsk, useCopilotAction, useCopilotStatus, type Clarify, type Locale, type Role } from '../../api/copilot'
@@ -54,6 +54,7 @@ export default function CopilotPanel({ scenario }: { scenario: string }) {
   const [question, setQuestion] = useState('')
   const [clarify, setClarify] = useState<(Clarify & { question: string }) | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   const status = useCopilotStatus(role, scenario, locale)
   const action = useCopilotAction()
   const ask = useAsk()
@@ -102,6 +103,8 @@ export default function CopilotPanel({ scenario }: { scenario: string }) {
             <Button size="small" startIcon={<LockIcon />} onClick={() => action.mutate({ kind: 'lock' })}>{t('web.copilot.lock')}</Button>
           </Stack>
           <Typography variant="body2" color="text.secondary">{t('web.copilot.ai_real_scope')}</Typography>
+          {/* O8 (Owner 2026-12-16): say up front what the Copilot can answer. */}
+          <Alert severity="info" variant="outlined" data-testid="copilot-can-answer">{t('web.copilot.can_answer')}</Alert>
 
           {chat.length > 0 && (
             <Box>
@@ -120,7 +123,8 @@ export default function CopilotPanel({ scenario }: { scenario: string }) {
                       <SmartToyOutlinedIcon color="primary" />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         {entry.answer ? <AnswerView answer={entry.answer} />
-                          : <RefusalView entry={entry} latest={i === chat.length - 1} onSuggest={(text) => { setQuestion(text); setClarify(null) }} />}
+                          : <RefusalView entry={entry} latest={i === chat.length - 1} onSuggest={(text) => { setQuestion(text); setClarify(null) }}
+                              onEdit={(text) => { setQuestion(text); setClarify(null); input.current?.focus() }} />}
                       </Box>
                     </Stack>
                   </Box>
@@ -138,7 +142,7 @@ export default function CopilotPanel({ scenario }: { scenario: string }) {
             </Stack>
           </Box>
           <TextField multiline minRows={2} label={t('web.copilot.ai_question')} placeholder={t('web.copilot.ai_question_hint')}
-            value={question} onChange={(e) => { setQuestion(e.target.value); setClarify(null) }}
+            value={question} onChange={(e) => { setQuestion(e.target.value); setClarify(null) }} inputRef={input}
             slotProps={{ htmlInput: { maxLength: 500 } }} helperText={`${question.length} / 500`} />
           {data.history_count > 0 && <Typography variant="body2" color="text.secondary">{t('web.copilot.ai_history_note', { n: data.history_count })}</Typography>}
           {full && <Alert severity="warning">{t('web.copilot.ai_chat_full', { n: data.max_turns })}</Alert>}

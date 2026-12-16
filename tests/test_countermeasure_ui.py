@@ -54,8 +54,8 @@ class CountermeasureSetTests(unittest.TestCase):
         self.assertIn("Countermeasures", added)
 
     def test_scenario_label(self):
-        self.assertEqual(scenario_label("Combined_Stress_Countermeasures", "en"), "Combined Stress + countermeasures")
-        self.assertEqual(scenario_label("Combined_Stress_Countermeasures", "zh-TW"), "複合壓力 + 對策")
+        self.assertEqual(scenario_label("Combined_Stress_Countermeasures", "en"), "Demand & Capacity Change + countermeasures")
+        self.assertEqual(scenario_label("Combined_Stress_Countermeasures", "zh-TW"), "需求及產能變動 + 對策")
         self.assertIsNone(cm.base_of("Combined_Stress"))
 
 

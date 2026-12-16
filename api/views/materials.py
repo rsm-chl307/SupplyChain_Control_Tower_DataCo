@@ -103,7 +103,7 @@ def supplier_of(master: pd.DataFrame | None) -> dict[str, str]:
 
 
 RANGE_CHOICES = (1, 4, 8, 0)      # planning weeks from week 1; 0 = whole horizon
-DEFAULT_RANGE = 4
+DEFAULT_RANGE = 1  # Owner 2026-12-16: one week by default; the user picks a longer range
 STATUS_ORDER = ("URGENT", "EXPEDITE", "ORDER", "NONE")
 
 

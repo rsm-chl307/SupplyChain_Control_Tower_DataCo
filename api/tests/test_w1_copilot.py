@@ -256,6 +256,12 @@ class CopilotApiTests(unittest.TestCase):
         self.assertTrue(1 <= len(refusal["suggestions"]) <= 3)
         self.assertNotIn("12.5", json.dumps(entry))
         self.assertEqual(len(self.status()["chat"]), 1)  # A refusal is a chat turn.
+        # Owner decision 2026-12-16 (O1-O3, O6, O7): the cause type and the system's reading of the question.
+        self.assertEqual(refusal["cause"], "ai_error")
+        self.assertEqual(refusal["reading"]["metric"], "UNSPECIFIED")  # "service risk" names no catalog metric
+        self.assertEqual(refusal["reading"]["period"], "HORIZON")
+        self.assertIsNone(refusal["reading"]["mismatch"])
+        self.assertTrue(refusal["retried"])
 
     def test_not_sent_errors_are_not_chat_turns(self):
         self.unlock()

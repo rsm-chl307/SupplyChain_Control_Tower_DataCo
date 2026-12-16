@@ -163,6 +163,8 @@ class MaterialsPageBuyerTests(unittest.TestCase):
         self.assertTrue(expedite["Note"].str.contains("still arrives").any())
         summary = next(frame for frame in frames if "Orders to release" in frame.columns)
         self.assertEqual(summary["Status"].iloc[0], "Urgent")
+        # Owner 2026-12-16: one week by default, worded as a single week.
+        self.assertTrue(any("in the week of" in caption.value for caption in app.caption))
         app.selectbox(key="risk_supplier_filter").set_value("Membrane Supplier A").run()
         self.assertFalse(app.exception)
         frames = [frame.value for frame in app.dataframe]

@@ -10,8 +10,17 @@ export interface Answer {
   whatif: { plant: string; demand: number; capacity: number }[]
   has_data: boolean; fact_count: number; sources: SourceGroup[]; derivations: string[]; technical: string[]
 }
+/** The system's reading of the question (the engine's parse_requested_frame) and the part a check found wrong. */
+export interface QuestionReading {
+  metric: string; level: string; scenario: string; scenario_from_question: boolean; period: 'FUTURE' | 'HORIZON'
+  horizon: [string, string] | null; mismatch: 'metric' | 'level' | 'scenario' | 'period' | null
+}
+export interface RefusalSpecific { type: 'metric' | 'level' | 'scenario' | 'future' | 'unavailable' | 'numbers'; asked?: string | null; cited?: string[]; term?: string | null }
 export interface Refusal {
   kind: string; tips: string[]; context: string[]; ref: string | null; fact_groups: SourceGroup[]; suggestions: string[]
+  // Owner decision 2026-12-16 (O1-O3, O6, O7); absent on turns from before it.
+  cause?: 'ai_error' | 'not_in_data' | 'out_of_range'; retried?: boolean; reading?: QuestionReading
+  specific?: RefusalSpecific | null; highlight?: string | null
 }
 export interface ChatEntry { question: string; answer?: Answer; error?: string; refusal?: Refusal | null }
 export interface CopilotStatus {

@@ -580,4 +580,4 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Built:** W3-0 in both apps; the web Data page (demos, downloads, uploads with mapping, status classification, assumptions, readiness check, privacy notice, run), countermeasure simulation on the Scenarios page, and the 9-chapter user guide.
 - **Tests:** API 58 OK, parity and isolation 15 OK, web 41 OK; typecheck, lint and build OK; the Streamlit suite passes (Copilot modules re-run one at a time after parallel timeouts).
 - **Next:** the Owner's W3 review, then W4 (hardening, deployment, acceptance).
-
+- **Owner answers (same day):** refusal-explanation batches 1 and 2 approved and built in the web app (cause type, the user's words and the cited metrics, the system's reading of the question, edit button, better questions, what the Copilot can answer); the W1 wording also in Streamlit; the material KPI stays a count; the supplier summary opens on one week. API 62, web 42 OK; affected Streamlit modules re-run.

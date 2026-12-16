@@ -115,8 +115,8 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
   const [params, setParams] = useSearchParams()
   const supplier = params.get('supplier')
   const plant = params.get('plant'), material = params.get('material')
-  const span = Number(params.get('range') ?? 4)
-  const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null, [1, 4, 8, 0].includes(span) ? span : 4)
+  const span = Number(params.get('range') ?? 1)
+  const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null, [1, 4, 8, 0].includes(span) ? span : 1)
   const data = view.data
   const update = (changes: Record<string, string | null>) => setParams((p) => {
     for (const [k, v] of Object.entries(changes)) { if (v) p.set(k, v); else p.delete(k) }
@@ -161,7 +161,8 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
           <Card title={t('buy.summary_title')} sx={{ mb: 2 }}>
             <RangeSwitch range={data.range!} onChange={(n) => update({ range: String(n) })} />
             <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
-              {t('buy.summary_caption', { start: data.range!.start, end: data.range!.end })}</Typography>
+              {data.range!.start === data.range!.end ? t('buy.summary_caption_week', { start: data.range!.start })
+                : t('buy.summary_caption', { start: data.range!.start, end: data.range!.end })}</Typography>
             <SupplierOverview rows={data.supplier_overview!} />
           </Card>
           <Card title={t('buy.schedule_title')} caption={t('buy.schedule_caption')} sx={{ mb: 2 }}>

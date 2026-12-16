@@ -184,7 +184,7 @@ class PagesApi(unittest.TestCase):
     def test_materials_time_range_and_w3_0_columns(self):
         """W3-0: the supplier overview follows the time range; planned POs show the MOQ / lot-size extra."""
         default = self.get("/api/plan/materials", scenario="Combined_Stress")
-        self.assertEqual((default["range"]["span"], len(default["range"]["weeks"])), (4, 4))
+        self.assertEqual((default["range"]["span"], len(default["range"]["weeks"])), (1, 1))  # Owner: one week by default
         whole = self.get("/api/plan/materials", scenario="Combined_Stress", span=0)
         first = self.get("/api/plan/materials", scenario="Combined_Stress", span=1)
         self.assertEqual(first["range"]["weeks"], [first["range"]["start"]])

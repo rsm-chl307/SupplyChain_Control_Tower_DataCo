@@ -16,6 +16,8 @@ OWNER_REQUESTED = {
     "dashboard/buyer_views.py", "dashboard/enterprise_views.py", "dashboard/scenario_planning_app.py",
     "dashboard/locales/en.json", "dashboard/locales/zh-TW.json",
     "dashboard/user_guide/locales/en.md", "dashboard/user_guide/locales/zh-TW.md",
+    # Owner 2026-12-16: the W1 web wording also in Streamlit (Copilot notice).
+    "dashboard/copilot_view.py",
 }
 
 

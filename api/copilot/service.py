@@ -27,7 +27,7 @@ from src.ai_copilot.cloud_access import (
 from src.ai_copilot.cloud_ai_service import CloudAIRejected
 from src.synthetic_context import SyntheticHarness
 
-from api.copilot import view
+from api.copilot import refusal, view
 
 MAX_CHAT_TURNS = 10  # Owner decision 2026-12-11: Demo conversations hold 10 questions to save tokens.
 ROLES = ('PLANNER', 'BUYER')
@@ -221,6 +221,9 @@ def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, 
                 details = view.refusal_details(exc, locale=locale, review=ctx['review'], role=role,
                                                question=question, labels=view.alias_labels(ctx['review']),
                                                scenario=scenario)
+                # Owner decision 2026-12-16 (O1-O3, O6, O7): cause type, the system's reading, specifics.
+                details = refusal.explain(details, exc, question=question, locale=locale, scenario=scenario,
+                                          horizon=view._planning_period(ctx['review']))
             except Exception:  # noqa: BLE001  The plain message is still shown.
                 details = None
             entry = {'question': question, 'error': view.failure_message(exc, locale), 'refusal': details}

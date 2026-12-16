@@ -30,8 +30,8 @@ LABELS = {
     'ai_sources': ('Sources',
         '來源'),
     # Owner-approved wording 2026-12-05 (Copilot item 9c).
-    'scope': ('This is a portfolio demo. The Copilot reads the plan results on screen (built-in demo data or data you uploaded) and sends a summary to an external AI service. The AI never takes actions on its own, and every number in an answer is checked against the plan results.',
-        '這是作品集展示版。Copilot 會讀取目前畫面上的規劃結果（內建示範資料或你上傳的資料），並把摘要傳送給外部 AI 服務。AI 不會自行執行任何動作，回答中的數字都會和規劃結果核對。'),
+    'scope': ('The Copilot reads the plan results on screen (built-in demo data or data you uploaded) and sends a summary to an external AI service; every number in an answer is checked against the plan results.',
+        'Copilot 會讀取目前畫面上的規劃結果（內建示範資料或你上傳的資料），並把摘要傳送給外部 AI 服務；回答中的數字都會和規劃結果核對。'),
     'start': ('Load demo data for the AI',
         '載入 AI 使用的示範資料'),
     'scenario': ('Scenario (demo data)',

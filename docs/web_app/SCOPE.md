@@ -251,6 +251,14 @@ The first visible version and the main portfolio story.
     - The KPI counts products; it does not list them (the Owner's 「直接顯示產品類別，不用寫大類」 was read as "count only").
     - The guide introduction is reworded for the web drawer (web overrides file).
 
+- 2026-12-16: **Owner answers after the W3 review** (W3 itself is still open for review).
+  - Copilot refusal explanations: first and second batch approved (O1, O2, O7, O8; O3, O6). Built in the web app: the cause type with its own look (the AI's error was stopped / the plan does not have this data / outside what the Copilot can look up), the reason with the user's words and the cited metrics, the system's reading of the question with the mismatched part marked, an "edit the question" button with the problem words marked, questions built from that reading, technical details collapsed, and a line saying what the Copilot can answer. Display only; the verify-then-withhold rule is unchanged.
+  - The W1 wording is now in Streamlit too (scenario name 需求及產能變動 / Demand & Capacity Change, 應及早下單, Copilot notice); the web overrides keep only the guide-drawer sentence.
+  - "Products affected by material shortage" stays a count (no product names).
+  - The supplier summary opens on one week (this week); the user can choose 4, 8 weeks or the whole horizon. A one-week range is worded as a single week.
+  - Tests: API 62 (4 new for the refusal explanation), web 42; Streamlit: the buyer, countermeasure, enterprise, guide, locale and Copilot modules re-run.
+
 ### Streamlit changes to port later (backlog)
 
-- The 2026-12-16 wording changes above (Copilot notice, "應及早下單", scenario name), if the Owner wants the Streamlit app to match.
+- ~~The 2026-12-16 wording changes (Copilot notice, "應及早下單", scenario name)~~ — ported 2026-12-16 at the Owner's request.
+- The web Copilot refusal explanations (O1–O3, O6–O8), only if the Owner asks.

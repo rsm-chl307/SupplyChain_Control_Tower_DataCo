@@ -118,7 +118,7 @@ def supplier_of(master: pd.DataFrame | None) -> dict[str, str]:
 
 
 RANGE_CHOICES = (1, 4, 8, 0)      # planning weeks from week 1; 0 = whole horizon
-DEFAULT_RANGE = 4
+DEFAULT_RANGE = 1  # Owner 2026-12-16: one week by default; the user picks a longer range
 STATUS_ORDER = ("URGENT", "EXPEDITE", "ORDER", "NONE")
 
 
@@ -341,7 +341,8 @@ def render_buyer_sections(run: dict, extra: dict, scenario: str, supplier: str |
     span = st.segmented_control(t("buy.range"), RANGE_CHOICES, default=DEFAULT_RANGE, key="buy_range",
                                 format_func=lambda n: t(f"buy.range.{n}")) or DEFAULT_RANGE
     end = range_end(weeks, span)
-    st.caption(t("buy.summary_caption", start=_day(weeks[0]), end=_day(end)))
+    st.caption(t("buy.summary_caption_week", start=_day(weeks[0])) if end == weeks[0]
+               else t("buy.summary_caption", start=_day(weeks[0]), end=_day(end)))
     overview = supplier_overview(extra, suggestions, scenario, end)
     if supplier is not None:
         overview = overview[overview.Supplier.eq(supplier)]

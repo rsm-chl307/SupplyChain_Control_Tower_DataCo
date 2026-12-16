@@ -1,6 +1,8 @@
 # Copilot refusals: why users do not understand them, and options to improve
 
-Status: **research report for the Owner (2026-12-16). Nothing here is built yet.** The Owner asked for research and options before any change, after the W1 screenshot review.
+Status: **research report for the Owner (2026-12-16).** The Owner asked for research and options before any change, after the W1 screenshot review.
+
+**Decision 2026-12-16:** the Owner approved the first batch (O1, O2, O7, O8) and the second batch (O3, O6). Built in the web app the same day (`api/copilot/refusal.py`, `web/src/components/copilot/RefusalView.tsx`). O3 needed no `src/` change: the API reads the question with the engine's own `parse_requested_frame`, the parser the checks use. O4, O5 and O9 are not approved; the Streamlit Copilot keeps the phase-1 panel.
 
 ## 1. What the user sees today (refusal feedback phase 1, A+B+C)
 
