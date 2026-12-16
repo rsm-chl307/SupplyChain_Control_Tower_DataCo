@@ -3,7 +3,8 @@
 
 Run by the Owner in Cloud Shell (already signed in; nothing is installed or stored):
 
-    python3 audit_readonly.py control-tower-web-yj12mklj9
+    python3 audit_readonly.py control-tower-web-yj12mklj9                 # before deploying (all gates)
+    python3 audit_readonly.py control-tower-web-yj12mklj9 --post-deploy   # after the first deploy
 
 Safety:
 - Only list / describe / get-iam-policy commands run (see ALLOWED). Anything else is refused before it runs.
@@ -34,7 +35,10 @@ ALLOWED = (("services", "list"), ("iam", "service-accounts", "list"), ("iam", "s
            ("iam", "service-accounts", "get-iam-policy"), ("projects", "get-iam-policy"), ("projects", "describe"),
            ("secrets", "list"), ("secrets", "describe"), ("secrets", "versions", "list"),
            ("secrets", "get-iam-policy"), ("artifacts", "repositories", "list"), ("run", "services", "list"),
-           ("billing", "projects", "describe"))
+           ("billing", "projects", "describe"), ("builds", "triggers", "list"), ("builds", "connections", "list"),
+           ("run", "services", "describe"), ("run", "services", "get-iam-policy"), ("logging", "read"))
+SERVICE = "control-tower-api"
+CONFIG = "api/cloudbuild.yaml"
 
 results: list[tuple[str, str, str]] = []
 
@@ -161,26 +165,110 @@ def audit(project: str) -> None:
                 for member in sorted(readers - {runtime, deployer}):
                     record("WARNING", "IAM secret", f"{secret}: {mask(member)} can also read it")
 
-    # 6. Not part of this audit's expectations; reported for the next steps only.
+    # 6. Phase 1 prerequisites: the image repository and billing.
     repos = gcloud("artifacts", "repositories", "list", "--location", REGION, *p)
     if repos is not None:
         repo = next((r for r in repos if r["name"].endswith("/control-tower")), None)
-        record("INFO", "Artifact Registry", "control-tower not created yet (step 6)" if not repo else
-               f"control-tower exists, format {repo.get('format')}, cleanup policies: {len(repo.get('cleanupPolicies', {}))}")
-    services = gcloud("run", "services", "list", "--region", REGION, *p)
-    if services is not None:
-        record("INFO", "Cloud Run", f"{len(services)} service(s) in {REGION} (none expected before step 7)")
+        if not repo:
+            record("FAIL", "Artifact Registry", f"control-tower missing in {REGION} (prompt 6)")
+        else:
+            record("PASS" if repo.get("format") == "DOCKER" else "FAIL", "Artifact Registry",
+                   f"control-tower exists, format {repo.get('format')}")
+            record("PASS" if repo.get("cleanupPolicies") else "WARNING", "Artifact Registry",
+                   f"{len(repo.get('cleanupPolicies') or {})} cleanup policy(ies) (keep the latest 2 to stay in the free 0.5 GB)")
     billing = gcloud("billing", "projects", "describe", project)
     if billing is not None:
         record("PASS" if billing.get("billingEnabled") else "FAIL", "Billing",
                "billing enabled" if billing.get("billingEnabled") else "billing NOT enabled")
 
+    # 7. Gate: which Cloud Build triggers could deploy on a push (2nd gen triggers are regional).
+    triggers = []
+    for scope in (("--region", REGION), ()):
+        found = gcloud("builds", "triggers", "list", *scope, *p)
+        triggers += found or []
+    if not triggers:
+        record("PASS", "Cloud Build trigger", "no trigger exists, so a push cannot start a build")
+    deploying = []
+    for t in triggers:
+        event = t.get("repositoryEventConfig") or t.get("github") or {}
+        branch = (event.get("push") or {}).get("branch")
+        repo = event.get("repository", "").rsplit("/", 1)[-1] or event.get("name", "")
+        account = (t.get("serviceAccount") or "").rsplit("/", 1)[-1]
+        summary = (f"{t.get('name')}: {'DISABLED, ' if t.get('disabled') else ''}push branch {branch!r}, repo {repo!r}, "
+                   f"config {t.get('filename')!r}, service account {account or 'default'!r}, "
+                   f"included files {t.get('includedFiles') or 'all'}")
+        if not t.get("disabled") and branch:
+            deploying.append(t)
+        good = (t.get("filename") == CONFIG and account.startswith("web-api-deployer@") and branch == "^main$")
+        record("INFO" if good else "WARNING", "Cloud Build trigger", summary + ("" if good else " (differs from the plan)"))
+    if len(deploying) > 1:
+        record("FAIL", "Cloud Build trigger", f"{len(deploying)} enabled push triggers: one push would start several builds")
+    connections = gcloud("builds", "connections", "list", "--region", REGION, *p)
+    if connections is not None:
+        for c in connections:
+            state = (c.get("installationState") or {}).get("stage", "unknown")
+            record("INFO", "Cloud Build connection", f"{c.get('name', '').rsplit('/', 1)[-1]}: {state}")
+    services = gcloud("run", "services", "list", "--region", REGION, *p)
+    if services is not None:
+        record("INFO", "Cloud Run", f"{len(services)} service(s) in {REGION} (none expected before the first deploy)")
+
+
+def post_deploy(project: str) -> None:
+    """After the first deploy: the service, its identity, secret names, the AI switch and recent errors."""
+    p = ("--project", project)
+    runtime = f"web-api-runtime@{project}.iam.gserviceaccount.com"
+    svc = gcloud("run", "services", "describe", SERVICE, "--region", REGION, *p)
+    if svc is None:
+        record("FAIL", "Cloud Run", f"{SERVICE} not found in {REGION}")
+        return
+    status = svc.get("status", {})
+    ready = next((c for c in status.get("conditions", []) if c.get("type") == "Ready"), {})
+    record("PASS" if ready.get("status") == "True" else "FAIL", "Cloud Run",
+           f"Ready={ready.get('status')} {ready.get('message', '')[:200]}".strip())
+    record("INFO", "Cloud Run", f"URL {status.get('url')}; latest ready revision {status.get('latestReadyRevisionName')}")
+    template = svc.get("spec", {}).get("template", {})
+    spec, notes = template.get("spec", {}), template.get("metadata", {}).get("annotations", {})
+    record("PASS" if spec.get("serviceAccountName") == runtime else "FAIL", "Runtime identity",
+           f"service account {spec.get('serviceAccountName')}")
+    container = (spec.get("containers") or [{}])[0]
+    env = {e["name"]: e for e in container.get("env", [])}
+    secret_refs = {name: e["valueFrom"]["secretKeyRef"] for name, e in env.items() if "valueFrom" in e}
+    expected = {"OPENAI_API_KEY": "web-openai-api-key", "AI_ACCESS_SALT_HEX": "web-ai-access-salt-hex",
+                "AI_ACCESS_SCRYPT_HEX": "web-ai-access-scrypt-hex", "WEB_SESSION_SECRET": "web-session-secret"}
+    for name, secret in expected.items():
+        ref = secret_refs.get(name)
+        ok = bool(ref) and ref.get("name") == secret
+        record("PASS" if ok else "FAIL", "Secret integration",
+               f"{name} <- {ref.get('name') if ref else 'NOT a secret reference'}:{ref.get('key') if ref else ''}")
+    leaked = [n for n in expected if n in env and "value" in env[n]]
+    if leaked:
+        record("FAIL", "Secret integration", f"set as plain values: {leaked}")
+    ai = (env.get("AI_REAL_PROVIDER_ENABLED") or {}).get("value", "")
+    record("PASS" if ai.lower() not in ("1", "true") else "FAIL", "AI switch", f"AI_REAL_PROVIDER_ENABLED={ai!r} (must stay off)")
+    limits = container.get("resources", {}).get("limits", {})
+    record("PASS" if limits.get("memory") == "2Gi" else "WARNING", "Resources", f"memory {limits.get('memory')}, cpu {limits.get('cpu')}")
+    record("PASS" if notes.get("autoscaling.knative.dev/maxScale") == "1" else "FAIL", "Resources",
+           f"max instances {notes.get('autoscaling.knative.dev/maxScale')}")
+    record("PASS" if notes.get("run.googleapis.com/cpu-throttling") == "false" else "WARNING", "Resources",
+           f"cpu-throttling {notes.get('run.googleapis.com/cpu-throttling')} (false = CPU always allocated)")
+    policy = gcloud("run", "services", "get-iam-policy", SERVICE, "--region", REGION, *p)
+    if policy is not None:
+        public = any("allUsers" in b.get("members", []) for b in policy.get("bindings", [])
+                     if b.get("role") == "roles/run.invoker")
+        record("PASS" if public else "WARNING", "Access", "public (allUsers may invoke)" if public else "not public")
+    logs = gcloud("logging", "read", f'resource.type="cloud_run_revision" AND resource.labels.service_name="{SERVICE}" '
+                  "AND severity>=WARNING", "--freshness", "2h", "--limit", "20", *p)
+    if logs is not None:
+        record("PASS" if not logs else "WARNING", "Logs", f"{len(logs)} warning/error entries in the last 2 h")
+        for entry in logs[:5]:
+            text = entry.get("textPayload") or json.dumps(entry.get("jsonPayload", {}))[:200]
+            record("INFO", "Logs", f"{entry.get('severity')}: {text[:200]}")
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("Usage: python3 audit_readonly.py <project-id>")
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--post-deploy"):
+        print("Usage: python3 audit_readonly.py <project-id> [--post-deploy]")
         return 2
-    audit(sys.argv[1])
+    (post_deploy if len(sys.argv) == 3 else audit)(sys.argv[1])
     order = {"FAIL": 0, "WARNING": 1, "PASS": 2, "INFO": 3}
     for status, area, text in sorted(results, key=lambda r: order[r[0]]):
         print(f"[{status}] {area}: {text}")
