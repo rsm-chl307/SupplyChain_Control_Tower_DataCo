@@ -581,3 +581,9 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Tests:** API 58 OK, parity and isolation 15 OK, web 41 OK; typecheck, lint and build OK; the Streamlit suite passes (Copilot modules re-run one at a time after parallel timeouts).
 - **Next:** the Owner's W3 review, then W4 (hardening, deployment, acceptance).
 - **Owner answers (same day):** refusal-explanation batches 1 and 2 approved and built in the web app (cause type, the user's words and the cited metrics, the system's reading of the question, edit button, better questions, what the Copilot can answer); the W1 wording also in Streamlit; the material KPI stays a count; the supplier summary opens on one week. API 62, web 42 OK; affected Streamlit modules re-run.
+
+### 2026-12-16 — Web app W4 Phase 1: back end on Cloud Run; presentation prompts updated
+
+- **Deployed (Owner-authorised, back end only):** Cloud Build → Artifact Registry → Cloud Run `control-tower-api` (revision `00001-4d7`, commit `22ba7b6`). The secrets are referenced by name and the runtime uses its own identity. The AI is off. Read-only audits: 0 FAIL before and after deployment. The external smoke tests pass. Report: `docs/web_app/PHASE1_BACKEND_DEPLOYMENT_REPORT.md`.
+- **Not done:** the front end and the Pages proxy (Phase 2), AI activation (Phase 3), W4 acceptance. Streamlit is not retired: the Owner's condition ("once the web app is the same") is not met yet (`docs/web_app/SCOPE.md` §8).
+- **Presentation:** both deck prompts were rewritten for the web app and the demo v2 numbers (re-read from the engine). New content: lines, changeovers, materials and MRP, This week, countermeasures, refusal explanations, and the Cloud Run deployment. 11 screenshots were re-captured from the web app; the old Streamlit set was moved to `docs/presentation/screenshots/streamlit_v1_2026-12-13/`. The 71.7% Copilot evaluation is kept and labelled as measured on demo v1.

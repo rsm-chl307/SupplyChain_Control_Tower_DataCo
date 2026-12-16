@@ -371,3 +371,26 @@ Scope: `docs/web_app/SCOPE.md` (Owner-approved 2026-12-15, option A isolation). 
 - **W1 wording in Streamlit:** the web overrides moved into `dashboard/locales` and `dashboard/copilot_view.py` (and its copy `api/copilot/texts.py`); `dashboard/copilot_view.py` is in `OWNER_REQUESTED`.
 - **Supplier summary default:** `DEFAULT_RANGE = 1` in `buyer_views` and its copy; `buy.summary_caption_week` words a one-week range.
 - **Known limits (seen in the browser with a scripted model):** the reading shows what the engine's parser recognises, so "各工廠" alone reads as level 未指定 (the parser wants wording such as "by plant"). When a refusal has a safety reason the engine attaches no cited facts, so the metric sentence falls back to "the AI's answer did not use that metric".
+
+## FastAPI + React web app — W4 Phase 1: back end on Cloud Run (2026-12-16)
+
+- **Build and deploy:** `api/cloudbuild.yaml` has three steps:
+  - build with `--file=api/Dockerfile` and `APP_GIT_COMMIT=$SHORT_SHA`;
+  - push to `asia-east1-docker.pkg.dev/$PROJECT_ID/control-tower/control-tower-api:$COMMIT_SHA`;
+  - `gcloud run deploy`.
+- **Service settings:**
+  - secrets come from Secret Manager by name (`--set-secrets`): `OPENAI_API_KEY`, `AI_ACCESS_SALT_HEX`, `AI_ACCESS_SCRYPT_HEX`, `WEB_SESSION_SECRET`;
+  - the other settings are substitutions passed with `--set-env-vars=^@^…`;
+  - `_AI_REAL_PROVIDER_ENABLED` defaults to `false`;
+  - max 1 instance with `--no-cpu-throttling`, because sessions, jobs and Copilot counters live in process memory.
+- **Trigger:** `deploy-web-api` runs on a push to `main` that touches `api/**`, `src/**`, `examples/**` or `dashboard/user_guide/locales/**`. Changes to `docs/`, `deploy/` and `web/` do not deploy.
+- **Audit:** `deploy/gcp/audit_readonly.py` is read-only (the Owner runs it in Cloud Shell):
+  - an allow-list of gcloud command prefixes; any command containing `access` is refused; `user:` members are masked;
+  - the default mode checks IAM, secrets, Artifact Registry cleanup, triggers and the GitHub connection;
+  - `--post-deploy` checks the running service.
+- **Test:** `api.tests.test_w4_deploy_config` (text checks of the YAML, the Dockerfile and its ignore file).
+- **Known:**
+  - Cold start is about 8 s.
+  - `WEB_ORIGINS` is empty until the front end is deployed.
+  - A cross-site cookie (`pages.dev` → `run.app`) is blocked by Safari and Incognito; a same-origin proxy is proposed for Phase 2.
+  - Report: `docs/web_app/PHASE1_BACKEND_DEPLOYMENT_REPORT.md`.

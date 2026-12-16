@@ -188,6 +188,7 @@ The first visible version and the main portfolio story.
 
 - Option B: share Copilot UI logic between both UIs.
 - Retire the Streamlit app, or keep it as an "engineering view" (Owner decision after acceptance).
+  - 2026-12-16: the Owner intends to retire Streamlit once the web app matches it. That condition is **not met yet**: only the back end is deployed, and the W4 acceptance (§7) is open. Streamlit stays live and unchanged until the Owner confirms retirement after acceptance.
 - Persistent runs and shareable result links.
 - Server-sent events / streaming Copilot answers.
 - A custom domain for the web app and API.
@@ -268,6 +269,13 @@ The first visible version and the main portfolio story.
 - 2026-12-16: Owner: O4 and O5 deferred until batches 1 and 2 have been tested.
 
 - 2026-12-16: **W4 started — Cloud Build config** (not deployed). `api/cloudbuild.yaml` (build → push → Cloud Run, secrets by name, runtime `web-api-runtime`, max 1 instance, instance-based CPU), image ignore-file fix, `api/tests/test_w4_deploy_config.py`, read-only GCP audit script. Found: a fourth secret `web-session-secret` is required; the cross-site session cookie fails in Safari and Incognito (proposal: Cloudflare Pages Function proxy, needs Owner approval). Report: `GCP_CLOUDBUILD_SETUP_REPORT.md`. API 67 OK.
+
+- 2026-12-16: **W4 Phase 1 deployed — back end only** (Owner authorisation "Phase 1: Backend Only").
+  - Two read-only audit runs before deployment: the first had 4 FAIL, which the Owner fixed; the second had 0 FAIL. Cloud Build trigger `deploy-web-api` → Artifact Registry → Cloud Run `control-tower-api`, revision `control-tower-api-00001-4d7`, commit `22ba7b6`.
+  - Post-deploy audit 0 FAIL: runtime identity, secrets by name, AI off, 2 GiB, max 1 instance. Claude's external smoke tests: health, version, cookie flags, demo job, Materials page, no API docs, no CORS for unknown origins. No OpenAI request was made.
+  - Not done: the front end, the Pages proxy and the AI (Phase 2/3, awaiting approval); W4 acceptance. Report: `PHASE1_BACKEND_DEPLOYMENT_REPORT.md`.
+  - Owner question "is the Cloud version the same as Streamlit; retire Streamlit?": not yet; see §8.
+  - The presentation prompts (`docs/presentation/`) were updated to the web app and the demo v2 numbers, and the screenshots were re-captured from the web app.
 
 ### Streamlit changes to port later (backlog)
 
