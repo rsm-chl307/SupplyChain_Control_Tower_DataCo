@@ -27,8 +27,8 @@
 固定設定，請照用，不要改名：
 - 區域：asia-east1（台灣），所有服務都用這一區
 - 專案 ID：control-tower-web-<我自己加的後綴>（全球不可重複，我會告訴你實際值）
-- Secret（3 個）：web-openai-api-key、web-ai-access-salt-hex、web-ai-access-scrypt-hex
-- 執行用服務帳號：web-api-runtime（Cloud Run 執行時使用，只能讀上面 3 個 secret）
+- Secret（4 個）：web-openai-api-key、web-ai-access-salt-hex、web-ai-access-scrypt-hex、web-session-secret
+- 執行用服務帳號：web-api-runtime（Cloud Run 執行時使用，只能讀上面 4 個 secret）
 - 部署用服務帳號：web-api-deployer（Cloud Build 部署時使用）
 - Artifact Registry 倉庫：control-tower（Docker 格式）
 - Cloud Run 服務名稱：control-tower-api（之後由 Cloud Build 自動建立，現在不用手動建）
@@ -91,6 +91,18 @@
 提醒我：只貼雙引號裡面的內容，不要包含名稱、等號或引號。
 ```
 
+## 提示詞 4b：Session 簽章密鑰（2026-12-16 補上；後端沒有它無法啟動）
+
+這個值不需要人知道，由 Cloud Shell 隨機產生後直接存入，畫面上不會顯示。
+
+```text
+步驟 4b：我要在 Cloud Shell 執行下面兩個指令，建立第 4 個 secret「web-session-secret」（用來簽署登入 session 的隨機值，任何人都不需要知道它的內容），並只讓 web-api-runtime 讀取。請先解釋每個指令做什麼，確認它們不會在畫面上印出 secret 的值，再讓我執行：
+
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets create web-session-secret --project=control-tower-web-yj12mklj9 --replication-policy=automatic --data-file=-
+
+gcloud secrets add-iam-policy-binding web-session-secret --project=control-tower-web-yj12mklj9 --member=serviceAccount:web-api-runtime@control-tower-web-yj12mklj9.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+```
+
 ## 提示詞 5：服務帳號與權限
 
 ```text
@@ -98,14 +110,14 @@
 
 A. web-api-runtime（Cloud Run 執行時用）
 - 專案層級不給任何角色。
-- 分別到 3 個 secret（web-openai-api-key、web-ai-access-salt-hex、web-ai-access-scrypt-hex）的 Permissions 分頁，只給這個帳號「Secret Manager Secret Accessor」角色。
+- 分別到 4 個 secret（web-openai-api-key、web-ai-access-salt-hex、web-ai-access-scrypt-hex、web-session-secret）的 Permissions 分頁，只給這個帳號「Secret Manager Secret Accessor」角色。
 
 B. web-api-deployer（Cloud Build 部署用）
 - 專案層級給：Cloud Run Admin、Artifact Registry Writer、Logs Writer。
 - 在 web-api-runtime 這個服務帳號的 Permissions 上，給 web-api-deployer「Service Account User」角色（讓它能用 web-api-runtime 部署）。
 - 不要給它任何 Secret Manager 角色。
 
-完成後，教我怎麼檢查：web-api-deployer 沒有任何 Secret Manager 權限；web-api-runtime 只在那 3 個 secret 上有權限。
+完成後，教我怎麼檢查：web-api-deployer 沒有任何 Secret Manager 權限；web-api-runtime 只在那 4 個 secret 上有權限。
 ```
 
 ## 提示詞 6：Artifact Registry 倉庫與清理規則
@@ -152,5 +164,5 @@ B. web-api-deployer（Cloud Build 部署用）
 
 - 專案 ID、專案編號
 - 兩個服務帳號的 email（web-api-runtime@…、web-api-deployer@…）
-- 3 個 secret 的名稱，以及各自是否有 1 個 Enabled 版本（**不要貼值**）
+- 4 個 secret 的名稱，以及各自是否有 1 個 Enabled 版本（**不要貼值**）
 - 步驟 7、8 完成後：Cloud Run 服務網址、Cloudflare Pages 網址

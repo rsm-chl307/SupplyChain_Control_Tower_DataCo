@@ -23,7 +23,8 @@ REGION = "asia-east1"
 APIS = {"run.googleapis.com": "Cloud Run Admin API", "artifactregistry.googleapis.com": "Artifact Registry API",
         "cloudbuild.googleapis.com": "Cloud Build API", "secretmanager.googleapis.com": "Secret Manager API",
         "iam.googleapis.com": "IAM API"}
-SECRETS = ("web-openai-api-key", "web-ai-access-salt-hex", "web-ai-access-scrypt-hex")
+# web-session-secret: signs session cookies; the image refuses to start without it (api/settings.py, W4 2026-12-16).
+SECRETS = ("web-openai-api-key", "web-ai-access-salt-hex", "web-ai-access-scrypt-hex", "web-session-secret")
 DEPLOYER_ROLES = {"roles/run.admin", "roles/artifactregistry.writer", "roles/logging.logWriter"}
 BROAD_ROLES = {"roles/owner", "roles/editor", "roles/iam.serviceAccountUser", "roles/iam.serviceAccountTokenCreator",
                "roles/iam.serviceAccountKeyAdmin", "roles/resourcemanager.projectIamAdmin"}
@@ -111,7 +112,9 @@ def audit(project: str) -> None:
         for member, roles in sorted(roles_of.items()):
             if member.startswith("serviceAccount:") and member not in (runtime, deployer) and \
                     any(r.split(" ")[0] in (ACCESSOR, "roles/secretmanager.admin") for r in roles):
-                record("WARNING", "IAM project", f"{member} can read every secret in the project ({sorted(roles)})")
+                note = " (expected: the Cloud Build service agent stores the GitHub connection token)" \
+                    if "gcp-sa-cloudbuild" in member else ""
+                record("WARNING", "IAM project", f"{member} can read every secret in the project ({sorted(roles)}){note}")
 
     # 4. Deployer may act as runtime (Service Account User on the runtime account only)
     if f"web-api-runtime@{project}.iam.gserviceaccount.com" in emails:

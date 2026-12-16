@@ -267,6 +267,8 @@ The first visible version and the main portfolio story.
 
 - 2026-12-16: Owner: O4 and O5 deferred until batches 1 and 2 have been tested.
 
+- 2026-12-16: **W4 started — Cloud Build config** (not deployed). `api/cloudbuild.yaml` (build → push → Cloud Run, secrets by name, runtime `web-api-runtime`, max 1 instance, instance-based CPU), image ignore-file fix, `api/tests/test_w4_deploy_config.py`, read-only GCP audit script. Found: a fourth secret `web-session-secret` is required; the cross-site session cookie fails in Safari and Incognito (proposal: Cloudflare Pages Function proxy, needs Owner approval). Report: `GCP_CLOUDBUILD_SETUP_REPORT.md`. API 67 OK.
+
 ### Streamlit changes to port later (backlog)
 
 - ~~The 2026-12-16 wording changes (Copilot notice, "應及早下單", scenario name)~~ — ported 2026-12-16 at the Owner's request.
