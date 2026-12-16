@@ -144,7 +144,7 @@ def audit(project: str) -> None:
             for member, label in ((runtime, "web-api-runtime"), (deployer, "web-api-deployer")):
                 if member in readers:
                     record("FAIL", "IAM secret", f"{label} has a Secret Manager role on {other} (outside the 4 app secrets)")
-            record("INFO", "Secret", f"other secret {other} (not used by the app; e.g. the GitHub connection token)")
+            record("INFO", "Secret", f"other secret {other} (not used by the app; neither app account can read it)")
         for secret in SECRETS:
             if secret not in names:
                 record("FAIL", "Secret", f"{secret} missing")
