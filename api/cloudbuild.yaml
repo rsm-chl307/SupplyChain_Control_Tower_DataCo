@@ -1,0 +1,77 @@
+# Cloud Build: build the web API image, push it to Artifact Registry and deploy it to Cloud Run (W4).
+# Report: docs/web_app/GCP_CLOUDBUILD_SETUP_REPORT.md. Setup steps: docs/web_app/GCP_SETUP_PROMPTS_zh-TW.md.
+#
+# Run by the trigger "deploy-web-api" (push to main) as the service account web-api-deployer.
+# Secrets are referenced by name only (Cloud Run Secret Manager integration). No secret value is in this
+# file, the Dockerfile or the image; web-api-runtime reads them when an instance starts.
+#
+# Values come from the repository:
+#   Dockerfile api/Dockerfile, context = repository root (it copies api/, src/, examples/,
+#     dashboard/user_guide/locales/). BuildKit also applies api/Dockerfile.dockerignore; the legacy builder
+#     would send a larger context, but the image is the same because the Dockerfile copies only those folders.
+#   Port 8080 (Dockerfile ENV PORT=8080; uvicorn api.main:app listens on $PORT).
+#   Env names: api/settings.py (WEB_*, APP_GIT_COMMIT) and api/copilot/service.py (AI_*, OPENAI_API_KEY).
+#   AI defaults: docs/ai_copilot/real_ai_roadmap/stage_7/STAGE8_DEPLOYMENT_RUNBOOK.md §1.3 (AI off at first).
+#   --max-instances 1: sessions, jobs and Copilot limits live in process memory (docs/web_app/SCOPE.md W4).
+#   --no-cpu-throttling: plan runs and Copilot questions run on background threads between polls.
+#   --memory 2Gi: about 10 MB per loaded session (process memory plus /tmp, which is in memory on Cloud Run).
+
+substitutions:
+  _REGION: asia-east1
+  _AR_REPOSITORY: control-tower
+  _SERVICE: control-tower-api
+  _RUNTIME_SA: web-api-runtime
+  # Comma-separated front-end origins (the Cloudflare Pages URL). Empty: the API allows only localhost.
+  _WEB_ORIGINS: ''
+  # Kill switch for real AI calls. Keep false until the Owner authorizes the live check.
+  _AI_REAL_PROVIDER_ENABLED: 'false'
+  _AI_MODEL_ID: gpt-6-luna
+  _AI_PRICE_MODEL_ID: gpt-6-luna
+  _AI_PRICE_INPUT_USD_PER_MILLION: '0.10'
+  _AI_PRICE_OUTPUT_USD_PER_MILLION: '0.50'
+  _AI_SESSION_ESTIMATED_USD_LIMIT: '0.06'
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=api/Dockerfile
+      - --build-arg=APP_GIT_COMMIT=$SHORT_SHA
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE}:$COMMIT_SHA
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE}:$COMMIT_SHA']
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE}:$COMMIT_SHA
+      - --region=${_REGION}
+      - --service-account=${_RUNTIME_SA}@$PROJECT_ID.iam.gserviceaccount.com
+      - --port=8080
+      - --cpu=1
+      - --memory=2Gi
+      - --min-instances=0
+      - --max-instances=1
+      - --concurrency=80
+      - --timeout=300
+      - --no-cpu-throttling
+      - --cpu-boost
+      - --ingress=all
+      - --allow-unauthenticated
+      - --set-secrets=OPENAI_API_KEY=web-openai-api-key:latest,AI_ACCESS_SALT_HEX=web-ai-access-salt-hex:latest,AI_ACCESS_SCRYPT_HEX=web-ai-access-scrypt-hex:latest,WEB_SESSION_SECRET=web-session-secret:latest
+      # "^@^" makes @ the separator, so WEB_ORIGINS may hold commas.
+      - --set-env-vars=^@^WEB_ORIGINS=${_WEB_ORIGINS}@AI_REAL_PROVIDER_ENABLED=${_AI_REAL_PROVIDER_ENABLED}@AI_MODEL_ID=${_AI_MODEL_ID}@AI_PRICE_MODEL_ID=${_AI_PRICE_MODEL_ID}@AI_PRICE_INPUT_USD_PER_MILLION=${_AI_PRICE_INPUT_USD_PER_MILLION}@AI_PRICE_OUTPUT_USD_PER_MILLION=${_AI_PRICE_OUTPUT_USD_PER_MILLION}@AI_SESSION_ESTIMATED_USD_LIMIT=${_AI_SESSION_ESTIMATED_USD_LIMIT}
+
+# The deploy identity; it has no Secret Manager role. A user-chosen build account must log to Cloud Logging.
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/web-api-deployer@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

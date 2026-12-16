@@ -3,6 +3,8 @@
 !api/
 !src/
 !examples/
+# The one dashboard/ resource the API reads (user guide Markdown, W3); the rest of dashboard/ stays out.
+!dashboard/user_guide/locales/
 **/__pycache__
 **/*.pyc
 api/tests/
