@@ -112,6 +112,23 @@ The first visible version and the main portfolio story.
 
 ### W3 Data and countermeasures (about 1.5–2 weeks)
 
+**W3-0 Materials review changes (do first; Owner review of W2, 2026-12-16).** Display only: no planning rule or engine output changes. Build in the web app **and** the Streamlit app (Owner: 「streamlit也做對應更新」; an Owner-requested Streamlit change under §4 "no feature freeze", tested with the full Streamlit suite).
+1. **Time range instead of "this week" (option A).** Planned POs already have their own release week across the horizon (release = need week − lead time); only the supplier summary column and the This week release group were limited to planning week 1. Add a time-range choice (this week / next 4 weeks / next 8 weeks / whole horizon); every supplier-summary column uses the same range. Add a supplier × week order-schedule table (POs and quantity per release week, next release week).
+2. **Supplier summary redesign** (answers "which supplier to talk to in this period, about what, who first"). Columns:
+   - Supplier.
+   - Materials supplied (names, replacing the "Materials" count).
+   - Lead time (weeks).
+   - Shortage weeks **per plant** as small chips (e.g. "P1 5 weeks", "P2 1 week"); distinct weeks per plant, not plant × week rows.
+   - First shortage week.
+   - POs to release in the range: count, quantity with unit, next release week.
+   - Expedite: pull-ins and emergency orders (count) and quantity.
+   - Past-due releases (count).
+   - Status: urgent (past-due or emergency) / expedite / normal ordering; the table sorts by it.
+3. **KPI "Unmet quantity from material shortage" becomes "Products affected by material shortage"**: the number of distinct products with at least one week whose binding constraint is MATERIAL in the scenario. Show the product count only; no product-family breakdown (Owner: 「直接顯示產品類別，不用寫大類」).
+- Not approved / not in W3-0:
+  - Option B, a per-material order cycle (period order quantity) in the MRP. It would change the planning rule; recorded in §8.
+  - From the earlier proposal: split the expedite suggestion into columns with a "rest of the PO keeps its date" note; MOQ and lot-size columns with the extra quantity on planned POs; a three-line explanation of planned PO / expedite / past due at the top of the Materials page. Waiting for the Owner.
+
 **Data page:**
 - Upload of the 9 core CSVs and the 8 optional line/material CSVs, with column mapping and aliases.
 - Order-status selection and template download.
@@ -166,6 +183,8 @@ The first visible version and the main portfolio story.
 - Persistent runs and shareable result links.
 - Server-sent events / streaming Copilot answers.
 - A custom domain for the web app and API.
+- Optional order cycle per material or supplier (e.g. order every 2 weeks, combining later needs); blank keeps today's weekly lot-for-lot rule. Changes the MRP rule and both apps' results; needs an Owner decision (raised 2026-12-16, deferred).
+- Changeover-aware line sequencing: the engine schedules in the frozen priority order and does not reorder to reduce changeovers, so changeover counts are higher than a deliberately sequenced plan (note from the 2026-12-16 review; frozen rule, not planned).
 
 ## 9. Decisions (Owner accepted every recommendation in **bold**, 2026-12-15)
 
@@ -213,6 +232,7 @@ The first visible version and the main portfolio story.
   - Copied buyer and risk rules are checked by `api/tests/test_w2_parity.py`.
   - Tests: API 50, parity and isolation 11, web 34.
   - Review points (autonomy, Q10 (a)): "add to countermeasures" only records the lever until W3; the product risk table shows the compact columns (technical-column switch arrives with the Data page); evidence source-file status and the manifest JSON are not shown (server paths).
+- 2026-12-16: **Owner review of W2 (Materials), part 1.** Explained the supplier summary columns (counts of materials / plant-week shortages / POs / suggestions), planned POs (MRP to safety stock, MOQ and lot rounding, release = need − lead time) versus expedite suggestions (pull in an existing open PO, min(PO, shortfall), else emergency), and the changeover source (hours per switch from `changeovers.csv`, counts and hours computed by the engine). Decisions: option A time range, the supplier summary redesign, the KPI change, Streamlit updated too. Recorded as W3-0; the Owner is continuing the review before W3 starts.
 
 ### Streamlit changes to port later (backlog)
 
