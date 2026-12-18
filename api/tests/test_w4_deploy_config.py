@@ -59,6 +59,12 @@ class DeployConfigTests(unittest.TestCase):
         used = set(re.findall(r"\$\{(_[A-Z_]+)\}", CLOUDBUILD))
         self.assertEqual(declared, used)
 
+    def test_production_pages_origin_is_deployed(self):
+        origin = re.search(r"^  _WEB_ORIGINS: '([^']+)'$", CLOUDBUILD, re.MULTILINE)
+        self.assertIsNotNone(origin)
+        self.assertEqual(origin.group(1), "https://supplychain-control-tower-dataco.pages.dev")
+        self.assertIn("WEB_ORIGINS=${_WEB_ORIGINS}@", flag("set-env-vars"))
+
     def test_every_copied_folder_is_in_the_build_context(self):
         sources = re.findall(r"^COPY (\S+) ", DOCKERFILE, re.MULTILINE)
         allowed = [line[1:] for line in DOCKERIGNORE.splitlines() if line.startswith("!")]
