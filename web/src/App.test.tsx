@@ -14,20 +14,30 @@ describe('app shell', () => {
   beforeEach(async () => { mockFetch(); await i18n.changeLanguage('zh-TW') })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('redirects / to the overview and shows six pages in order', async () => {
+  it('opens the product landing page and links to the existing control tower pages', async () => {
     renderAt('/')
+    expect(await screen.findByRole('heading', { level: 1, name: '看清供應鏈全貌，做出更有根據的決策。' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
+    const landingNav = screen.getByRole('navigation', { name: '入口網站導覽' })
+    expect(within(landingNav).getByRole('link', { name: '核心功能' })).toHaveAttribute('href', '#capabilities')
+    expect(within(landingNav).getByRole('link', { name: '技術架構' })).toHaveAttribute('href', '#architecture')
+    expect(screen.getByRole('img', { name: /合成示範資料呈現的控制塔示意畫面/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: '探索控制塔' }))
     expect(await screen.findByRole('heading', { level: 1, name: '計畫總覽' })).toBeInTheDocument()
-    const nav = screen.getByRole('tablist', { name: '頁面' })
-    expect(within(nav).getAllByRole('tab').map((t) => t.textContent)).toEqual(['總覽', '本週待辦', '情境', '風險', '物料', '資料'])
+    await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
+    const nav = screen.getByRole('navigation', { name: '頁面' })
+    expect(within(nav).getAllByRole('link').map((item) => item.textContent)).toEqual(['總覽', '本週待辦', '產品風險', '產能與瓶頸', '物料', '情境', '資料'])
     expect(window.location.pathname).toBe('/overview')
   })
 
   it('gives every page its own URL', async () => {
     renderAt('/materials')
     expect(await screen.findByRole('heading', { level: 1, name: '物料' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: '資料' }))
+    await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: '頁面' })).getByRole('link', { name: '資料' }))
     expect(window.location.pathname).toBe('/data')
     expect(await screen.findByRole('heading', { level: 1, name: '資料' })).toBeInTheDocument()
+    await vi.waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0))
   })
 
   it('switches language and remembers it', async () => {
@@ -37,6 +47,22 @@ describe('app shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'This week' })).toBeInTheDocument()
     expect(localStorage.getItem('ct.locale')).toBe('en')
     expect(document.documentElement.lang).toBe('en')
+  })
+
+  it('starts dark, preserves a saved light preference, and marks a capacity deep link active', async () => {
+    localStorage.removeItem('ct.mode')
+    renderAt('/risks?scenario=Combined_Stress&tab=plant&plant=P1')
+    expect(await screen.findByRole('heading', { level: 1, name: '產能與瓶頸' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/capacity')
+    expect(screen.getByTestId('LightModeIcon')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '切換深色／淺色' }))
+    expect(localStorage.getItem('ct.mode')).toBe('light')
+    expect(screen.getByTestId('DarkModeIcon')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
+    expect(within(screen.getByRole('navigation', { name: '頁面' })).getByRole('link', { name: '產能與瓶頸' })).toHaveAttribute('aria-current', 'page')
+    expect(window.location.search).toContain('scenario=Combined_Stress')
+    expect(window.location.search).toContain('plant=P1')
+    localStorage.removeItem('ct.mode')
   })
 
   it('shows build info from the API in the footer', async () => {

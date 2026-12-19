@@ -1,4 +1,5 @@
 import { Alert, Box, Grid, Link as MuiLink, Typography } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import type { CauseItem, Causes } from '../../api/plan'
@@ -29,14 +30,15 @@ function TopList({ title, items, href }: { title: string; items: CauseItem[]; hr
 /** "Main shortage causes" card (Streamlit action_views.render_main_causes). */
 export default function MainCauses({ causes, scenario }: { causes: Causes; scenario: string }) {
   const { t } = useLabels()
+  const theme = useTheme()
   const option = useMemo(() => ({
     grid: { left: 8, right: 56, top: 8, bottom: 24, containLabel: true },
     xAxis: { type: 'value', name: t('cause.axis'), nameLocation: 'middle', nameGap: 26 },
     yAxis: { type: 'category', inverse: true, data: causes.split.map((s) => t(`cause.${s.cause}`)) },
     tooltip: { trigger: 'item', valueFormatter: (v: number) => formatQuantity(Math.round(v)) },
-    series: [{ type: 'bar', data: causes.split.map((s) => s.qty), itemStyle: { color: '#DC2626' },
+    series: [{ type: 'bar', data: causes.split.map((s) => s.qty), itemStyle: { color: theme.palette.error.main },
       label: { show: true, position: 'right', formatter: (p: { dataIndex: number }) => formatRatio(causes.split[p.dataIndex].share) } }],
-  }), [causes, t])
+  }), [causes, t, theme])
 
   let conclusion = t('cause.conclusion.none')
   if (causes.lead) {
@@ -58,9 +60,9 @@ export default function MainCauses({ causes, scenario }: { causes: Causes; scena
               {causes.line_model ? (
                 <>
                   <TopList title={t('cause.top_materials')} items={causes.materials}
-                    href={(i) => `/materials?scenario=${scenario}&plant=${encodeURIComponent(i.plant)}&material=${encodeURIComponent(i.item)}`} />
+                    href={(i) => `/materials?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(i.plant)}&material=${encodeURIComponent(i.item)}`} />
                   <TopList title={t('cause.top_lines')} items={causes.lines}
-                    href={(i) => `/risks?scenario=${scenario}&plant=${encodeURIComponent(i.plant)}&line=${encodeURIComponent(i.item)}`} />
+                    href={(i) => `/capacity?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(i.plant)}&line=${encodeURIComponent(i.item)}`} />
                 </>
               ) : <TopList title={t('cause.top_plants')} items={causes.plants} />}
             </Grid>

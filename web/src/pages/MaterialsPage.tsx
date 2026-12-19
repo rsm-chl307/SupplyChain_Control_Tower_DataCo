@@ -1,14 +1,17 @@
 import AddTaskIcon from '@mui/icons-material/AddTask'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
-  Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Skeleton, Snackbar, Stack, Typography,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Skeleton, Snackbar, Stack, Tab, Tabs, Typography,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useAddPullIn, useCountermeasurePanel, useMaterials, type ExpediteRow, type MaterialsView } from '../api/pages'
 import type { PlanSummary, Row } from '../api/plan'
 import Card from '../components/Card'
 import EChart from '../components/charts/EChart'
 import DataTable from '../components/DataTable'
+import PageHeader from '../components/PageHeader'
 import { OrderSchedule, RangeSwitch, SupplierOverview } from '../components/materials/SupplierSections'
 import { Md } from '../components/risks/shared'
 import { EnterpriseKpis } from '../components/overview/KpiTiles'
@@ -23,10 +26,12 @@ const LINES: [string, string][] = [['Requirement_Qty', 'ent.materials.requiremen
 
 function Timeline({ data, onKey }: { data: MaterialsView; onKey: (plant: string, material: string) => void }) {
   const { t } = useLabels()
+  const theme = useTheme()
   const timeline = data.timeline!
   const rows = timeline.rows
   const option = useMemo(() => ({
-    color: ['#2f5bd3', '#1a7f4b', '#d08a1c', '#8a94a6', '#94A3B8', '#22C55E'],
+    color: [theme.palette.primary.main, theme.palette.success.main, theme.palette.warning.main,
+      theme.palette.text.secondary, theme.palette.info.main, theme.palette.secondary.main],
     legend: { bottom: 0 }, grid: { left: 8, right: 16, top: 30, bottom: 48, containLabel: true },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => formatQuantity(Math.round(v)) },
     xAxis: { type: 'category', name: t('shell.unit.week'), nameLocation: 'middle', nameGap: 26, data: rows.map((r) => shortWeek(String(r.Order_Date))) },
@@ -37,7 +42,7 @@ function Timeline({ data, onKey }: { data: MaterialsView; onKey: (plant: string,
       { type: 'bar', name: t('ent.materials.open_po'), itemStyle: { opacity: 0.45 }, data: rows.map((r) => (Number(r.Open_PO_Receipts) > 0 ? r.Open_PO_Receipts : null)) },
       { type: 'bar', name: t('ent.materials.planned_po'), itemStyle: { opacity: 0.45 }, data: rows.map((r) => (Number(r.Planned_PO_Receipts) > 0 ? r.Planned_PO_Receipts : null)) },
     ],
-  }), [rows, timeline.unit, t])
+  }), [rows, timeline.unit, t, theme])
   const value = `${timeline.plant}|${timeline.material}`
   return (
     <Card title={t('ent.materials.timeline')} sx={{ mb: 2 }}>
@@ -79,6 +84,7 @@ function Expedite({ rows, scenario }: { rows: ExpediteRow[]; scenario: string })
   }))
   return (
     <Card title={t('buy.expedite_title')} caption={t('buy.expedite_caption')} sx={{ mb: 2 }}>
+      {add.isError && <Alert severity="error" sx={{ mb: 1 }}>{t('web.workspace.action_failed')}</Alert>}
       {rows.length === 0 ? <Alert severity="success">{t('buy.expedite_none')}</Alert> : (
         <>
           <DataTable rows={table} label={t('buy.expedite_title')} header={(c) => c}
@@ -112,6 +118,7 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
   const { t } = useLabels()
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
+  const [area, setArea] = useState<'impact' | 'supply'>('impact')
   const [params, setParams] = useSearchParams()
   const supplier = params.get('supplier')
   const plant = params.get('plant'), material = params.get('material')
@@ -131,10 +138,9 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
 
   return (
     <Box component="section" aria-labelledby="page-materials">
-      <Typography id="page-materials" variant="h1" sx={{ mb: 0.5 }}>{t('shell.materials.title')}</Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.materials.subtitle')}</Typography>
+      <PageHeader id="page-materials" title={t('shell.materials.title')} subtitle={t('shell.materials.subtitle')} />
       {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
-      {!data ? <Skeleton variant="rounded" height={420} /> : !data.available ? <Alert severity="info">{t('ent.materials.none')}</Alert> : (
+      {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data && !data.available ? <Alert severity="info">{t('ent.materials.none')}</Alert> : data ? (
         <>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ mb: 2, alignItems: { md: 'flex-end' } }}>
             <ScenarioSwitch scenarios={scenarios} value={scenario} onChange={(s) => { setScenario(s); update({ scenario: s, plant: null, material: null }) }} />
@@ -146,18 +152,37 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
                 {data.suppliers!.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
               </Select>
             </FormControl>
+            {plant && <Button component={RouterLink} to={`/capacity?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(plant)}`}
+              size="small">{t('web.materials.view_plant_risks')}</Button>}
           </Stack>
-          {data.kpis && <EnterpriseKpis kpis={data.kpis} />}
-          <Alert severity="info" sx={{ mb: 2 }} data-testid="materials-guide">
-            <Box component="ul" sx={{ m: 0, pl: 2 }}>
-              {['ent.materials.guide_planned', 'ent.materials.guide_expedite', 'ent.materials.guide_past_due'].map((key) =>
-                <li key={key}><Md text={t(key)} /></li>)}
-            </Box>
-          </Alert>
-          <Card title={t('ent.materials.shortages')} caption={t('ent.materials.shortages_caption')} sx={{ mb: 2 }}>
-            {data.shortages!.length === 0 ? <Alert severity="success">{t('ent.materials.no_shortage')}</Alert>
-              : <DataTable rows={data.shortages!} label={t('ent.materials.shortages')} />}
-          </Card>
+          <Tabs value={area} onChange={(_, next: typeof area) => setArea(next)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
+            <Tab value="impact" label={t('web.materials.impact')} />
+            <Tab value="supply" label={t('web.materials.supply')} />
+          </Tabs>
+          {area === 'impact' && <>
+            <Typography component="h2" variant="h2" sx={{ mb: 0.5 }}>{t('ent.materials.shortages')}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('ent.materials.shortages_caption')}</Typography>
+            {data.shortages!.length === 0 ? <Alert severity="success">{t('ent.materials.no_shortage')}</Alert> :
+              <Box sx={{ maxWidth: 820, mb: 2 }}>
+                {[...data.shortages!].sort((a, b) => Number(b.Unmet_Production_Qty ?? 0) - Number(a.Unmet_Production_Qty ?? 0)).slice(0, 3).map((row) =>
+                  <Button key={`${row.Plant_ID}-${row.Material_ID}`} fullWidth onClick={() => update({ plant: String(row.Plant_ID), material: String(row.Material_ID) })}
+                    sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1.3, borderBottom: 1, borderColor: 'divider', borderRadius: 0, color: 'text.primary', textAlign: 'left' }}>
+                    <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600 }}>{String(row.Material_Name ?? row.Material_ID)}</Typography>
+                      <Typography variant="caption" color="text.secondary">{String(row.Plant_ID)} · {String(row.Affected_Products ?? '')}</Typography></Box>
+                    <Typography variant="body2" color="error.main" sx={{ flexShrink: 0 }}>{formatQuantity(Number(row.Unmet_Production_Qty ?? 0))} {t('shell.unit.units')}</Typography>
+                  </Button>)}
+              </Box>}
+            {plant && material && data.timeline && <Timeline data={data} onKey={(p, m) => update({ plant: p, material: m })} />}
+            <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('web.materials.full_shortages')}</AccordionSummary>
+              <AccordionDetails><DataTable rows={data.shortages!} label={t('ent.materials.shortages')} /></AccordionDetails>
+            </Accordion>
+            {data.kpis && <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('web.materials.all_metrics')}</AccordionSummary>
+              <AccordionDetails><EnterpriseKpis kpis={data.kpis} /></AccordionDetails>
+            </Accordion>}
+          </>}
+          {area === 'supply' && <>
           <Card title={t('buy.summary_title')} sx={{ mb: 2 }}>
             <RangeSwitch range={data.range!} onChange={(n) => update({ range: String(n) })} />
             <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
@@ -165,27 +190,41 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
                 : t('buy.summary_caption', { start: data.range!.start, end: data.range!.end })}</Typography>
             <SupplierOverview rows={data.supplier_overview!} />
           </Card>
-          <Card title={t('buy.schedule_title')} caption={t('buy.schedule_caption')} sx={{ mb: 2 }}>
-            <OrderSchedule rows={data.order_schedule!} weeks={data.range!.weeks} />
-          </Card>
           <Expedite rows={data.expedite!} scenario={scenario} />
-          <Card title={t('buy.coverage_title')} caption={t('buy.coverage_caption')} sx={{ mb: 2 }}>
-            {coverage.length > 0 && <DataTable rows={coverage} label={t('buy.coverage_title')} header={(c) => c}
-              widths={{ [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />}
-          </Card>
-          {data.timeline && <Timeline data={data} onKey={(p, m) => update({ plant: p, material: m })} />}
-          <Card title={t('ent.materials.planned_title')} caption={t('ent.materials.planned_caption')} sx={{ mb: 2 }}>
-            {data.planned!.length > 0 && <DataTable rows={data.planned!} label={t('ent.materials.planned_title')} height={420} />}
-            {data.past_due!.length > 0 && (
-              <Box sx={{ mt: 2 }}>
-                <Typography sx={{ fontWeight: 600 }}>{t('ent.materials.past_due_title', { n: data.past_due!.length })}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('ent.materials.past_due_caption')}</Typography>
-                <DataTable rows={data.past_due!} label={t('ent.materials.past_due_title', { n: data.past_due!.length })} />
+          <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography component="h2" variant="h4">{t('web.materials.details')}</Typography></AccordionSummary>
+            <AccordionDetails>
+              <Card title={t('buy.schedule_title')} caption={t('buy.schedule_caption')} sx={{ mb: 2 }}>
+                <OrderSchedule rows={data.order_schedule!} weeks={data.range!.weeks} />
+              </Card>
+              <Card title={t('buy.coverage_title')} caption={t('buy.coverage_caption')} sx={{ mb: 2 }}>
+                {coverage.length > 0 && <DataTable rows={coverage} label={t('buy.coverage_title')} header={(c) => c}
+                  widths={{ [t('buy.col.Material')]: 190, [t('buy.col.Supplier')]: 170 }} />}
+              </Card>
+              <Card title={t('ent.materials.planned_title')} caption={t('ent.materials.planned_caption')} sx={{ mb: 2 }}>
+                {data.planned!.length > 0 && <DataTable rows={data.planned!} label={t('ent.materials.planned_title')} height={420} />}
+                {data.past_due!.length > 0 && (
+                  <Box sx={{ mt: 2 }}>
+                    <Typography sx={{ fontWeight: 600 }}>{t('ent.materials.past_due_title', { n: data.past_due!.length })}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('ent.materials.past_due_caption')}</Typography>
+                    <DataTable rows={data.past_due!} label={t('ent.materials.past_due_title', { n: data.past_due!.length })} />
+                  </Box>
+                )}
+              </Card>
+            </AccordionDetails>
+          </Accordion>
+          <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('web.materials.guide')}</AccordionSummary>
+            <AccordionDetails><Alert severity="info" data-testid="materials-guide">
+              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                {['ent.materials.guide_planned', 'ent.materials.guide_expedite', 'ent.materials.guide_past_due'].map((key) =>
+                  <li key={key}><Md text={t(key)} /></li>)}
               </Box>
-            )}
-          </Card>
+            </Alert></AccordionDetails>
+          </Accordion>
+          </>}
         </>
-      )}
+      ) : null}
     </Box>
   )
 }

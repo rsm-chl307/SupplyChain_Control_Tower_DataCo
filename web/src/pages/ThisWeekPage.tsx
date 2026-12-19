@@ -1,14 +1,15 @@
 import DownloadIcon from '@mui/icons-material/Download'
 import EventIcon from '@mui/icons-material/Event'
 import {
-  Alert, Box, Button, Checkbox, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  ToggleButton, ToggleButtonGroup, Typography,
+  Alert, Box, Button, Checkbox, Chip, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+  Tab, Tabs, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMarkDone, useThisWeek, type ActionGroup, type ActionRow } from '../api/pages'
 import type { PlanSummary } from '../api/plan'
-import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
 import ScenarioSwitch from '../components/ScenarioSwitch'
 import { formatQuantity } from '../lib/format'
 import { useLabels } from '../lib/labels'
@@ -24,9 +25,10 @@ function cellText(column: string, row: ActionRow, t: TFunction): string {
   return typeof value === 'number' ? formatQuantity(value) : String(value ?? '')
 }
 
-function GroupTable({ group, onToggle, busy }: { group: ActionGroup; onToggle: (row: ActionRow, done: boolean) => void; busy: boolean }) {
+function GroupTable({ group, scenario, onToggle, busy }: { group: ActionGroup; scenario: string; onToggle: (row: ActionRow, done: boolean) => void; busy: boolean }) {
   const { t } = useLabels()
   const columns = columnsOf(group)
+  const canInvestigate = group.group === 'short' || group.group === 'bottleneck'
   return (
     <TableContainer sx={{ maxHeight: 420 }}>
       <Table size="small" stickyHeader aria-label={t(`act.group.${group.group}`)}>
@@ -34,6 +36,7 @@ function GroupTable({ group, onToggle, busy }: { group: ActionGroup; onToggle: (
           <TableRow>
             <TableCell padding="checkbox">{t('act.col.Done')}</TableCell>
             {columns.map((c) => <TableCell key={c} align={NUMERIC.has(c) ? 'right' : 'left'}>{t(`act.col.${c}`)}</TableCell>)}
+            {canInvestigate && <TableCell>{t('web.thisweek.investigate')}</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -44,6 +47,9 @@ function GroupTable({ group, onToggle, busy }: { group: ActionGroup; onToggle: (
                   slotProps={{ input: { 'aria-label': `${t('act.col.Done')} ${row.Item_ID}` } }} />
               </TableCell>
               {columns.map((c) => <TableCell key={c} align={NUMERIC.has(c) ? 'right' : 'left'}>{cellText(c, row, t)}</TableCell>)}
+              {canInvestigate && <TableCell><Button size="small" component={Link}
+                to={`/investigation?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(String(row.Plant ?? ''))}&week=${encodeURIComponent(String(row.First_Short_Week ?? row.Week ?? ''))}`}>
+                {t('web.thisweek.investigate')}</Button></TableCell>}
             </TableRow>
           ))}
         </TableBody>
@@ -58,6 +64,7 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
   const [window, setWindow] = useState(4)
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null)
   const view = useThisWeek(scenario, window)
   const mark = useMarkDone(scenario)
   const data = view.data
@@ -74,11 +81,11 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
 
   return (
     <Box component="section" aria-labelledby="page-thisweek">
-      <Typography id="page-thisweek" variant="h1" sx={{ mb: 0.5 }}>{t('shell.thisweek.title')}</Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.thisweek.subtitle')}</Typography>
-      <Stack sx={{ mb: 2 }}><ScenarioSwitch scenarios={scenarios} value={scenario} onChange={setScenario} /></Stack>
-      {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
-      {!data ? <Skeleton variant="rounded" height={420} /> : (
+      <PageHeader id="page-thisweek" title={t('shell.thisweek.title')} subtitle={t('shell.thisweek.subtitle')}
+        aside={<ScenarioSwitch scenarios={scenarios} value={scenario} onChange={setScenario} />} />
+      {view.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.plan.failed')}</Alert>}
+      {mark.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.workspace.action_failed')}</Alert>}
+      {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data ? (
         <>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 1, alignItems: { md: 'flex-end' } }}>
             <Alert severity="info" icon={<EventIcon />} sx={{ flex: 1 }}>{t('act.this_week', { week: data.first_week })}</Alert>
@@ -92,19 +99,24 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('act.done_note')}</Typography>
           {!data.line_model && <Alert severity="info" sx={{ mb: 2 }}>{t('act.single_pool_note')}</Alert>}
-          {data.groups.map((group) => (
-            <Card key={group.group} sx={{ mb: 2 }} aria-label={t(`act.group.${group.group}`)}
-              title={<>{t(`act.group.${group.group}`)} <Typography component="span" color="text.secondary">· {t('act.count', { n: group.count, open: group.open })}</Typography></>}
-              caption={t(`act.group.${group.group}.caption`, { n: window })}>
-              {group.rows.length === 0 ? <Typography variant="body2" color="text.secondary">{t('act.empty')}</Typography> : (
-                <GroupTable group={group} busy={mark.isPending}
-                  onToggle={(row, done) => mark.mutate({ group: group.group, item: row.Item_ID, done })} />
-              )}
-            </Card>
+          <Tabs value={data.groups.some((group) => group.group === selectedGroup) ? selectedGroup : data.groups[0]?.group ?? false}
+            onChange={(_, value: string) => setSelectedGroup(value)} variant="scrollable" scrollButtons="auto"
+            sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 48 } }}>
+            {data.groups.map((group) => <Tab key={group.group} value={group.group}
+              label={<>{t(`act.group.${group.group}`)} <Chip size="small" sx={{ ml: 1 }} label={group.open} /></>} />)}
+          </Tabs>
+          {data.groups.filter((group) => group.group === (data.groups.some((item) => item.group === selectedGroup) ? selectedGroup : data.groups[0]?.group)).map((group) => (
+            <Box key={group.group} sx={{ mb: 2 }}>
+              <Typography component="h2" variant="h4" sx={{ mb: 0.5 }}>{t(`act.group.${group.group}`)} · {t('act.count', { n: group.count, open: group.open })}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t(`act.group.${group.group}.caption`, { n: window })}</Typography>
+              {group.rows.length === 0 ? <Typography variant="body2" color="text.secondary">{t('act.empty')}</Typography> :
+                <GroupTable group={group} scenario={scenario} busy={mark.isPending}
+                  onToggle={(row, done) => mark.mutate({ group: group.group, item: row.Item_ID, done })} />}
+            </Box>
           ))}
           <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download}>{t('act.export')}</Button>
         </>
-      )}
+      ) : null}
     </Box>
   )
 }

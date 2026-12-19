@@ -16,9 +16,13 @@ const FIELDS = [
 export default function LivePanel({ settings }: { settings: LiveSettings }) {
   const { t } = useLabels()
   const job = usePlanJob()
-  const [values, setValues] = useState<LiveSettings>(settings)
+  const [values, setValues] = useState<Record<keyof LiveSettings, string>>(() => ({
+    demand_pct: String(settings.demand_pct), capacity_pct: String(settings.capacity_pct), lost_pct: String(settings.lost_pct),
+  }))
   const [done, setDone] = useState(false)
-  const invalid = FIELDS.some((f) => !(values[f.key] >= f.min && values[f.key] <= f.max))
+  const invalidField = (key: keyof LiveSettings, min: number, max: number) =>
+    values[key].trim() === '' || !Number.isFinite(Number(values[key])) || Number(values[key]) < min || Number(values[key]) > max
+  const invalid = FIELDS.some((f) => invalidField(f.key, f.min, f.max))
 
   return (
     <Paper sx={{ p: 2, mb: 2 }}>
@@ -38,14 +42,16 @@ export default function LivePanel({ settings }: { settings: LiveSettings }) {
                     <Tooltip title={t(f.help)}><InfoOutlinedIcon fontSize="small" color="action" aria-label={t(f.help)} /></Tooltip>
                   </InputAdornment>) },
               }}
-              onChange={(e) => setValues({ ...values, [f.key]: Number(e.target.value) })}
-              error={!(values[f.key] >= f.min && values[f.key] <= f.max)}
+              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+              error={invalidField(f.key, f.min, f.max)}
             />
           </Grid>
         ))}
         <Grid size={{ xs: 12, md: 3 }}>
           <Button fullWidth variant="contained" startIcon={<RefreshIcon />} disabled={invalid || job.isPending}
-            onClick={() => job.mutate({ kind: 'recalculate', settings: values }, { onSuccess: () => setDone(true) })}>
+            onClick={() => job.mutate({ kind: 'recalculate', settings: {
+              demand_pct: Number(values.demand_pct), capacity_pct: Number(values.capacity_pct), lost_pct: Number(values.lost_pct),
+            } }, { onSuccess: () => setDone(true) })}>
             {job.isPending ? t('live.running') : t('live.recalculate')}
           </Button>
         </Grid>

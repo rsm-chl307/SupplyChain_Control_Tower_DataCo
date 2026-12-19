@@ -15,29 +15,40 @@ describe('overview page', () => {
   beforeEach(async () => { await i18n.changeLanguage('zh-TW') })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows the alert, causes and KPI tiles from the engine values', async () => {
+  it('shows a compact summary and reveals the full cause and KPI analysis on demand', async () => {
     mockFetch()
     renderAt('/overview')
-    const alert = await screen.findByTestId('risk-alert')
-    // 15 at-risk products and 114,995.7 units (engine values, formatted like ui_shell.format_quantity)
-    expect(alert).toHaveTextContent('基準情境：15 項產品有風險，共 114,995.7 件需求未能在當週滿足。最吃緊的是 P1 工廠，16 週中有 16 週產能不足。')
+    expect(await screen.findByTestId('summary-risk')).toHaveTextContent('15')
+    expect(screen.getByText(/主要限制：產線產能不足，占缺口 81.3%/)).toBeInTheDocument()
+    expect(screen.getByText('Trail Running Shoe')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '展開完整分析' }))
     expect(screen.getByTestId('cause-conclusion')).toHaveTextContent('81.3% 的生產缺口來自產線產能不足，主要是 Running-shoe assembly (P1-FW1)。')
+    await userEvent.click(screen.getByRole('button', { name: '完整指標與每週資料' }))
     expect(within(screen.getByTestId('kpi-Demand_Fulfillment_Rate')).getByText('97.7%')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-Ending_Backlog')).getByText('17,496.4')).toBeInTheDocument()
-    expect(screen.getByText('Trail Running Shoe')).toBeInTheDocument()
     expect(screen.getByText('建議採購單')).toBeInTheDocument()
   })
 
   it('switches scenario through the URL and shows changes vs Baseline', async () => {
     mockFetch()
     renderAt('/overview')
-    await screen.findByTestId('risk-alert')
-    await userEvent.click(within(screen.getByTestId('strip-Combined_Stress')).getByRole('button'))
+    await screen.findByTestId('summary-risk')
+    await userEvent.click(screen.getByRole('tab', { name: '條件改變會如何' }))
+    await userEvent.click(screen.getByRole('button', { name: '需求及產能變動' }))
     expect(window.location.search).toBe('?scenario=Combined_Stress')
-    const tile = await screen.findByTestId('kpi-Demand_Fulfillment_Rate')
+    const tile = await screen.findByTestId('summary-fulfillment')
     const value = fixture.overview_Combined_Stress.tiles[0]
     expect(within(tile).getByText(`${(value.value! * 100).toFixed(1)}%`)).toBeInTheDocument()
-    expect(within(tile).getByText(/-10\.1 pp 相較基準/)).toBeInTheDocument()
+  })
+
+  it('opens the risk summary with the selected scenario in the URL', async () => {
+    mockFetch()
+    renderAt('/overview?scenario=Combined_Stress')
+    await screen.findByTestId('summary-risk')
+    await userEvent.click(screen.getByTestId('summary-risk'))
+    expect(window.location.pathname).toBe('/risks')
+    expect(window.location.search).toContain('scenario=Combined_Stress')
+    expect(window.location.search).not.toContain('tab=')
   })
 
   it('autoloads the demo when no plan is loaded', async () => {
@@ -53,6 +64,7 @@ describe('overview page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '情境' })).toBeInTheDocument()
     expect(await screen.findByText('請選擇參考情境和比較情境；系統不會自動決定比較基準。')).toBeInTheDocument()
     // jsdom has no layout, so the grid virtualizes its rows away; Playwright checks the cells.
+    await userEvent.click(screen.getByRole('button', { name: '查看完整情境比較表' }))
     expect(screen.getByRole('grid', { name: '情境比較' })).toBeInTheDocument()
   })
 })

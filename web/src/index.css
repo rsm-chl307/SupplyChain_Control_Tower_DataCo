@@ -1,2 +1,53 @@
 /* Base layer only; colours and type come from the MUI theme (src/theme.ts). */
 body { margin: 0; font-variant-numeric: tabular-nums; }
+
+@keyframes portal-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes portal-route-draw {
+  from { stroke-dashoffset: 800; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes portal-node-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overview-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.portal-enter { animation: portal-reveal .34s ease-out both; }
+.portal-enter-1 { animation-delay: 0s; }
+.portal-enter-2 { animation-delay: .05s; }
+.portal-enter-3 { animation-delay: .1s; }
+.portal-enter-4 { animation-delay: .15s; }
+.portal-enter-5 { animation-delay: .2s; }
+.portal-enter-6 { animation-delay: .25s; }
+.portal-route-path { stroke-dasharray: 800; animation: portal-route-draw .62s ease-out both; }
+.portal-route-node { animation: portal-node-appear .18s ease-out both; }
+.portal-route-node-1 { animation-delay: .16s; }
+.portal-route-node-2 { animation-delay: .31s; }
+.portal-route-node-3 { animation-delay: .46s; }
+.overview-data-enter { animation: overview-fade .18s ease-out both; }
+
+.story-panel, .story-panel-mobile {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+.story-panel { position: absolute; inset: 0; pointer-events: none; }
+.story-panel.is-active, .story-panel-mobile.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+.story-panel.is-active { pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-enter, .portal-route-path, .portal-route-node, .overview-data-enter { animation: none; }
+  .story-panel, .story-panel-mobile { transition: none !important; transform: none; }
+}

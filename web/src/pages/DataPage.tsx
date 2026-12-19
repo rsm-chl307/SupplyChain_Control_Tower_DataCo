@@ -8,7 +8,7 @@ import UploadFileIcon from '@mui/icons-material/UploadFile'
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControl, FormControlLabel, Grid,
   InputLabel, LinearProgress, Link, MenuItem, OutlinedInput, Paper, Select, Stack, Table, TableBody, TableCell, TableHead,
-  TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  TableRow, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
@@ -19,6 +19,7 @@ import {
 } from '../api/data'
 import { usePlanJob } from '../api/plan'
 import { useLabels } from '../lib/labels'
+import PageHeader from '../components/PageHeader'
 
 const DOWNLOAD_LABELS: Record<string, string> = {
   'performance_result.csv': 'Download KPI results', 'allocation_result.csv': 'Download allocation detail',
@@ -476,12 +477,15 @@ function UploadWorkflow() {
 /** Data page (Streamlit _data_page): demo plans, the active run's downloads, and bring-your-own CSVs. */
 export default function DataPage() {
   const { t } = useLabels()
+  const [workflow, setWorkflow] = useState<'demo' | 'upload'>('demo')
   return (
     <Box component="section" aria-labelledby="page-data">
-      <Typography id="page-data" variant="h1" sx={{ mb: 0.5 }}>{t('shell.data.title')}</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>{t('web.data.subtitle')}</Typography>
-      <DemoAndOutputs />
-      <UploadWorkflow />
+      <PageHeader id="page-data" title={t('shell.data.title')} subtitle={t('web.data.subtitle')} />
+      <Tabs value={workflow} onChange={(_, value: typeof workflow) => setWorkflow(value)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
+        <Tab value="demo" label={t('web.data.demo_workflow')} />
+        <Tab value="upload" label={t('web.data.upload_workflow')} />
+      </Tabs>
+      {workflow === 'demo' ? <DemoAndOutputs /> : <UploadWorkflow />}
     </Box>
   )
 }

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Markdown } from '../lib/markdown'
-import { TOUR_KEY, TOUR_EVENT } from './overview/tour'
+import { TOUR_KEY, TOUR_EVENT, TOUR_OPEN_KEY } from './overview/tour'
 
 interface GuideSection { id: string; title: string; introduction: string; subsections: { title: string; markdown: string }[] }
 
@@ -51,6 +51,7 @@ export default function GuideDrawer({ open, onClose }: { open: boolean; onClose:
             </List>
             <Button size="small" startIcon={<TourIcon />} sx={{ mt: 1 }} onClick={() => {
               sessionStorage.removeItem(TOUR_KEY)
+              sessionStorage.setItem(TOUR_OPEN_KEY, '1')
               window.dispatchEvent(new Event(TOUR_EVENT))
               onClose()
               navigate('/overview')

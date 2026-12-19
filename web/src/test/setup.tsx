@@ -11,3 +11,4 @@ vi.mock('../components/charts/EChart', () => ({
 configure({ asyncUtilTimeout: 10_000 })
 
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear() })
+window.scrollTo = vi.fn()

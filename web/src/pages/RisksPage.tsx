@@ -3,15 +3,15 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import TableChartIcon from '@mui/icons-material/TableChart'
 import TuneIcon from '@mui/icons-material/Tune'
 import {
-  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Grid, Paper, Skeleton, Stack, Tab, Tabs, TextField,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Grid, Skeleton, TextField,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAllocationDetail, useRisks, useThresholds, type InvestigationEntry, type RisksView, type Thresholds } from '../api/pages'
-import { useOverview, type PlanSummary, type Row } from '../api/plan'
+import { type PlanSummary, type Row } from '../api/plan'
 import DataTable from '../components/DataTable'
-import RiskAlert from '../components/overview/RiskAlert'
+import PageHeader from '../components/PageHeader'
 import InvestigationTab from '../components/risks/InvestigationTab'
 import PlantTab from '../components/risks/PlantTab'
 import ProductTab from '../components/risks/ProductTab'
@@ -22,9 +22,6 @@ import { isRatio, useLabels } from '../lib/labels'
 import { translateRisk } from '../lib/riskText'
 import { useScenario } from '../lib/useScenario'
 
-const TABS = ['product', 'plant', 'rca', 'scenario'] as const
-type TabId = (typeof TABS)[number]
-const TAB_LABELS: Record<TabId, string> = { product: 'nav.product_risk', plant: 'nav.plant_bottlenecks', rca: 'nav.root_cause_investigation', scenario: 'nav.scenario_risk' }
 const AT_RISK = ['at_risk_fulfillment_below', 'at_risk_unfulfilled_above', 'at_risk_ending_backlog_above', 'at_risk_lost_sales_above']
 const WATCH = ['watch_coverage_below', 'watch_ending_inventory_at_or_below']
 
@@ -50,10 +47,14 @@ function ThresholdSettings({ thresholds }: { thresholds: Thresholds }) {
   return (
     <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <TuneIcon fontSize="small" sx={{ mr: 1 }} />{t('risk.cfg.title') + (thresholds.is_default ? '' : t('risk.cfg.custom_suffix'))}
+        <TuneIcon fontSize="small" sx={{ mr: 1 }} />{t('risk.cfg.title')} · {thresholds.is_default ? t('web.risks.threshold_default') : t('web.risks.threshold_custom')}
       </AccordionSummary>
       <AccordionDetails>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('risk.cfg.intro')}</Typography>
+        {save.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.workspace.action_failed')}</Alert>}
+        <Typography variant="caption" color="text.secondary" aria-live="polite" sx={{ display: 'block', mb: 1 }}>
+          {save.isPending ? t('web.risks.threshold_saving') : save.isSuccess ? t('web.risks.threshold_saved') : t('web.risks.threshold_auto_save')}
+        </Typography>
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 6 }}><Typography sx={{ fontWeight: 600, mb: 1.5 }}>{t('risk.cfg.at_risk')}</Typography>{AT_RISK.map(field)}</Grid>
           <Grid size={{ xs: 12, md: 6 }}><Typography sx={{ fontWeight: 600, mb: 1.5 }}>{t('risk.cfg.watch')}</Typography>{WATCH.map(field)}</Grid>
@@ -65,7 +66,7 @@ function ThresholdSettings({ thresholds }: { thresholds: Thresholds }) {
   )
 }
 
-function ScenarioRisk({ view }: { view: RisksView }) {
+export function ScenarioRisk({ view }: { view: RisksView }) {
   const { t, scenario, zh, localize } = useLabels()
   const changeRender = (rows: Row[]) => {
     const render: Record<string, (v: Row[string]) => string> = {
@@ -117,60 +118,56 @@ function AllocationDetail({ view }: { view: RisksView }) {
   )
 }
 
-/** Risks page (Streamlit _risks_page and _planning_risk_summary): four tabs kept in the URL for hand-offs. */
-export default function RisksPage({ plan }: { plan: PlanSummary }) {
-  const { t, scenario: scenarioLabel } = useLabels()
+/** Product monitoring, capacity and investigation share the existing risk API but have distinct routes. */
+export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'product' | 'capacity' | 'investigation' }) {
+  const { t } = useLabels()
   const scenarios = plan.scenarios ?? []
-  const [scenario, setScenario] = useScenario(scenarios)
+  const [scenario] = useScenario(scenarios)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const view = useRisks(scenario)
-  const overview = useOverview(scenario)
   const get = (key: string) => params.get(key)
-  const requested = get('tab') as TabId | null
-  // Hand-offs without a tab: a line opens Plant bottlenecks; a week or a product opens Root cause investigation.
-  const tab: TabId = requested && TABS.includes(requested) ? requested : get('line') ? 'plant' : get('week') ? 'rca' : 'product'
   const update = (changes: Record<string, string | null | undefined>) => setParams((p) => {
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === undefined || value === '') p.delete(key)
       else p.set(key, value)
     }
     return p
-  }, { replace: true })
-  const investigate = (entry: InvestigationEntry) => update({ tab: 'rca', plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null, line: null })
-  const handoff = get('from') === 'comparison' && get('product')
+  })
+  const investigationUrl = (entry: InvestigationEntry) => {
+    const query = new URLSearchParams({ scenario })
+    for (const [key, value] of Object.entries(entry)) if (value) query.set(key, value)
+    return `/investigation?${query}`
+  }
   const data = view.data
 
   return (
     <Box component="section" aria-labelledby="page-risks">
-      <Typography id="page-risks" variant="h1" sx={{ mb: 0.5 }}>{t('shell.risks.title')}</Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.risks.subtitle')}</Typography>
-      {handoff && <Alert severity="info" sx={{ mb: 2 }}>{t('workflow.handoff', { scenario: scenarioLabel(scenario), product: get('product') })}</Alert>}
-      <Stack sx={{ mb: 2 }}>
-        <ScenarioSwitch scenarios={scenarios} value={scenario}
-          onChange={(s) => { setScenario(s); update({ scenario: s, plant: null, product: null, week: null, line: null }) }} />
-      </Stack>
-      {overview.data && <RiskAlert data={overview.data} link={false} />}
+      <PageHeader id="page-risks" title={mode === 'product' ? t('web.risks.monitor_title') : mode === 'capacity' ? t('web.workspace.capacity') : t('nav.root_cause_investigation')}
+        subtitle={mode === 'product' ? t('web.risks.monitor_subtitle') : undefined}
+        aside={<ScenarioSwitch scenarios={scenarios} value={scenario}
+          onChange={(s) => update({ scenario: s, plant: null, product: null, week: null, line: null })} />} />
       {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
-      {!data ? <Skeleton variant="rounded" height={420} /> : !data.available ? <Alert severity="info">{t('ui.planning_risk_summary.91c42de7a28e')}</Alert> : (
+      {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data && !data.available ? <Alert severity="info">{t('ui.planning_risk_summary.91c42de7a28e')}</Alert> : data ? (
         <>
-          <ThresholdSettings key={JSON.stringify(data.thresholds.values)} thresholds={data.thresholds} />
-          <Paper sx={{ px: 2.5, pb: 2.5 }}>
-            <Tabs value={tab} onChange={(_, v: TabId) => update({ tab: v })} variant="scrollable" sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
-              {TABS.map((id) => <Tab key={id} value={id} label={t(TAB_LABELS[id])} />)}
-            </Tabs>
-            {tab === 'product' && <ProductTab view={data} product={get('product')} onProduct={(product) => update({ product })}
-              onInvestigate={(product, week) => investigate({ product, week })} />}
-            {tab === 'plant' && <PlantTab scenario={scenario} plants={data.plants} plantTable={data.plant_table} plant={get('plant')}
+          {mode === 'product' && <>
+            <ProductTab view={data} product={get('product')} onProduct={(product) => update({ product })}
+              investigationUrl={investigationUrl} settings={<ThresholdSettings key={JSON.stringify(data.thresholds.values)} thresholds={data.thresholds} />} />
+          </>}
+          {mode === 'capacity' && <>
+            <PlantTab scenario={scenario} plants={data.plants} plantTable={data.plant_table} plant={get('plant')}
               line={get('line')} product={get('product')} onPlant={(plant) => update({ plant, line: null, product: null })}
               onLine={(line) => update({ line })} onProduct={(product) => update({ product })}
-              onInvestigate={(plant, product, week) => investigate({ plant, product, week })} />}
-            {tab === 'rca' && <InvestigationTab scenario={scenario} entry={{ plant: get('plant'), product: get('product'), week: get('week') }}
-              onEntry={(entry) => update({ plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null })} />}
-            {tab === 'scenario' && <ScenarioRisk view={data} />}
-          </Paper>
-          <AllocationDetail view={data} />
+              onInvestigate={(plant, product, week) => navigate(investigationUrl({ plant, product, week }))} />
+            <AllocationDetail view={data} />
+          </>}
+          {mode === 'investigation' && <>
+            <InvestigationTab scenario={scenario} entry={{ plant: get('plant'), product: get('product'), week: get('week') }}
+              onEntry={(entry) => update({ plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null })} />
+            <Button component={Link} to={`/risks?scenario=${encodeURIComponent(scenario)}${get('product') ? `&product=${encodeURIComponent(get('product')!)}` : ''}`} sx={{ mt: 2 }}>{t('web.risks.back_product')}</Button>
+          </>}
         </>
-      )}
+      ) : null}
     </Box>
   )
 }

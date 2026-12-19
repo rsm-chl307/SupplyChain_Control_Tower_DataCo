@@ -1,4 +1,4 @@
-import { Chip, Paper, Tooltip, Typography } from '@mui/material'
+import { Box, Chip, Tooltip, Typography } from '@mui/material'
 import { Fragment, type ReactNode } from 'react'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../../lib/format'
 import { isRatio, useLabels } from '../../lib/labels'
@@ -13,7 +13,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Typography variant="h4" component="h3" sx={{ mt: 2, mb: 1 }}>{children}</Typography>
 }
 
-/** One metric card with an optional change vs Baseline (st.metric with delta_color). */
+/** Compact metric readout with an optional change vs Baseline. */
 export function MetricCard({ metric, value, change, better, label, help }: {
   metric: string; value: number | null; change?: number | null; better?: 'higher' | 'lower' | 'neutral'; label?: string; help?: string
 }) {
@@ -23,7 +23,7 @@ export function MetricCard({ metric, value, change, better, label, help }: {
   const good = change !== null && change !== undefined && change !== 0 && better !== 'neutral'
     ? (better === 'higher' ? change > 0 : change < 0) : null
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, height: '100%' }}>
+    <Box sx={{ py: 1.25, height: '100%' }}>
       <Tooltip title={help ?? metricHelp(metric) ?? ''} placement="top-start">
         <Typography variant="body2" color="text.secondary" noWrap>{label ?? name(metric)}</Typography>
       </Tooltip>
@@ -32,6 +32,6 @@ export function MetricCard({ metric, value, change, better, label, help }: {
       </Typography>
       {delta && <Chip size="small" variant="outlined" color={good === null ? 'default' : good ? 'success' : 'error'}
         label={`${delta} ${t('shell.kpi.vs_baseline')}`} />}
-    </Paper>
+    </Box>
   )
 }

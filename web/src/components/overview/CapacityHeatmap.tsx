@@ -1,6 +1,7 @@
-import { Box, Chip, Stack, Typography } from '@mui/material'
+import { Box, Button, Stack, Typography } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Overview } from '../../api/plan'
 import { formatQuantity, formatRatio, shortWeek } from '../../lib/format'
 import { HEAT_COLORS, HEAT_GRADIENT, heatPosition } from '../../lib/heat'
@@ -12,6 +13,7 @@ import EChart from '../charts/EChart'
 export default function CapacityHeatmap({ data }: { data: Overview }) {
   const { t, metric } = useLabels()
   const navigate = useNavigate()
+  const theme = useTheme()
   const weeks = useMemo(() => [...new Set(data.heatmap.map((c) => c.Order_Date))].sort(), [data.heatmap])
   const plants = useMemo(() => [...new Set(data.heatmap.map((c) => c.Plant_ID))].sort(), [data.heatmap])
 
@@ -34,16 +36,16 @@ export default function CapacityHeatmap({ data }: { data: Overview }) {
       type: 'heatmap', cursor: 'pointer',
       data: data.heatmap.map((c) => ({
         value: [weeks.indexOf(c.Order_Date), plants.indexOf(c.Plant_ID), heatPosition(c.Capacity_Utilization)], cell: c,
-        itemStyle: { borderColor: '#ffffff', borderWidth: 2, borderRadius: 3 },
+        itemStyle: { borderColor: theme.palette.background.paper, borderWidth: 2, borderRadius: 3 },
         label: { show: (c.Bottleneck_Plant_Weeks ?? 0) > 0, formatter: '!', color: '#ffffff', fontWeight: 'bold', fontSize: 13 },
       })),
-      emphasis: { itemStyle: { borderColor: '#111418' } },
+      emphasis: { itemStyle: { borderColor: theme.palette.text.primary } },
     }],
-  }), [data.heatmap, weeks, plants, t, metric])
+  }), [data.heatmap, weeks, plants, t, metric, theme])
 
   const onClick = (params: { data?: unknown }) => {
     const cell = (params.data as { cell?: { Plant_ID: string; Order_Date: string } } | undefined)?.cell
-    if (cell) navigate(`/risks?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(cell.Plant_ID)}&week=${cell.Order_Date}`)
+    if (cell) navigate(`/investigation?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(cell.Plant_ID)}&week=${encodeURIComponent(cell.Order_Date)}`)
   }
 
   return (
@@ -59,8 +61,11 @@ export default function CapacityHeatmap({ data }: { data: Overview }) {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('shell.overview.heatmap_caption')}</Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
             {data.plants.map((p) => (
-              <Chip key={p.plant} size="small" variant="outlined" color={p.weeks ? 'error' : 'default'}
-                label={t('shell.overview.plant_line', { plant: p.plant, util: formatRatio(p.utilization), weeks: p.weeks, total: p.total })} />
+              <Button key={p.plant} size="small" variant="outlined" component={Link}
+                to={`/capacity?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(p.plant)}`}
+                color={p.weeks ? 'error' : 'inherit'} sx={{ textTransform: 'none' }}>
+                {t('shell.overview.plant_line', { plant: p.plant, util: formatRatio(p.utilization), weeks: p.weeks, total: p.total })}
+              </Button>
             ))}
           </Stack>
         </>

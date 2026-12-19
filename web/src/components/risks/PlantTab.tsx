@@ -3,9 +3,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import TableChartIcon from '@mui/icons-material/TableChart'
 import {
-  Accordion, AccordionDetails, AccordionSummary, Box, Button, Chip, FormControl, Grid, InputLabel, MenuItem, Paper,
-  Select, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  Accordion, AccordionDetails, AccordionSummary, Box, Button, Chip, FormControl, Grid, InputLabel, MenuItem,
+  Select, Skeleton, Stack, Tooltip, Typography,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
 import { usePlant, type PlantCard, type PlantView } from '../../api/pages'
 import { formatQuantity, formatRatio, shortWeek } from '../../lib/format'
@@ -15,13 +16,16 @@ import Card from '../Card'
 import EChart from '../charts/EChart'
 import DataTable from '../DataTable'
 
-function Cards({ plants }: { plants: PlantCard[] }) {
+function Cards({ plants, chosen, onPlant }: { plants: PlantCard[]; chosen: string; onPlant: (plant: string) => void }) {
   const { t } = useLabels()
   return (
     <Grid container spacing={1.5} sx={{ mb: 2 }}>
       {plants.map((p) => (
         <Grid key={p.plant} size={{ xs: 12, sm: 6, md: 3 }}>
-          <Paper variant="outlined" sx={{ p: 1.5, height: '100%' }} data-testid={`plant-card-${p.plant}`}>
+          <Button onClick={() => onPlant(p.plant)} aria-pressed={p.plant === chosen} data-testid={`plant-card-${p.plant}`}
+            sx={{ width: '100%', height: '100%', display: 'block', textAlign: 'left', p: 1.5, color: 'text.primary',
+              borderTop: 2, borderColor: p.plant === chosen ? 'primary.main' : 'divider', borderRadius: 0,
+              '&:hover': { bgcolor: 'action.hover' } }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Typography sx={{ fontWeight: 600 }}>{p.plant}</Typography>
               <Chip size="small" color={p.short ? 'error' : 'success'} variant="outlined" label={p.short ? t('plant.card.short') : t('plant.card.ok')} />
@@ -31,7 +35,7 @@ function Cards({ plants }: { plants: PlantCard[] }) {
             <Typography variant="body2" color="text.secondary">
               {t('plant.card.detail', { short: p.short, weeks: p.weeks, unmet: formatQuantity(p.unmet), unit: unitText(p.unit, t) })}
             </Typography>
-          </Paper>
+          </Button>
         </Grid>
       ))}
     </Grid>
@@ -40,6 +44,7 @@ function Cards({ plants }: { plants: PlantCard[] }) {
 
 function UtilizationChart({ view }: { view: PlantView }) {
   const { t, metric } = useLabels()
+  const theme = useTheme()
   const option = useMemo(() => ({
     grid: { left: 8, right: 16, top: 30, bottom: 40, containLabel: true },
     legend: { bottom: 0, data: [t('plant.chart.short'), t('plant.chart.ok')] },
@@ -48,24 +53,25 @@ function UtilizationChart({ view }: { view: PlantView }) {
       data: view.weekly.map((r) => shortWeek(String(r.Order_Date))) },
     yAxis: { type: 'value', name: metric('Capacity_Utilization'), axisLabel: { formatter: (v: number) => `${Math.round(v * 100)}%` } },
     series: [
-      { type: 'bar', stack: 'u', name: t('plant.chart.short'), itemStyle: { color: '#DC2626' },
+      { type: 'bar', stack: 'u', name: t('plant.chart.short'), itemStyle: { color: theme.palette.error.main },
         data: view.weekly.map((r) => (r.Short ? r.Capacity_Utilization : null)) },
-      { type: 'bar', stack: 'u', name: t('plant.chart.ok'), itemStyle: { color: '#2f5bd3' },
+      { type: 'bar', stack: 'u', name: t('plant.chart.ok'), itemStyle: { color: theme.palette.primary.main },
         data: view.weekly.map((r) => (r.Short ? null : r.Capacity_Utilization)) },
     ],
-  }), [view, t, metric])
+  }), [view, t, metric, theme])
   return <EChart option={option} height={260} ariaLabel={t('plant.weekly_title', { plant: view.plant })} />
 }
 
 function LineView({ view, line, onLine }: { view: PlantView; line: string | null; onLine: (line: string) => void }) {
   const { t, metric } = useLabels()
+  const theme = useTheme()
   const lines = view.lines!
   const ids = lines.summary.map((r) => String(r.Line_ID))
   const chosen = line && ids.includes(line) ? line : ids[0]
   const names = Object.fromEntries(lines.summary.map((r) => [String(r.Line_ID), String(r.Line_Name ?? '')]))
   const rows = lines.weekly.filter((r) => String(r.Line_ID) === chosen)
   const option = useMemo(() => ({
-    color: ['#2F6BFF', '#F59E0B', '#D1D5DB'], legend: { bottom: 0 }, grid: { left: 8, right: 16, top: 30, bottom: 40, containLabel: true },
+    color: [theme.palette.primary.main, theme.palette.warning.main, theme.palette.text.secondary], legend: { bottom: 0 }, grid: { left: 8, right: 16, top: 30, bottom: 40, containLabel: true },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => (v === null ? '—' : v.toFixed(1)) },
     xAxis: { type: 'category', name: t('shell.unit.week'), nameLocation: 'middle', nameGap: 26, data: rows.map((r) => shortWeek(String(r.Order_Date))) },
     yAxis: { type: 'value', name: t('ent.lines.hours') },
@@ -73,14 +79,12 @@ function LineView({ view, line, onLine }: { view: PlantView; line: string | null
       { type: 'bar', stack: 'h', name: t('ent.lines.production'), data: rows.map((r) => r.Production_Hours) },
       { type: 'bar', stack: 'h', name: t('ent.lines.changeover'), data: rows.map((r) => r.Changeover_Hours) },
       { type: 'bar', stack: 'h', name: t('ent.lines.idle'), data: rows.map((r) => r.Idle_Hours),
-        label: { show: true, position: 'top', color: '#DC2626', formatter: (p: { dataIndex: number }) => (rows[p.dataIndex].Line_Constrained ? '▲' : '') } },
+        label: { show: true, position: 'top', color: theme.palette.error.main, formatter: (p: { dataIndex: number }) => (rows[p.dataIndex].Line_Constrained ? '▲' : '') } },
     ],
-  }), [rows, t])
+  }), [rows, t, theme])
   return (
     <Card title={t('ent.lines.title', { plant: view.plant })} caption={t('ent.lines.caption')} variant="outlined" sx={{ mb: 2 }}>
-      <DataTable rows={lines.summary} label={t('ent.lines.title', { plant: view.plant })}
-        header={(c) => (c === 'Line_Name' ? t('ent.lines.select') : metric(c))} />
-      <FormControl size="small" sx={{ mt: 2, minWidth: 280 }}>
+      <FormControl size="small" sx={{ mb: 2, minWidth: 280 }}>
         <InputLabel id="line-select">{t('ent.lines.select')}</InputLabel>
         <Select labelId="line-select" label={t('ent.lines.select')} value={chosen} onChange={(e) => onLine(String(e.target.value))}>
           {ids.map((id) => <MenuItem key={id} value={id}>{`${id} · ${names[id]}`}</MenuItem>)}
@@ -88,6 +92,11 @@ function LineView({ view, line, onLine }: { view: PlantView; line: string | null
       </FormControl>
       <EChart option={option} height={280} ariaLabel={t('ent.lines.hours')} />
       <Typography variant="body2" color="text.secondary">{t('ent.lines.marker')}</Typography>
+      <Accordion disableGutters variant="outlined" sx={{ mt: 1.5 }}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('plant.details')}</AccordionSummary>
+        <AccordionDetails><DataTable rows={lines.summary} label={t('ent.lines.title', { plant: view.plant })}
+          header={(c) => (c === 'Line_Name' ? t('ent.lines.select') : metric(c))} /></AccordionDetails>
+      </Accordion>
     </Card>
   )
 }
@@ -113,12 +122,8 @@ export default function PlantTab({ scenario, plants, plantTable, plant, line, pr
         <InfoOutlinedIcon fontSize="small" color="action" />
         <Typography variant="body2" color="text.secondary">{t('plant.intro')}</Typography>
       </Stack>
-      <Cards plants={plants} />
-      <Typography variant="body2" color="text.secondary" id="plant-pick" sx={{ mb: 0.5 }}>{t('ui.planning_risk_summary.5b95e6edfd45')}</Typography>
-      <ToggleButtonGroup exclusive size="small" value={chosen} aria-labelledby="plant-pick" sx={{ mb: 2 }}
-        onChange={(_, v: string | null) => v && onPlant(v)}>
-        {ids.map((id) => <ToggleButton key={id} value={id} sx={{ px: 2 }}>{id}</ToggleButton>)}
-      </ToggleButtonGroup>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>{t('ui.planning_risk_summary.5b95e6edfd45')}</Typography>
+      <Cards plants={plants} chosen={chosen} onPlant={onPlant} />
       {!data ? <Skeleton variant="rounded" height={300} /> : (
         <>
           <Card title={t('plant.weekly_title', { plant: data.plant })} variant="outlined" sx={{ mb: 2 }}>

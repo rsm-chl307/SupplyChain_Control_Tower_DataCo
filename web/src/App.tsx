@@ -8,12 +8,13 @@ import AppShell from './components/AppShell'
 import PlanGate from './components/PlanGate'
 import NotFound from './pages/NotFound'
 import PageView from './pages/PageView'
+import PortalPage from './pages/PortalPage'
 import { PAGES } from './pages/pages'
 import { buildTheme } from './theme'
 
 const MODE_KEY = 'ct.mode'
-const BUILT = new Set(['overview', 'thisweek', 'scenarios', 'risks', 'materials', 'data'])
-const SESSION_ROUTES = new Set(['/overview', '/thisweek', '/scenarios', '/risks', '/materials', '/data'])
+const BUILT = new Set(['overview', 'thisweek', 'scenarios', 'risks', 'capacity', 'investigation', 'materials', 'data'])
+const SESSION_ROUTES = new Set(['/overview', '/thisweek', '/scenarios', '/risks', '/capacity', '/investigation', '/materials', '/data'])
 // One chunk per page keeps the first load small (charts and data grid load with the page that uses them).
 const OverviewPage = lazy(() => import('./pages/OverviewPage'))
 const ScenariosPage = lazy(() => import('./pages/ScenariosPage'))
@@ -27,7 +28,7 @@ type Mode = 'light' | 'dark'
 function SessionGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const { t } = useTranslation()
-  const protectedRoute = SESSION_ROUTES.has(pathname) || pathname === '/'
+  const protectedRoute = SESSION_ROUTES.has(pathname)
   const session = useQuery({ queryKey: ['session-bootstrap'], queryFn: ensureSession, enabled: protectedRoute,
     staleTime: Infinity, retry: retryTransientGet, retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 1500) })
   if (!protectedRoute) return <>{children}</>
@@ -38,21 +39,38 @@ function SessionGate({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+function LegacyRiskRoute({ plan }: { plan: import('./api/plan').PlanSummary }) {
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  const tab = params.get('tab')
+  const destination = tab === 'plant' || (!tab && params.has('line')) ? '/capacity'
+    : tab === 'rca' || (!tab && params.has('week')) ? '/investigation'
+      : tab === 'scenario' ? '/scenarios' : null
+  if (destination) {
+    params.delete('tab')
+    if (destination === '/scenarios') params.set('view', 'risk')
+    return <Navigate replace to={`${destination}?${params}`} />
+  }
+  return <RisksPage plan={plan} mode="product" />
+}
+
 function initialMode(): Mode {
   const stored = localStorage.getItem(MODE_KEY)
   if (stored === 'light' || stored === 'dark') return stored
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'dark'
 }
 
 export function AppRoutes() {
   return (
     <Suspense fallback={<LinearProgress aria-label="loading" />}>
     <Routes>
-      <Route path="/" element={<Navigate to="/overview" replace />} />
+      <Route path="/" element={<PortalPage />} />
       <Route path="/overview" element={<PlanGate>{(plan) => <OverviewPage plan={plan} />}</PlanGate>} />
       <Route path="/thisweek" element={<PlanGate>{(plan) => <ThisWeekPage plan={plan} />}</PlanGate>} />
       <Route path="/scenarios" element={<PlanGate>{(plan) => <ScenariosPage plan={plan} />}</PlanGate>} />
-      <Route path="/risks" element={<PlanGate>{(plan) => <RisksPage plan={plan} />}</PlanGate>} />
+      <Route path="/risks" element={<PlanGate>{(plan) => <LegacyRiskRoute plan={plan} />}</PlanGate>} />
+      <Route path="/capacity" element={<PlanGate>{(plan) => <RisksPage plan={plan} mode="capacity" />}</PlanGate>} />
+      <Route path="/investigation" element={<PlanGate>{(plan) => <RisksPage plan={plan} mode="investigation" />}</PlanGate>} />
       <Route path="/materials" element={<PlanGate>{(plan) => <MaterialsPage plan={plan} />}</PlanGate>} />
       {/* The Data page works without a plan: it loads demos and runs uploaded data itself. */}
       <Route path="/data" element={<DataPage />} />

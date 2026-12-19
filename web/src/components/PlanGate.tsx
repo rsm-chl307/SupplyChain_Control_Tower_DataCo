@@ -1,6 +1,7 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { usePlanJob, usePlanSummary, type PlanSummary } from '../api/plan'
 
@@ -100,8 +101,11 @@ export default function PlanGate({ children }: { children: (plan: PlanSummary) =
     </Alert>}
     <Typography variant="h3" sx={{ mb: 1 }}>{t('shell.empty.subtitle')}</Typography>
     <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.empty.body')}</Typography>
-    <Button variant="contained" disabled={checking || job.isPending} onClick={() => void retry()}>
-      {attempt === 'failed' ? t('web.workspace.retry') : t('shell.empty.load_extended')}
-    </Button>
+    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+      <Button variant="contained" disabled={checking || job.isPending} onClick={() => void retry()}>
+        {attempt === 'failed' ? t('web.workspace.retry') : t('shell.empty.load_extended')}
+      </Button>
+      <Button component={Link} to="/data">{t('web.workspace.open_data')}</Button>
+    </Stack>
   </Box>
 }

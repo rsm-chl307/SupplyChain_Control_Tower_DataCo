@@ -83,6 +83,7 @@ describe('W3 Data page', () => {
     expect(within(outputs).getByRole('link', { name: '下載 KPI 結果' })).toHaveAttribute('href', '/api/data/outputs/performance_result.csv')
     expect(within(outputs).getByRole('link', { name: '下載執行清單' })).toHaveAttribute('href', '/api/data/outputs/run_manifest.json')
     expect(within(outputs).getByText(/^目前結果：sequential_.* · 上傳資料 · web-user-upload-v1 · /)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: '上傳規劃資料' }))
     expect(screen.getByTestId('privacy-notice')).toHaveTextContent('原始 CSV 檔不會被傳送')
     // The template links sit in a collapsed accordion (in the DOM, hidden from the accessibility tree).
     expect((await screen.findByText('產品 範本')).closest('a')).toHaveAttribute('href', '/api/data/templates/products')
@@ -106,6 +107,7 @@ describe('W3 Data page', () => {
       '/api/jobs/job-data': () => Response.json({ id: 'job-data', kind: 'plan', status: 'done', result: { run_id: 'R' } }),
     })
     renderAt('/data')
+    await userEvent.click(await screen.findByRole('tab', { name: '上傳規劃資料' }))
     await userEvent.click(await screen.findByRole('button', { name: '訂單明細' }))
     expect(await screen.findByText('必填檔案：已上傳 4／4')).toBeInTheDocument()
     const statuses = await screen.findByTestId('status-eligibility')
@@ -129,6 +131,7 @@ describe('W3 Data page', () => {
   it('lists what blocks the plan', async () => {
     mockFetch({ '/api/data/check': () => Response.json(pages.data_check_blocked) })
     renderAt('/data')
+    await userEvent.click(await screen.findByRole('tab', { name: '上傳規劃資料' }))
     await userEvent.click(await screen.findByRole('button', { name: '驗證輸入' }))
     const report = await screen.findByTestId('readiness')
     expect(within(report).getByText('資料狀態：無法執行，請先處理下方列出的問題。')).toBeInTheDocument()
@@ -153,6 +156,7 @@ describe('W3 user guide', () => {
     await userEvent.click(within(toc).getByText('02. 營運總覽'))
     expect(within(screen.getByTestId('guide-section')).getByRole('heading', { name: '營運總覽' })).toBeInTheDocument()
     await userEvent.click(within(toc).getByRole('button', { name: '重新顯示新手導覽' }))
+    expect(await screen.findByRole('button', { name: i18n.t('tour.title') })).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('1. ' + i18n.t('tour.step1.title'))).toBeInTheDocument()
   })
 })
