@@ -2,6 +2,7 @@
 // and polling for background jobs (docs/web_app/SCOPE.md W0).
 const BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
 let csrfToken: string | null = null
+let sessionRequest: Promise<SessionInfo> | null = null
 
 export class ApiError extends Error {
   readonly status: number
@@ -39,6 +40,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       if (typeof data?.detail === 'string') code = data.detail
       else if (typeof data?.detail?.code === 'string') { code = data.detail.code; params = data.detail.params ?? {} }
     } catch { /* body without JSON */ }
+    // A later explicit retry must obtain the token belonging to the current cookie.
+    if (response.status === 401 || code === 'CSRF_FAILED') csrfToken = null
     throw new ApiError(response.status, code, params)
   }
   return (await response.json()) as T
@@ -49,10 +52,17 @@ export interface VersionInfo { api: string; commit: string; engine_schema: strin
 export interface JobState<T = unknown> { id: string; kind: string; status: 'queued' | 'running' | 'done' | 'failed'; result?: T; error?: string }
 
 export async function ensureSession(): Promise<SessionInfo> {
-  const info = await request<SessionInfo>('GET', '/api/session')
-  csrfToken = info.csrf_token
-  return info
+  if (!sessionRequest) {
+    sessionRequest = request<SessionInfo>('GET', '/api/session')
+      .then((info) => { csrfToken = info.csrf_token; return info })
+      .finally(() => { sessionRequest = null })
+  }
+  return sessionRequest
 }
+
+/** Safe, bounded retries for session and plan reads only. Never use for a POST. */
+export const retryTransientGet = (failures: number, error: Error) => failures < 2 && (
+  error instanceof TypeError || (error instanceof ApiError && [408, 429, 500, 502, 503, 504].includes(error.status)))
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
@@ -75,4 +85,4 @@ export async function waitForJob<T>(jobId: string, { intervalMs = 500, timeoutMs
   throw new ApiError(504, 'JOB_TIMEOUT')
 }
 
-export function resetClientForTests(): void { csrfToken = null }
+export function resetClientForTests(): void { csrfToken = null; sessionRequest = null }

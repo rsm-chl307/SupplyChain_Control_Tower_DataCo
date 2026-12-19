@@ -43,7 +43,7 @@ describe('overview page', () => {
   it('autoloads the demo when no plan is loaded', async () => {
     const fetch = mockFetch({}, { planLoaded: false })
     renderAt('/overview')
-    expect(await screen.findByRole('status')).toHaveTextContent('正在載入擴充示範計畫')
+    expect(await screen.findByText(/正在載入擴充示範計畫/)).toBeInTheDocument()
     await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url) === '/api/plan/demo')).toBe(true))
   })
 

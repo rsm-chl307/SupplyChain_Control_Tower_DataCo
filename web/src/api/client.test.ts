@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '../test/fetchMock'
-import { ApiError, api, resetClientForTests, waitForJob } from './client'
+import { ApiError, api, ensureSession, resetClientForTests, retryTransientGet, waitForJob } from './client'
 
 describe('api client', () => {
   beforeEach(() => resetClientForTests())
@@ -13,6 +13,23 @@ describe('api client', () => {
     const init = fetch.mock.calls[1][1] as RequestInit
     expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('tok')
     expect(init.credentials).toBe('include')
+  })
+
+  it('shares one in-flight session request and bounds retries to transient GET errors', async () => {
+    let resolve!: (response: Response) => void
+    const pending = new Promise<Response>((done) => { resolve = done })
+    const fetch = vi.fn(() => pending)
+    vi.stubGlobal('fetch', fetch)
+    const first = ensureSession()
+    const second = ensureSession()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    resolve(Response.json({ csrf_token: 'tok', plan_loaded: false }))
+    await expect(first).resolves.toMatchObject({ plan_loaded: false })
+    await expect(second).resolves.toMatchObject({ plan_loaded: false })
+    expect(retryTransientGet(0, new ApiError(503, 'TEMPORARY'))).toBe(true)
+    expect(retryTransientGet(2, new ApiError(503, 'TEMPORARY'))).toBe(false)
+    expect(retryTransientGet(0, new ApiError(403, 'CSRF_FAILED'))).toBe(false)
+    expect(retryTransientGet(0, new ApiError(400, 'BAD_REQUEST'))).toBe(false)
   })
 
   it('turns error responses into ApiError codes', async () => {

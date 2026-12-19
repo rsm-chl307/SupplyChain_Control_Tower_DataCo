@@ -32,7 +32,7 @@ describe('app shell', () => {
 
   it('switches language and remembers it', async () => {
     renderAt('/thisweek')
-    await userEvent.click(screen.getByRole('combobox', { name: '語言' }))
+    await userEvent.click(await screen.findByRole('combobox', { name: '語言' }))
     await userEvent.click(await screen.findByRole('option', { name: 'English' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'This week' })).toBeInTheDocument()
     expect(localStorage.getItem('ct.locale')).toBe('en')

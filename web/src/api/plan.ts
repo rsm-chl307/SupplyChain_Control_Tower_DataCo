@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, waitForJob, type JobState } from './client'
+import { api, retryTransientGet, waitForJob, type JobState } from './client'
 
 export interface LiveSettings { demand_pct: number; capacity_pct: number; lost_pct: number }
 export interface PlanSummary {
@@ -44,8 +44,10 @@ export const planKeys = {
   scenarios: ['plan', 'scenarios'] as const,
 }
 
-export function usePlanSummary() {
-  return useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan') })
+export function usePlanSummary(pollWhilePending = false) {
+  return useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan'),
+    retry: retryTransientGet, retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 1500),
+    refetchInterval: (query) => pollWhilePending && !query.state.data?.loaded ? 2000 : false })
 }
 
 /** Start a plan job (demo load or recalculation), wait for it, then refresh every plan view. */
