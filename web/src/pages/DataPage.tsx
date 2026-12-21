@@ -20,6 +20,8 @@ import {
 import { usePlanJob } from '../api/plan'
 import { useLabels } from '../lib/labels'
 import PageHeader from '../components/PageHeader'
+import { CustomizeView } from '../components/ViewPreferences'
+import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 
 const DOWNLOAD_LABELS: Record<string, string> = {
   'performance_result.csv': 'Download KPI results', 'allocation_result.csv': 'Download allocation detail',
@@ -39,7 +41,7 @@ function Step({ n, title }: { n: number; title: string }) {
 }
 
 /** Demo plans and the active run's downloads (Streamlit _data_page and _published_outputs). */
-function DemoAndOutputs() {
+function DemoAndOutputs({ showTechnical }: { showTechnical: boolean }) {
   const { t, code, localize } = useLabels()
   const job = usePlanJob()
   const run = usePublishedRun()
@@ -73,11 +75,11 @@ function DemoAndOutputs() {
                 href={apiUrl(`/api/data/outputs/${name}`)} download={name}>{localize(DOWNLOAD_LABELS[name] ?? name)}</Button>
             ))}
           </Stack>
-          <Accordion disableGutters variant="outlined" sx={{ mt: 1.5 }}>
+          {showTechnical && <Accordion disableGutters variant="outlined" sx={{ mt: 1.5 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('ui.sequential_views.c4f973bed87a')}</AccordionSummary>
             <AccordionDetails><Box component="pre" sx={{ m: 0, fontSize: 12, overflow: 'auto', maxHeight: 360 }}>
               {JSON.stringify(run.data.details, null, 2)}</Box></AccordionDetails>
-          </Accordion>
+          </Accordion>}
         </Paper>
       )}
     </>
@@ -142,7 +144,7 @@ function UploadSlot({ def, upload, format, disabled }: { def: DatasetDef; upload
   )
 }
 
-function Report({ report }: { report: ReadinessReport }) {
+function Report({ report, showTechnical }: { report: ReadinessReport; showTechnical: boolean }) {
   const { t, localize, metric } = useLabels()
   const table = (rows: Record<string, unknown>[], columns: string[]) => (
     <Table size="small" sx={{ mb: 2 }}>
@@ -169,7 +171,7 @@ function Report({ report }: { report: ReadinessReport }) {
         <Typography sx={{ fontWeight: 600 }}>{t('ui.render_readiness_report.82be97b2a77c').replaceAll('**', '')}</Typography>
         {table(assumptions, Object.keys(assumptions[0]))}
       </>}
-      {report.Explicit_Configuration && (
+      {showTechnical && report.Explicit_Configuration && (
         <Accordion disableGutters variant="outlined">
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('ui.render_readiness_report.05fa93f3271e')}</AccordionSummary>
           <AccordionDetails><Box component="pre" sx={{ m: 0, fontSize: 12, overflow: 'auto', maxHeight: 320 }}>
@@ -191,7 +193,7 @@ type Assumptions = {
 }
 
 /** Upload, map, check and run user CSVs (Streamlit _user_csv_upload_workflow). */
-function UploadWorkflow() {
+function UploadWorkflow({ showTechnical }: { showTechnical: boolean }) {
   const { t, code, localize } = useLabels()
   const [format, setFormat] = useState<DemandFormat>('WEEKLY')
   const schema = useDataSchema(format)
@@ -469,23 +471,29 @@ function UploadWorkflow() {
       {action.data && action.variables?.run && !action.data.ran && (
         <Alert severity="warning" sx={{ mt: 2 }}>{t('ui.user_csv_upload_workflow.9c7c07f5dd1a')}</Alert>
       )}
-      {action.data && <Report report={action.data.report} />}
+      {action.data && <Report report={action.data.report} showTechnical={showTechnical} />}
     </Paper>
   )
 }
 
 /** Data page (Streamlit _data_page): demo plans, the active run's downloads, and bring-your-own CSVs. */
+const SECTIONS: readonly ViewSection[] = [
+  { id: 'technical', label: 'web.ia.section.data.technical', defaultVisible: false },
+]
 export default function DataPage() {
   const { t } = useLabels()
   const [workflow, setWorkflow] = useState<'demo' | 'upload'>('demo')
+  const prefs = useViewPreferences('data', SECTIONS)
   return (
     <Box component="section" aria-labelledby="page-data">
-      <PageHeader id="page-data" title={t('shell.data.title')} subtitle={t('web.data.subtitle')} />
+      <PageHeader id="page-data" title={t('web.ia.data_quality')} subtitle={t('web.data.subtitle')}
+        aside={<CustomizeView sections={SECTIONS} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />} />
       <Tabs value={workflow} onChange={(_, value: typeof workflow) => setWorkflow(value)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
         <Tab value="demo" label={t('web.data.demo_workflow')} />
         <Tab value="upload" label={t('web.data.upload_workflow')} />
       </Tabs>
-      {workflow === 'demo' ? <DemoAndOutputs /> : <UploadWorkflow />}
+      {workflow === 'demo' ? <DemoAndOutputs showTechnical={prefs.visible('technical')} />
+        : <UploadWorkflow showTechnical={prefs.visible('technical')} />}
     </Box>
   )
 }

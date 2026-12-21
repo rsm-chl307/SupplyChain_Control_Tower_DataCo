@@ -4,14 +4,16 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box
   FormControlLabel, Grid, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useProduct, type ProductView, type RisksView, type InvestigationEntry } from '../../api/pages'
 import type { Row } from '../../api/plan'
 import { formatQuantity, formatRatio, shortWeek } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
 import { translateRisk } from '../../lib/riskText'
+import { withReturn } from '../../lib/contextLinks'
 import EChart from '../charts/EChart'
 import DataTable from '../DataTable'
+import MetricHelp from '../MetricHelp'
 import { MetricCard } from './shared'
 
 const SERIES = [
@@ -58,7 +60,8 @@ function Forecast({ data }: { data: ProductView }) {
             {weeks.map((week) => <Box component="td" key={week.date} title={week.date}>{formatQuantity(week[mode])}</Box>)}</Box></Box>
         </Box>
       </Box>}
-    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{t('web.risks.forecast_note')}</Typography>
+    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{t('web.risks.forecast_note')}
+      <MetricHelp helpKey={mode === 'current' ? 'web.ia.help.weekly_unmet' : 'web.ia.help.cumulative_backlog'} /></Typography>
   </Box>
 }
 
@@ -96,10 +99,13 @@ function Trend({ data }: { data: ProductView }) {
   </Box>
 }
 
-function ProductDashboard({ data, riskRow, scenario, investigationUrl }: {
+function ProductDashboard({ data, riskRow, scenario, investigationUrl, showTrend, showDetails }: {
   data: ProductView; riskRow: Row | undefined; scenario: string; investigationUrl: (entry: InvestigationEntry) => string
+  showTrend: boolean; showDetails: boolean
 }) {
   const { t, zh, localize, scenario: scenarioLabel } = useLabels()
+  const location = useLocation()
+  const from = `${location.pathname}${location.search}`
   const statusColor = data.category === 'At Risk' ? 'error' : data.category === 'Watch' ? 'warning' : 'success'
   const plant = String(riskRow?.Plants ?? '').split(',')[0]?.trim()
   // The resolver chooses the affected plant for this product and week.
@@ -117,14 +123,14 @@ function ProductDashboard({ data, riskRow, scenario, investigationUrl }: {
       <Typography id="risk-evidence" component="h2" sx={{ fontSize: '1.15rem', fontWeight: 650, mb: 1 }}>{t('web.risks.evidence_title')}</Typography>
       <Typography variant="body2" color="text.secondary">{translateRisk(data.reason, t, zh) || t('web.risks.no_cause')}</Typography>
       <Stack direction="row" sx={{ mt: 1.5, gap: 1, flexWrap: 'wrap' }}>
-        <Button size="small" component={Link} to={causeUrl} endIcon={<ArrowForwardIcon />}>{t('nav.root_cause_investigation')}</Button>
-        <Button size="small" component={Link} to={`/capacity?scenario=${encodeURIComponent(scenario)}${plant ? `&plant=${encodeURIComponent(plant)}` : ''}`}>{t('web.workspace.capacity')}</Button>
-        <Button size="small" component={Link} to={`/scenarios?scenario=${encodeURIComponent(scenario)}&view=risk`}>{t('nav.scenario_risk')}</Button>
+        <Button size="small" component={Link} to={withReturn(causeUrl, from)} endIcon={<ArrowForwardIcon />}>{t('nav.root_cause_investigation')}</Button>
+        <Button size="small" component={Link} to={withReturn(`/capacity?scenario=${encodeURIComponent(scenario)}${plant ? `&plant=${encodeURIComponent(plant)}` : ''}`, from)}>{t('web.workspace.capacity')}</Button>
+        <Button size="small" component={Link} to={withReturn(`/scenarios?scenario=${encodeURIComponent(scenario)}&view=risk`, from)}>{t('nav.scenario_risk')}</Button>
       </Stack>
     </Box>
     <Forecast data={data} />
-    <Trend data={data} />
-    <Accordion disableGutters variant="outlined" sx={{ mt: 3 }}>
+    {showTrend && <Trend data={data} />}
+    {showDetails && <Accordion disableGutters variant="outlined" sx={{ mt: 3 }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('web.risks.detail_title')}</AccordionSummary>
       <AccordionDetails>
         <DataTable rows={data.weekly_table} label={t('risk.product.weekly_table')} />
@@ -134,14 +140,14 @@ function ProductDashboard({ data, riskRow, scenario, investigationUrl }: {
               Risk_Reason: (value) => translateRisk(value, t, zh) }} /></Box>}
         {data.cards.filter((card) => !PRIMARY_CARDS.includes(card.metric)).map((card) => <MetricCard key={card.metric} {...card} />)}
       </AccordionDetails>
-    </Accordion>
+    </Accordion>}
   </Box>
 }
 
 /** Overall counts and exactly one selected product's monitoring data. */
-export default function ProductTab({ view, product, onProduct, investigationUrl, settings }: {
+export default function ProductTab({ view, product, onProduct, investigationUrl, settings, showTrend = true, showDetails = true }: {
   view: RisksView; product: string | null; onProduct: (id: string) => void
-  investigationUrl: (entry: InvestigationEntry) => string; settings: ReactNode
+  investigationUrl: (entry: InvestigationEntry) => string; settings: ReactNode; showTrend?: boolean; showDetails?: boolean
 }) {
   const { t } = useLabels()
   const options = view.products.map((row) => ({ id: String(row['Product Card Id']), name: String(row.Product_Name), row }))
@@ -170,7 +176,8 @@ export default function ProductTab({ view, product, onProduct, investigationUrl,
       {detail.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
       {detail.isLoading && <Typography color="text.secondary">{t('web.loading')}</Typography>}
       {detail.data && detail.data.product_id === selected.id && <ProductDashboard key={selected.id} data={detail.data}
-        riskRow={selected.row} scenario={view.scenario} investigationUrl={investigationUrl} />}
+        riskRow={selected.row} scenario={view.scenario} investigationUrl={investigationUrl}
+        showTrend={showTrend} showDetails={showDetails} />}
     </> : <Alert severity="info">{t('web.risks.no_products')}</Alert>}
   </>
 }

@@ -1,7 +1,8 @@
-import { Box, Chip, Tooltip, Typography } from '@mui/material'
+import { Box, Chip, Typography } from '@mui/material'
 import { Fragment, type ReactNode } from 'react'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../../lib/format'
 import { isRatio, useLabels } from '../../lib/labels'
+import MetricHelp from '../MetricHelp'
 
 /** Renders the Streamlit locale strings' **bold** markers (the only markdown they use here). */
 export function Md({ text }: { text: string }) {
@@ -17,16 +18,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function MetricCard({ metric, value, change, better, label, help }: {
   metric: string; value: number | null; change?: number | null; better?: 'higher' | 'lower' | 'neutral'; label?: string; help?: string
 }) {
-  const { t, metric: name, metricHelp } = useLabels()
+  const { t, metric: name } = useLabels()
   const ratio = isRatio(metric)
   const delta = change === null || change === undefined ? null : ratio ? formatPoints(change) : formatSignedQuantity(change)
   const good = change !== null && change !== undefined && change !== 0 && better !== 'neutral'
     ? (better === 'higher' ? change > 0 : change < 0) : null
   return (
     <Box sx={{ py: 1.25, height: '100%' }}>
-      <Tooltip title={help ?? metricHelp(metric) ?? ''} placement="top-start">
-        <Typography variant="body2" color="text.secondary" noWrap>{label ?? name(metric)}</Typography>
-      </Tooltip>
+      <Typography variant="body2" color="text.secondary" noWrap>{label ?? name(metric)}<MetricHelp metric={metric} text={help} /></Typography>
       <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.3 }}>
         {value === null ? 'N/A' : ratio ? formatRatio(value) : formatQuantity(value)}
       </Typography>

@@ -11,6 +11,7 @@ import { formatQuantity, formatRatio } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
 import { reasonText, translateRisk, unitText } from '../../lib/riskText'
 import DataTable from '../DataTable'
+import MetricHelp from '../MetricHelp'
 import { Md, SectionTitle } from './shared'
 
 function verdictText(message: VerdictMessage, data: Investigation, t: TFunction): string {
@@ -34,15 +35,16 @@ function verdictText(message: VerdictMessage, data: Investigation, t: TFunction)
 function Metric({ label, value, help }: { label: string; value: string; help?: string }) {
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }}>
-      <Tooltip title={help ?? ''} placement="top-start"><Typography variant="body2" color="text.secondary">{label}</Typography></Tooltip>
+      <Typography variant="body2" color="text.secondary">{label}<MetricHelp text={help} /></Typography>
       <Typography sx={{ fontSize: '1.5rem', fontWeight: 600 }}>{value}</Typography>
     </Paper>
   )
 }
 
 /** Root cause investigation (Streamlit _root_cause_investigation): plant → product → week, conclusion first. */
-export default function InvestigationTab({ scenario, entry, onEntry }: {
+export default function InvestigationTab({ scenario, entry, onEntry, showPeers = true, showAdjacent = true, showEvidence = true }: {
   scenario: string; entry: InvestigationEntry; onEntry: (entry: InvestigationEntry) => void
+  showPeers?: boolean; showAdjacent?: boolean; showEvidence?: boolean
 }) {
   const { t, zh, metric } = useLabels()
   const [evidence, setEvidence] = useState(false)
@@ -90,12 +92,12 @@ export default function InvestigationTab({ scenario, entry, onEntry }: {
       <Typography><Md text={t('rca.signals')} /></Typography>
       <Box component="ul" sx={{ mt: 0.5, mb: 1 }}>{data.signals.map((s) => <li key={s}><Typography variant="body2">{translateRisk(s, t, zh)}</Typography></li>)}</Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('ui.root_cause_investigation.c3a4a7323672')}</Typography>
-      <SectionTitle><Md text={t('rca.peers_title', { plant: sel.plant })} /></SectionTitle>
-      <DataTable rows={data.peers} label={t('rca.peers_title', { plant: sel.plant }).replaceAll('**', '')}
-        render={{ Selected: (value) => (value ? '●' : '') }} header={(c) => (c === 'Selected' ? '' : metric(c))} widths={{ Selected: 48 }} />
-      <SectionTitle><Md text={t('rca.adjacent_title')} /></SectionTitle>
-      <DataTable rows={data.adjacent} label={t('rca.adjacent_title').replaceAll('**', '')} />
-      <Tooltip describeChild title={t('rca.show_evidence_help')} placement="top-start">
+      {showPeers && <><SectionTitle><Md text={t('rca.peers_title', { plant: sel.plant })} /></SectionTitle>
+        <DataTable rows={data.peers} label={t('rca.peers_title', { plant: sel.plant }).replaceAll('**', '')}
+          render={{ Selected: (value) => (value ? '●' : '') }} header={(c) => (c === 'Selected' ? '' : metric(c))} widths={{ Selected: 48 }} /></>}
+      {showAdjacent && <><SectionTitle><Md text={t('rca.adjacent_title')} /></SectionTitle>
+        <DataTable rows={data.adjacent} label={t('rca.adjacent_title').replaceAll('**', '')} /></>}
+      {showEvidence && <><Tooltip describeChild title={t('rca.show_evidence_help')} placement="top-start">
         <FormControlLabel sx={{ mt: 2 }} control={<Switch checked={evidence} onChange={(e) => setEvidence(e.target.checked)} />}
           label={t('rca.show_evidence')} />
       </Tooltip>
@@ -118,7 +120,7 @@ export default function InvestigationTab({ scenario, entry, onEntry }: {
             </Accordion>
           ))}
         </Box>
-      )}
+      )}</>}
     </Box>
   )
 }

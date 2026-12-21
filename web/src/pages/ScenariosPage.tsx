@@ -1,9 +1,9 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import TableChartIcon from '@mui/icons-material/TableChart'
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Chip, Skeleton, Tab, Tabs, Typography } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Skeleton, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useScenarios, type PlanSummary, type Row, type ScenariosView } from '../api/plan'
 import { useRisks } from '../api/pages'
 import Card from '../components/Card'
@@ -11,11 +11,15 @@ import EChart from '../components/charts/EChart'
 import DataTable from '../components/DataTable'
 import LivePanel from '../components/LivePanel'
 import PageHeader from '../components/PageHeader'
+import MetricHelp from '../components/MetricHelp'
+import { CustomizeView } from '../components/ViewPreferences'
+import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import Countermeasures from '../components/scenarios/Countermeasures'
 import Tradeoff from '../components/scenarios/Tradeoff'
 import { ScenarioRisk } from './RisksPage'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
+import { withReturn } from '../lib/contextLinks'
 
 function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: string; ratio: boolean; title: string }) {
   const { scenario } = useLabels()
@@ -32,14 +36,24 @@ function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: stri
   return <EChart option={option} height={200} ariaLabel={title} />
 }
 
+const SECTIONS: readonly ViewSection[] = [
+  { id: 'comparisonTable', label: 'web.ia.section.scenarios.comparison', defaultVisible: false },
+  { id: 'allColumns', label: 'web.ia.section.scenarios.all', defaultVisible: false },
+  { id: 'tradeoff', label: 'web.ia.section.scenarios.tradeoff', defaultVisible: true },
+  { id: 'risk', label: 'web.ia.section.scenarios.risk', defaultVisible: false },
+]
+
 /** Scenarios page (Streamlit _scenarios_page): comparison, countermeasure simulation, trade-off. */
 export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const { t, metric, scenario } = useLabels()
   const [params] = useSearchParams()
+  const location = useLocation()
   const selected = params.get('scenario')
   const riskScenario = selected && plan.scenarios?.includes(selected) ? selected : plan.scenarios?.[0] ?? ''
   const [riskOpen, setRiskOpen] = useState(params.get('view') === 'risk')
-  const riskView = useRisks(riskOpen ? riskScenario : '')
+  const prefs = useViewPreferences('scenarios', SECTIONS)
+  const showRisk = prefs.visible('risk') || params.get('view') === 'risk'
+  const riskView = useRisks(showRisk && riskOpen ? riskScenario : '')
   const view = useScenarios()
   const [metricView, setMetricView] = useState<'fulfillment' | 'backlog'>('fulfillment')
   const data: ScenariosView | undefined = view.data
@@ -54,7 +68,10 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   return (
     <Box component="section" aria-labelledby="page-scenarios">
       <PageHeader id="page-scenarios" title={t('shell.scenarios.title')} subtitle={t('shell.scenarios.subtitle')}
-        aside={selected && plan.scenarios?.includes(selected) ? <Chip label={t('web.scenarios.context', { scenario: scenario(selected) })} variant="outlined" /> : null} />
+        aside={<Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+          {selected && plan.scenarios?.includes(selected) && <Chip label={t('web.scenarios.context', { scenario: scenario(selected) })} variant="outlined" />}
+          <CustomizeView sections={SECTIONS} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />
+        </Stack>} />
       {plan.live && <Accordion disableGutters variant="outlined" sx={{ mb: 2 }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography component="h2" variant="h4">{t('web.scenarios.adjust')}</Typography></AccordionSummary>
         <AccordionDetails><LivePanel key={JSON.stringify(plan.live)} settings={plan.live} /></AccordionDetails>
@@ -63,29 +80,31 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
       {!data && !view.isError ? <Skeleton variant="rounded" height={400} /> : data ? (
         <>
           <Box sx={{ mb: 3 }}>
-            <Typography component="h2" variant="h2" sx={{ mb: 1 }}>{t('nav.scenario_comparison')}</Typography>
+            <Typography component="h2" variant="h2" sx={{ mb: 1 }}>{t('nav.scenario_comparison')}<MetricHelp metric="Demand_Fulfillment_Rate" /></Typography>
             <Tabs value={metricView} onChange={(_, value: typeof metricView) => setMetricView(value)} sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, '& .MuiTab-root': { minHeight: 44 } }}>
               <Tab value="fulfillment" label={metric('Demand_Fulfillment_Rate')} />
               <Tab value="backlog" label={metric('Ending_Backlog')} />
             </Tabs>
             {metricView === 'fulfillment' ? <ScenarioBar rows={data.comparison} column="Demand_Fulfillment_Rate" ratio title={metric('Demand_Fulfillment_Rate')} />
               : <ScenarioBar rows={data.comparison} column="Ending_Backlog" ratio={false} title={`${metric('Ending_Backlog')} · ${t('shell.unit.units')}`} />}
-            <Accordion disableGutters variant="outlined" sx={{ mt: 2 }}>
+            {prefs.visible('comparisonTable') && <Accordion disableGutters variant="outlined" sx={{ mt: 2 }}>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('web.scenarios.comparison_table')}</AccordionSummary>
               <AccordionDetails><DataTable rows={data.comparison} columns={['Scenario', ...data.comparison_columns]} render={render} label={t('nav.scenario_comparison')} /></AccordionDetails>
-            </Accordion>
-            <Accordion disableGutters variant="outlined" sx={{ mt: 1 }}>
+            </Accordion>}
+            {prefs.visible('allColumns') && <Accordion disableGutters variant="outlined" sx={{ mt: 1 }}>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}><TableChartIcon fontSize="small" sx={{ mr: 1 }} />{t('shell.scenarios.all_columns')}</AccordionSummary>
               <AccordionDetails><DataTable rows={data.all} columns={data.all_columns} render={{ Scenario: (v) => String(v) }} label={t('shell.scenarios.all_columns')} /></AccordionDetails>
-            </Accordion>
+            </Accordion>}
           </Box>
+          <Button component={Link} size="small" to={withReturn(`/thisweek?scenario=${encodeURIComponent(riskScenario)}`, `${location.pathname}${location.search}`)}
+            sx={{ mb: 2 }}>{t('web.ia.review_actions')}</Button>
           <Card title={t('cm.title')} caption={t('cm.caption')} sx={{ mb: 2 }}><Countermeasures /></Card>
-          <Card><Tradeoff view={data} /></Card>
-          <Accordion disableGutters variant="outlined" expanded={riskOpen} onChange={(_, open) => setRiskOpen(open)} sx={{ mt: 2 }}>
+          {prefs.visible('tradeoff') && <Card><Tradeoff view={data} /></Card>}
+          {showRisk && <Accordion disableGutters variant="outlined" expanded={riskOpen} onChange={(_, open) => setRiskOpen(open)} sx={{ mt: 2 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>{t('nav.scenario_risk')}</AccordionSummary>
             <AccordionDetails>{riskView.data?.available ? <ScenarioRisk view={riskView.data} />
               : riskView.isError ? <Alert severity="error">{t('web.plan.failed')}</Alert> : <Skeleton variant="rounded" height={180} />}</AccordionDetails>
-          </Accordion>
+          </Accordion>}
         </>
       ) : null}
     </Box>

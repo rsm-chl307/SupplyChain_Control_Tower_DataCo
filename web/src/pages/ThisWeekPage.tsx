@@ -6,18 +6,25 @@ import {
 } from '@mui/material'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useMarkDone, useThisWeek, type ActionGroup, type ActionRow } from '../api/pages'
 import type { PlanSummary } from '../api/plan'
 import PageHeader from '../components/PageHeader'
 import ScenarioSwitch from '../components/ScenarioSwitch'
+import { CustomizeView } from '../components/ViewPreferences'
+import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import { formatQuantity } from '../lib/format'
 import { useLabels } from '../lib/labels'
 import { columnsOf, exportCsv } from '../lib/actionCsv'
 import { causeText } from '../lib/riskText'
 import { useScenario } from '../lib/useScenario'
+import { withReturn } from '../lib/contextLinks'
 
 const NUMERIC = new Set(['Quantity', 'Hours_Used', 'Available_Hours', 'Lead_Time'])
+const SECTIONS: readonly ViewSection[] = [
+  { id: 'guidance', label: 'web.ia.section.thisweek.guidance', defaultVisible: true },
+  { id: 'export', label: 'web.ia.section.thisweek.export', defaultVisible: true },
+]
 
 function cellText(column: string, row: ActionRow, t: TFunction): string {
   if (column === 'Cause') return causeText(row.Cause, t)
@@ -27,6 +34,8 @@ function cellText(column: string, row: ActionRow, t: TFunction): string {
 
 function GroupTable({ group, scenario, onToggle, busy }: { group: ActionGroup; scenario: string; onToggle: (row: ActionRow, done: boolean) => void; busy: boolean }) {
   const { t } = useLabels()
+  const location = useLocation()
+  const from = `${location.pathname}${location.search}`
   const columns = columnsOf(group)
   const canInvestigate = group.group === 'short' || group.group === 'bottleneck'
   return (
@@ -48,7 +57,7 @@ function GroupTable({ group, scenario, onToggle, busy }: { group: ActionGroup; s
               </TableCell>
               {columns.map((c) => <TableCell key={c} align={NUMERIC.has(c) ? 'right' : 'left'}>{cellText(c, row, t)}</TableCell>)}
               {canInvestigate && <TableCell><Button size="small" component={Link}
-                to={`/investigation?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(String(row.Plant ?? ''))}&week=${encodeURIComponent(String(row.First_Short_Week ?? row.Week ?? ''))}`}>
+                to={withReturn(`/investigation?scenario=${encodeURIComponent(scenario)}&plant=${encodeURIComponent(String(row.Plant ?? ''))}&week=${encodeURIComponent(String(row.First_Short_Week ?? row.Week ?? ''))}`, from)}>
                 {t('web.thisweek.investigate')}</Button></TableCell>}
             </TableRow>
           ))}
@@ -65,6 +74,7 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
   const [scenario, setScenario] = useScenario(scenarios)
   const [window, setWindow] = useState(4)
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null)
+  const prefs = useViewPreferences('thisweek', SECTIONS)
   const view = useThisWeek(scenario, window)
   const mark = useMarkDone(scenario)
   const data = view.data
@@ -82,7 +92,10 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
   return (
     <Box component="section" aria-labelledby="page-thisweek">
       <PageHeader id="page-thisweek" title={t('shell.thisweek.title')} subtitle={t('shell.thisweek.subtitle')}
-        aside={<ScenarioSwitch scenarios={scenarios} value={scenario} onChange={setScenario} />} />
+        aside={<Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+          <ScenarioSwitch scenarios={scenarios} value={scenario} onChange={setScenario} />
+          <CustomizeView sections={SECTIONS} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />
+        </Stack>} />
       {view.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.plan.failed')}</Alert>}
       {mark.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.workspace.action_failed')}</Alert>}
       {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data ? (
@@ -97,7 +110,7 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
               </ToggleButtonGroup>
             </Box>
           </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('act.done_note')}</Typography>
+          {prefs.visible('guidance') && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('act.done_note')}</Typography>}
           {!data.line_model && <Alert severity="info" sx={{ mb: 2 }}>{t('act.single_pool_note')}</Alert>}
           <Tabs value={data.groups.some((group) => group.group === selectedGroup) ? selectedGroup : data.groups[0]?.group ?? false}
             onChange={(_, value: string) => setSelectedGroup(value)} variant="scrollable" scrollButtons="auto"
@@ -114,7 +127,7 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
                   onToggle={(row, done) => mark.mutate({ group: group.group, item: row.Item_ID, done })} />}
             </Box>
           ))}
-          <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download}>{t('act.export')}</Button>
+          {prefs.visible('export') && <Button variant="outlined" startIcon={<DownloadIcon />} onClick={download}>{t('act.export')}</Button>}
         </>
       ) : null}
     </Box>

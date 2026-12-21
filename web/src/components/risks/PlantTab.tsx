@@ -15,6 +15,7 @@ import { unitText } from '../../lib/riskText'
 import Card from '../Card'
 import EChart from '../charts/EChart'
 import DataTable from '../DataTable'
+import MetricHelp from '../MetricHelp'
 
 function Cards({ plants, chosen, onPlant }: { plants: PlantCard[]; chosen: string; onPlant: (plant: string) => void }) {
   const { t } = useLabels()
@@ -30,10 +31,11 @@ function Cards({ plants, chosen, onPlant }: { plants: PlantCard[]; chosen: strin
               <Typography sx={{ fontWeight: 600 }}>{p.plant}</Typography>
               <Chip size="small" color={p.short ? 'error' : 'success'} variant="outlined" label={p.short ? t('plant.card.short') : t('plant.card.ok')} />
             </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('plant.card.utilization')}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('plant.card.utilization')}<MetricHelp metric="Capacity_Utilization" /></Typography>
             <Typography sx={{ fontSize: '1.5rem', fontWeight: 600 }}>{formatRatio(p.utilization)}</Typography>
             <Typography variant="body2" color="text.secondary">
               {t('plant.card.detail', { short: p.short, weeks: p.weeks, unmet: formatQuantity(p.unmet), unit: unitText(p.unit, t) })}
+              <MetricHelp helpKey="web.ia.help.capacity_shortage" />
             </Typography>
           </Button>
         </Grid>
@@ -102,10 +104,11 @@ function LineView({ view, line, onLine }: { view: PlantView; line: string | null
 }
 
 /** Plant bottlenecks tab (Streamlit _plant_bottlenecks): plant first, then lines, products and the hand-off. */
-export default function PlantTab({ scenario, plants, plantTable, plant, line, product, onPlant, onLine, onProduct, onInvestigate }: {
+export default function PlantTab({ scenario, plants, plantTable, plant, line, product, onPlant, onLine, onProduct, onInvestigate, showDetails = true }: {
   scenario: string; plants: PlantCard[]; plantTable: Record<string, unknown>[]; plant: string | null; line: string | null
   product: string | null; onPlant: (p: string) => void; onLine: (l: string) => void; onProduct: (p: string) => void
   onInvestigate: (plant: string, product: string, week: string | null) => void
+  showDetails?: boolean
 }) {
   const { t } = useLabels()
   const ids = plants.map((p) => p.plant)
@@ -155,7 +158,7 @@ export default function PlantTab({ scenario, plants, plantTable, plant, line, pr
               </Stack>
             </Card>
           )}
-          <Accordion disableGutters variant="outlined">
+          {showDetails && <Accordion disableGutters variant="outlined">
             <AccordionSummary expandIcon={<ExpandMoreIcon />}><TableChartIcon fontSize="small" sx={{ mr: 1 }} />{t('plant.details')}</AccordionSummary>
             <AccordionDetails>
               <DataTable rows={plantTable as never} label={t('plant.details')} />
@@ -163,7 +166,7 @@ export default function PlantTab({ scenario, plants, plantTable, plant, line, pr
               <Typography sx={{ mt: 2, mb: 1, fontWeight: 600 }}>{t('ui.planning_risk_summary.a394e9e5b9c1').replaceAll('**', '')}</Typography>
               <DataTable rows={data.contributors} label={t('ui.planning_risk_summary.a394e9e5b9c1').replaceAll('**', '')} />
             </AccordionDetails>
-          </Accordion>
+          </Accordion>}
         </>
       )}
     </>

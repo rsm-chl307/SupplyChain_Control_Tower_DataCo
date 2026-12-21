@@ -1,0 +1,96 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import i18n from '../i18n'
+import { mockFetch } from '../test/fetchMock'
+
+function renderAt(path: string) {
+  window.history.pushState({}, '', path)
+  return render(<App />)
+}
+
+describe('platform workflow', () => {
+  beforeEach(async () => { await i18n.changeLanguage('zh-TW'); mockFetch() })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows a separate page tour once, closes it, and reopens it from the header', async () => {
+    localStorage.removeItem('ct.pageIntro.v1.overview')
+    const first = renderAt('/overview')
+    const introduction = await screen.findByRole('dialog', { name: '頁面導覽' })
+    expect(introduction).toHaveTextContent('總覽呈現目前規劃的整體狀態。')
+    expect(introduction).toHaveTextContent('調查原因並比較規劃情境')
+    expect(within(introduction).queryByRole('link', { name: '使用指南' })).not.toBeInTheDocument()
+    await userEvent.click(within(introduction).getByRole('button', { name: '略過' }))
+    expect(localStorage.getItem('ct.pageIntro.v1.overview')).toBe('done')
+    first.unmount()
+    const second = renderAt('/overview')
+    await screen.findByRole('heading', { level: 1, name: '計畫總覽' })
+    expect(screen.queryByRole('dialog', { name: '頁面導覽' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '頁面導覽' }))
+    expect(await screen.findByRole('dialog', { name: '頁面導覽' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('dialog', { name: '頁面導覽' })).getByRole('button', { name: '開始' }))
+    second.unmount()
+    renderAt('/overview?intro=1')
+    expect(await screen.findByRole('dialog', { name: '頁面導覽' })).toHaveTextContent('總覽呈現目前規劃的整體狀態。')
+  })
+
+  it('persists optional sections by page and restores defaults without hiding key metrics', async () => {
+    const first = renderAt('/overview')
+    await screen.findByTestId('summary-risk')
+    expect(screen.getByTestId('summary-risk')).toHaveTextContent('15')
+    const detail = screen.getByRole('checkbox', { name: '需求滿足率與生產涵蓋率指標' })
+    expect(detail).not.toBeChecked()
+    await userEvent.click(detail)
+    expect(screen.getByTestId('kpi-Demand_Fulfillment_Rate')).toBeInTheDocument()
+    first.unmount()
+    const second = renderAt('/overview')
+    expect(await screen.findByTestId('kpi-Demand_Fulfillment_Rate')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '恢復此頁預設內容' }))
+    expect(screen.queryByTestId('kpi-Demand_Fulfillment_Rate')).not.toBeInTheDocument()
+    expect(screen.getByTestId('summary-risk')).toHaveTextContent('15')
+    second.unmount()
+    renderAt('/risks')
+    await screen.findByRole('heading', { level: 1, name: '產品風險監控' })
+    await userEvent.click(screen.getByRole('button', { name: '自訂顯示內容' }))
+    expect(screen.getByRole('checkbox', { name: '產品每週與情境明細' })).not.toBeChecked()
+  })
+
+  it('keeps saved Overview choices from the earlier grouped customization', async () => {
+    localStorage.setItem('ct.view.v1.overview', JSON.stringify({ explore: false, details: true, copilot: false }))
+    renderAt('/overview')
+    await screen.findByTestId('summary-risk')
+    expect(screen.getByRole('checkbox', { name: '缺貨原因圖預覽' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: '需求滿足率與生產涵蓋率指標' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: '庫存、欠單與流失銷售週次趨勢圖' })).toBeChecked()
+  })
+
+  it('offers metric help on click and a return link that preserves product context', async () => {
+    renderAt('/risks?scenario=Baseline&product=1001')
+    await screen.findByRole('heading', { name: 'Trail Running Shoe' })
+    const help = screen.getAllByRole('button', { name: '指標說明' })[0]
+    await userEvent.click(help)
+    expect((await screen.findAllByText(/當週需求中尚未被滿足的數量|需求滿足率/)).length).toBeGreaterThan(0)
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: '根因調查' }))
+    expect(window.location.pathname).toBe('/investigation')
+    const back = await screen.findByRole('link', { name: '返回先前分析' })
+    expect(back).toHaveAttribute('href', expect.stringContaining('/risks?'))
+    await userEvent.click(back)
+    expect(window.location.pathname).toBe('/risks')
+    expect(new URLSearchParams(window.location.search).get('product')).toBe('1001')
+  })
+
+  it('opens Settings and the full User Guide without starting a plan', async () => {
+    const fetch = vi.mocked(globalThis.fetch)
+    const settings = renderAt('/settings')
+    expect(await screen.findByRole('heading', { level: 1, name: '設定' })).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([url]) => String(url) === '/api/plan')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: '切換為淺色模式' }))
+    expect(localStorage.getItem('ct.mode')).toBe('light')
+    settings.unmount()
+    renderAt('/guide')
+    expect(await screen.findByRole('heading', { name: '使用指南' })).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: '目錄' })).toBeInTheDocument()
+  })
+})

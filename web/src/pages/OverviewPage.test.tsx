@@ -15,18 +15,26 @@ describe('overview page', () => {
   beforeEach(async () => { await i18n.changeLanguage('zh-TW') })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows a compact summary and reveals the full cause and KPI analysis on demand', async () => {
+  it('shows a compact summary and renders selected KPI groups and charts directly', async () => {
     mockFetch()
     renderAt('/overview')
     expect(await screen.findByTestId('summary-risk')).toHaveTextContent('15')
     expect(screen.getByText(/主要限制：產線產能不足，占缺口 81.3%/)).toBeInTheDocument()
     expect(screen.getByText('Trail Running Shoe')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: '展開完整分析' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '完整缺貨原因分析圖' }))
     expect(screen.getByTestId('cause-conclusion')).toHaveTextContent('81.3% 的生產缺口來自產線產能不足，主要是 Running-shoe assembly (P1-FW1)。')
-    await userEvent.click(screen.getByRole('button', { name: '完整指標與每週資料' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '需求滿足率與生產涵蓋率指標' }))
     expect(within(screen.getByTestId('kpi-Demand_Fulfillment_Rate')).getByText('97.7%')).toBeInTheDocument()
+    expect(screen.queryByTestId('kpi-Ending_Backlog')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: '產能利用率、期末欠單與流失銷售指標' }))
     expect(within(screen.getByTestId('kpi-Ending_Backlog')).getByText('17,496.4')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: '物料、產線與採購指標' }))
     expect(screen.getByText('建議採購單')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: '庫存、欠單與流失銷售週次趨勢圖' }))
+    expect(screen.getByRole('img', { name: '每週庫存、積壓與流失銷售' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'AI Copilot 決策輔助' }))
+    expect(screen.getByRole('heading', { name: 'AI Copilot 決策輔助' })).toBeInTheDocument()
+    expect(screen.queryByText('預覽功能')).not.toBeInTheDocument()
   })
 
   it('switches scenario through the URL and shows changes vs Baseline', async () => {
@@ -41,11 +49,24 @@ describe('overview page', () => {
     expect(within(tile).getByText(`${(value.value! * 100).toFixed(1)}%`)).toBeInTheDocument()
   })
 
+  it('lets each exploration preview be selected independently without hiding the core summary', async () => {
+    mockFetch()
+    renderAt('/overview')
+    await screen.findByTestId('summary-risk')
+    await userEvent.click(screen.getByRole('checkbox', { name: '缺貨原因圖預覽' }))
+    expect(screen.queryByRole('tab', { name: '缺口來自哪裡' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '哪些工廠吃緊' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: '工廠產能預覽' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '情境差異預覽' }))
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.getByTestId('summary-risk')).toHaveTextContent('15')
+  })
+
   it('opens the risk summary with the selected scenario in the URL', async () => {
     mockFetch()
     renderAt('/overview?scenario=Combined_Stress')
     await screen.findByTestId('summary-risk')
-    await userEvent.click(screen.getByTestId('summary-risk'))
+    await userEvent.click(within(screen.getByTestId('summary-risk')).getByRole('link'))
     expect(window.location.pathname).toBe('/risks')
     expect(window.location.search).toContain('scenario=Combined_Stress')
     expect(window.location.search).not.toContain('tab=')
@@ -64,6 +85,9 @@ describe('overview page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '情境' })).toBeInTheDocument()
     expect(await screen.findByText('請選擇參考情境和比較情境；系統不會自動決定比較基準。')).toBeInTheDocument()
     // jsdom has no layout, so the grid virtualizes its rows away; Playwright checks the cells.
+    await userEvent.click(screen.getByRole('button', { name: '自訂顯示內容' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '情境比較資料表' }))
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: '查看完整情境比較表' }))
     expect(screen.getByRole('grid', { name: '情境比較' })).toBeInTheDocument()
   })

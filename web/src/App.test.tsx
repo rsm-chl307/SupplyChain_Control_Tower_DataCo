@@ -26,17 +26,19 @@ describe('app shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '計畫總覽' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
     const nav = screen.getByRole('navigation', { name: '頁面' })
-    expect(within(nav).getAllByRole('link').map((item) => item.textContent)).toEqual(['總覽', '本週待辦', '產品風險', '產能與瓶頸', '物料', '情境', '資料'])
+    expect(within(nav).getAllByRole('link').map((item) => item.textContent)).toEqual([
+      '總覽', '行動中心', '產品風險', '根因調查', '產能與瓶頸', '物料風險', '情境規劃', '資料與品質', '設定', '使用指南',
+    ])
     expect(window.location.pathname).toBe('/overview')
   })
 
   it('gives every page its own URL', async () => {
     renderAt('/materials')
-    expect(await screen.findByRole('heading', { level: 1, name: '物料' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '物料風險' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
-    await userEvent.click(within(screen.getByRole('navigation', { name: '頁面' })).getByRole('link', { name: '資料' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: '頁面' })).getByRole('link', { name: '資料與品質' }))
     expect(window.location.pathname).toBe('/data')
-    expect(await screen.findByRole('heading', { level: 1, name: '資料' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '資料與品質' })).toBeInTheDocument()
     await vi.waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0))
   })
 

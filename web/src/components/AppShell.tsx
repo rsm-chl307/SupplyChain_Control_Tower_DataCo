@@ -1,11 +1,13 @@
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import FactoryOutlinedIcon from '@mui/icons-material/FactoryOutlined'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
+import ManageSearchIcon from '@mui/icons-material/ManageSearch'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
 import {
-  Box, Button, Chip, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Select,
+  Box, Chip, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Select,
   Stack, Tooltip, Typography,
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
@@ -19,6 +21,8 @@ import { PAGES, navKey } from '../pages/pages'
 import { TOKENS } from '../theme'
 import { ErrorBoundary } from './ErrorBoundary'
 import GuideDrawer from './GuideDrawer'
+import PageOrientation from './PageOrientation'
+import ContextBack from './ContextBack'
 
 const SIDEBAR_WIDTH = 252
 const LOCALE_NAMES: Record<Locale, string> = { 'zh-TW': '繁體中文', en: 'English' }
@@ -27,8 +31,8 @@ const page = (id: string) => PAGES.find((item) => item.id === id)!
 interface Props { mode: 'light' | 'dark'; onToggleMode: () => void; children: ReactNode }
 
 /** Existing routes grouped by the job they support. */
-function WorkspaceNav({ scenario, pathname, onNavigate, onGuide }: {
-  scenario: string | null; pathname: string; onNavigate: () => void; onGuide: () => void
+function WorkspaceNav({ scenario, pathname, onNavigate }: {
+  scenario: string | null; pathname: string; onNavigate: () => void
 }) {
   const { t } = useTranslation()
   const withScenario = (path: string, extra?: Record<string, string>) => {
@@ -37,20 +41,23 @@ function WorkspaceNav({ scenario, pathname, onNavigate, onGuide }: {
     return `${path}${params.size ? `?${params}` : ''}`
   }
   const groups = [
-    { title: 'web.workspace.group.workspace', items: [
-      { id: 'overview', icon: page('overview').icon, to: withScenario('/overview'), active: pathname === '/overview' },
-      { id: 'thisweek', icon: page('thisweek').icon, to: withScenario('/thisweek'), active: pathname === '/thisweek' },
+    { title: 'web.ia.group.workspace', items: [
+      { id: 'overview', label: navKey('overview'), icon: page('overview').icon, to: withScenario('/overview'), active: pathname === '/overview' },
+      { id: 'thisweek', label: 'web.ia.action_center', icon: page('thisweek').icon, to: withScenario('/thisweek'), active: pathname === '/thisweek' },
     ] },
-    { title: 'web.workspace.group.analysis', items: [
-      { id: 'risks', icon: page('risks').icon, to: withScenario('/risks'), active: pathname === '/risks' },
-      { id: 'capacity', icon: FactoryOutlinedIcon, to: withScenario('/capacity'), active: pathname === '/capacity' },
-      { id: 'materials', icon: page('materials').icon, to: withScenario('/materials'), active: pathname === '/materials' },
+    { title: 'web.ia.group.monitoring', items: [
+      { id: 'risks', label: 'nav.product_risk', icon: page('risks').icon, to: withScenario('/risks'), active: pathname === '/risks' },
+      { id: 'investigation', label: 'nav.root_cause_investigation', icon: ManageSearchIcon, to: withScenario('/investigation'), active: pathname === '/investigation' },
+      { id: 'capacity', label: 'web.workspace.capacity', icon: FactoryOutlinedIcon, to: withScenario('/capacity'), active: pathname === '/capacity' },
+      { id: 'materials', label: 'web.ia.material_risk', icon: page('materials').icon, to: withScenario('/materials'), active: pathname === '/materials' },
     ] },
-    { title: 'web.workspace.group.planning', items: [
-      { id: 'scenarios', icon: page('scenarios').icon, to: withScenario('/scenarios'), active: pathname === '/scenarios' },
+    { title: 'web.ia.group.planning', items: [
+      { id: 'scenarios', label: 'web.ia.scenario_planning', icon: page('scenarios').icon, to: withScenario('/scenarios'), active: pathname === '/scenarios' },
     ] },
-    { title: 'web.workspace.group.support', items: [
-      { id: 'data', icon: page('data').icon, to: '/data', active: pathname === '/data' },
+    { title: 'web.ia.group.configuration', items: [
+      { id: 'data', label: 'web.ia.data_quality', icon: page('data').icon, to: '/data', active: pathname === '/data' },
+      { id: 'settings', label: 'web.ia.settings', icon: SettingsOutlinedIcon, to: '/settings', active: pathname === '/settings' },
+      { id: 'guide', label: 'web.ia.guide', icon: HelpOutlineIcon, to: '/guide', active: pathname === '/guide' },
     ] },
   ]
   return <Box component="nav" aria-label={t('shell.nav.label')} sx={{ flex: 1, overflowY: 'auto', px: 1.5, pb: 2 }}>
@@ -58,19 +65,17 @@ function WorkspaceNav({ scenario, pathname, onNavigate, onGuide }: {
       <Typography variant="overline" sx={{ display: 'block', px: 1.25, mb: 0.5, color: 'text.secondary', fontSize: '.68rem', fontWeight: 700, letterSpacing: '.13em' }}>
         {t(group.title)}
       </Typography>
-      <List dense disablePadding>{group.items.map(({ id, icon: Icon, to, active }) => <ListItemButton
+      <List dense disablePadding>{group.items.map(({ id, label, icon: Icon, to, active }) => <ListItemButton
         key={id} component={Link} to={to} selected={active} aria-current={active ? 'page' : undefined} onClick={onNavigate}
         sx={{ minHeight: 43, mb: 0.25, px: 1.25, borderRadius: 1, color: active ? 'primary.main' : 'text.secondary',
           borderLeft: '2px solid', borderColor: active ? 'primary.main' : 'transparent',
           '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' },
           '&.Mui-selected:hover': { bgcolor: 'action.selected' }, '&:hover': { bgcolor: 'action.hover', color: 'text.primary' } }}>
         <ListItemIcon sx={{ minWidth: 34, color: active ? 'primary.main' : 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
-        <ListItemText primary={t(id === 'capacity' ? 'web.workspace.capacity' : id === 'risks' ? 'nav.product_risk' : navKey(id))}
+        <ListItemText primary={t(label)}
           slotProps={{ primary: { sx: { fontSize: '.84rem', fontWeight: active ? 650 : 500 } } }} />
       </ListItemButton>)}</List>
     </Box>)}
-    <Button fullWidth startIcon={<HelpOutlineIcon fontSize="small" />} onClick={onGuide}
-      sx={{ mt: 1.5, justifyContent: 'flex-start', color: 'text.secondary', px: 1.5 }}>{t('guide.entry')}</Button>
   </Box>
 }
 
@@ -89,13 +94,15 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const [guide, setGuide] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity, enabled: !isPortal })
-  const plan = useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan'), enabled: !isPortal,
+  const needsPlan = !['/', '/settings', '/guide'].includes(pathname)
+  const plan = useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan'), enabled: needsPlan,
     retry: retryTransientGet, retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 1500) })
 
   if (isPortal) return <Box component="main" sx={{ minHeight: '100vh' }}><ErrorBoundary>{children}</ErrorBoundary></Box>
 
   const currentId = PAGES.find((item) => pathname === `/${item.id}`)?.id
-  const title = pathname === '/capacity' ? t('web.workspace.capacity') : pathname === '/investigation' ? t('nav.root_cause_investigation')
+  const title = pathname === '/settings' ? t('web.ia.settings') : pathname === '/guide' ? t('web.ia.guide')
+    : pathname === '/capacity' ? t('web.workspace.capacity') : pathname === '/investigation' ? t('nav.root_cause_investigation')
     : pathname === '/risks' ? t('web.risks.monitor_title')
     : currentId ? t(navKey(currentId)) : t('web.workspace.title')
   const wantedScenario = new URLSearchParams(search).get('scenario')
@@ -104,8 +111,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
     : !plan.data ? t('web.workspace.status.loading') : !plan.data.loaded ? t('web.workspace.status.empty')
     : plan.data.data_mode === 'USER_DATA' ? t('web.workspace.status.uploaded')
       : plan.data.data_mode === 'SYNTHETIC_DEMO' ? t('web.workspace.status.demo') : t('web.workspace.status.loaded')
-  const navProps = { scenario: currentScenario, pathname, onNavigate: () => setMobileOpen(false),
-    onGuide: () => { setMobileOpen(false); setGuide(true) } }
+  const navProps = { scenario: currentScenario, pathname, onNavigate: () => setMobileOpen(false) }
   const sidebar = <Stack sx={{ width: SIDEBAR_WIDTH, height: '100%', bgcolor: TOKENS[mode].sidebar, borderRight: 1, borderColor: 'divider' }}>
     <Box component={Link} to="/" onClick={() => setMobileOpen(false)} sx={{ display: 'flex', alignItems: 'center', gap: 1.25,
       minHeight: 76, px: 2.5, color: 'text.primary', textDecoration: 'none', borderBottom: 1, borderColor: 'divider' }}>
@@ -139,11 +145,12 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
             sx={{ display: { lg: 'none' } }}><MenuIcon /></IconButton>
           <Box sx={{ flex: 1, minWidth: 120 }}><Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
             {t('web.workspace.title')} / {title}</Typography><Typography sx={{ fontWeight: 700, fontSize: '.93rem' }}>{title}</Typography></Box>
-          <Chip size="small" variant="outlined" label={dataStatus} color={plan.isError ? 'error' : plan.data?.data_mode === 'SYNTHETIC_DEMO' ? 'warning' : 'default'} />
+          {needsPlan && <Chip size="small" variant="outlined" label={dataStatus} color={plan.isError ? 'error' : plan.data?.data_mode === 'SYNTHETIC_DEMO' ? 'warning' : 'default'} />}
           <Select size="small" value={i18n.language as Locale} onChange={(e) => setLocale(e.target.value as Locale)}
             inputProps={{ 'aria-label': t('web.lang.label') }} sx={{ minWidth: 82, fontSize: '.76rem' }}>
             {LOCALES.map((locale) => <MenuItem key={locale} value={locale}>{LOCALE_NAMES[locale]}</MenuItem>)}
           </Select>
+          <PageOrientation key={pathname} pathname={pathname} />
           <Tooltip title={t('guide.entry')}><IconButton onClick={() => setGuide(true)} aria-label={t('guide.entry')}><HelpOutlineIcon fontSize="small" /></IconButton></Tooltip>
           <Tooltip title={t('web.theme.toggle')}><IconButton onClick={onToggleMode} aria-label={t('web.theme.toggle')}>
             {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
@@ -152,6 +159,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
       </Box>
       <GuideDrawer open={guide} onClose={() => setGuide(false)} />
       <Box component="main" sx={{ maxWidth: 1500, mx: 'auto', px: { xs: 2, sm: 3, xl: 4 }, py: { xs: 3, md: 4 }, minHeight: 'calc(100vh - 66px)' }}>
+        <ContextBack />
         <ErrorBoundary>{children}</ErrorBoundary>
       </Box>
     </Box>

@@ -24,11 +24,11 @@ function deltaColor(tile: Tile): 'success' | 'error' | 'default' {
 }
 
 /** Five KPI tiles with the engine's change vs Baseline and a weekly trend (Streamlit _kpi_tiles). */
-export default function KpiTiles({ data }: { data: Overview }) {
+export default function KpiTiles({ data, metrics }: { data: Overview; metrics?: readonly string[] }) {
   const { t, metric, metricHelp } = useLabels()
   return (
     <Grid container spacing={1.5} sx={{ mb: 2 }}>
-      {data.tiles.map((tile) => {
+      {data.tiles.filter((tile) => !metrics || metrics.includes(tile.metric)).map((tile) => {
         const ratio = isRatio(tile.metric)
         const delta = tile.change === null ? null : ratio ? formatPoints(tile.change) : formatSignedQuantity(tile.change)
         return (

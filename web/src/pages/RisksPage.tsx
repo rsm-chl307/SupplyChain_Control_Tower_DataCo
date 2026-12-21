@@ -3,11 +3,11 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import TableChartIcon from '@mui/icons-material/TableChart'
 import TuneIcon from '@mui/icons-material/Tune'
 import {
-  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Grid, Skeleton, TextField,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Grid, Skeleton, Stack, TextField,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAllocationDetail, useRisks, useThresholds, type InvestigationEntry, type RisksView, type Thresholds } from '../api/pages'
 import { type PlanSummary, type Row } from '../api/plan'
 import DataTable from '../components/DataTable'
@@ -17,13 +17,29 @@ import PlantTab from '../components/risks/PlantTab'
 import ProductTab from '../components/risks/ProductTab'
 import { SectionTitle, Md } from '../components/risks/shared'
 import ScenarioSwitch from '../components/ScenarioSwitch'
+import { CustomizeView } from '../components/ViewPreferences'
+import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import { formatPoints, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
 import { translateRisk } from '../lib/riskText'
 import { useScenario } from '../lib/useScenario'
+import { withReturn } from '../lib/contextLinks'
 
 const AT_RISK = ['at_risk_fulfillment_below', 'at_risk_unfulfilled_above', 'at_risk_ending_backlog_above', 'at_risk_lost_sales_above']
 const WATCH = ['watch_coverage_below', 'watch_ending_inventory_at_or_below']
+const PRODUCT_SECTIONS: readonly ViewSection[] = [
+  { id: 'trend', label: 'web.ia.section.risks.trend', defaultVisible: true },
+  { id: 'details', label: 'web.ia.section.risks.details', defaultVisible: false },
+]
+const CAPACITY_SECTIONS: readonly ViewSection[] = [
+  { id: 'plantDetails', label: 'web.ia.section.capacity.plant_details', defaultVisible: false },
+  { id: 'allocation', label: 'web.ia.section.capacity.allocation', defaultVisible: false },
+]
+const INVESTIGATION_SECTIONS: readonly ViewSection[] = [
+  { id: 'peers', label: 'web.ia.section.investigation.peers', defaultVisible: true },
+  { id: 'adjacent', label: 'web.ia.section.investigation.adjacent', defaultVisible: false },
+  { id: 'evidence', label: 'web.ia.section.investigation.evidence', defaultVisible: true },
+]
 
 /** "Risk criteria" (Streamlit _risk_threshold_settings): display analysis only; no re-planning. */
 function ThresholdSettings({ thresholds }: { thresholds: Thresholds }) {
@@ -125,7 +141,13 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
   const [scenario] = useScenario(scenarios)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const view = useRisks(scenario)
+  const productPrefs = useViewPreferences('risks', PRODUCT_SECTIONS)
+  const capacityPrefs = useViewPreferences('capacity', CAPACITY_SECTIONS)
+  const investigationPrefs = useViewPreferences('investigation', INVESTIGATION_SECTIONS)
+  const sections = mode === 'product' ? PRODUCT_SECTIONS : mode === 'capacity' ? CAPACITY_SECTIONS : INVESTIGATION_SECTIONS
+  const prefs = mode === 'product' ? productPrefs : mode === 'capacity' ? capacityPrefs : investigationPrefs
   const get = (key: string) => params.get(key)
   const update = (changes: Record<string, string | null | undefined>) => setParams((p) => {
     for (const [key, value] of Object.entries(changes)) {
@@ -137,7 +159,7 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
   const investigationUrl = (entry: InvestigationEntry) => {
     const query = new URLSearchParams({ scenario })
     for (const [key, value] of Object.entries(entry)) if (value) query.set(key, value)
-    return `/investigation?${query}`
+    return withReturn(`/investigation?${query}`, `${location.pathname}${location.search}`)
   }
   const data = view.data
 
@@ -145,26 +167,39 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
     <Box component="section" aria-labelledby="page-risks">
       <PageHeader id="page-risks" title={mode === 'product' ? t('web.risks.monitor_title') : mode === 'capacity' ? t('web.workspace.capacity') : t('nav.root_cause_investigation')}
         subtitle={mode === 'product' ? t('web.risks.monitor_subtitle') : undefined}
-        aside={<ScenarioSwitch scenarios={scenarios} value={scenario}
-          onChange={(s) => update({ scenario: s, plant: null, product: null, week: null, line: null })} />} />
+        aside={<Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+          <ScenarioSwitch scenarios={scenarios} value={scenario}
+            onChange={(s) => update({ scenario: s, plant: null, product: null, week: null, line: null })} />
+          <CustomizeView sections={sections} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />
+        </Stack>} />
       {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
       {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data && !data.available ? <Alert severity="info">{t('ui.planning_risk_summary.91c42de7a28e')}</Alert> : data ? (
         <>
           {mode === 'product' && <>
             <ProductTab view={data} product={get('product')} onProduct={(product) => update({ product })}
-              investigationUrl={investigationUrl} settings={<ThresholdSettings key={JSON.stringify(data.thresholds.values)} thresholds={data.thresholds} />} />
+              investigationUrl={investigationUrl} settings={<ThresholdSettings key={JSON.stringify(data.thresholds.values)} thresholds={data.thresholds} />}
+              showTrend={productPrefs.visible('trend')} showDetails={productPrefs.visible('details')} />
           </>}
           {mode === 'capacity' && <>
             <PlantTab scenario={scenario} plants={data.plants} plantTable={data.plant_table} plant={get('plant')}
               line={get('line')} product={get('product')} onPlant={(plant) => update({ plant, line: null, product: null })}
               onLine={(line) => update({ line })} onProduct={(product) => update({ product })}
-              onInvestigate={(plant, product, week) => navigate(investigationUrl({ plant, product, week }))} />
-            <AllocationDetail view={data} />
+              onInvestigate={(plant, product, week) => navigate(investigationUrl({ plant, product, week }))}
+              showDetails={capacityPrefs.visible('plantDetails')} />
+            <Button component={Link} to={withReturn(`/scenarios?scenario=${encodeURIComponent(scenario)}`, `${location.pathname}${location.search}`)}
+              sx={{ mt: 2 }}>{t('web.ia.compare_scenarios')}</Button>
+            {capacityPrefs.visible('allocation') && <AllocationDetail view={data} />}
           </>}
           {mode === 'investigation' && <>
             <InvestigationTab scenario={scenario} entry={{ plant: get('plant'), product: get('product'), week: get('week') }}
-              onEntry={(entry) => update({ plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null })} />
+              onEntry={(entry) => update({ plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null })}
+              showPeers={investigationPrefs.visible('peers')} showAdjacent={investigationPrefs.visible('adjacent')}
+              showEvidence={investigationPrefs.visible('evidence')} />
             <Button component={Link} to={`/risks?scenario=${encodeURIComponent(scenario)}${get('product') ? `&product=${encodeURIComponent(get('product')!)}` : ''}`} sx={{ mt: 2 }}>{t('web.risks.back_product')}</Button>
+            <Button component={Link} to={withReturn(`/capacity?scenario=${encodeURIComponent(scenario)}${get('plant') ? `&plant=${encodeURIComponent(get('plant')!)}` : ''}`, `${location.pathname}${location.search}`)}
+              sx={{ mt: 2 }}>{t('web.workspace.capacity')}</Button>
+            <Button component={Link} to={withReturn(`/materials?scenario=${encodeURIComponent(scenario)}`, `${location.pathname}${location.search}`)}
+              sx={{ mt: 2 }}>{t('web.ia.material_risk')}</Button>
           </>}
         </>
       ) : null}

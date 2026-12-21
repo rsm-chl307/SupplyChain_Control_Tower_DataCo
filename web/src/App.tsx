@@ -22,6 +22,8 @@ const ThisWeekPage = lazy(() => import('./pages/ThisWeekPage'))
 const RisksPage = lazy(() => import('./pages/RisksPage'))
 const MaterialsPage = lazy(() => import('./pages/MaterialsPage'))
 const DataPage = lazy(() => import('./pages/DataPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const GuidePage = lazy(() => import('./pages/GuidePage'))
 type Mode = 'light' | 'dark'
 
 /** No plan read or demo POST starts until the browser has received its session cookie and token. */
@@ -60,7 +62,7 @@ function initialMode(): Mode {
   return 'dark'
 }
 
-export function AppRoutes() {
+export function AppRoutes({ mode = 'dark', onToggleMode = () => undefined }: { mode?: Mode; onToggleMode?: () => void } = {}) {
   return (
     <Suspense fallback={<LinearProgress aria-label="loading" />}>
     <Routes>
@@ -74,6 +76,8 @@ export function AppRoutes() {
       <Route path="/materials" element={<PlanGate>{(plan) => <MaterialsPage plan={plan} />}</PlanGate>} />
       {/* The Data page works without a plan: it loads demos and runs uploaded data itself. */}
       <Route path="/data" element={<DataPage />} />
+      <Route path="/settings" element={<SettingsPage mode={mode} onToggleMode={onToggleMode} />} />
+      <Route path="/guide" element={<GuidePage />} />
       {PAGES.filter((p) => !BUILT.has(p.id)).map((page) => <Route key={page.id} path={`/${page.id}`} element={<PageView page={page} />} />)}
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -97,7 +101,7 @@ export default function App({ queryClient }: { queryClient?: QueryClient }) {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <BrowserRouter>
-          <SessionGate><AppShell mode={mode} onToggleMode={toggle}><AppRoutes /></AppShell></SessionGate>
+          <SessionGate><AppShell mode={mode} onToggleMode={toggle}><AppRoutes mode={mode} onToggleMode={toggle} /></AppShell></SessionGate>
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>

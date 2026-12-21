@@ -1,32 +1,35 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { Box, Button, Chip, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { Overview } from '../../api/plan'
 import { formatPoints, formatRatio, formatSignedQuantity } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
-import CapacityHeatmap from './CapacityHeatmap'
-import MainCauses from './MainCauses'
-import ScenarioStrip from './ScenarioStrip'
+import { withReturn } from '../../lib/contextLinks'
 
 /** One question at a time, with actual plan values and an optional inline full view. */
-export default function ExplorationPanel({ data, onSelect }: { data: Overview; onSelect: (scenario: string) => void }) {
+type ExploreSection = 'cause' | 'capacity' | 'scenario'
+export default function ExplorationPanel({ data, onSelect, sections = ['cause', 'capacity', 'scenario'] }: {
+  data: Overview; onSelect: (scenario: string) => void; sections?: ExploreSection[]
+}) {
   const { t, scenario } = useLabels()
-  const [section, setSection] = useState<'cause' | 'capacity' | 'scenario'>('cause')
-  const [expanded, setExpanded] = useState(false)
+  const location = useLocation()
+  const from = `${location.pathname}${location.search}`
+  const [section, setSection] = useState<ExploreSection>('cause')
+  const active = sections.includes(section) ? section : sections[0]
   const query = `scenario=${encodeURIComponent(data.scenario)}`
   const parts = [...data.causes.split].sort((a, b) => b.qty - a.qty)
   const plants = [...data.plants].sort((a, b) => b.weeks - a.weeks).slice(0, 3)
   return <Box sx={{ mb: 4 }}>
     <Typography component="h2" variant="h2" sx={{ mb: 0.5 }}>{t('web.overview.explore')}</Typography>
     <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('web.overview.explore_caption')}</Typography>
-    <Tabs value={section} onChange={(_, value: typeof section) => { setSection(value); setExpanded(false) }} variant="scrollable" scrollButtons="auto"
+    <Tabs value={active} onChange={(_, value: ExploreSection) => setSection(value)} variant="scrollable" scrollButtons="auto"
       sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
-      <Tab value="cause" label={t('web.overview.explore.cause')} />
-      <Tab value="capacity" label={t('web.overview.explore.capacity')} />
-      <Tab value="scenario" label={t('web.overview.explore.scenario')} />
+      {sections.includes('cause') && <Tab value="cause" label={t('web.overview.explore.cause')} />}
+      {sections.includes('capacity') && <Tab value="capacity" label={t('web.overview.explore.capacity')} />}
+      {sections.includes('scenario') && <Tab value="scenario" label={t('web.overview.explore.scenario')} />}
     </Tabs>
-    {section === 'cause' && <>
+    {active === 'cause' && <>
       <Typography variant="body2" sx={{ mb: 1.5 }}>{t('web.overview.question.cause')}</Typography>
       {parts.length === 0 ? <Typography color="text.secondary">{t('cause.conclusion.none')}</Typography> : <Stack spacing={1.1} sx={{ maxWidth: 720 }}>
         {parts.slice(0, 4).map((part, index) => <Stack key={part.cause} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -38,15 +41,13 @@ export default function ExplorationPanel({ data, onSelect }: { data: Overview; o
         </Stack>)}
       </Stack>}
       <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-        <Button size="small" onClick={() => setExpanded((value) => !value)}>{t(expanded ? 'web.overview.hide_analysis' : 'web.overview.show_analysis')}</Button>
-        <Button size="small" component={Link} to={`/investigation?${query}`} endIcon={<ArrowForwardIcon />}>{t('web.overview.investigate_cause')}</Button>
+        <Button size="small" component={Link} to={withReturn(`/investigation?${query}`, from)} endIcon={<ArrowForwardIcon />}>{t('web.overview.investigate_cause')}</Button>
       </Stack>
-      {expanded && <Box sx={{ mt: 2 }}><MainCauses causes={data.causes} scenario={data.scenario} /></Box>}
     </>}
-    {section === 'capacity' && <>
+    {active === 'capacity' && <>
       <Typography variant="body2" sx={{ mb: 1.5 }}>{t('web.overview.question.capacity')}</Typography>
       <Stack sx={{ maxWidth: 720 }}>
-        {plants.map((plant) => <Box key={plant.plant} component={Link} to={`/capacity?${query}&plant=${encodeURIComponent(plant.plant)}`}
+        {plants.map((plant) => <Box key={plant.plant} component={Link} to={withReturn(`/capacity?${query}&plant=${encodeURIComponent(plant.plant)}`, from)}
           sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.15, borderBottom: 1, borderColor: 'divider', color: 'text.primary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>
           <Typography sx={{ minWidth: 72, fontWeight: 600 }}>{plant.plant}</Typography>
           <Box sx={{ height: 7, flex: 1, bgcolor: 'action.hover', borderRadius: 1, overflow: 'hidden' }}>
@@ -57,12 +58,10 @@ export default function ExplorationPanel({ data, onSelect }: { data: Overview; o
         </Box>)}
       </Stack>
       <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-        <Button size="small" onClick={() => setExpanded((value) => !value)}>{t(expanded ? 'web.overview.hide_heatmap' : 'web.overview.show_heatmap')}</Button>
-        <Button size="small" component={Link} to={`/capacity?${query}`} endIcon={<ArrowForwardIcon />}>{t('web.overview.investigate_capacity')}</Button>
+        <Button size="small" component={Link} to={withReturn(`/capacity?${query}`, from)} endIcon={<ArrowForwardIcon />}>{t('web.overview.investigate_capacity')}</Button>
       </Stack>
-      {expanded && <Box sx={{ mt: 2 }}><CapacityHeatmap data={data} /></Box>}
     </>}
-    {section === 'scenario' && <>
+    {active === 'scenario' && <>
       <Typography variant="body2" sx={{ mb: 1.5 }}>{t('web.overview.question.scenario')}</Typography>
       <Stack sx={{ maxWidth: 720 }}>
         {data.strip.filter((item) => item.scenario !== 'Baseline').map((item) => <Box key={item.scenario}
@@ -74,10 +73,8 @@ export default function ExplorationPanel({ data, onSelect }: { data: Overview; o
         </Box>)}
       </Stack>
       <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-        <Button size="small" onClick={() => setExpanded((value) => !value)}>{t(expanded ? 'web.overview.hide_analysis' : 'web.overview.show_comparison')}</Button>
-        <Button size="small" component={Link} to={`/scenarios?${query}`} endIcon={<ArrowForwardIcon />}>{t('web.overview.full_scenarios')}</Button>
+        <Button size="small" component={Link} to={withReturn(`/scenarios?${query}`, from)} endIcon={<ArrowForwardIcon />}>{t('web.overview.full_scenarios')}</Button>
       </Stack>
-      {expanded && <Box sx={{ mt: 2 }}><ScenarioStrip data={data} onSelect={onSelect} /></Box>}
     </>}
   </Box>
 }

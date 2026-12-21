@@ -145,6 +145,10 @@ describe('W2 pages', () => {
     renderAt('/materials')
     await userEvent.click(await screen.findByRole('tab', { name: '缺料影響' }))
     expect(screen.getByRole('button', { name: /Waterproof breathable membrane/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '自訂顯示內容' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '完整物料指標' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '採購與涵蓋週數明細' }))
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: '查看完整物料指標' }))
     expect(screen.getByText('受缺料影響的產品數')).toBeInTheDocument()
     expect(screen.getByText('17 筆應及早下單')).toBeInTheDocument()   // Owner wording (W1 review, now in dashboard/locales)
@@ -171,5 +175,32 @@ describe('W2 pages', () => {
       expect(JSON.parse(String(call![1]!.body))).toEqual({ scenario: 'Baseline', po_id: 'PO-0002', week: '2017-01-29' })
     })
     expect(await screen.findByText('已加入。請到「情境」頁的「對策模擬」執行。')).toBeInTheDocument()
+  })
+
+  it('shows each shortage material supplier inline and expands its existing supply context', async () => {
+    const fetch = mockFetch()
+    renderAt('/materials')
+    const material = await screen.findByRole('button', { name: /Waterproof breathable membrane/ })
+    expect(within(material).getByText('供應商：Membrane Supplier A')).toBeInTheDocument()
+    await userEvent.click(material)
+    expect(material).toHaveAttribute('aria-expanded', 'true')
+    const detail = document.getElementById(material.getAttribute('aria-controls')!)!
+    expect(within(detail).getByText('前置時間（週）')).toBeInTheDocument()
+    expect(within(detail).getByText('2017-01-29 – 2017-02-19 (4)')).toBeInTheDocument()
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) =>
+      String(url).startsWith('/api/plan/materials?') && String(url).includes('plant=P1') && String(url).includes('material=MEMBRANE'))).toBe(true))
+    expect(await screen.findByRole('heading', { name: '原料供需時間軸' })).toBeInTheDocument()
+    await userEvent.click(material)
+    expect(material).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('heading', { name: '原料供需時間軸' })).not.toBeInTheDocument()
+    expect(new URLSearchParams(window.location.search).has('material')).toBe(false)
+  })
+
+  it('opens the matching shortage and timeline from a material deep link', async () => {
+    mockFetch()
+    renderAt('/materials?scenario=Baseline&plant=P1&material=MEMBRANE')
+    const material = await screen.findByRole('button', { name: /Waterproof breathable membrane/ })
+    expect(material).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('heading', { name: '原料供需時間軸' })).toBeInTheDocument()
   })
 })
