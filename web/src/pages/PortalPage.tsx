@@ -1,141 +1,150 @@
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import CompareArrowsRoundedIcon from '@mui/icons-material/CompareArrowsRounded'
-import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-import { useEffect, useState } from 'react'
+import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { demoSnapshot } from '../components/portal/demoSnapshot'
 import { setLocale } from '../i18n'
 import './landing.css'
 
-const capabilities = [
-  { id: 'capacity', icon: HubOutlinedIcon },
-  { id: 'inventory', icon: Inventory2OutlinedIcon },
-  { id: 'service', icon: QueryStatsOutlinedIcon },
-  { id: 'scenarios', icon: CompareArrowsRoundedIcon },
-  { id: 'rootcause', icon: SearchRoundedIcon },
-  { id: 'insights', icon: InsightsOutlinedIcon },
+const copyrightYear = new Date().getFullYear()
+
+const products = [
+  { id: 'tower', number: '01', icon: SpaceDashboardOutlinedIcon, available: true, capabilities: 7 },
+  { id: 'specguard', number: '02', icon: FactCheckOutlinedIcon, available: false, capabilities: 6 },
+  { id: 'materials', number: '03', icon: Inventory2OutlinedIcon, available: false, capabilities: 7 },
 ] as const
 
-const steps = ['connect', 'identify', 'evaluate', 'decide'] as const
-const tech = ['Python', 'FastAPI', 'React', 'TypeScript', 'Vite', 'Docker', 'Cloud Run', 'Cloudflare Pages']
+const focus = [
+  { id: 'tower', number: '01' },
+  { id: 'specguard', number: '02' },
+  { id: 'materials', number: '03' },
+] as const
 
 function Brand() {
-  return <span className="landing-brand"><span className="landing-brand-mark" aria-hidden="true"><span /></span><span>Supply Chain <strong>Control Tower</strong></span></span>
+  return <span className="portal-brand">
+    <span className="portal-brand-mark" aria-hidden="true"><span /></span>
+    <span>Operations <strong>Intelligence</strong></span>
+  </span>
 }
 
-/** Product introduction only. The preview uses verified synthetic fixture values, without calling an API. */
+/** Product portfolio only. The Control Tower keeps its existing route and API workflow. */
 export default function PortalPage() {
   const { t, i18n } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
-  useEffect(() => {
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const sections = document.querySelectorAll<HTMLElement>('.landing-reveal')
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) if (entry.isIntersecting) {
-        entry.target.classList.remove('is-pending')
-        observer.unobserve(entry.target)
-      }
-    }, { threshold: 0.08 })
-    sections.forEach((section) => { section.classList.add('is-pending'); observer.observe(section) })
-    return () => { observer.disconnect(); sections.forEach((section) => section.classList.remove('is-pending')) }
-  }, [])
   const closeMenu = () => setMenuOpen(false)
-  const nav = [
-    { id: 'overview', label: t('web.landing.nav.overview') },
-    { id: 'capabilities', label: t('web.landing.nav.capabilities') },
-    { id: 'architecture', label: t('web.landing.nav.architecture') },
-    { id: 'about', label: t('web.landing.nav.about') },
+  const navigation = [
+    { id: 'products', label: t('web.portal.nav.products') },
+    { id: 'capabilities', label: t('web.portal.nav.capabilities') },
+    { id: 'about', label: t('web.portal.nav.about') },
   ]
-  const fulfillment = `${(demoSnapshot.baseline.fulfillment * 100).toFixed(1)}%`
 
-  return <div className="landing">
-    <a className="landing-skip" href="#landing-content">{t('web.landing.skip')}</a>
-    <header className="landing-header">
-      <div className="landing-header-inner">
-        <a href="#overview" className="landing-brand-link" onClick={closeMenu} aria-label="Supply Chain Control Tower"><Brand /></a>
-        <nav id="landing-nav" className={`landing-nav${menuOpen ? ' is-open' : ''}`} aria-label={t('web.landing.nav.label')}>
-          {nav.map((item) => <a key={item.id} href={`#${item.id}`} onClick={closeMenu}>{item.label}</a>)}
-          <Link className="landing-mobile-cta" to="/overview" onClick={closeMenu}>{t('web.landing.launch')} <ArrowForwardRoundedIcon fontSize="small" /></Link>
+  return <div className="portal">
+    <a className="portal-skip" href="#portal-content">{t('web.landing.skip')}</a>
+    <header className="portal-header">
+      <div className="portal-container portal-header-inner">
+        <a className="portal-brand-link" href="#top" onClick={closeMenu} aria-label="Operations Intelligence"><Brand /></a>
+        <nav id="portal-navigation" className={`portal-nav${menuOpen ? ' is-open' : ''}`}
+          aria-label={t('web.portal.nav.label')}>
+          {navigation.map((item) => <a key={item.id} href={`#${item.id}`} onClick={closeMenu}>{item.label}</a>)}
         </nav>
-        <div className="landing-header-actions">
-          <button className="landing-language" type="button" onClick={() => setLocale(i18n.language === 'en' ? 'zh-TW' : 'en')}
+        <div className="portal-header-actions">
+          <button className="portal-language" type="button" onClick={() => setLocale(i18n.language === 'en' ? 'zh-TW' : 'en')}
             aria-label={t('web.landing.language')} title={t('web.landing.language')}>
             {i18n.language === 'en' ? '繁中' : 'EN'}
           </button>
-          <Link className="landing-button landing-button-small landing-desktop-cta" to="/overview">
-            {t('web.landing.launch')} <ArrowForwardRoundedIcon fontSize="small" />
-          </Link>
-          <button className="landing-menu-button" type="button" aria-label={menuOpen ? t('web.landing.menu.close') : t('web.landing.menu.open')}
-            aria-controls="landing-nav" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+          <button className="portal-menu-button" type="button"
+            aria-label={t(menuOpen ? 'web.landing.menu.close' : 'web.landing.menu.open')}
+            aria-controls="portal-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
             {menuOpen ? <CloseRoundedIcon /> : <MenuRoundedIcon />}
           </button>
         </div>
       </div>
     </header>
 
-    <div id="landing-content">
-      <section className="landing-hero landing-container" id="overview" aria-labelledby="landing-title">
-        <div className="landing-hero-copy">
-          <span className="landing-eyebrow"><span className="landing-eyebrow-line" /> {t('web.landing.eyebrow')}</span>
-          <h1 id="landing-title">{t('web.landing.headline')}</h1>
-          <p>{t('web.landing.intro')}</p>
-          <div className="landing-actions">
-            <Link className="landing-button landing-button-primary" to="/overview">{t('web.landing.explore')} <ArrowForwardRoundedIcon fontSize="small" /></Link>
-            <a className="landing-button landing-button-secondary" href="#capabilities">{t('web.landing.explore_capabilities')}</a>
-          </div>
+    <div id="portal-content">
+      <section id="top" className="portal-hero portal-container" aria-labelledby="portal-title">
+        <div className="portal-eyebrow">{t('web.portal.eyebrow')}</div>
+        <h1 id="portal-title">Operations Intelligence</h1>
+        <p className="portal-subtitle">Supply Chain Decision Intelligence Platform</p>
+        <p className="portal-intro">{t('web.portal.platform_intro')}</p>
+        <div className="portal-value-list" aria-label={t('web.portal.value.label')}>
+          <span>{t('web.portal.value.visibility')}</span>
+          <span>{t('web.portal.value.compliance')}</span>
+          <span>{t('web.portal.value.risk')}</span>
         </div>
-        <div className="landing-hero-meta" aria-hidden="true"><span>01 / 04</span><span>DEMAND · CAPACITY · INVENTORY · SERVICE</span></div>
+        <a className="portal-button portal-button-primary" href="#products">{t('web.portal.view_products')} <ArrowForwardRoundedIcon fontSize="small" /></a>
       </section>
 
-      <section className="landing-preview-section" aria-labelledby="landing-preview-title">
-        <div className="landing-container">
-          <div className="landing-section-heading landing-preview-heading">
-            <div><span className="landing-kicker">01 / {t('web.landing.preview.kicker')}</span><h2 id="landing-preview-title">{t('web.landing.preview.title')}</h2></div>
-            <p>{t('web.landing.preview.description')}</p>
-          </div>
-          <div className="landing-preview" role="img" aria-label={t('web.landing.preview.a11y', { risk: demoSnapshot.baseline.atRisk, fulfillment })}>
-            <div className="landing-preview-toolbar"><div className="landing-preview-dots" aria-hidden="true"><i /><i /><i /></div><span>CONTROL TOWER / {t('web.landing.preview.overview')}</span><span className="landing-preview-synthetic">{t('web.landing.synthetic')}</span></div>
-            <div className="landing-preview-body">
-              <div className="landing-preview-rail" aria-hidden="true"><span className="is-current" /><span /><span /><span /></div>
-              <div className="landing-preview-content">
-                <div className="landing-preview-topline"><div><small>{t('web.landing.preview.baseline')}</small><h3>{t('web.landing.preview.overview')}</h3></div><span className="landing-preview-status"><i />{t('web.landing.preview.attention')}</span></div>
-                <div className="landing-preview-metrics">
-                  <div><small>{t('web.landing.preview.at_risk')}</small><strong>{demoSnapshot.baseline.atRisk.toString().padStart(2, '0')}</strong><span>{t('web.landing.preview.products')}</span></div>
-                  <div><small>{t('web.landing.preview.fulfillment')}</small><strong>{fulfillment}</strong><span>{t('web.landing.preview.baseline')}</span></div>
-                  <div><small>{t('web.landing.preview.capacity')}</small><strong>{demoSnapshot.baseline.bottleneckWeeks}<em>/{demoSnapshot.baseline.horizonWeeks}</em></strong><span>{t('web.landing.preview.weeks')}</span></div>
-                </div>
-                <div className="landing-preview-lower">
-                  <div className="landing-preview-chart"><div className="landing-preview-panel-heading"><span>{t('web.landing.preview.capacity_by_week')}</span><span>P1 / 16 {t('web.landing.preview.weeks')}</span></div><div className="landing-preview-bars" aria-hidden="true">{demoSnapshot.constraint.weeklyUtilization.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}</div><div className="landing-preview-axis"><span>W01</span><span>W08</span><span>W16</span></div></div>
-                  <div className="landing-preview-insight"><span className="landing-preview-panel-heading">{t('web.landing.preview.signal')}</span><div className="landing-preview-insight-line"><span className="landing-preview-insight-dot" /><div><strong>{t('web.landing.preview.constraint')}</strong><small>{demoSnapshot.constraint.plant} · {t('web.landing.preview.capacity')}</small></div></div><div className="landing-preview-insight-line"><span className="landing-preview-insight-dot is-violet" /><div><strong>{t('web.landing.preview.compare')}</strong><small>{t('web.landing.preview.baseline')} → {t('web.landing.preview.changed')}</small></div></div></div>
-                </div>
+      <section id="products" className="portal-section portal-container" aria-labelledby="portal-products-title">
+        <div className="portal-section-heading">
+          <div><span className="portal-kicker">01 / {t('web.portal.nav.products')}</span><h2 id="portal-products-title">{t('web.portal.products.title')}</h2></div>
+          <p>{t('web.portal.products.intro')}</p>
+        </div>
+        <div className="portal-products">
+          {products.map(({ id, number, icon: Icon, available, capabilities }) => {
+            const content = <>
+              <div className="portal-card-top">
+                <span className="portal-card-number">{number} / 03</span>
+                <Icon className="portal-card-icon" aria-hidden="true" />
               </div>
-            </div>
-          </div>
-          <div className="landing-preview-caption"><span>{t('web.landing.synthetic_note')}</span><Link to="/overview">{t('web.landing.preview.open_actual')} <ArrowForwardRoundedIcon fontSize="small" /></Link></div>
+              <span className={`portal-status${available ? ' is-available' : ''}`}>
+                <span className="portal-status-dot" aria-hidden="true" />
+                {t(available ? 'web.portal.status.product_available' : 'web.portal.status.development')}
+              </span>
+              <h3>{t(`web.portal.product.${id}.name`)}</h3>
+              <p className="portal-card-zh">{t(`web.portal.product.${id}.zh`)}</p>
+              <p className="portal-card-description">{t(`web.portal.product.${id}.description`)}</p>
+              <div className="portal-card-capabilities">
+                <h4>{t(available ? 'web.portal.capabilities.current' : 'web.portal.capabilities.planned')}</h4>
+                <ul>{Array.from({ length: capabilities }, (_, index) =>
+                  <li key={index}>{t(`web.portal.product.${id}.capability.${index + 1}`)}</li>)}</ul>
+              </div>
+              {available
+                ? <span className="portal-card-action portal-card-action-primary">{t('web.portal.action.enter')} <ArrowForwardRoundedIcon fontSize="small" /></span>
+                : <button className="portal-card-action portal-card-action-disabled" type="button" disabled>{t('web.portal.action.development')}</button>}
+            </>
+            return available
+              ? <Link key={id} className="portal-card portal-card-available" to="/overview" aria-label={`${t(`web.portal.product.${id}.name`)} — ${t('web.portal.action.enter')}`}>{content}</Link>
+              : <article key={id} className="portal-card portal-card-development">{content}</article>
+          })}
         </div>
       </section>
 
-      <section className="landing-section landing-container landing-reveal" id="capabilities" aria-labelledby="landing-capabilities-title">
-        <div className="landing-section-heading"><div><span className="landing-kicker">02 / {t('web.landing.nav.capabilities')}</span><h2 id="landing-capabilities-title">{t('web.landing.capabilities.title')}</h2></div><p>{t('web.landing.capabilities.intro')}</p></div>
-        <div className="landing-capabilities">{capabilities.map(({ id, icon: Icon }, index) => <div className="landing-capability" key={id}><div className="landing-capability-top"><span>{String(index + 1).padStart(2, '0')}</span><Icon fontSize="small" aria-hidden="true" /></div><h3>{t(`web.landing.capability.${id}.title`)}</h3><p>{t(`web.landing.capability.${id}.description`)}</p></div>)}</div>
+      <section id="capabilities" className="portal-section portal-section-muted" aria-labelledby="portal-capabilities-title">
+        <div className="portal-container">
+          <div className="portal-section-heading">
+            <div><span className="portal-kicker">02 / {t('web.portal.nav.capabilities')}</span><h2 id="portal-capabilities-title">{t('web.portal.capabilities.title')}</h2></div>
+            <p>{t('web.portal.capabilities.intro')}</p>
+          </div>
+          <div className="portal-focus-table" role="table" aria-label={t('web.portal.capabilities.title')}>
+            <div className="portal-focus-header" role="row">
+              <span role="columnheader">{t('web.portal.table.product')}</span>
+              <span role="columnheader">{t('web.portal.table.focus')}</span>
+              <span role="columnheader">{t('web.portal.table.capability')}</span>
+            </div>
+            {focus.map(({ id, number }) => <div className="portal-focus-row" role="row" key={id}>
+              <span role="cell"><span className="portal-focus-number">{number}</span> {t(`web.portal.product.${id}.name`)}</span>
+              <span role="cell">{t(`web.portal.product.${id}.focus`)}</span>
+              <span role="cell">{t(`web.portal.product.${id}.key`)}</span>
+            </div>)}
+          </div>
+        </div>
       </section>
 
-      <section className="landing-section landing-workflow landing-reveal" aria-labelledby="landing-workflow-title"><div className="landing-container"><div className="landing-section-heading"><div><span className="landing-kicker">03 / {t('web.landing.workflow.kicker')}</span><h2 id="landing-workflow-title">{t('web.landing.workflow.title')}</h2></div><p>{t('web.landing.workflow.intro')}</p></div><div className="landing-steps">{steps.map((id, index) => <div className="landing-step" key={id}><span>{String(index + 1).padStart(2, '0')}</span><h3>{t(`web.landing.step.${id}.title`)}</h3><p>{t(`web.landing.step.${id}.description`)}</p></div>)}</div></div></section>
-
-      <section className="landing-section landing-container landing-reveal" id="architecture" aria-labelledby="landing-architecture-title"><div className="landing-section-heading"><div><span className="landing-kicker">04 / {t('web.landing.nav.architecture')}</span><h2 id="landing-architecture-title">{t('web.landing.architecture.title')}</h2></div><p>{t('web.landing.architecture.intro')}</p></div><div className="landing-architecture"><div className="landing-architecture-flow"><span>{t('web.landing.architecture.inputs')}</span><i aria-hidden="true" /><span>{t('web.landing.architecture.engine')}</span><i aria-hidden="true" /><span>{t('web.landing.architecture.api')}</span><i aria-hidden="true" /><span>{t('web.landing.architecture.interface')}</span></div><div className="landing-tech">{tech.map((item) => <span key={item}>{item}</span>)}</div></div></section>
-
-      <section className="landing-about landing-reveal" id="about" aria-labelledby="landing-about-title"><div className="landing-container landing-about-inner"><div><span className="landing-kicker">{t('web.landing.nav.about')}</span><h2 id="landing-about-title">{t('web.landing.about.title')}</h2></div><p>{t('web.landing.about.description')}</p></div></section>
-
-      <section className="landing-final landing-container landing-reveal" aria-labelledby="landing-final-title"><span className="landing-kicker">{t('web.landing.final.kicker')}</span><h2 id="landing-final-title">{t('web.landing.final.title')}</h2><p>{t('web.landing.final.description')}</p><Link className="landing-button landing-button-primary" to="/overview">{t('web.landing.launch')} <ArrowForwardRoundedIcon fontSize="small" /></Link></section>
+      <section id="about" className="portal-about portal-container" aria-labelledby="portal-about-title">
+        <span className="portal-kicker">03 / {t('web.portal.nav.about')}</span>
+        <h2 id="portal-about-title">{t('web.portal.about.title')}</h2>
+        <p>{t('web.portal.about.description')}</p>
+      </section>
     </div>
 
-    <footer className="landing-footer"><div className="landing-container landing-footer-inner"><div><Brand /><p>{t('web.landing.footer.description')}</p></div><nav aria-label={t('web.landing.footer.nav')}>{nav.map((item) => <a key={item.id} href={`#${item.id}`}>{item.label}</a>)}</nav></div></footer>
+    <footer className="portal-footer"><div className="portal-container portal-footer-inner">
+      <div><Brand /><p>Supply Chain Decision Intelligence Platform</p></div>
+      <div className="portal-footer-details"><span>{t('web.portal.footer.portfolio')}</span><span>{t('web.portal.footer.status')}</span><span>© {copyrightYear} Operations Intelligence</span></div>
+    </div></footer>
   </div>
 }
