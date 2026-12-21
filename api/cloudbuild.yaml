@@ -22,7 +22,7 @@ substitutions:
   _SERVICE: control-tower-api
   _RUNTIME_SA: web-api-runtime
   # Comma-separated front-end origins; production Pages only (no preview origins).
-  _WEB_ORIGINS: 'https://supplychain-control-tower-dataco.pages.dev'
+  _WEB_ORIGINS: 'https://supplychain-control-tower-dataco.pages.dev,https://operations-intelligence.pages.dev'
   # Kill switch for real AI calls. Keep false until the Owner authorizes the live check.
   _AI_REAL_PROVIDER_ENABLED: 'false'
   _AI_MODEL_ID: gpt-6-luna
