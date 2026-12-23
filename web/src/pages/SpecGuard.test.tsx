@@ -95,7 +95,7 @@ describe('SpecGuard AI version', () => {
   const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
-    await user.click(await screen.findByRole('button', { name: /鋁框.*產品型錄.*1 頁/ }))
+    await user.click(await screen.findByRole('button', { name: /鋁框.*產品型錄.*8 頁/ }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
   }
 
