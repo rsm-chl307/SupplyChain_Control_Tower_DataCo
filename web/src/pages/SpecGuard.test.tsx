@@ -50,8 +50,9 @@ describe('SpecGuard rules version', () => {
 
   it('needs the confirmation that a file is not confidential before it is sent', async () => {
     const user = userEvent.setup()
-    const { calls } = open('/specguard', { [`POST ${S}/cases`]: failure(422, 'too_complex') })
+    const { fetch, calls } = open('/specguard', { [`POST ${S}/cases`]: failure(422, 'too_complex') })
     const form = await screen.findByRole('form', { name: '上傳文件' })
+    expect(within(form).queryByRole('combobox')).not.toBeInTheDocument()
     await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'a.csv'))
     const send = within(form).getByRole('button', { name: '上傳' })
     expect(send).toBeDisabled()
@@ -59,6 +60,7 @@ describe('SpecGuard rules version', () => {
     await user.click(send)
     expect(await screen.findByText(/讀取太久/)).toBeInTheDocument()
     expect(calls()).toContain(`POST ${S}/cases`)
+    expect(String(fetch.mock.calls.find(([url]) => String(url).includes('/cases?'))?.[0])).not.toContain('data_origin')
   })
 
   it('opens a new workspace and says so when the old one was deleted', async () => {

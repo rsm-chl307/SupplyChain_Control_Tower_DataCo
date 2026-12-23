@@ -19,15 +19,18 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
   const [filter, setFilter] = useState<Outcome | 'ALL'>('ALL')
   const [picked, setPicked] = useState<string | null>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const count = (o: Outcome) => c.findings.filter((f) => f.outcome === o).length
-  const rows = c.findings.filter((f) => filter === 'ALL' || f.outcome === filter)
-    .sort((a, b) => ORDER.indexOf(a.outcome) - ORDER.indexOf(b.outcome) || Number(b.critical) - Number(a.critical))
+  const sorted = [...c.findings].sort((a, b) => ORDER.indexOf(a.outcome) - ORDER.indexOf(b.outcome) || Number(b.critical) - Number(a.critical))
+  const rows = sorted.filter((f) => filter === 'ALL' || f.outcome === filter)
   const current = rows.find((f) => f.ctq_id === picked) ?? rows[0]
   const pick = (id: string) => {
     setPicked(id)
     if (window.matchMedia?.('(max-width: 1199px)').matches) panel.current?.scrollIntoView({ block: 'start' })
   }
   const left = c.open_items.length
+  const nextOpen = sorted.find((f) => c.open_items.includes(f.ctq_id) && f.ctq_id !== current?.ctq_id)
+    ?? sorted.find((f) => c.open_items.includes(f.ctq_id))
   return <>
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
       <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{c.outcome && <OutcomeLabel outcome={c.outcome} text={t(`sg.docOut.${c.outcome}`)} />}</Typography>
@@ -35,6 +38,7 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
         {c.sign_off ? t('sg.signed', { who: c.sign_off.actor, when: new Date(c.sign_off.at).toLocaleString(zh ? 'zh-TW' : 'en') }) : left ? t('sg.left', { n: left }) : t('sg.signReady')}
       </Typography>
       {!c.sign_off && <>
+        {nextOpen && <Button size="small" onClick={() => { setFilter('ALL'); pick(nextOpen.ctq_id) }}>{t('sg.nextOpen')}</Button>}
         <Button size="small" color="inherit" onClick={onRematerial}>{t('sg.otherMaterial')}</Button>
         <Button size="small" variant="outlined" disabled={left > 0 || busy} onClick={onSignOff}>{t('sg.sign')}</Button>
       </>}
@@ -46,7 +50,7 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
       {ORDER.map((o) => <ToggleButton key={o} value={o}><OutcomeLabel outcome={o} text={t(`sg.out.${o}`)} />&nbsp;<b>{count(o)}</b></ToggleButton>)}
     </ToggleButtonGroup>
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.15fr) minmax(340px,.85fr)' }, gap: 2.5, alignItems: 'start' }}>
-      <Box sx={{ overflowX: 'auto' }}>
+      <Box ref={list} sx={{ overflowX: 'auto' }}>
         <Table size="small" sx={{ '& td, & th': { px: 1.25, py: 1, verticalAlign: 'top' } }}>
           <TableHead><TableRow>{['item', 'req', 'val', 'res'].map((k) => <TableCell key={k} sx={{ color: 'text.secondary', ...(k === 'res' && WIDE) }}>{t(`sg.${k}`)}</TableCell>)}</TableRow></TableHead>
           <TableBody>{rows.map((f) => {
@@ -66,9 +70,12 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
         </Table>
         {rows.length === 0 && <Typography color="textSecondary" sx={{ p: 2 }}>{t('sg.noRows')}</Typography>}
       </Box>
-      {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}><EvidencePanel c={c} f={current} text={text}>
-        <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
-      </EvidencePanel></Box>}
+      {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
+        <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
+        <EvidencePanel c={c} f={current} text={text}>
+          <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
+        </EvidencePanel>
+      </Box>}
     </Box>
     <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 2 }}>
       {text.family(c.choice!.family, config.families[c.choice!.family]?.label ?? c.choice!.family)} · {t('sg.by')} {c.confirmed_by}</Typography>

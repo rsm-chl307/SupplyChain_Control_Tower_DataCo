@@ -1,6 +1,7 @@
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import LightModeIcon from '@mui/icons-material/LightMode'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import { Box, Button, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +16,11 @@ export default function SpecGuardShell({ mode, onToggleMode, children }: { mode:
     <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', maxWidth: 1500, mx: 'auto', minHeight: 66, px: { xs: 2, sm: 3, xl: 4 } }}>
         <Tooltip title={t('sg.back')}><IconButton component={Link} to="/" aria-label={t('sg.back')} edge="start"><ArrowBackRoundedIcon fontSize="small" /></IconButton></Tooltip>
-        <Typography sx={{ flex: 1, fontWeight: 700 }}>{t('sg.title')}</Typography>
+        <FactCheckOutlinedIcon sx={{ color: 'primary.main', fontSize: 21 }} aria-hidden />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.15 }}>Operations Intelligence /</Typography>
+          <Typography sx={{ fontWeight: 700, lineHeight: 1.25 }}>{t('sg.title')}</Typography>
+        </Box>
         <Button color="inherit" size="small" onClick={() => setLocale(en ? 'zh-TW' : 'en')} aria-label={t('web.landing.language')}>{en ? '繁中' : 'EN'}</Button>
         <Tooltip title={t('web.theme.toggle')}><IconButton onClick={onToggleMode} aria-label={t('web.theme.toggle')}>
           {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}

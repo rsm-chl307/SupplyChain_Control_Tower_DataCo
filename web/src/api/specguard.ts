@@ -72,8 +72,8 @@ export const spec = {
   list: () => call<CaseSummary[]>('GET', '/cases'),
   get: (id: string) => call<SpecCase>('GET', `/cases/${id}`),
   sample: (id: string, actor: string) => call<SpecCase>('POST', `/samples/${id}?${new URLSearchParams({ actor })}`),
-  upload: (file: File, actor: string, origin: string) =>
-    call<SpecCase>('POST', `/cases?${new URLSearchParams({ filename: file.name, actor, data_origin: origin })}`, file),
+  upload: (file: File, actor: string) =>
+    call<SpecCase>('POST', `/cases?${new URLSearchParams({ filename: file.name, actor })}`, file),
   material: (c: SpecCase, actor: string, choice: Choice & { product_missing_ok: boolean }) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/material`, { ...command(c, actor), ...choice }),
   review: (c: SpecCase, actor: string, input: ReviewInput) =>

@@ -5,6 +5,7 @@ import SearchOffIcon from '@mui/icons-material/SearchOff'
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
 import { Alert, AlertTitle, Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import Card from '../Card'
 
 const ROWS = [
@@ -18,19 +19,10 @@ export default function AiPreview() {
   const { t } = useTranslation()
   return <Stack spacing={2.5}>
     <Typography color="textSecondary" sx={{ maxWidth: 900 }}>{t('sg.ai.intro')}</Typography>
-    <Alert severity="warning"><AlertTitle>{t('sg.ai.dev')}</AlertTitle>{t('sg.ai.devText')}</Alert>
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '1fr 1fr' }, gap: 2.5 }}>
-      <Card title={<Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}><LockIcon fontSize="small" />{t('sg.ai.unlockTitle')}</Box>} caption={t('sg.ai.unlockText')}>
-        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-          <TextField type="password" size="small" disabled label={t('sg.ai.password')} autoComplete="off" />
-          <Button variant="contained" disabled>{t('sg.ai.unlock')}</Button>
-        </Stack>
-      </Card>
-      <Card title={t('sg.ai.sentTitle')}>
-        <Typography variant="body2">{t('sg.ai.sent')}</Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}><b>{t('sg.ai.notSentTitle')}</b>{t('sg.colon')}{t('sg.ai.notSent')}</Typography>
-      </Card>
-    </Box>
+    <Alert severity="warning">
+      <AlertTitle>{t('sg.ai.dev')}</AlertTitle>{t('sg.ai.devText')}
+      <Button component={Link} to="/specguard" color="inherit" size="small" sx={{ display: 'block', mt: 0.5, px: 0 }}>{t('sg.ai.backRules')}</Button>
+    </Alert>
     <Card title={t('sg.ai.flow')}>
       <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 2 }}>
         {[1, 2, 3, 4].map((n) => <Box component="li" key={n} sx={{ borderTop: 2, borderColor: n === 2 ? 'primary.main' : 'divider', pt: 1 }}>
@@ -50,7 +42,7 @@ export default function AiPreview() {
         <Typography variant="body2" color="textSecondary">{t('sg.ai.cost')}</Typography>
         <Button size="small" variant="contained" disabled startIcon={<SmartToyOutlinedIcon />}>{t('sg.ai.run')}</Button>
       </Stack>
-      <Box sx={{ overflowX: 'auto' }}>
+      <Box sx={{ display: { xs: 'none', sm: 'block' }, overflowX: 'auto' }}>
         <Table size="small" sx={{ minWidth: 760, '& td': { verticalAlign: 'top', py: 1.25 } }}>
           <TableHead><TableRow>{['item', 'value', 'quote', 'check', 'action'].map((k) => <TableCell key={k} sx={{ color: 'text.secondary' }}>{t(`sg.ai.col.${k}`)}</TableCell>)}</TableRow></TableHead>
           <TableBody>{ROWS.map(({ id, value, check, icon: Icon, color }) => <TableRow key={id}>
@@ -63,6 +55,30 @@ export default function AiPreview() {
           </TableRow>)}</TableBody>
         </Table>
       </Box>
+      <Box sx={{ display: { xs: 'block', sm: 'none' } }}>
+        {ROWS.map(({ id, value, check, icon: Icon, color }) => <Box key={id} sx={{ py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+          <Typography sx={{ fontWeight: 650 }}>{t(`sg.ai.${id}.item`)}</Typography>
+          <Typography variant="body2" sx={{ my: 0.75 }}>{t('sg.ai.col.value')}{t('sg.colon')}{value}</Typography>
+          <Typography variant="body2">{t(`sg.ai.${id}.quote`)}</Typography>
+          {check !== 'none' && <Typography variant="caption" color="textSecondary">{t(`sg.ai.${id}.where`)}</Typography>}
+          <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1 }}>
+            <Icon sx={{ fontSize: 18, color }} aria-hidden />{t(`sg.ai.${check}`)} · {t(`sg.ai.${id}.check`)}
+          </Typography>
+          {check === 'ok' && <Stack direction="row" spacing={1} sx={{ mt: 1 }}><Button size="small" variant="outlined" disabled>{t('sg.ai.use')}</Button><Button size="small" disabled>{t('sg.ai.reject')}</Button></Stack>}
+        </Box>)}
+      </Box>
     </Paper>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '1fr 1fr' }, gap: 2.5 }}>
+      <Card title={t('sg.ai.sentTitle')}>
+        <Typography variant="body2">{t('sg.ai.sent')}</Typography>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}><b>{t('sg.ai.notSentTitle')}</b>{t('sg.colon')}{t('sg.ai.notSent')}</Typography>
+      </Card>
+      <Card title={<Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}><LockIcon fontSize="small" />{t('sg.ai.unlockTitle')}</Box>} caption={t('sg.ai.unlockText')}>
+        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+          <TextField type="password" size="small" disabled label={t('sg.ai.password')} autoComplete="off" />
+          <Button variant="contained" disabled>{t('sg.ai.unlock')}</Button>
+        </Stack>
+      </Card>
+    </Box>
   </Stack>
 }

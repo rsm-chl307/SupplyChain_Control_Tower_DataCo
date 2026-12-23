@@ -1,8 +1,9 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogContentText, FormControlLabel, LinearProgress, List, ListItemButton,
-  ListItemText, MenuItem, Paper, Stack, TextField, Typography,
+  ListItemText, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -14,15 +15,14 @@ import Results from './Results'
 const LIST = ['sg', 'cases'], detail = (id: string) => ['sg', 'case', id]
 const code = (e: unknown) => (e instanceof SpecError ? e.code : 'else')
 
-function UploadForm({ config, text, busy, error, onUpload }: {
-  config: SpecConfig; text: SpecText; busy: boolean; error: string | null; onUpload: (file: File, origin: string) => void
+function UploadForm({ config, text, idleHours, busy, error, onUpload }: {
+  config: SpecConfig; text: SpecText; idleHours: number; busy: boolean; error: string | null; onUpload: (file: File) => void
 }) {
   const { t } = text
   const [file, setFile] = useState<File | null>(null)
-  const [origin, setOrigin] = useState('SYNTHETIC')
   const [safe, setSafe] = useState(false)
   const tooLarge = Boolean(file && file.size > config.max_mb * 1024 * 1024)
-  return <Paper component="form" aria-label={t('sg.upload')} sx={{ p: 1.5 }} onSubmit={(e) => { e.preventDefault(); if (file && safe && !tooLarge) onUpload(file, origin) }}>
+  return <Paper component="form" aria-label={t('sg.upload')} sx={{ p: 1.5 }} onSubmit={(e) => { e.preventDefault(); if (file && safe && !tooLarge) onUpload(file) }}>
     <Typography variant="h4" sx={{ mb: 1 }}>{t('sg.upload')}</Typography>
     <Stack spacing={1.5}>
       <Button component="label" variant="outlined" color="inherit" size="small" startIcon={<UploadFileOutlinedIcon />} sx={{ overflowWrap: 'anywhere' }}>
@@ -30,16 +30,31 @@ function UploadForm({ config, text, busy, error, onUpload }: {
         <Box component="input" type="file" accept=".pdf,.docx,.xlsx,.csv" aria-label={t('sg.file')} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)}
           sx={{ position: 'absolute', width: 1, height: '100%', inset: 0, opacity: 0, cursor: 'pointer' }} />
       </Button>
-      <TextField select size="small" label={t('sg.origin')} value={origin} onChange={(e) => setOrigin(e.target.value)}>
-        {['SYNTHETIC', 'PUBLIC_PROXY'].map((o) => <MenuItem key={o} value={o}>{t(`sg.origin.${o}`)}</MenuItem>)}
-      </TextField>
       <Typography variant="caption" color="textSecondary">{t('sg.uploadHint', { mb: config.max_mb, pages: config.max_pages })}</Typography>
+      {file && <Typography variant="caption" color="textSecondary">{t('sg.keep', { hours: idleHours })}</Typography>}
       <FormControlLabel sx={{ alignItems: 'flex-start', m: 0 }} control={<Checkbox size="small" checked={safe} onChange={(e) => setSafe(e.target.checked)} sx={{ p: 0, pr: 1 }} />}
         label={<Typography variant="body2">{t('sg.safe')}</Typography>} />
       <Button type="submit" variant="contained" size="small" disabled={!file || !safe || busy || tooLarge}>{busy ? t('sg.busy') : t('sg.go')}</Button>
       {(tooLarge || error) && <Typography role="alert" variant="body2" color="warning">{text.error(tooLarge ? 'file_too_large' : error!)}</Typography>}
     </Stack>
   </Paper>
+}
+
+function SampleChoices({ config, text, busy, prominent, onChoose }: {
+  config: SpecConfig; text: SpecText; busy: boolean; prominent: boolean; onChoose: (id: string) => void
+}) {
+  const { t } = text
+  return <Box>
+    <Typography variant={prominent ? 'h3' : 'h4'} component="h2">{t('sg.samples')}</Typography>
+    <Typography variant="body2" color="textSecondary">{t('sg.samplesHint')}</Typography>
+    <List dense disablePadding sx={{ mt: 1, display: 'grid', gridTemplateColumns: prominent ? { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } : '1fr', gap: prominent ? 1 : 0.5 }}>
+      {config.samples.map((s) => <ListItemButton key={s.id} disabled={busy} onClick={() => onChoose(s.id)}
+        sx={{ borderRadius: 1, px: prominent ? 1.5 : 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main' } }}>
+        <ListItemText primary={text.family(s.family, config.families[s.family]?.label ?? s.family)} secondary={`${t(`sg.g.${s.genre}`)} · ${s.file.split('.').pop()!.toUpperCase()}`} />
+        <ArrowForwardRoundedIcon sx={{ ml: 1, fontSize: 18, color: 'primary.main' }} aria-hidden />
+      </ListItemButton>)}
+    </List>
+  </Box>
 }
 
 /** The rules version: sample or upload, confirm the material, results with sources, review, close. */
@@ -101,20 +116,14 @@ export default function RulesWorkspace() {
   const confirming = c && (!c.choice || rematerial)
   return <>
     <Typography color="textSecondary" sx={{ mb: 1.5, maxWidth: 900 }}>{t('sg.rules.intro')}</Typography>
-    <Alert severity="info" variant="outlined" sx={{ mb: 2.5 }}>{t('sg.notice')} {t('sg.keep', { hours: session.data.idle_hours })}</Alert>
+    <Alert severity="info" variant="outlined" sx={{ mb: 2.5 }}>{t('sg.notice')}</Alert>
     {expired && <Alert severity="warning" sx={{ mb: 2.5 }}>{t('sg.expired')}</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '270px minmax(0,1fr)' }, gap: 3, alignItems: 'start' }}>
-      <Stack spacing={2.5} component="aside">
-        <Box>
-          <Typography variant="h4" component="h2">{t('sg.samples')}</Typography>
-          <Typography variant="body2" color="textSecondary">{t('sg.samplesHint')}</Typography>
-          <List dense disablePadding sx={{ mt: 0.5 }}>{conf.samples.map((s) => <ListItemButton key={s.id} disabled={run.isPending} sx={{ borderRadius: 1, px: 1 }}
-            onClick={() => run.mutate({ kind: 'add', call: () => spec.sample(s.id, who) })}>
-            <ListItemText primary={text.family(s.family, conf.families[s.family]?.label ?? s.family)} secondary={`${t(`sg.g.${s.genre}`)} · ${s.file.split('.').pop()!.toUpperCase()}`} />
-          </ListItemButton>)}</List>
-        </Box>
-        <UploadForm key={list.data?.length ?? 0} config={conf} text={text} busy={run.isPending && run.variables.kind === 'add'} error={failure('add')}
-          onUpload={(file, origin) => run.mutate({ kind: 'add', call: () => spec.upload(file, who, origin) })} />
+      <Stack spacing={2.5} component="aside" sx={{ order: { xs: c ? 1 : 2, md: 1 } }}>
+        {c && <SampleChoices config={conf} text={text} busy={run.isPending} prominent={false}
+          onChoose={(id) => run.mutate({ kind: 'add', call: () => spec.sample(id, who) })} />}
+        <UploadForm key={list.data?.length ?? 0} config={conf} text={text} idleHours={session.data.idle_hours} busy={run.isPending && run.variables.kind === 'add'} error={failure('add')}
+          onUpload={(file) => run.mutate({ kind: 'add', call: () => spec.upload(file, who) })} />
         <Box>
           <Typography variant="h4" component="h2">{t('sg.docs')}</Typography>
           {!list.data?.length ? <Typography variant="body2" color="textSecondary">{t('sg.noDocs')}</Typography> : <>
@@ -126,13 +135,15 @@ export default function RulesWorkspace() {
         </Box>
         <TextField size="small" label={t('sg.reviewer')} value={actor ?? t('sg.visitor')} onChange={(e) => setActor(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} />
       </Stack>
-      <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ minWidth: 0, order: { xs: c ? 2 : 1, md: 2 } }}>
         {current.isError ? <Alert severity="warning">{text.error(code(current.error))}</Alert>
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
-            : !c ? <Paper sx={{ p: 4, textAlign: 'center' }}><Typography color="textSecondary">{t('sg.empty')}</Typography></Paper> : <>
+            : !c ? <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} prominent
+              onChoose={(id) => run.mutate({ kind: 'add', call: () => spec.sample(id, who) })} /></Paper> : <>
               <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{c.file}</Typography>
               <Typography color="textSecondary" variant="body2" sx={{ mb: 2 }}>{[c.choice && t(`sg.g.${c.choice.genre}`), c.choice && `${t('sg.product')} ${c.choice.product}`,
                 c.choice?.lot && `${t('sg.lot')} ${c.choice.lot}`, c.pages > 0 && t('sg.pages', { n: c.pages })].filter(Boolean).join(t('sg.sep'))}</Typography>
+              <Typography variant="caption" color="primary.main" sx={{ display: 'block', mb: 1.5 }}>{t(confirming ? 'sg.stage.material' : 'sg.stage.results')}</Typography>
               {failure('material') === 'state_changed' || failure('review') === 'state_changed' ? <Alert severity="warning" sx={{ mb: 2 }}>{text.error('state_changed')}</Alert> : null}
               {confirming ? <ConfirmMaterial key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('material')}
                 onConfirm={(choice) => run.mutate({ kind: 'material', call: () => spec.material(c, who, choice) })} />

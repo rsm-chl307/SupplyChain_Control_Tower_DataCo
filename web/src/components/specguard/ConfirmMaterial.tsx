@@ -28,6 +28,7 @@ export default function ConfirmMaterial({ c, config, text, busy, error, onConfir
     {!c.text_layer && <Alert severity="warning" sx={{ mb: 2 }}>{t('sg.noText')}</Alert>}
     <Typography variant="h3" id="sg-material">{t('sg.confirmH')}</Typography>
     <Typography color="textSecondary" sx={{ mb: 2 }}>{t(c.suggested && !c.choice ? 'sg.suggestedChoice' : 'sg.confirmP')}</Typography>
+    <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>{t('sg.matchedHint')}</Typography>
     <RadioGroup aria-labelledby="sg-material" value={form.family}
       onChange={(e) => setForm({ ...form, family: e.target.value, variant: only(e.target.value) })}>
       {c.material_guess.ranked.map((r) => <Paper key={r.family} sx={{ mb: 1, px: 1.5, py: 0.5, borderColor: form.family === r.family ? 'primary.main' : 'divider' }}>
