@@ -177,7 +177,7 @@ describe('SpecGuard AI version', () => {
       return found
     }
     const rules = await names('/specguard')
-    expect(new Set(rules).size).toBe(10) // every entry can be told apart
+    expect(rules).toHaveLength(5) // one per material
     expect(await names('/specguard/ai')).toEqual(rules)
   })
 

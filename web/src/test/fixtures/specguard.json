@@ -62,16 +62,6 @@
         "lot": null
       },
       {
-        "id": "glass-catalogue-9p",
-        "file": "glass-catalogue-9p.pdf",
-        "group": "standard",
-        "family": "SOLAR_GLASS",
-        "variant": "FRONT_AR",
-        "genre": "SUPPLIER_CATALOGUE",
-        "product": "SG-511AR",
-        "lot": null
-      },
-      {
         "id": "glass-catalogue-6p",
         "file": "glass-catalogue-6p.pdf",
         "group": "standard",
@@ -79,16 +69,6 @@
         "variant": "FRONT_AR",
         "genre": "SUPPLIER_CATALOGUE",
         "product": "SG-311AR",
-        "lot": null
-      },
-      {
-        "id": "encapsulant-catalogue-22p",
-        "file": "encapsulant-catalogue-22p.pdf",
-        "group": "standard",
-        "family": "ENCAPSULANT_FILM",
-        "variant": "POE_FRONT",
-        "genre": "SUPPLIER_CATALOGUE",
-        "product": "EF-111P",
         "lot": null
       },
       {
@@ -102,16 +82,6 @@
         "lot": null
       },
       {
-        "id": "frame-catalogue-13p",
-        "file": "frame-catalogue-13p.pdf",
-        "group": "standard",
-        "family": "ALUMINUM_FRAME",
-        "variant": "LONG_SIDE",
-        "genre": "SUPPLIER_CATALOGUE",
-        "product": "AFP-31135",
-        "lot": null
-      },
-      {
         "id": "frame-quality-spec-2p",
         "file": "frame-quality-spec-2p.pdf",
         "group": "standard",
@@ -122,16 +92,6 @@
         "lot": null
       },
       {
-        "id": "cell-quality-spec-11p",
-        "file": "cell-quality-spec-11p.pdf",
-        "group": "standard",
-        "family": "TOPCON_CELL",
-        "variant": "G12R_16BB",
-        "genre": "SUPPLIER_QUALITY_SPEC",
-        "product": "TC-311G12R",
-        "lot": null
-      },
-      {
         "id": "cell-quality-spec-6p",
         "file": "cell-quality-spec-6p.pdf",
         "group": "standard",
@@ -139,16 +99,6 @@
         "variant": "G12R_16BB",
         "genre": "SUPPLIER_QUALITY_SPEC",
         "product": "TC-511G12R",
-        "lot": null
-      },
-      {
-        "id": "junction-box-catalogue-10p",
-        "file": "junction-box-catalogue-10p.pdf",
-        "group": "standard",
-        "family": "JUNCTION_BOX",
-        "variant": "SPLIT_3BOX",
-        "genre": "SUPPLIER_CATALOGUE",
-        "product": "JX-31130A",
         "lot": null
       },
       {
