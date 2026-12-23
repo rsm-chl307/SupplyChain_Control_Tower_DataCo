@@ -85,7 +85,7 @@ describe('SpecGuard AI version', () => {
   const routes = (more: Record<string, () => Response> = {}) => ({
     [`GET ${S}/ai`]: () => Response.json(ai.locked),
     [`POST ${S}/ai/unlock`]: () => Response.json(ai.unlocked),
-    [`POST ${S}/samples/frame-quality-spec-2p`]: () => Response.json(ai.waiting, { status: 201 }),
+    [`POST ${S}/samples/frame-standard`]: () => Response.json(ai.waiting, { status: 201 }),
     [`POST ${S}/cases/${id}/material`]: () => Response.json(ai.result),
     [`GET ${S}/cases/${id}/ai`]: () => Response.json(ai.plan),
     [`POST ${S}/cases/${id}/ai`]: () => Response.json(ai.reply),
@@ -95,7 +95,7 @@ describe('SpecGuard AI version', () => {
   const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
-    await user.click(await screen.findByRole('button', { name: /鋁框.*供應商品質規範.*2 頁/ }))
+    await user.click(await screen.findByRole('button', { name: /鋁框.*產品型錄.*1 頁/ }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
   }
 

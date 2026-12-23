@@ -62,8 +62,8 @@
         "lot": null
       },
       {
-        "id": "glass-catalogue-6p",
-        "file": "glass-catalogue-6p.pdf",
+        "id": "glass-standard",
+        "file": "glass-standard.pdf",
         "group": "standard",
         "family": "SOLAR_GLASS",
         "variant": "FRONT_AR",
@@ -72,43 +72,43 @@
         "lot": null
       },
       {
-        "id": "encapsulant-certificate-1p",
-        "file": "encapsulant-certificate-1p.pdf",
+        "id": "encapsulant-standard",
+        "file": "encapsulant-standard.pdf",
         "group": "standard",
         "family": "ENCAPSULANT_FILM",
-        "variant": "POE_FRONT",
-        "genre": "COA_OR_CERT",
-        "product": "EF-311P",
+        "variant": "EPE_REAR",
+        "genre": "SUPPLIER_CATALOGUE",
+        "product": "EF-421P",
         "lot": null
       },
       {
-        "id": "frame-quality-spec-2p",
-        "file": "frame-quality-spec-2p.pdf",
+        "id": "frame-standard",
+        "file": "frame-standard.pdf",
         "group": "standard",
         "family": "ALUMINUM_FRAME",
         "variant": "LONG_SIDE",
-        "genre": "SUPPLIER_QUALITY_SPEC",
+        "genre": "SUPPLIER_CATALOGUE",
         "product": "AFP-31135",
         "lot": null
       },
       {
-        "id": "cell-quality-spec-6p",
-        "file": "cell-quality-spec-6p.pdf",
+        "id": "cell-standard",
+        "file": "cell-standard.pdf",
         "group": "standard",
         "family": "TOPCON_CELL",
         "variant": "G12R_16BB",
-        "genre": "SUPPLIER_QUALITY_SPEC",
-        "product": "TC-511G12R",
+        "genre": "SUPPLIER_CATALOGUE",
+        "product": "TC-111G12R",
         "lot": null
       },
       {
-        "id": "junction-box-catalogue-6p",
-        "file": "junction-box-catalogue-6p.pdf",
+        "id": "junction-box-standard",
+        "file": "junction-box-standard.pdf",
         "group": "standard",
         "family": "JUNCTION_BOX",
         "variant": "SPLIT_3BOX",
         "genre": "SUPPLIER_CATALOGUE",
-        "product": "JX-51130A",
+        "product": "JX-41130A",
         "lot": null
       }
     ],
@@ -956,7 +956,7 @@
     },
     "waiting": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "frame-quality-spec-2p.pdf",
+      "file": "frame-standard.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "WAITING_MATERIAL",
@@ -1043,7 +1043,7 @@
     },
     "result": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "frame-quality-spec-2p.pdf",
+      "file": "frame-standard.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "IN_REVIEW",
@@ -1833,7 +1833,7 @@
     },
     "accepted": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "frame-quality-spec-2p.pdf",
+      "file": "frame-standard.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "IN_REVIEW",
