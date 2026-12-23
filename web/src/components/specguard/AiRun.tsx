@@ -1,21 +1,24 @@
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
-import { Alert, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Button, Checkbox, FormControlLabel, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import { useState } from 'react'
 import type { AiPlan, AiStatus, SpecCase } from '../../api/specguard'
 import type { SpecText } from './format'
 
 /** What the AI may do for this document: how many items, the maximum cost, and what came back. */
 export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
   c: SpecCase
-  ai: AiStatus; plan?: AiPlan; text: SpecText; busy: boolean; error: string | null; onRun: () => void
+  ai: AiStatus; plan?: AiPlan; text: SpecText; busy: boolean; error: string | null; onRun: (consent: boolean) => void
 }) {
   const { t } = text
+  const [consent, setConsent] = useState(false)
   if (!ai.unlocked) return <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('sg.ai.unlockFirst')}</Alert>
   const problem = error && <Typography role="alert" variant="body2" color="warning" sx={{ mt: 1 }}>{text.error(error)}</Typography>
   if (!plan) return problem || <LinearProgress sx={{ mb: 2 }} aria-label={t('sg.loading')} />
   if (plan.not_sent) return <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{text.known(`sg.ai.notSent.${plan.not_sent}`, t('sg.ai.notSent.else'))}</Alert>
   const result = plan.result, count = (...kinds: string[]) => result?.items.filter((i) => kinds.includes(i.result)).length ?? 0
   if (!result && plan.open_items === 0) return <Alert severity="success" variant="outlined" sx={{ mb: 2 }}>{t('sg.ai.nothing')}</Alert>
-  const stored = plan.calls === 0
+  const stored = plan.calls === 0 || (!ai.available && Boolean(plan.stored_sample))
+  const mustAgree = Boolean(plan.consent_required) && !stored && ai.available
   // What the rules decided alone, and what is decided with the accepted suggestions.
   const decided = c.findings.filter((f) => f.outcome === 'PASS' || f.outcome === 'FAIL')
   const byAi = decided.filter((f) => c.reviews[f.ctq_id]?.origin).length
@@ -30,8 +33,11 @@ export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
           ? `${t('sg.ai.next')} ${result.usd > 0 ? t('sg.ai.paid', { usd: result.usd.toFixed(4) }) : t('sg.ai.free')}`
           : stored ? t('sg.ai.freeRun') : ai.available ? t('sg.ai.costs', { usd: plan.max_usd.toFixed(4), model: ai.model }) : t('sg.ai.noReply')}</Typography>
       </Stack>
-      {!result && <Button variant="contained" size="small" disabled={busy || plan.refused || (!stored && !ai.available)} onClick={onRun}>{t(busy ? 'sg.ai.running' : 'sg.ai.run')}</Button>}
+      {!result && <Button variant="contained" size="small" disabled={busy || plan.refused || (!stored && !ai.available) || (mustAgree && !consent)} onClick={() => onRun(consent)}>{t(busy ? 'sg.ai.running' : 'sg.ai.run')}</Button>}
     </Stack>
+    {!result && mustAgree && <FormControlLabel sx={{ alignItems: 'flex-start', m: 0, mt: 1.5 }} control={<Checkbox size="small" checked={consent} disabled={busy} onChange={(e) => setConsent(e.target.checked)} sx={{ p: 0, pr: 1 }} />}
+      label={<Typography variant="body2">{t('sg.ai.consent')}</Typography>} />}
+    {result?.stored_because && <Alert severity="warning" variant="outlined" sx={{ mt: 1.5 }}>{t(result.stored_because === 'BUDGET_EXCEEDED' ? 'sg.ai.storedBudget' : 'sg.ai.storedElse')}</Alert>}
     <Typography variant="body2" sx={{ mt: 1.5 }}>{t('sg.ai.compare', { rules: decided.length - byAi, both: decided.length, all: c.findings.length })}</Typography>
     {busy && <LinearProgress sx={{ mt: 1.5 }} />}
     {problem}

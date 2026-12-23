@@ -75,6 +75,7 @@ function AiExplained({ text: { t } }: { text: SpecText }) {
     <Card title={t('sg.ai.sentTitle')}>
       <Typography variant="body2">{t('sg.ai.sent')}</Typography>
       <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}><b>{t('sg.ai.keptTitle')}</b>{t('sg.colon')}{t('sg.ai.kept')}</Typography>
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>{t('sg.ai.retention')}</Typography>
     </Card>
   </Box>
 }
@@ -115,8 +116,8 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
   const plan = useQuery({ queryKey: aiPlan(openId ?? ''), queryFn: () => spec.aiPlan(openId!), retry: false, staleTime: Infinity,
     enabled: withAi && Boolean(ai.data?.unlocked && current.data?.choice && !current.data.sign_off) })
   const aiRun = useMutation({
-    mutationFn: (c: SpecCase) => spec.aiRun(c, who),
-    onSuccess: (result, c) => client.setQueryData<AiPlan>(aiPlan(c.case_id), (old) => old && { ...old, calls: 0, result }),
+    mutationFn: ({ c, consent }: { c: SpecCase; consent: boolean }) => spec.aiRun(c, who, consent),
+    onSuccess: (result, { c }) => client.setQueryData<AiPlan>(aiPlan(c.case_id), (old) => old && { ...old, calls: 0, result }),
   })
   const access = useMutation({ mutationFn: (password: string | null) => (password === null ? spec.aiLock() : spec.aiUnlock(password)),
     onSuccess: (status) => { client.setQueryData(AI, status); client.removeQueries({ queryKey: ['sg', 'aiPlan'] }); aiRun.reset() } })
@@ -168,7 +169,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '270px minmax(0,1fr)' }, gap: 3, alignItems: 'start' }}>
       <Stack spacing={2.5} component="aside" sx={{ order: { xs: c ? 1 : 2, md: 1 } }}>
         {c && <Button variant="outlined" color="inherit" size="small" onClick={() => show(null)}>{t('sg.otherSample')}</Button>}
-        {withAi ? <Typography variant="body2" color="textSecondary">{t('sg.ai.noUpload')}</Typography>
+        {withAi && ai.data!.mode !== 'live' ? <Typography variant="body2" color="textSecondary">{t('sg.ai.noUpload')}</Typography>
           : <UploadForm key={list.data?.length ?? 0} config={conf} text={text} idleHours={session.data.idle_hours} busy={run.isPending && run.variables.kind === 'add'} error={failure('add')}
           onUpload={(file) => run.mutate({ kind: 'add', call: () => spec.upload(file, who) })} />}
         <Box>
@@ -186,7 +187,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
         {current.isError ? <Alert severity="warning">{text.error(code(current.error))}</Alert>
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
             : !c ? <>
-              {withAi && failure('add') && <Alert severity="warning" sx={{ mb: 2 }}>{text.error(failure('add')!)}</Alert>}
+              {withAi && ai.data!.mode !== 'live' && failure('add') && <Alert severity="warning" sx={{ mb: 2 }}>{text.error(failure('add')!)}</Alert>}
               <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['standard'] : ['basic', 'standard']} onChoose={add} /></Paper>
               {withAi && <AiExplained text={text} />}
             </> : <>
@@ -197,7 +198,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
               {failure('material') === 'state_changed' || failure('review') === 'state_changed' || failure('accept') === 'state_changed' ? <Alert severity="warning" sx={{ mb: 2 }}>{text.error('state_changed')}</Alert> : null}
               {confirming ? <ConfirmMaterial key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('material')}
                 onConfirm={(choice) => run.mutate({ kind: 'material', call: () => spec.material(c, who, choice) })} />
-                : <>{withAi && !c.sign_off && <AiRun c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={() => aiRun.mutate(c)}
+                : <>{withAi && !c.sign_off && <AiRun key={c.case_id} c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={(consent) => aiRun.mutate({ c, consent })}
                   error={aiRun.isError ? code(aiRun.error) : plan.isError ? code(plan.error) : null} />}
                 <Results key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('review') ?? failure('sign')}
                   suggested={pending}

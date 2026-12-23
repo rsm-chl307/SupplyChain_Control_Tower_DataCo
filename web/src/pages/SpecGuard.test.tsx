@@ -156,6 +156,40 @@ describe('SpecGuard AI version', () => {
     expect(await screen.findByText(/已達費用上限/)).toBeInTheDocument()
   })
 
+  it('sends an own document only after the visitor agreed', async () => {
+    const user = userEvent.setup()
+    const live = { ...ai.unlocked, mode: 'live', available: true }
+    const { fetch, calls } = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: () => Response.json(live),
+      [`POST ${S}/cases`]: () => Response.json(ai.waiting, { status: 201 }),
+      [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 1, max_usd: 0.004, consent_required: true }) }))
+    await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
+    await user.click(screen.getByRole('button', { name: '解鎖' }))
+    const form = await screen.findByRole('form', { name: '上傳文件' })
+    await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'a.csv'))
+    await user.click(within(form).getByRole('checkbox'))
+    await user.click(within(form).getByRole('button', { name: '上傳' }))
+    await user.click(await screen.findByRole('button', { name: '確認材料' }))
+    const run = await screen.findByRole('button', { name: '請 AI 找這些項目' })
+    expect(run).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: /同意把文件文字送給 OpenAI/ }))
+    expect(calls()).not.toContain(`POST ${S}/cases/${id}/ai`)
+    await user.click(run)
+    expect(await screen.findByText('AI 建議 9 項，擋下 1 項，未找到 1 項')).toBeInTheDocument()
+    const sent = fetch.mock.calls.find(([url, init]) => String(url).endsWith(`/cases/${id}/ai`) && init?.method === 'POST')![1]!
+    expect(JSON.parse(String(sent.body))).toMatchObject({ consent: true })
+  })
+
+  it('says when a sample shows a stored reply because the AI could not answer', async () => {
+    const user = userEvent.setup()
+    const live = { ...ai.unlocked, mode: 'live', available: false }
+    open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: () => Response.json(live),
+      [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 1, stored_sample: true }),
+      [`POST ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.reply, stored_because: 'BUDGET_EXCEEDED' }) }))
+    await openDocument(user)
+    await user.click(await screen.findByRole('button', { name: '請 AI 找這些項目' }))
+    expect(await screen.findByText(/額度已用完，以下是這份範例先前存好的真實回答/)).toBeInTheDocument()
+  })
+
   it('says why a document is not sent, and that a password is wrong', async () => {
     const user = userEvent.setup()
     const first = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: failure(401, 'ai_wrong_password') }))

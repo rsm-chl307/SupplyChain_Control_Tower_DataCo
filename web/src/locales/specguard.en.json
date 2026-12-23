@@ -212,7 +212,7 @@
   "sg.ai.paid": "This run cost US${usd}.",
   "sg.ai.free": "No cost.",
   "sg.ai.nothing": "This document does not need the AI: the rules read what they can, and the rest is for a person.",
-  "sg.ai.noUpload": "For now the AI version works with the samples only. Uploaded files have no confirmed origin and are not sent to an AI.",
+  "sg.ai.noUpload": "Demo mode: for now the AI version works with the samples only.",
   "sg.ai.notSent.ORIGIN_NOT_APPROVED": "This is an uploaded document without a confirmed origin. It is not sent to the AI.",
   "sg.ai.notSent.SCANNED_DOCUMENT": "This is a scan. The AI is not reliable enough on scans, so it is not sent. Please review it by hand.",
   "sg.ai.notSent.else": "This document is not suitable for the AI. Please review it by hand.",
@@ -270,5 +270,11 @@
   "sg.s.glass-quality-spec": "2 pages",
   "sg.s.cell-catalogue": "10 pages",
   "sg.err.website_only": "This service is only available on the website.",
-  "sg.err.too_many_requests": "Too many requests. Try again later."
+  "sg.err.too_many_requests": "Too many requests. Try again later.",
+  "sg.ai.consent": "This document contains no confidential or personal data, and I agree that its text is sent to OpenAI.",
+  "sg.ai.retention": "The text goes to OpenAI only. According to OpenAI, API content is not used for training by default, and abuse monitoring logs are kept for up to 30 days.",
+  "sg.ai.storedBudget": "The AI budget for today is used up. These are real replies stored earlier for this sample, not new ones.",
+  "sg.ai.storedElse": "The AI cannot answer now. These are real replies stored earlier for this sample, not new ones.",
+  "sg.ai.notSent.TOO_LONG": "This document is too long: it would cost more than one run may. It is not sent to the AI. Please review it by hand.",
+  "sg.err.ai_consent_required": "Agree first that the text of the document goes to the AI."
 }

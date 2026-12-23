@@ -275,7 +275,7 @@
   "sg.ai.paid": "本次費用 US${usd}。",
   "sg.ai.free": "沒有產生費用。",
   "sg.ai.nothing": "這份文件不需要 AI：規則能讀的都已讀到，其餘項目由人判斷。",
-  "sg.ai.noUpload": "AI 版目前只能使用範例文件。上傳的文件來源未經確認，不會送給 AI。",
+  "sg.ai.noUpload": "目前是示範模式，AI 版只能使用範例文件。",
   "sg.ai.notSent.ORIGIN_NOT_APPROVED": "這是上傳的文件，來源未經確認，不會送給 AI。",
   "sg.ai.notSent.SCANNED_DOCUMENT": "這是掃描檔。AI 對掃描檔的準確度不足，所以不會送出，請人工覆核。",
   "sg.ai.notSent.else": "這份文件不適合交給 AI，請人工覆核。",
@@ -333,5 +333,11 @@
   "sg.s.glass-quality-spec": "2 頁",
   "sg.s.cell-catalogue": "10 頁",
   "sg.err.website_only": "這個服務只能從網站使用。",
-  "sg.err.too_many_requests": "操作太頻繁，請稍後再試。"
+  "sg.err.too_many_requests": "操作太頻繁，請稍後再試。",
+  "sg.ai.consent": "這份文件不含機密或個人資料，我同意把文件文字送給 OpenAI。",
+  "sg.ai.retention": "文件文字只送給 OpenAI。依其官方說明，API 內容預設不用於訓練模型，濫用監測紀錄最多保留 30 天。",
+  "sg.ai.storedBudget": "今天的 AI 額度已用完，以下是這份範例先前存好的真實回答，不是剛才產生的。",
+  "sg.ai.storedElse": "AI 現在無法回答，以下是這份範例先前存好的真實回答，不是剛才產生的。",
+  "sg.ai.notSent.TOO_LONG": "這份文件太長，費用會超過單次上限，所以不會送給 AI。請人工覆核。",
+  "sg.err.ai_consent_required": "請先勾選同意，才能把文件文字送給 AI。"
 }
