@@ -16,7 +16,9 @@ export interface Finding {
   outcome: Outcome; reason: string; requirement: SpecValue; actions: Action[]
   extraction: { status: string; value: SpecValue | null; conflict_values?: SpecValue[] | null; authority?: string | null; context?: string | null; citation?: Citation | null } | null
 }
-export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null }
+export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null; origin?: { kind: string } | null }
+export interface PageImage { src: string; width: number; height: number }
+export type Box = [number, number, number, number]
 export interface CaseSummary {
   case_id: string; file: string; status: 'WAITING_MATERIAL' | 'IN_REVIEW' | 'SIGNED_OFF' | 'DAMAGED'
   seq?: number; choice?: Choice | null; sign_off?: { actor: string; at: string; outcome: Outcome } | null
@@ -25,13 +27,23 @@ export interface SpecCase extends CaseSummary {
   seq: number; pages: number; text_layer: boolean; suggested: Choice | null; confirmed_by: string | null
   material_guess: { proposed: string[]; ranked: { family: string; ctqs: string[] }[] }
   reviews: Record<string, Review>; outcome: Outcome | null; findings: Finding[]
-  images: Record<string, { src: string; width: number; height: number }>; open_items: string[]
+  images: Record<string, PageImage>; open_items: string[]
 }
+export interface Sample extends Choice { id: string; file: string; group: 'basic' | 'standard' | 'ai' }
 export interface SpecConfig {
-  max_mb: number; max_pages: number; genres: string[]; samples: (Choice & { id: string; file: string })[]
+  max_mb: number; max_pages: number; genres: string[]; samples: Sample[]
   families: Record<string, { label: string; label_zh: string; variants: Record<string, string> }>
 }
 export interface SpecSession { csrf_token: string; new: boolean; idle_hours: number }
+export interface AiStatus {
+  configured: boolean; mode: 'live' | 'replay' | null; available: boolean; unlocked: boolean; until: number | null; blocked: boolean; model: string
+}
+export interface AiItem {
+  ctq_id: string; result: 'FILLED' | 'WARNED' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
+  quote: string | null; value?: string; said?: string | null; page?: number | null; cell?: string | null; box?: Box | null
+}
+export interface AiResult { source: string; model: string; usd: number; items: AiItem[]; images: Record<string, PageImage> }
+export interface AiPlan { open_items: number; calls: number; max_usd: number; refused: boolean; not_sent: string | null; result: AiResult | null }
 export type ReviewInput = {
   ctq_id: string; action: Action; reason: string; value: string | null; meets: boolean | null
   page: number | null; cell: string | null; implausible_ok: boolean
@@ -79,5 +91,12 @@ export const spec = {
   review: (c: SpecCase, actor: string, input: ReviewInput) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/reviews`, { ...command(c, actor), ...input }),
   signOff: (c: SpecCase, actor: string) => call<SpecCase>('POST', `/cases/${c.case_id}/sign-off`, command(c, actor)),
+  aiStatus: () => call<AiStatus>('GET', '/ai'),
+  aiUnlock: (password: string) => call<AiStatus>('POST', '/ai/unlock', { password }),
+  aiLock: () => call<AiStatus>('POST', '/ai/lock', {}),
+  aiPlan: (id: string) => call<AiPlan>('GET', `/cases/${id}/ai`),
+  aiRun: (c: SpecCase, actor: string) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, command(c, actor)),
+  aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[]) =>
+    call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings }),
   clear: () => call<{ deleted: boolean }>('DELETE', '/session'),
 }

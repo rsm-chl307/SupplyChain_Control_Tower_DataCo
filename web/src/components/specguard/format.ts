@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Comparator, Finding, SpecCase, SpecValue } from '../../api/specguard'
+import type { Comparator, Finding, Review, SpecCase, SpecValue } from '../../api/specguard'
 
 const UNIT: Record<string, string> = { 'ohm*cm': 'Ω·cm', mohm: 'mΩ', degC: '°C', '%/degC': '%/°C', um: 'µm', mm2: 'mm²', deg: '°' }
 const unit = (u: string) => (u && u !== '1' ? ` ${UNIT[u] ?? u}` : '')
@@ -22,6 +22,9 @@ export function limitText(v: SpecValue, comparator: Comparator, u: string): stri
   return (v.allowed ?? (v.text ? [v.text] : [])).join(' / ')
 }
 
+/** The AI value is written for the service: "45 +0.2/-0.2 deg". */
+export const aiValue = (v: string) => v.replace(/\+(\S+)\/-\1(?=\s|$)/, '± $1').replace(/ (\S+)$/, (all, u: string) => (UNIT[u] ? ` ${UNIT[u]}` : all))
+
 /** Numeric interval of a requirement or a stated value; open ends are infinite. */
 export function interval(v: SpecValue, comparator?: Comparator): [number, number] | null {
   if (comparator === 'MIN') return [Number(v.lower), Infinity]
@@ -36,9 +39,11 @@ export function interval(v: SpecValue, comparator?: Comparator): [number, number
 export function useSpecText() {
   const { t, i18n } = useTranslation()
   const zh = i18n.language !== 'en'
-  const known = (key: string, otherwise: string) => (i18n.exists(key, { lng: i18n.language, fallbackLng: [] }) ? t(key) : otherwise)
+  const known = (key: string, otherwise: string, values: Record<string, string> = {}) =>
+    (i18n.exists(key, { lng: i18n.language, fallbackLng: [] }) ? t(key, values) : otherwise)
   return {
-    t, zh,
+    t, zh, known,
+    acted: (r: Review) => t(r.origin?.kind === 'AI_SUGGESTION' ? 'sg.ai.accepted' : `sg.acted.${r.action}`),
     item: (f: Finding) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name) : f.name),
     family: (id: string, label: string) => (zh ? known(`sg.family.${id}`, label) : label),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
@@ -47,7 +52,7 @@ export function useSpecText() {
       : known(`sg.why.${f.reason.split(':')[0]}`, t('sg.whyElse'))),
     stated: (c: SpecCase, f: Finding) => {
       const r = c.reviews[f.ctq_id], e = f.extraction
-      if (r?.action === 'CORRECT') return r.value ?? ''
+      if (r?.action === 'CORRECT') return r.origin ? aiValue(r.value ?? '') : r.value ?? ''
       if (r?.action === 'JUDGE') return t(r.meets ? 'sg.yes' : 'sg.no')
       if (e?.conflict_values?.length) return e.conflict_values.map((v) => limitText(v, v.comparator ?? '', f.unit)).join(' ⇄ ')
       return e?.value ? limitText(e.value, e.value.comparator ?? '', f.unit) : ''

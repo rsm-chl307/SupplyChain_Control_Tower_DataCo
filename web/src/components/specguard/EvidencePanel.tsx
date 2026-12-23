@@ -1,6 +1,6 @@
 import { Box, Paper, Typography } from '@mui/material'
 import { useEffect, useRef, type ReactNode } from 'react'
-import type { Finding, SpecCase } from '../../api/specguard'
+import type { Box as Place, Finding, PageImage, SpecCase } from '../../api/specguard'
 import { limitText, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
@@ -15,14 +15,13 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 /** Page image with the cited passage marked and scrolled into view. */
-function PageCrop({ c, page, box }: { c: SpecCase; page: number; box?: [number, number, number, number] | null }) {
-  const image = c.images[page]
+export function PageCrop({ image, alt, box }: { image: PageImage; alt: string; box?: Place | null }) {
   const frame = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
   useEffect(() => { if (frame.current && mark.current) frame.current.scrollTop = Math.max(0, mark.current.offsetTop - 110) }, [image.src, box])
   const pct = (v: number, all: number) => `${(v / all) * 100}%`
   return <Box ref={frame} tabIndex={0} sx={{ maxHeight: 320, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
     <Box sx={{ position: 'relative', aspectRatio: `${image.width} / ${image.height}`, bgcolor: '#fff' }}>
-      <Box component="img" src={image.src} alt={`${c.file} ${page}`} sx={{ display: 'block', width: '100%' }} />
+      <Box component="img" src={image.src} alt={alt} sx={{ display: 'block', width: '100%' }} />
       {box && <Box ref={mark} sx={{ position: 'absolute', border: '2px solid #4f46e5', bgcolor: 'rgba(99,102,241,.18)', borderRadius: 0.5,
         left: pct(box[0] - 4, image.width), top: pct(box[1] - 3, image.height),
         width: pct(box[2] - box[0] + 8, image.width), height: pct(box[3] - box[1] + 6, image.height) }} />}
@@ -36,7 +35,7 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
   const bar = RangeBar({ c, f, text })
   let source: ReactNode
   if (review && (review.page || review.cell)) {
-    source = <Facts rows={[[t('sg.where'), review.page ? t('sg.page', { n: review.page }) : `${t('sg.cell')} ${review.cell}`], [t('sg.kind'), t('sg.byHand')]]} />
+    source = <Facts rows={[[t('sg.where'), review.page ? t('sg.page', { n: review.page }) : `${t('sg.cell')} ${review.cell}`], [t('sg.kind'), review.origin ? text.acted(review) : t('sg.byHand')]]} />
   } else if (!cited) source = <Typography variant="body2" color="textSecondary">{t('sg.noSrc')}</Typography>
   else {
     const page = cited.pages?.[0]
@@ -46,7 +45,7 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
     source = <>
       <Facts rows={rows} />
       <Box component="blockquote" aria-label={t('sg.quote')} sx={{ m: 0, mb: 1.5, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{cited.quote}</Box>
-      {page && c.images[page] ? <PageCrop c={c} page={page} box={cited.box} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
+      {page && c.images[page] ? <PageCrop image={c.images[page]} alt={`${c.file} ${page}`} box={cited.box} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
     </>
   }
   return <Paper component="section" aria-label={text.item(f)} sx={{ p: 2, position: { lg: 'sticky' }, top: 16, maxHeight: { lg: 'calc(100vh - 32px)' }, overflow: 'auto' }}>

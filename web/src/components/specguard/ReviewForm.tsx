@@ -15,7 +15,7 @@ export default function ReviewForm({ c, f, text, busy, error, onReview }: {
   const [reason, setReason] = useState('')
   const [unusual, setUnusual] = useState(false)
   const past = done && <Typography variant="body2" sx={{ mb: 1 }}>
-    {[t('sg.saved', { who: done.actor, what: t(`sg.acted.${done.action}`) }), done.value, done.reason].filter(Boolean).join(t('sg.sep'))}</Typography>
+    {[t('sg.saved', { who: done.actor, what: text.acted(done) }), done.value && text.stated(c, f), done.reason].filter(Boolean).join(t('sg.sep'))}</Typography>
   if (c.sign_off) return done ? <Box sx={{ mt: 2 }}><Typography variant="h4">{t('sg.dec')}</Typography>{past}</Box> : null
   const changes = action === 'CORRECT' || action === 'JUDGE'
   return <Box component="form" sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }} onSubmit={(e) => {

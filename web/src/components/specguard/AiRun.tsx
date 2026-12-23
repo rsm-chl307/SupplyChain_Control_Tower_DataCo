@@ -1,0 +1,34 @@
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
+import { Alert, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import type { AiPlan, AiStatus } from '../../api/specguard'
+import type { SpecText } from './format'
+
+/** What the AI may do for this document: how many items, the maximum cost, and what came back. */
+export default function AiRun({ ai, plan, text, busy, error, onRun }: {
+  ai: AiStatus; plan?: AiPlan; text: SpecText; busy: boolean; error: string | null; onRun: () => void
+}) {
+  const { t } = text
+  if (!ai.unlocked) return <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('sg.ai.unlockFirst')}</Alert>
+  const problem = error && <Typography role="alert" variant="body2" color="warning" sx={{ mt: 1 }}>{text.error(error)}</Typography>
+  if (!plan) return problem || <LinearProgress sx={{ mb: 2 }} aria-label={t('sg.loading')} />
+  if (plan.not_sent) return <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{text.known(`sg.ai.notSent.${plan.not_sent}`, t('sg.ai.notSent.else'))}</Alert>
+  const result = plan.result, count = (...kinds: string[]) => result?.items.filter((i) => kinds.includes(i.result)).length ?? 0
+  if (!result && plan.open_items === 0) return <Alert severity="success" variant="outlined" sx={{ mb: 2 }}>{t('sg.ai.nothing')}</Alert>
+  const stored = plan.calls === 0
+  return <Paper component="section" aria-label={t('sg.ai.section')} sx={{ p: 2, mb: 2 }}>
+    <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+      <SmartToyOutlinedIcon color="primary" aria-hidden />
+      <Stack sx={{ flex: 1, minWidth: 220 }}>
+        <Typography sx={{ fontWeight: 650 }}>{result
+          ? t('sg.ai.summary', { found: count('FILLED', 'WARNED'), blocked: count('REJECTED'), none: count('NOT_STATED', 'UNCLEAR') })
+          : t('sg.ai.open', { n: plan.open_items })}</Typography>
+        <Typography variant="body2" color="textSecondary">{result
+          ? `${t('sg.ai.next')} ${result.usd > 0 ? t('sg.ai.paid', { usd: result.usd.toFixed(4) }) : t('sg.ai.free')}`
+          : stored ? t('sg.ai.freeRun') : ai.available ? t('sg.ai.costs', { usd: plan.max_usd.toFixed(4), model: ai.model }) : t('sg.ai.noReply')}</Typography>
+      </Stack>
+      {!result && <Button variant="contained" size="small" disabled={busy || plan.refused || (!stored && !ai.available)} onClick={onRun}>{t(busy ? 'sg.ai.running' : 'sg.ai.run')}</Button>}
+    </Stack>
+    {busy && <LinearProgress sx={{ mt: 1.5 }} />}
+    {problem}
+  </Paper>
+}

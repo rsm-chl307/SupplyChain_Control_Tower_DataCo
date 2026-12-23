@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { useRef, useState } from 'react'
-import type { Outcome, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
+import { useRef, useState, type ReactNode } from 'react'
+import type { Finding, Outcome, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
 import EvidencePanel from './EvidencePanel'
 import { limitText, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
@@ -11,8 +11,9 @@ import ReviewForm from './ReviewForm'
 const WIDE = { display: { xs: 'none', sm: 'table-cell' } }
 const ORDER: Outcome[] = ['FAIL', 'NEEDS_REVIEW', 'UNKNOWN', 'PASS']
 
-export default function Results({ c, config, text, busy, error, onReview, onSignOff, onRematerial }: {
+export default function Results({ c, config, text, busy, error, suggested = [], aid, onReview, onSignOff, onRematerial }: {
   c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null
+  suggested?: string[]; aid?: (f: Finding) => ReactNode // items with an open AI suggestion, and its panel
   onReview: (input: ReviewInput) => void; onSignOff: () => void; onRematerial: () => void
 }) {
   const { t, zh } = text
@@ -29,7 +30,8 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
     if (window.matchMedia?.('(max-width: 1199px)').matches) panel.current?.scrollIntoView({ block: 'start' })
   }
   const left = c.open_items.length
-  const nextOpen = sorted.find((f) => c.open_items.includes(f.ctq_id) && f.ctq_id !== current?.ctq_id)
+  const nextOpen = sorted.find((f) => suggested.includes(f.ctq_id) && f.ctq_id !== current?.ctq_id)
+    ?? sorted.find((f) => c.open_items.includes(f.ctq_id) && f.ctq_id !== current?.ctq_id)
     ?? sorted.find((f) => c.open_items.includes(f.ctq_id))
   return <>
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
@@ -58,13 +60,14 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
             return <TableRow key={f.ctq_id} hover selected={f === current} onClick={() => pick(f.ctq_id)} sx={{ cursor: 'pointer' }}>
               <TableCell>
                 <Box component="button" type="button" aria-pressed={f === current} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 } }}>{text.item(f)}</Box>
+                {suggested.includes(f.ctq_id) && <Chip size="small" color="primary" variant="outlined" label={t('sg.ai.chip')} sx={{ ml: 0.75, height: 20 }} />}
                 {f.critical && <Chip size="small" variant="outlined" label={t('sg.crit')} sx={{ ml: 0.75, height: 20 }} />}
                 <Box sx={{ display: { sm: 'none' }, mt: 0.5 }}><OutcomeLabel outcome={f.outcome} text={t(`sg.out.${f.outcome}`)} /></Box>
               </TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{limitText(f.requirement, f.comparator, f.unit)}</TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{text.stated(c, f) || <Typography component="span" variant="body2" color="textSecondary">{t('sg.noVal')}</Typography>}<RangeBar c={c} f={f} text={text} /></TableCell>
               <TableCell sx={WIDE}><OutcomeLabel outcome={f.outcome} text={t(`sg.out.${f.outcome}`)} />
-                {review && <Typography variant="caption" color="textSecondary" component="div">{t('sg.saved', { who: review.actor, what: t(`sg.acted.${review.action}`) })}</Typography>}</TableCell>
+                {review && <Typography variant="caption" color="textSecondary" component="div">{t('sg.saved', { who: review.actor, what: text.acted(review) })}</Typography>}</TableCell>
             </TableRow>
           })}</TableBody>
         </Table>
@@ -73,6 +76,7 @@ export default function Results({ c, config, text, busy, error, onReview, onSign
       {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
         <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
         <EvidencePanel c={c} f={current} text={text}>
+          {aid?.(current)}
           <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
         </EvidencePanel>
       </Box>}

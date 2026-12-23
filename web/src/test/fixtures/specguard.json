@@ -14,6 +14,7 @@
    {
     "id": "frame-quality-spec",
     "file": "frame-quality-spec.pdf",
+    "group": "basic",
     "family": "ALUMINUM_FRAME",
     "variant": "LONG_SIDE",
     "genre": "SUPPLIER_QUALITY_SPEC",
@@ -23,6 +24,7 @@
    {
     "id": "junction-box-data-sheet",
     "file": "junction-box-data-sheet.pdf",
+    "group": "basic",
     "family": "JUNCTION_BOX",
     "variant": "SPLIT_3BOX",
     "genre": "SUPPLIER_DATASHEET",
@@ -32,6 +34,7 @@
    {
     "id": "encapsulant-certificate",
     "file": "encapsulant-certificate.xlsx",
+    "group": "basic",
     "family": "ENCAPSULANT_FILM",
     "variant": "EPE_REAR",
     "genre": "COA_OR_CERT",
@@ -41,6 +44,7 @@
    {
     "id": "glass-quality-spec",
     "file": "glass-quality-spec.pdf",
+    "group": "basic",
     "family": "SOLAR_GLASS",
     "variant": "FRONT_AR",
     "genre": "SUPPLIER_QUALITY_SPEC",
@@ -50,10 +54,111 @@
    {
     "id": "cell-catalogue",
     "file": "cell-catalogue.pdf",
+    "group": "basic",
     "family": "TOPCON_CELL",
     "variant": "G12R_16BB",
     "genre": "SUPPLIER_CATALOGUE",
     "product": "TC-211G12R",
+    "lot": null
+   },
+   {
+    "id": "std-glass-certificate",
+    "file": "std-glass-certificate.pdf",
+    "group": "standard",
+    "family": "SOLAR_GLASS",
+    "variant": "FRONT_AR",
+    "genre": "COA_OR_CERT",
+    "product": "SG-111AR",
+    "lot": null
+   },
+   {
+    "id": "std-encapsulant-catalogue",
+    "file": "std-encapsulant-catalogue.pdf",
+    "group": "standard",
+    "family": "ENCAPSULANT_FILM",
+    "variant": "POE_FRONT",
+    "genre": "SUPPLIER_CATALOGUE",
+    "product": "EF-111P",
+    "lot": null
+   },
+   {
+    "id": "std-frame-catalogue",
+    "file": "std-frame-catalogue.pdf",
+    "group": "standard",
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_CATALOGUE",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   {
+    "id": "std-cell-quality-spec",
+    "file": "std-cell-quality-spec.pdf",
+    "group": "standard",
+    "family": "TOPCON_CELL",
+    "variant": "G12R_16BB",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "TC-311G12R",
+    "lot": null
+   },
+   {
+    "id": "std-junction-box-data-sheet",
+    "file": "std-junction-box-data-sheet.pdf",
+    "group": "standard",
+    "family": "JUNCTION_BOX",
+    "variant": "SPLIT_3BOX",
+    "genre": "SUPPLIER_DATASHEET",
+    "product": "JX-31130A",
+    "lot": null
+   },
+   {
+    "id": "ai-glass-catalogue",
+    "file": "ai-glass-catalogue.pdf",
+    "group": "ai",
+    "family": "SOLAR_GLASS",
+    "variant": "FRONT_AR",
+    "genre": "SUPPLIER_CATALOGUE",
+    "product": "SG-311AR",
+    "lot": null
+   },
+   {
+    "id": "ai-encapsulant-certificate",
+    "file": "ai-encapsulant-certificate.pdf",
+    "group": "ai",
+    "family": "ENCAPSULANT_FILM",
+    "variant": "POE_FRONT",
+    "genre": "COA_OR_CERT",
+    "product": "EF-311P",
+    "lot": null
+   },
+   {
+    "id": "ai-frame-quality-spec",
+    "file": "ai-frame-quality-spec.pdf",
+    "group": "ai",
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   {
+    "id": "ai-cell-quality-spec",
+    "file": "ai-cell-quality-spec.pdf",
+    "group": "ai",
+    "family": "TOPCON_CELL",
+    "variant": "G12R_16BB",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "TC-511G12R",
+    "lot": null
+   },
+   {
+    "id": "ai-junction-box-catalogue",
+    "file": "ai-junction-box-catalogue.pdf",
+    "group": "ai",
+    "family": "JUNCTION_BOX",
+    "variant": "SPLIT_3BOX",
+    "genre": "SUPPLIER_CATALOGUE",
+    "product": "JX-51130A",
     "lot": null
    }
   ],
@@ -879,5 +984,1401 @@
    "JB.FLAMMABILITY",
    "JB.IP_RATING"
   ]
+ },
+ "ai": {
+  "locked": {
+   "configured": true,
+   "mode": "replay",
+   "available": false,
+   "unlocked": false,
+   "until": null,
+   "blocked": false,
+   "model": "gpt-6-luna"
+  },
+  "unlocked": {
+   "configured": true,
+   "mode": "replay",
+   "available": false,
+   "unlocked": true,
+   "until": 4102444800,
+   "blocked": false,
+   "model": "gpt-6-luna"
+  },
+  "waiting": {
+   "case_id": "b7ad1abf22134c698e118a99db2a5112",
+   "file": "ai-frame-quality-spec.pdf",
+   "data_origin": "SYNTHETIC",
+   "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
+   "status": "WAITING_MATERIAL",
+   "seq": 1,
+   "choice": null,
+   "sign_off": null,
+   "pages": 2,
+   "text_layer": true,
+   "material_guess": {
+    "confidence": 0.92,
+    "proposed": [
+     "ALUMINUM_FRAME"
+    ],
+    "ranked": [
+     {
+      "ctqs": [
+       "AF.ALLOY_TEMPER",
+       "AF.ANODIC_THICKNESS",
+       "AF.HARDNESS",
+       "AF.WALL_THICKNESS",
+       "AF.PROFILE_HEIGHT",
+       "AF.CUT_LENGTH",
+       "AF.CUT_ANGLE",
+       "AF.TENSILE",
+       "AF.YIELD",
+       "AF.ELONGATION"
+      ],
+      "family": "ALUMINUM_FRAME",
+      "name_hits": 1,
+      "score": 11.5
+     },
+     {
+      "ctqs": [
+       "JB.CERTIFICATE"
+      ],
+      "family": "JUNCTION_BOX",
+      "name_hits": 0,
+      "score": 1.0
+     },
+     {
+      "ctqs": [
+       "EN.TYPE",
+       "EN.THICKNESS"
+      ],
+      "family": "ENCAPSULANT_FILM",
+      "name_hits": 0,
+      "score": 0.83
+     },
+     {
+      "ctqs": [
+       "GL.THICKNESS",
+       "GL.LENGTH"
+      ],
+      "family": "SOLAR_GLASS",
+      "name_hits": 0,
+      "score": 0.67
+     },
+     {
+      "ctqs": [
+       "CE.LENGTH",
+       "CE.THICKNESS"
+      ],
+      "family": "TOPCON_CELL",
+      "name_hits": 0,
+      "score": 0.67
+     }
+    ],
+    "reason": "10 CTQs and 1 material-name hits for ALUMINUM_FRAME",
+    "version": "material-detect-0.1.0"
+   },
+   "suggested": {
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   "confirmed_by": null,
+   "reviews": {},
+   "outcome": null,
+   "findings": [],
+   "images": {},
+   "open_items": []
+  },
+  "result": {
+   "case_id": "b7ad1abf22134c698e118a99db2a5112",
+   "file": "ai-frame-quality-spec.pdf",
+   "data_origin": "SYNTHETIC",
+   "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
+   "status": "IN_REVIEW",
+   "seq": 2,
+   "choice": {
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   "sign_off": null,
+   "pages": 2,
+   "text_layer": true,
+   "material_guess": {
+    "confidence": 0.92,
+    "proposed": [
+     "ALUMINUM_FRAME"
+    ],
+    "ranked": [
+     {
+      "ctqs": [
+       "AF.ALLOY_TEMPER",
+       "AF.ANODIC_THICKNESS",
+       "AF.HARDNESS",
+       "AF.WALL_THICKNESS",
+       "AF.PROFILE_HEIGHT",
+       "AF.CUT_LENGTH",
+       "AF.CUT_ANGLE",
+       "AF.TENSILE",
+       "AF.YIELD",
+       "AF.ELONGATION"
+      ],
+      "family": "ALUMINUM_FRAME",
+      "name_hits": 1,
+      "score": 11.5
+     },
+     {
+      "ctqs": [
+       "JB.CERTIFICATE"
+      ],
+      "family": "JUNCTION_BOX",
+      "name_hits": 0,
+      "score": 1.0
+     },
+     {
+      "ctqs": [
+       "EN.TYPE",
+       "EN.THICKNESS"
+      ],
+      "family": "ENCAPSULANT_FILM",
+      "name_hits": 0,
+      "score": 0.83
+     },
+     {
+      "ctqs": [
+       "GL.THICKNESS",
+       "GL.LENGTH"
+      ],
+      "family": "SOLAR_GLASS",
+      "name_hits": 0,
+      "score": 0.67
+     },
+     {
+      "ctqs": [
+       "CE.LENGTH",
+       "CE.THICKNESS"
+      ],
+      "family": "TOPCON_CELL",
+      "name_hits": 0,
+      "score": 0.67
+     }
+    ],
+    "reason": "10 CTQs and 1 material-name hits for ALUMINUM_FRAME",
+    "version": "material-detect-0.1.0"
+   },
+   "suggested": {
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   "confirmed_by": "Lin",
+   "reviews": {},
+   "outcome": "NEEDS_REVIEW",
+   "findings": [
+    {
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ALLOY_TEMPER",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Alloy and temper",
+     "name_zh": "牌号",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "6063-T5",
+       "6063-T6"
+      ]
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.ANODIC_THICKNESS",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ANODIC_THICKNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Anodic film thickness",
+     "name_zh": "氧化膜厚",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "um",
+     "requirement": {
+      "lower": "15"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_ANGLE",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.CUT_ANGLE",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Cut angle",
+     "name_zh": "切角",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "deg",
+     "requirement": {
+      "nominal": "45.0",
+      "tol": "0.3"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_LENGTH",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.CUT_LENGTH",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Cut length",
+     "name_zh": "切割长度",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "2382.0",
+      "tol": "0.5"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.ELONGATION",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ELONGATION",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Elongation A",
+     "name_zh": "断后伸长率",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "6"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.HARDNESS",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.HARDNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Webster hardness",
+     "name_zh": "韦氏硬度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "",
+     "requirement": {
+      "lower": "8"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.MG_CONTENT",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.MG_CONTENT",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Magnesium content",
+     "name_zh": "镁",
+     "kind": "NUMERIC",
+     "comparator": "RANGE",
+     "unit": "%",
+     "requirement": {
+      "lower": "0.45",
+      "upper": "0.90"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.PROFILE_HEIGHT",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Profile height",
+     "name_zh": "型材高度",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "30.0",
+      "tol": "0.2"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.SEALING",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.SEALING",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Sealing quality",
+     "name_zh": "封孔质量",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "dye spot or admittance test passed"
+     },
+     "actions": [
+      "JUDGE",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.TENSILE",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.TENSILE",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Tensile strength Rm",
+     "name_zh": "抗拉强度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "175"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.WALL_THICKNESS",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.WALL_THICKNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Wall thickness",
+     "name_zh": "壁厚",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "mm",
+     "requirement": {
+      "lower": "1.5"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.YIELD",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.YIELD",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Proof strength Rp0.2",
+     "name_zh": "规定非比例延伸强度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "130"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    }
+   ],
+   "images": {},
+   "open_items": [
+    "AF.ALLOY_TEMPER",
+    "AF.ANODIC_THICKNESS",
+    "AF.CUT_ANGLE",
+    "AF.CUT_LENGTH",
+    "AF.ELONGATION",
+    "AF.HARDNESS",
+    "AF.MG_CONTENT",
+    "AF.PROFILE_HEIGHT",
+    "AF.SEALING",
+    "AF.TENSILE",
+    "AF.WALL_THICKNESS",
+    "AF.YIELD"
+   ]
+  },
+  "plan": {
+   "open_items": 11,
+   "calls": 0,
+   "max_usd": 0.0,
+   "refused": false,
+   "not_sent": null,
+   "result": null
+  },
+  "reply": {
+   "source": "STORE",
+   "images": {
+    "2": {
+     "width": 595.2756,
+     "height": 841.8898,
+     "src": "/api/spec/cases/b7ad1abf22134c698e118a99db2a5112/pages/2.png"
+    }
+   },
+   "confirmed_at": "2026-12-23T05:20:16.910560+00:00",
+   "model": "gpt-6-luna",
+   "prompt_version": "1.0.0",
+   "reply_sha256": "c8d7c8e0a36580512cad837a7c596598cce5f4fcb26b4a00ad514b24813c16ba",
+   "attempt_id": null,
+   "usd": 0.0,
+   "items": [
+    {
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "Goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "NEGATED",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "packed"
+      }
+     ],
+     "quote": "Goods with 6063-T5 are packed for shipment",
+     "value": "6063-T5",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      100.5,
+      379.6,
+      109.5
+     ]
+    },
+    {
+     "ctq_id": "AF.ANODIC_THICKNESS",
+     "result": "REJECTED",
+     "check": "TYPICAL_VALUE",
+     "warnings": [],
+     "quote": "We ship goods with 16 μm min.; goods with only not less than 14 μm are put aside as second choice.",
+     "said": "16 μm min.",
+     "box": null
+    },
+    {
+     "ctq_id": "AF.HARDNESS",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      },
+      {
+       "code": "OTHER_VALUE_FOR_ITEM",
+       "detail": "R42: 3"
+      }
+     ],
+     "quote": "We ship goods with 9 min.",
+     "value": "≥ 9",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      178.8,
+      460.9,
+      187.8
+     ]
+    },
+    {
+     "ctq_id": "AF.WALL_THICKNESS",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with min. 1.6 mm",
+     "value": "≥ 1.6 mm",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      218.0,
+      518.9,
+      227.0
+     ]
+    },
+    {
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with 30.0 mm ±0.18",
+     "value": "30 +0.18/-0.18 mm",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      257.1,
+      510.2,
+      266.1
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_LENGTH",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with 2382.0 ± 0.5 mm",
+     "value": "2382 +0.5/-0.5 mm",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      296.3,
+      521.6,
+      305.3
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_ANGLE",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with 45.0 (+0.2/-0.2)°",
+     "value": "45 +0.2/-0.2 deg",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      335.4,
+      491.7,
+      344.4
+     ]
+    },
+    {
+     "ctq_id": "AF.TENSILE",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with 179 MPa min.",
+     "value": "≥ 179 MPa",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      374.6,
+      488.4,
+      383.6
+     ]
+    },
+    {
+     "ctq_id": "AF.YIELD",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with not less than 130 MPa",
+     "value": "≥ 130 MPa",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      413.7,
+      530.6,
+      422.7
+     ]
+    },
+    {
+     "ctq_id": "AF.ELONGATION",
+     "result": "WARNED",
+     "check": "VALUE_FROM_CONDITION",
+     "warnings": [
+      {
+       "code": "VALUE_FROM_CONDITION",
+       "detail": "We ship goods with"
+      },
+      {
+       "code": "NAME_NOT_FOUND",
+       "detail": ""
+      },
+      {
+       "code": "NEGATED",
+       "detail": "R58: SYNTHETIC DOCUMENT - generated test data, not a real specifi"
+      },
+      {
+       "code": "UNKNOWN_WORD",
+       "detail": "ship"
+      }
+     ],
+     "quote": "We ship goods with 7% min.",
+     "value": "≥ 7 %",
+     "page": 2,
+     "cell": null,
+     "box": [
+      50.0,
+      465.0,
+      439.5,
+      474.0
+     ]
+    },
+    {
+     "ctq_id": "AF.MG_CONTENT",
+     "result": "NOT_STATED",
+     "check": "",
+     "warnings": [],
+     "quote": null,
+     "box": null
+    }
+   ]
+  },
+  "accepted": {
+   "case_id": "b7ad1abf22134c698e118a99db2a5112",
+   "file": "ai-frame-quality-spec.pdf",
+   "data_origin": "SYNTHETIC",
+   "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
+   "status": "IN_REVIEW",
+   "seq": 3,
+   "choice": {
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   "sign_off": null,
+   "pages": 2,
+   "text_layer": true,
+   "material_guess": {
+    "confidence": 0.92,
+    "proposed": [
+     "ALUMINUM_FRAME"
+    ],
+    "ranked": [
+     {
+      "ctqs": [
+       "AF.ALLOY_TEMPER",
+       "AF.ANODIC_THICKNESS",
+       "AF.HARDNESS",
+       "AF.WALL_THICKNESS",
+       "AF.PROFILE_HEIGHT",
+       "AF.CUT_LENGTH",
+       "AF.CUT_ANGLE",
+       "AF.TENSILE",
+       "AF.YIELD",
+       "AF.ELONGATION"
+      ],
+      "family": "ALUMINUM_FRAME",
+      "name_hits": 1,
+      "score": 11.5
+     },
+     {
+      "ctqs": [
+       "JB.CERTIFICATE"
+      ],
+      "family": "JUNCTION_BOX",
+      "name_hits": 0,
+      "score": 1.0
+     },
+     {
+      "ctqs": [
+       "EN.TYPE",
+       "EN.THICKNESS"
+      ],
+      "family": "ENCAPSULANT_FILM",
+      "name_hits": 0,
+      "score": 0.83
+     },
+     {
+      "ctqs": [
+       "GL.THICKNESS",
+       "GL.LENGTH"
+      ],
+      "family": "SOLAR_GLASS",
+      "name_hits": 0,
+      "score": 0.67
+     },
+     {
+      "ctqs": [
+       "CE.LENGTH",
+       "CE.THICKNESS"
+      ],
+      "family": "TOPCON_CELL",
+      "name_hits": 0,
+      "score": 0.67
+     }
+    ],
+    "reason": "10 CTQs and 1 material-name hits for ALUMINUM_FRAME",
+    "version": "material-detect-0.1.0"
+   },
+   "suggested": {
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   "confirmed_by": "Lin",
+   "reviews": {
+    "AF.HARDNESS": {
+     "ctq_id": "AF.HARDNESS",
+     "action": "CORRECT",
+     "reason": "已看原文",
+     "page": 2,
+     "cell": null,
+     "value": "≥ 9",
+     "implausible_confirmed": false,
+     "origin": {
+      "kind": "AI_SUGGESTION",
+      "model": "gpt-6-luna",
+      "prompt_version": "1.0.0",
+      "reply_sha256": "c8d7c8e0a36580512cad837a7c596598cce5f4fcb26b4a00ad514b24813c16ba",
+      "attempt_id": null,
+      "confirmed_warnings": [
+       "NAME_NOT_FOUND",
+       "OTHER_VALUE_FOR_ITEM",
+       "UNKNOWN_WORD",
+       "VALUE_FROM_CONDITION"
+      ]
+     },
+     "actor": "訪客",
+     "at": "2026-12-23T05:20:17.039654+00:00"
+    }
+   },
+   "outcome": "NEEDS_REVIEW",
+   "findings": [
+    {
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ALLOY_TEMPER",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Alloy and temper",
+     "name_zh": "牌号",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "6063-T5",
+       "6063-T6"
+      ]
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.ANODIC_THICKNESS",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ANODIC_THICKNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Anodic film thickness",
+     "name_zh": "氧化膜厚",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "um",
+     "requirement": {
+      "lower": "15"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_ANGLE",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.CUT_ANGLE",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Cut angle",
+     "name_zh": "切角",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "deg",
+     "requirement": {
+      "nominal": "45.0",
+      "tol": "0.3"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.CUT_LENGTH",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.CUT_LENGTH",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Cut length",
+     "name_zh": "切割长度",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "2382.0",
+      "tol": "0.5"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.ELONGATION",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.ELONGATION",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Elongation A",
+     "name_zh": "断后伸长率",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "6"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.HARDNESS",
+     "critical": false,
+     "outcome": "PASS",
+     "reason": "WITHIN_LIMITS",
+     "extraction": {
+      "ctq_id": "AF.HARDNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Webster hardness",
+     "name_zh": "韦氏硬度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "",
+     "requirement": {
+      "lower": "8"
+     },
+     "actions": [
+      "CONFIRM",
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.MG_CONTENT",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.MG_CONTENT",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Magnesium content",
+     "name_zh": "镁",
+     "kind": "NUMERIC",
+     "comparator": "RANGE",
+     "unit": "%",
+     "requirement": {
+      "lower": "0.45",
+      "upper": "0.90"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.PROFILE_HEIGHT",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Profile height",
+     "name_zh": "型材高度",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "30.0",
+      "tol": "0.2"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.SEALING",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.SEALING",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Sealing quality",
+     "name_zh": "封孔质量",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "dye spot or admittance test passed"
+     },
+     "actions": [
+      "JUDGE",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.TENSILE",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.TENSILE",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Tensile strength Rm",
+     "name_zh": "抗拉强度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "175"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.WALL_THICKNESS",
+     "critical": true,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.WALL_THICKNESS",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Wall thickness",
+     "name_zh": "壁厚",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "mm",
+     "requirement": {
+      "lower": "1.5"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    },
+    {
+     "ctq_id": "AF.YIELD",
+     "critical": false,
+     "outcome": "UNKNOWN",
+     "reason": "NOT_STATED",
+     "extraction": {
+      "ctq_id": "AF.YIELD",
+      "status": "NOT_STATED",
+      "authority": null,
+      "value": null,
+      "delegated_to": null,
+      "conflict_values": [],
+      "context": "",
+      "citation": null,
+      "chain": [],
+      "reason": ""
+     },
+     "name": "Proof strength Rp0.2",
+     "name_zh": "规定非比例延伸强度",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "130"
+     },
+     "actions": [
+      "CORRECT",
+      "ASK_SUPPLIER"
+     ]
+    }
+   ],
+   "images": {},
+   "open_items": [
+    "AF.ALLOY_TEMPER",
+    "AF.ANODIC_THICKNESS",
+    "AF.CUT_ANGLE",
+    "AF.CUT_LENGTH",
+    "AF.ELONGATION",
+    "AF.MG_CONTENT",
+    "AF.PROFILE_HEIGHT",
+    "AF.SEALING",
+    "AF.TENSILE",
+    "AF.WALL_THICKNESS",
+    "AF.YIELD"
+   ]
+  }
  }
 }
