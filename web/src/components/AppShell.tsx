@@ -23,6 +23,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import GuideDrawer from './GuideDrawer'
 import PageOrientation from './PageOrientation'
 import ContextBack from './ContextBack'
+import SpecGuardShell from './specguard/SpecGuardShell'
 
 const SIDEBAR_WIDTH = 252
 const LOCALE_NAMES: Record<Locale, string> = { 'zh-TW': '繁體中文', en: 'English' }
@@ -83,6 +84,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const { t, i18n } = useTranslation()
   const { pathname, search } = useLocation()
   const isPortal = pathname === '/'
+  const isSpecGuard = pathname === '/specguard' || pathname.startsWith('/specguard/')
   const viewKey = pathname
   const previousView = useRef(viewKey)
   useEffect(() => {
@@ -93,12 +95,14 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   }, [viewKey])
   const [guide, setGuide] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity, enabled: !isPortal })
-  const needsPlan = !['/', '/settings', '/guide'].includes(pathname)
+  const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity, enabled: !isPortal && !isSpecGuard })
+  const needsPlan = !isSpecGuard && !['/', '/settings', '/guide'].includes(pathname)
   const plan = useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan'), enabled: needsPlan,
     retry: retryTransientGet, retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 1500) })
 
   if (isPortal) return <Box component="main" sx={{ minHeight: '100vh' }}><ErrorBoundary>{children}</ErrorBoundary></Box>
+  // SpecGuard is a separate product: its own header, no plan and no Control Tower navigation.
+  if (isSpecGuard) return <SpecGuardShell mode={mode} onToggleMode={onToggleMode}><ErrorBoundary>{children}</ErrorBoundary></SpecGuardShell>
 
   const currentId = PAGES.find((item) => pathname === `/${item.id}`)?.id
   const title = pathname === '/settings' ? t('web.ia.settings') : pathname === '/guide' ? t('web.ia.guide')

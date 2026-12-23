@@ -283,6 +283,12 @@ The first visible version and the main portfolio story.
   - Next: the Owner creates the Pages project and reports the `*.pages.dev` URL. Claude then sets `_WEB_ORIGINS` in `api/cloudbuild.yaml`, which redeploys the API, and runs the end-to-end smoke test through the Pages URL.
   - The Owner asked whether the AI screenshot needs a new key: no, the cloud app uses `web-openai-api-key`. Turning the AI on in the cloud is the Phase 3 switch.
 
+- 2026-12-23: **Owner: SpecGuard on this site in two versions, built locally first.** The rules version needs no AI and no password. The AI-assisted version will need a password, like the Copilot; for now it is a design preview marked "in development". Publishing needs a separate Owner approval.
+  - Built on branch `feat/specguard`: pages `/specguard` and `/specguard/ai`, the portal card, and a proxy rule that sends `/api/spec/*` to `SPEC_API_ORIGIN`. Each service receives only its own session cookie. The planning API is unchanged.
+  - The checking service is in the repository `material-supply-assurance` (`docs/development/28_SPEC_WEB_P9.md`). Local start: its `scripts/run_spec_web.sh`, then `npm run dev` here.
+  - The portal no longer mentions RAG for SpecGuard, because the current version does not use it.
+  - Web 76 tests, typecheck, lint and build OK. Not deployed.
+
 ### Streamlit changes to port later (backlog)
 
 - ~~The 2026-12-16 wording changes (Copilot notice, "應及早下單", scenario name)~~ — ported 2026-12-16 at the Owner's request.

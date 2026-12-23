@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // Local development: the API runs on :8000 and is proxied, so the session cookie is same-origin.
+// SpecGuard has its own service (material-supply-assurance: scripts/run_spec_web.sh, :8770).
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8000' } },
+  server: { port: 5173, proxy: { '/api/spec': 'http://127.0.0.1:8770', '/api': 'http://127.0.0.1:8000' } },
   test: { environment: 'jsdom', setupFiles: ['./src/test/setup.tsx'], globals: false, testTimeout: 30_000 },
 })

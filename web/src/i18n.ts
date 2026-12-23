@@ -4,6 +4,8 @@ import baseEn from './locales/generated/en.json'
 import baseZh from './locales/generated/zh-TW.json'
 import overridesEn from './locales/overrides.en.json'
 import overridesZh from './locales/overrides.zh-TW.json'
+import specguardEn from './locales/specguard.en.json'
+import specguardZh from './locales/specguard.zh-TW.json'
 import webEn from './locales/web.en.json'
 import webZh from './locales/web.zh-TW.json'
 
@@ -27,8 +29,8 @@ export function setLocale(locale: Locale): void {
 // Streamlit locale strings use single-brace placeholders ("{n}") and dotted keys.
 void i18n.use(initReactI18next).init({
   resources: {
-    'zh-TW': { translation: { ...baseZh, ...overridesZh, ...webZh } },
-    en: { translation: { ...baseEn, ...overridesEn, ...webEn } },
+    'zh-TW': { translation: { ...baseZh, ...overridesZh, ...webZh, ...specguardZh } },
+    en: { translation: { ...baseEn, ...overridesEn, ...webEn, ...specguardEn } },
   },
   lng: storedLocale(),
   fallbackLng: DEFAULT_LOCALE,

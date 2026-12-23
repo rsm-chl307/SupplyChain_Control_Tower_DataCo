@@ -1,0 +1,883 @@
+{
+ "session": {
+  "csrf_token": "tok",
+  "new": true,
+  "idle_hours": 4.0
+ },
+ "config": {
+  "assessment_version": "spec-assessment-0.3.0",
+  "limits_status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+  "four_eyes": true,
+  "max_mb": 10,
+  "max_pages": 60,
+  "samples": [
+   {
+    "id": "frame-quality-spec",
+    "file": "frame-quality-spec.pdf",
+    "family": "ALUMINUM_FRAME",
+    "variant": "LONG_SIDE",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "AFP-31135",
+    "lot": null
+   },
+   {
+    "id": "junction-box-data-sheet",
+    "file": "junction-box-data-sheet.pdf",
+    "family": "JUNCTION_BOX",
+    "variant": "SPLIT_3BOX",
+    "genre": "SUPPLIER_DATASHEET",
+    "product": "JX-31130A",
+    "lot": null
+   },
+   {
+    "id": "encapsulant-certificate",
+    "file": "encapsulant-certificate.xlsx",
+    "family": "ENCAPSULANT_FILM",
+    "variant": "EPE_REAR",
+    "genre": "COA_OR_CERT",
+    "product": "EF-221P",
+    "lot": null
+   },
+   {
+    "id": "glass-quality-spec",
+    "file": "glass-quality-spec.pdf",
+    "family": "SOLAR_GLASS",
+    "variant": "FRONT_AR",
+    "genre": "SUPPLIER_QUALITY_SPEC",
+    "product": "SG-311AR",
+    "lot": null
+   },
+   {
+    "id": "cell-catalogue",
+    "file": "cell-catalogue.pdf",
+    "family": "TOPCON_CELL",
+    "variant": "G12R_16BB",
+    "genre": "SUPPLIER_CATALOGUE",
+    "product": "TC-211G12R",
+    "lot": null
+   }
+  ],
+  "genres": [
+   "COA_OR_CERT",
+   "SUPPLIER_CATALOGUE",
+   "SUPPLIER_DATASHEET",
+   "SUPPLIER_QUALITY_SPEC"
+  ],
+  "families": {
+   "SOLAR_GLASS": {
+    "label": "Solar glass",
+    "label_zh": "光伏玻璃",
+    "variants": {
+     "FRONT_AR": "2.0 mm heat-strengthened low-iron patterned front glass, single-sided AR coating",
+     "REAR": "2.0 mm heat-strengthened low-iron rear glass, uncoated, pre-drilled"
+    }
+   },
+   "ENCAPSULANT_FILM": {
+    "label": "Encapsulant film",
+    "label_zh": "封装胶膜",
+    "variants": {
+     "POE_FRONT": "front-side POE film, UV-transmitting",
+     "EPE_REAR": "rear-side EPE (POE/EVA/POE co-extruded) film"
+    }
+   },
+   "ALUMINUM_FRAME": {
+    "label": "Aluminium frame",
+    "label_zh": "铝合金边框",
+    "variants": {
+     "LONG_SIDE": "long-side frame profile, 6063-T5, anodized",
+     "SHORT_SIDE": "short-side frame profile, 6063-T5, anodized"
+    }
+   },
+   "TOPCON_CELL": {
+    "label": "TOPCon solar cell",
+    "label_zh": "TOPCon电池片",
+    "variants": {
+     "G12R_16BB": "N-type TOPCon bifacial cell 182.2 x 210 mm, 16 busbars"
+    }
+   },
+   "JUNCTION_BOX": {
+    "label": "Junction box",
+    "label_zh": "接线盒",
+    "variants": {
+     "SPLIT_3BOX": "split 3-box junction box with potted diodes, 4 mm2 cable, MC4-type connectors"
+    }
+   }
+  }
+ },
+ "waiting": {
+  "case_id": "d6a32fd061eb4c91af27ce7a39e816c9",
+  "file": "junction-box-data-sheet.pdf",
+  "data_origin": "SYNTHETIC",
+  "uploaded_at": "2026-12-23T02:22:43.460444+00:00",
+  "status": "WAITING_MATERIAL",
+  "seq": 1,
+  "choice": null,
+  "sign_off": null,
+  "pages": 1,
+  "text_layer": true,
+  "material_guess": {
+   "confidence": 0.9327,
+   "proposed": [
+    "JUNCTION_BOX"
+   ],
+   "ranked": [
+    {
+     "ctqs": [
+      "JB.RATED_VOLTAGE",
+      "JB.RATED_CURRENT",
+      "JB.DIODE_IFAV",
+      "JB.DIODE_VRRM",
+      "JB.DIODE_TJ",
+      "JB.IP_RATING",
+      "JB.CABLE_CSA",
+      "JB.CABLE_LENGTH",
+      "JB.CONTACT_RESISTANCE",
+      "JB.CONNECTOR"
+     ],
+     "family": "JUNCTION_BOX",
+     "name_hits": 1,
+     "score": 11.5
+    },
+    {
+     "ctqs": [
+      "AF.ALLOY_TEMPER",
+      "AF.CUT_LENGTH"
+     ],
+     "family": "ALUMINUM_FRAME",
+     "name_hits": 0,
+     "score": 0.83
+    },
+    {
+     "ctqs": [
+      "EN.TYPE"
+     ],
+     "family": "ENCAPSULANT_FILM",
+     "name_hits": 0,
+     "score": 0.5
+    },
+    {
+     "ctqs": [
+      "GL.LENGTH"
+     ],
+     "family": "SOLAR_GLASS",
+     "name_hits": 0,
+     "score": 0.33
+    },
+    {
+     "ctqs": [
+      "CE.LENGTH"
+     ],
+     "family": "TOPCON_CELL",
+     "name_hits": 0,
+     "score": 0.33
+    }
+   ],
+   "reason": "10 CTQs and 1 material-name hits for JUNCTION_BOX",
+   "version": "material-detect-0.1.0"
+  },
+  "suggested": {
+   "family": "JUNCTION_BOX",
+   "variant": "SPLIT_3BOX",
+   "genre": "SUPPLIER_DATASHEET",
+   "product": "JX-31130A",
+   "lot": null
+  },
+  "confirmed_by": null,
+  "reviews": {},
+  "outcome": null,
+  "findings": [],
+  "images": {},
+  "open_items": []
+ },
+ "result": {
+  "case_id": "d6a32fd061eb4c91af27ce7a39e816c9",
+  "file": "junction-box-data-sheet.pdf",
+  "data_origin": "SYNTHETIC",
+  "uploaded_at": "2026-12-23T02:22:43.460444+00:00",
+  "status": "IN_REVIEW",
+  "seq": 2,
+  "choice": {
+   "family": "JUNCTION_BOX",
+   "variant": "SPLIT_3BOX",
+   "genre": "SUPPLIER_DATASHEET",
+   "product": "JX-31130A",
+   "lot": null
+  },
+  "sign_off": null,
+  "pages": 1,
+  "text_layer": true,
+  "material_guess": {
+   "confidence": 0.9327,
+   "proposed": [
+    "JUNCTION_BOX"
+   ],
+   "ranked": [
+    {
+     "ctqs": [
+      "JB.RATED_VOLTAGE",
+      "JB.RATED_CURRENT",
+      "JB.DIODE_IFAV",
+      "JB.DIODE_VRRM",
+      "JB.DIODE_TJ",
+      "JB.IP_RATING",
+      "JB.CABLE_CSA",
+      "JB.CABLE_LENGTH",
+      "JB.CONTACT_RESISTANCE",
+      "JB.CONNECTOR"
+     ],
+     "family": "JUNCTION_BOX",
+     "name_hits": 1,
+     "score": 11.5
+    },
+    {
+     "ctqs": [
+      "AF.ALLOY_TEMPER",
+      "AF.CUT_LENGTH"
+     ],
+     "family": "ALUMINUM_FRAME",
+     "name_hits": 0,
+     "score": 0.83
+    },
+    {
+     "ctqs": [
+      "EN.TYPE"
+     ],
+     "family": "ENCAPSULANT_FILM",
+     "name_hits": 0,
+     "score": 0.5
+    },
+    {
+     "ctqs": [
+      "GL.LENGTH"
+     ],
+     "family": "SOLAR_GLASS",
+     "name_hits": 0,
+     "score": 0.33
+    },
+    {
+     "ctqs": [
+      "CE.LENGTH"
+     ],
+     "family": "TOPCON_CELL",
+     "name_hits": 0,
+     "score": 0.33
+    }
+   ],
+   "reason": "10 CTQs and 1 material-name hits for JUNCTION_BOX",
+   "version": "material-detect-0.1.0"
+  },
+  "suggested": {
+   "family": "JUNCTION_BOX",
+   "variant": "SPLIT_3BOX",
+   "genre": "SUPPLIER_DATASHEET",
+   "product": "JX-31130A",
+   "lot": null
+  },
+  "confirmed_by": "V",
+  "reviews": {},
+  "outcome": "FAIL",
+  "findings": [
+   {
+    "ctq_id": "JB.CABLE_CSA",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.CABLE_CSA",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "4",
+      "lower_inclusive": true,
+      "unit_written": "mm2"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "standard: EN 50618",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Cable ≥ 4 mm2 standard: EN 50618",
+      "box": [
+       53.0,
+       252.3,
+       425.0,
+       261.3
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Cable cross-section",
+    "name_zh": "线缆截面积",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "mm2",
+    "requirement": {
+     "lower": "4"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.CABLE_LENGTH",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.CABLE_LENGTH",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "NOMINAL_TOL",
+      "nominal": "300",
+      "tol_plus": "7",
+      "tol_minus": "7",
+      "unit_written": "mm"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "drawing: buyer JB drawing",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Cable length 300 ± 7 mm drawing: buyer JB drawing",
+      "box": [
+       53.0,
+       343.0,
+       454.0,
+       352.0
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Cable length",
+    "name_zh": "线缆长度",
+    "kind": "NUMERIC",
+    "comparator": "NOMINAL_TOL",
+    "unit": "mm",
+    "requirement": {
+     "nominal": "300",
+     "tol": "10"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.CERTIFICATE",
+    "critical": true,
+    "outcome": "UNKNOWN",
+    "reason": "NOT_STATED",
+    "extraction": {
+     "ctq_id": "JB.CERTIFICATE",
+     "status": "NOT_STATED",
+     "authority": null,
+     "value": null,
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "",
+     "citation": null,
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Safety certificate",
+    "name_zh": "证书",
+    "kind": "ATTESTATION",
+    "comparator": "ATTESTATION",
+    "unit": "",
+    "requirement": {
+     "text": "valid IEC 62790 and UL certificate for the exact model"
+    },
+    "actions": [
+     "JUDGE",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.CONNECTOR",
+    "critical": true,
+    "outcome": "PASS",
+    "reason": "ALLOWED",
+    "extraction": {
+     "ctq_id": "JB.CONNECTOR",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "CATEGORICAL",
+      "allowed": [
+       "MC4"
+      ]
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "condition: same-brand intermateable pair",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Connector type MC4 - condition: same-brand intermateable pair",
+      "box": [
+       53.0,
+       306.7,
+       523.5,
+       315.7
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Connector type",
+    "name_zh": "连接器",
+    "kind": "CATEGORICAL",
+    "comparator": "CATEGORICAL",
+    "unit": "",
+    "requirement": {
+     "allowed": [
+      "MC4",
+      "MC4-EVO2"
+     ]
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.CONTACT_RESISTANCE",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.CONTACT_RESISTANCE",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MAX",
+      "upper": "4.6",
+      "upper_inclusive": true,
+      "unit_written": "mΩ"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "IEC 62790",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Contact resistance 4.6 max. mΩ IEC 62790",
+      "box": [
+       53.0,
+       197.8,
+       381.3,
+       206.8
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Contact resistance",
+    "name_zh": "接触电阻",
+    "kind": "NUMERIC",
+    "comparator": "MAX",
+    "unit": "mohm",
+    "requirement": {
+     "upper": "5"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.DIODE_IFAV",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.DIODE_IFAV",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "40",
+      "lower_inclusive": true,
+      "unit_written": "A"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "EN 50618",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Average rectified output current min. 40 A EN 50618",
+      "box": [
+       53.0,
+       161.5,
+       379.1,
+       170.5
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Diode average rectified current",
+    "name_zh": "二极管正向平均电流",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "A",
+    "requirement": {
+     "lower": "40"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.DIODE_TJ",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.DIODE_TJ",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "200",
+      "lower_inclusive": true,
+      "unit_written": "°C"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "IEC 62790",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Junction temperature ≥ 200 °C IEC 62790",
+      "box": [
+       53.0,
+       234.1,
+       381.3,
+       243.1
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Diode junction temperature",
+    "name_zh": "结温",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "degC",
+    "requirement": {
+     "lower": "200"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.DIODE_VRRM",
+    "critical": false,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.DIODE_VRRM",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "45",
+      "lower_inclusive": true,
+      "unit_written": "V"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "IEC 62852",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Peak reverse voltage 45 min. V IEC 62852",
+      "box": [
+       53.0,
+       179.7,
+       381.3,
+       188.7
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Diode peak reverse voltage",
+    "name_zh": "反向峰值电压",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "V",
+    "requirement": {
+     "lower": "45"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.FLAMMABILITY",
+    "critical": false,
+    "outcome": "UNKNOWN",
+    "reason": "NOT_STATED",
+    "extraction": {
+     "ctq_id": "JB.FLAMMABILITY",
+     "status": "NOT_STATED",
+     "authority": null,
+     "value": null,
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "",
+     "citation": null,
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Housing flammability",
+    "name_zh": "阻燃等级",
+    "kind": "CATEGORICAL",
+    "comparator": "CATEGORICAL",
+    "unit": "",
+    "requirement": {
+     "allowed": [
+      "V-0"
+     ]
+    },
+    "actions": [
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.IP_RATING",
+    "critical": true,
+    "outcome": "FAIL",
+    "reason": "NOT_ALLOWED",
+    "extraction": {
+     "ctq_id": "JB.IP_RATING",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "CATEGORICAL",
+      "allowed": [
+       "IP67"
+      ]
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "condition: 1 m, 1 h, mated",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "IP rating IP67 - condition: 1 m, 1 h, mated",
+      "box": [
+       53.0,
+       288.6,
+       454.8,
+       297.6
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Degree of protection",
+    "name_zh": "防护等级",
+    "kind": "CATEGORICAL",
+    "comparator": "CATEGORICAL",
+    "unit": "",
+    "requirement": {
+     "allowed": [
+      "IP68"
+     ]
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.RATED_CURRENT",
+    "critical": true,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.RATED_CURRENT",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "31",
+      "lower_inclusive": true,
+      "unit_written": "A"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "temperature: at 85 °C ambient",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Max. current min. 31 A temperature: at 85 °C ambient",
+      "box": [
+       53.0,
+       143.4,
+       474.9,
+       152.4
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Rated current",
+    "name_zh": "额定电流",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "A",
+    "requirement": {
+     "lower": "30"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   },
+   {
+    "ctq_id": "JB.RATED_VOLTAGE",
+    "critical": true,
+    "outcome": "PASS",
+    "reason": "WITHIN_LIMITS",
+    "extraction": {
+     "ctq_id": "JB.RATED_VOLTAGE",
+     "status": "STATED",
+     "authority": "GUARANTEED",
+     "value": {
+      "comparator": "MIN",
+      "lower": "1500",
+      "lower_inclusive": true,
+      "unit_written": "V"
+     },
+     "delegated_to": null,
+     "conflict_values": [],
+     "context": "standard: IEC 62790 / UL",
+     "citation": {
+      "role": "VALUE",
+      "pages": [
+       1
+      ],
+      "section": [
+       "Technical specification JX-31130A"
+      ],
+      "anchor": null,
+      "quote": "Max. system voltage min. 1500 V standard: IEC 62790 / UL",
+      "box": [
+       53.0,
+       125.2,
+       447.6,
+       134.2
+      ]
+     },
+     "chain": [],
+     "reason": ""
+    },
+    "name": "Rated voltage",
+    "name_zh": "额定电压",
+    "kind": "NUMERIC",
+    "comparator": "MIN",
+    "unit": "V",
+    "requirement": {
+     "lower": "1500"
+    },
+    "actions": [
+     "CONFIRM",
+     "CORRECT",
+     "ASK_SUPPLIER"
+    ]
+   }
+  ],
+  "images": {
+   "1": {
+    "width": 595.2756,
+    "height": 841.8898,
+    "src": "/api/spec/cases/d6a32fd061eb4c91af27ce7a39e816c9/pages/1.png"
+   }
+  },
+  "open_items": [
+   "JB.CERTIFICATE",
+   "JB.FLAMMABILITY",
+   "JB.IP_RATING"
+  ]
+ }
+}

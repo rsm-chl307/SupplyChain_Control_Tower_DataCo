@@ -1,0 +1,57 @@
+import { useTranslation } from 'react-i18next'
+import type { Comparator, Finding, SpecCase, SpecValue } from '../../api/specguard'
+
+const UNIT: Record<string, string> = { 'ohm*cm': 'Ω·cm', mohm: 'mΩ', degC: '°C', '%/degC': '%/°C', um: 'µm', mm2: 'mm²', deg: '°' }
+const unit = (u: string) => (u && u !== '1' ? ` ${UNIT[u] ?? u}` : '')
+const num = (x: unknown) => {
+  const n = Number(x)
+  return Math.abs(n) >= 1e6
+    ? n.toExponential(1).replace(/e\+(\d+)/, (_, e: string) => ` × 10${[...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]).join('')}`)
+    : String(x)
+}
+
+export function limitText(v: SpecValue, comparator: Comparator, u: string): string {
+  if (comparator === 'MIN') return `${v.lower_inclusive === false ? '>' : '≥'} ${num(v.lower)}${unit(u)}`
+  if (comparator === 'MAX') return `${v.upper_inclusive === false ? '<' : '≤'} ${num(v.upper)}${unit(u)}`
+  if (comparator === 'RANGE') return `${num(v.lower)} – ${num(v.upper)}${unit(u)}`
+  if (comparator === 'NOMINAL_TOL') {
+    const plus = v.tol_plus ?? v.tol, minus = v.tol_minus ?? v.tol
+    return plus === minus ? `${num(v.nominal)} ± ${plus}${unit(u)}` : `${num(v.nominal)} +${plus} / −${minus}${unit(u)}`
+  }
+  if (comparator === 'POINT') return `${num(v.value)}${unit(u)}`
+  return (v.allowed ?? (v.text ? [v.text] : [])).join(' / ')
+}
+
+/** Numeric interval of a requirement or a stated value; open ends are infinite. */
+export function interval(v: SpecValue, comparator?: Comparator): [number, number] | null {
+  if (comparator === 'MIN') return [Number(v.lower), Infinity]
+  if (comparator === 'MAX') return [-Infinity, Number(v.upper)]
+  if (comparator === 'RANGE') return [Number(v.lower), Number(v.upper)]
+  if (comparator === 'NOMINAL_TOL') return [Number(v.nominal) - Number(v.tol_minus ?? v.tol), Number(v.nominal) + Number(v.tol_plus ?? v.tol)]
+  if (comparator === 'POINT') return [Number(v.value), Number(v.value)]
+  return null
+}
+
+/** Texts that depend on the language and on a person's review. */
+export function useSpecText() {
+  const { t, i18n } = useTranslation()
+  const zh = i18n.language !== 'en'
+  const known = (key: string, otherwise: string) => (i18n.exists(key, { lng: i18n.language, fallbackLng: [] }) ? t(key) : otherwise)
+  return {
+    t, zh,
+    item: (f: Finding) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name) : f.name),
+    family: (id: string, label: string) => (zh ? known(`sg.family.${id}`, label) : label),
+    error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
+    authority: (a: string) => known(`sg.auth.${a}`, a),
+    why: (c: SpecCase, f: Finding) => (c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
+      : known(`sg.why.${f.reason.split(':')[0]}`, t('sg.whyElse'))),
+    stated: (c: SpecCase, f: Finding) => {
+      const r = c.reviews[f.ctq_id], e = f.extraction
+      if (r?.action === 'CORRECT') return r.value ?? ''
+      if (r?.action === 'JUDGE') return t(r.meets ? 'sg.yes' : 'sg.no')
+      if (e?.conflict_values?.length) return e.conflict_values.map((v) => limitText(v, v.comparator ?? '', f.unit)).join(' ⇄ ')
+      return e?.value ? limitText(e.value, e.value.comparator ?? '', f.unit) : ''
+    },
+  }
+}
+export type SpecText = ReturnType<typeof useSpecText>

@@ -74,7 +74,7 @@
 .portal-card-capabilities li::before { content: ''; width: 5px; height: 5px; flex: none; margin-top: 6px; border-radius: 50%; background: #667994; }
 .portal-card-available .portal-card-capabilities li::before { background: var(--portal-primary); }
 .portal-card-action { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; align-self: stretch; min-height: 42px; margin-top: auto; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
-.portal-card-capabilities + .portal-card-action { margin-top: 25px; }
+.portal-card-capabilities { margin-bottom: 25px; }
 .portal-card-action-primary { background: var(--portal-primary); color: #111523; }
 .portal-card-action-disabled { border: 1px solid #485260; color: #a5b2c3; background: #20252d; cursor: not-allowed; }
 

@@ -23,6 +23,7 @@ const RisksPage = lazy(() => import('./pages/RisksPage'))
 const MaterialsPage = lazy(() => import('./pages/MaterialsPage'))
 const DataPage = lazy(() => import('./pages/DataPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const SpecGuardPage = lazy(() => import('./pages/SpecGuardPage'))
 const GuidePage = lazy(() => import('./pages/GuidePage'))
 type Mode = 'light' | 'dark'
 
@@ -77,6 +78,8 @@ export function AppRoutes({ mode = 'dark', onToggleMode = () => undefined }: { m
       {/* The Data page works without a plan: it loads demos and runs uploaded data itself. */}
       <Route path="/data" element={<DataPage />} />
       <Route path="/settings" element={<SettingsPage mode={mode} onToggleMode={onToggleMode} />} />
+      <Route path="/specguard" element={<SpecGuardPage method="rules" />} />
+      <Route path="/specguard/ai" element={<SpecGuardPage method="ai" />} />
       <Route path="/guide" element={<GuidePage />} />
       {PAGES.filter((p) => !BUILT.has(p.id)).map((page) => <Route key={page.id} path={`/${page.id}`} element={<PageView page={page} />} />)}
       <Route path="*" element={<NotFound />} />

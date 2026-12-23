@@ -13,9 +13,9 @@ import './landing.css'
 const copyrightYear = new Date().getFullYear()
 
 const products = [
-  { id: 'tower', number: '01', icon: SpaceDashboardOutlinedIcon, available: true, capabilities: 7 },
-  { id: 'specguard', number: '02', icon: FactCheckOutlinedIcon, available: false, capabilities: 6 },
-  { id: 'materials', number: '03', icon: Inventory2OutlinedIcon, available: false, capabilities: 7 },
+  { id: 'tower', number: '01', icon: SpaceDashboardOutlinedIcon, to: '/overview', capabilities: 7 },
+  { id: 'specguard', number: '02', icon: FactCheckOutlinedIcon, to: '/specguard', capabilities: 6 },
+  { id: 'materials', number: '03', icon: Inventory2OutlinedIcon, to: null, capabilities: 7 },
 ] as const
 
 const focus = [
@@ -85,7 +85,8 @@ export default function PortalPage() {
           <p>{t('web.portal.products.intro')}</p>
         </div>
         <div className="portal-products">
-          {products.map(({ id, number, icon: Icon, available, capabilities }) => {
+          {products.map(({ id, number, icon: Icon, to, capabilities }) => {
+            const available = to !== null
             const content = <>
               <div className="portal-card-top">
                 <span className="portal-card-number">{number} / 03</span>
@@ -107,8 +108,8 @@ export default function PortalPage() {
                 ? <span className="portal-card-action portal-card-action-primary">{t('web.portal.action.enter')} <ArrowForwardRoundedIcon fontSize="small" /></span>
                 : <button className="portal-card-action portal-card-action-disabled" type="button" disabled>{t('web.portal.action.development')}</button>}
             </>
-            return available
-              ? <Link key={id} className="portal-card portal-card-available" to="/overview" aria-label={`${t(`web.portal.product.${id}.name`)} — ${t('web.portal.action.enter')}`}>{content}</Link>
+            return to
+              ? <Link key={id} className="portal-card portal-card-available" to={to} aria-label={`${t(`web.portal.product.${id}.name`)} — ${t('web.portal.action.enter')}`}>{content}</Link>
               : <article key={id} className="portal-card portal-card-development">{content}</article>
           })}
         </div>
