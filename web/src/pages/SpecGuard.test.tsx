@@ -38,7 +38,7 @@ describe('SpecGuard rules version', () => {
   it('leads from a sample to the results, and extracts only after the confirmation', async () => {
     const user = userEvent.setup()
     const { fetch, calls } = open('/specguard')
-    await user.click(await screen.findByRole('button', { name: /接線盒.*1 項不合格/ }))
+    await user.click(await screen.findByRole('button', { name: /接線盒.*產品規格書.*1 頁/ }))
     expect(await screen.findByText('這份文件是哪一種原物料？')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '確認材料' }))
@@ -69,7 +69,7 @@ describe('SpecGuard rules version', () => {
   it('opens a new workspace and says so when the old one was deleted', async () => {
     const user = userEvent.setup()
     const { calls } = open('/specguard', { [`POST ${S}/samples/junction-box-data-sheet`]: failure(401, 'session_required') })
-    await user.click(await screen.findByRole('button', { name: /接線盒.*1 項不合格/ }))
+    await user.click(await screen.findByRole('button', { name: /接線盒.*產品規格書.*1 頁/ }))
     expect(await screen.findByText(/暫存區已過期/)).toBeInTheDocument()
     await waitFor(() => expect(calls().filter((c) => c === `GET ${S}/session`)).toHaveLength(2))
   })
@@ -85,7 +85,7 @@ describe('SpecGuard AI version', () => {
   const routes = (more: Record<string, () => Response> = {}) => ({
     [`GET ${S}/ai`]: () => Response.json(ai.locked),
     [`POST ${S}/ai/unlock`]: () => Response.json(ai.unlocked),
-    [`POST ${S}/samples/new-frame-quality-spec`]: () => Response.json(ai.waiting, { status: 201 }),
+    [`POST ${S}/samples/frame-quality-spec-2p`]: () => Response.json(ai.waiting, { status: 201 }),
     [`POST ${S}/cases/${id}/material`]: () => Response.json(ai.result),
     [`GET ${S}/cases/${id}/ai`]: () => Response.json(ai.plan),
     [`POST ${S}/cases/${id}/ai`]: () => Response.json(ai.reply),
@@ -95,7 +95,7 @@ describe('SpecGuard AI version', () => {
   const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
-    await user.click(await screen.findByRole('button', { name: /鋁框.*兩種等級/ }))
+    await user.click(await screen.findByRole('button', { name: /鋁框.*供應商品質規範.*2 頁/ }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
   }
 
@@ -172,13 +172,12 @@ describe('SpecGuard AI version', () => {
   it('offers the same standard documents in both versions', async () => {
     const names = async (path: string) => {
       const view = open(path, routes())
-      const found = await Promise.all(['標準範例（STANDARD）', '新版面範例（STANDARD）'].map(async (name) =>
-        within(await screen.findByRole('region', { name })).getAllByRole('button').map((b) => b.textContent)))
+      const found = within(await screen.findByRole('region', { name: '標準範例' })).getAllByRole('button').map((b) => b.textContent)
       view.unmount()
       return found
     }
     const rules = await names('/specguard')
-    expect(rules.map((g) => g.length)).toEqual([5, 5])
+    expect(new Set(rules).size).toBe(10) // every entry can be told apart
     expect(await names('/specguard/ai')).toEqual(rules)
   })
 

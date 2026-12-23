@@ -29,7 +29,7 @@ export interface SpecCase extends CaseSummary {
   reviews: Record<string, Review>; outcome: Outcome | null; findings: Finding[]
   images: Record<string, PageImage>; open_items: string[]
 }
-export interface Sample extends Choice { id: string; file: string; group: 'basic' | 'standard' | 'new' }
+export interface Sample extends Choice { id: string; file: string; group: 'basic' | 'standard' }
 export interface SpecConfig {
   max_mb: number; max_pages: number; genres: string[]; samples: Sample[]
   families: Record<string, { label: string; label_zh: string; variants: Record<string, string> }>

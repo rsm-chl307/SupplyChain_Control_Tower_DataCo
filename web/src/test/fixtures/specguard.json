@@ -62,8 +62,8 @@
         "lot": null
       },
       {
-        "id": "std-glass-catalogue",
-        "file": "std-glass-catalogue.pdf",
+        "id": "glass-catalogue-9p",
+        "file": "glass-catalogue-9p.pdf",
         "group": "standard",
         "family": "SOLAR_GLASS",
         "variant": "FRONT_AR",
@@ -72,8 +72,18 @@
         "lot": null
       },
       {
-        "id": "std-encapsulant-catalogue",
-        "file": "std-encapsulant-catalogue.pdf",
+        "id": "glass-catalogue-6p",
+        "file": "glass-catalogue-6p.pdf",
+        "group": "standard",
+        "family": "SOLAR_GLASS",
+        "variant": "FRONT_AR",
+        "genre": "SUPPLIER_CATALOGUE",
+        "product": "SG-311AR",
+        "lot": null
+      },
+      {
+        "id": "encapsulant-catalogue-22p",
+        "file": "encapsulant-catalogue-22p.pdf",
         "group": "standard",
         "family": "ENCAPSULANT_FILM",
         "variant": "POE_FRONT",
@@ -82,8 +92,18 @@
         "lot": null
       },
       {
-        "id": "std-frame-catalogue",
-        "file": "std-frame-catalogue.pdf",
+        "id": "encapsulant-certificate-1p",
+        "file": "encapsulant-certificate-1p.pdf",
+        "group": "standard",
+        "family": "ENCAPSULANT_FILM",
+        "variant": "POE_FRONT",
+        "genre": "COA_OR_CERT",
+        "product": "EF-311P",
+        "lot": null
+      },
+      {
+        "id": "frame-catalogue-13p",
+        "file": "frame-catalogue-13p.pdf",
         "group": "standard",
         "family": "ALUMINUM_FRAME",
         "variant": "LONG_SIDE",
@@ -92,8 +112,18 @@
         "lot": null
       },
       {
-        "id": "std-cell-quality-spec",
-        "file": "std-cell-quality-spec.pdf",
+        "id": "frame-quality-spec-2p",
+        "file": "frame-quality-spec-2p.pdf",
+        "group": "standard",
+        "family": "ALUMINUM_FRAME",
+        "variant": "LONG_SIDE",
+        "genre": "SUPPLIER_QUALITY_SPEC",
+        "product": "AFP-31135",
+        "lot": null
+      },
+      {
+        "id": "cell-quality-spec-11p",
+        "file": "cell-quality-spec-11p.pdf",
         "group": "standard",
         "family": "TOPCON_CELL",
         "variant": "G12R_16BB",
@@ -102,8 +132,18 @@
         "lot": null
       },
       {
-        "id": "std-junction-box-catalogue",
-        "file": "std-junction-box-catalogue.pdf",
+        "id": "cell-quality-spec-6p",
+        "file": "cell-quality-spec-6p.pdf",
+        "group": "standard",
+        "family": "TOPCON_CELL",
+        "variant": "G12R_16BB",
+        "genre": "SUPPLIER_QUALITY_SPEC",
+        "product": "TC-511G12R",
+        "lot": null
+      },
+      {
+        "id": "junction-box-catalogue-10p",
+        "file": "junction-box-catalogue-10p.pdf",
         "group": "standard",
         "family": "JUNCTION_BOX",
         "variant": "SPLIT_3BOX",
@@ -112,49 +152,9 @@
         "lot": null
       },
       {
-        "id": "new-glass-catalogue",
-        "file": "new-glass-catalogue.pdf",
-        "group": "new",
-        "family": "SOLAR_GLASS",
-        "variant": "FRONT_AR",
-        "genre": "SUPPLIER_CATALOGUE",
-        "product": "SG-311AR",
-        "lot": null
-      },
-      {
-        "id": "new-encapsulant-certificate",
-        "file": "new-encapsulant-certificate.pdf",
-        "group": "new",
-        "family": "ENCAPSULANT_FILM",
-        "variant": "POE_FRONT",
-        "genre": "COA_OR_CERT",
-        "product": "EF-311P",
-        "lot": null
-      },
-      {
-        "id": "new-frame-quality-spec",
-        "file": "new-frame-quality-spec.pdf",
-        "group": "new",
-        "family": "ALUMINUM_FRAME",
-        "variant": "LONG_SIDE",
-        "genre": "SUPPLIER_QUALITY_SPEC",
-        "product": "AFP-31135",
-        "lot": null
-      },
-      {
-        "id": "new-cell-quality-spec",
-        "file": "new-cell-quality-spec.pdf",
-        "group": "new",
-        "family": "TOPCON_CELL",
-        "variant": "G12R_16BB",
-        "genre": "SUPPLIER_QUALITY_SPEC",
-        "product": "TC-511G12R",
-        "lot": null
-      },
-      {
-        "id": "new-junction-box-catalogue",
-        "file": "new-junction-box-catalogue.pdf",
-        "group": "new",
+        "id": "junction-box-catalogue-6p",
+        "file": "junction-box-catalogue-6p.pdf",
+        "group": "standard",
         "family": "JUNCTION_BOX",
         "variant": "SPLIT_3BOX",
         "genre": "SUPPLIER_CATALOGUE",
@@ -1006,7 +1006,7 @@
     },
     "waiting": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "new-frame-quality-spec.pdf",
+      "file": "frame-quality-spec-2p.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "WAITING_MATERIAL",
@@ -1093,7 +1093,7 @@
     },
     "result": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "new-frame-quality-spec.pdf",
+      "file": "frame-quality-spec-2p.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "IN_REVIEW",
@@ -1883,7 +1883,7 @@
     },
     "accepted": {
       "case_id": "b7ad1abf22134c698e118a99db2a5112",
-      "file": "new-frame-quality-spec.pdf",
+      "file": "frame-quality-spec-2p.pdf",
       "data_origin": "SYNTHETIC",
       "uploaded_at": "2026-12-23T05:20:16.900099+00:00",
       "status": "IN_REVIEW",
