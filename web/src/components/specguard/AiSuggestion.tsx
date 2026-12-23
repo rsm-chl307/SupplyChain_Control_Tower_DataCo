@@ -2,8 +2,8 @@ import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
 import { Box, Button, Checkbox, FormControlLabel, FormGroup, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { AiItem, AiResult, Finding, SpecCase } from '../../api/specguard'
-import { PageCrop } from './EvidencePanel'
 import { aiValue, type SpecText } from './format'
+import SourcePage from './SourcePage'
 
 /** Doubts that can turn the result around come first; the two frequent, weak ones come last. */
 const WEAK = ['NAME_NOT_FOUND', 'UNKNOWN_WORD']
@@ -21,7 +21,7 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
   const head = <Typography variant="h4" component="h4" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1 }}>
     <SmartToyOutlinedIcon fontSize="small" color="primary" aria-hidden />{t('sg.ai.title')}</Typography>
   const quote = item.quote && <Box component="blockquote" aria-label={t('sg.ai.quote')} sx={{ m: 0, my: 1, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{item.quote}</Box>
-  const page = image && <PageCrop image={image} alt={`${c.file} ${item.page}`} box={item.box} />
+  const page = image && <SourcePage image={image} alt={`${c.file} · ${t('sg.page', { n: item.page! })}`} box={item.box} quote={item.quote} />
   const frame = { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }
   // Accepted: the source stays visible for the next reader.
   if (c.reviews[f.ctq_id]) return <Box sx={{ mt: 1 }}>{quote}{page}</Box>

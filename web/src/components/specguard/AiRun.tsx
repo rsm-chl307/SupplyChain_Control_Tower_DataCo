@@ -1,10 +1,11 @@
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
 import { Alert, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
-import type { AiPlan, AiStatus } from '../../api/specguard'
+import type { AiPlan, AiStatus, SpecCase } from '../../api/specguard'
 import type { SpecText } from './format'
 
 /** What the AI may do for this document: how many items, the maximum cost, and what came back. */
-export default function AiRun({ ai, plan, text, busy, error, onRun }: {
+export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
+  c: SpecCase
   ai: AiStatus; plan?: AiPlan; text: SpecText; busy: boolean; error: string | null; onRun: () => void
 }) {
   const { t } = text
@@ -15,6 +16,9 @@ export default function AiRun({ ai, plan, text, busy, error, onRun }: {
   const result = plan.result, count = (...kinds: string[]) => result?.items.filter((i) => kinds.includes(i.result)).length ?? 0
   if (!result && plan.open_items === 0) return <Alert severity="success" variant="outlined" sx={{ mb: 2 }}>{t('sg.ai.nothing')}</Alert>
   const stored = plan.calls === 0
+  // What the rules decided alone, and what is decided with the accepted suggestions.
+  const decided = c.findings.filter((f) => f.outcome === 'PASS' || f.outcome === 'FAIL')
+  const byAi = decided.filter((f) => c.reviews[f.ctq_id]?.origin).length
   return <Paper component="section" aria-label={t('sg.ai.section')} sx={{ p: 2, mb: 2 }}>
     <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
       <SmartToyOutlinedIcon color="primary" aria-hidden />
@@ -28,6 +32,7 @@ export default function AiRun({ ai, plan, text, busy, error, onRun }: {
       </Stack>
       {!result && <Button variant="contained" size="small" disabled={busy || plan.refused || (!stored && !ai.available)} onClick={onRun}>{t(busy ? 'sg.ai.running' : 'sg.ai.run')}</Button>}
     </Stack>
+    <Typography variant="body2" sx={{ mt: 1.5 }}>{t('sg.ai.compare', { rules: decided.length - byAi, both: decided.length, all: c.findings.length })}</Typography>
     {busy && <LinearProgress sx={{ mt: 1.5 }} />}
     {problem}
   </Paper>

@@ -1,9 +1,10 @@
 import { Box, Paper, Typography } from '@mui/material'
-import { useEffect, useRef, type ReactNode } from 'react'
-import type { Box as Place, Finding, PageImage, SpecCase } from '../../api/specguard'
+import type { ReactNode } from 'react'
+import type { Finding, SpecCase } from '../../api/specguard'
 import { limitText, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
+import SourcePage from './SourcePage'
 
 function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, rowGap: 0.75, my: 1.5 }}>
@@ -11,21 +12,6 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
       <Typography component="dt" variant="body2" color="textSecondary">{k}</Typography>
       <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{v}</Typography>
     </Box>)}
-  </Box>
-}
-
-/** Page image with the cited passage marked and scrolled into view. */
-export function PageCrop({ image, alt, box }: { image: PageImage; alt: string; box?: Place | null }) {
-  const frame = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (frame.current && mark.current) frame.current.scrollTop = Math.max(0, mark.current.offsetTop - 110) }, [image.src, box])
-  const pct = (v: number, all: number) => `${(v / all) * 100}%`
-  return <Box ref={frame} tabIndex={0} sx={{ maxHeight: 320, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-    <Box sx={{ position: 'relative', aspectRatio: `${image.width} / ${image.height}`, bgcolor: '#fff' }}>
-      <Box component="img" src={image.src} alt={alt} sx={{ display: 'block', width: '100%' }} />
-      {box && <Box ref={mark} sx={{ position: 'absolute', border: '2px solid #4f46e5', bgcolor: 'rgba(99,102,241,.18)', borderRadius: 0.5,
-        left: pct(box[0] - 4, image.width), top: pct(box[1] - 3, image.height),
-        width: pct(box[2] - box[0] + 8, image.width), height: pct(box[3] - box[1] + 6, image.height) }} />}
-    </Box>
   </Box>
 }
 
@@ -45,7 +31,7 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
     source = <>
       <Facts rows={rows} />
       <Box component="blockquote" aria-label={t('sg.quote')} sx={{ m: 0, mb: 1.5, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{cited.quote}</Box>
-      {page && c.images[page] ? <PageCrop image={c.images[page]} alt={`${c.file} ${page}`} box={cited.box} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
+      {page && c.images[page] ? <SourcePage image={c.images[page]} alt={`${c.file} · ${t('sg.page', { n: page })}`} box={cited.box} quote={cited.quote} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
     </>
   }
   return <Paper component="section" aria-label={text.item(f)} sx={{ p: 2, position: { lg: 'sticky' }, top: 16, maxHeight: { lg: 'calc(100vh - 32px)' }, overflow: 'auto' }}>

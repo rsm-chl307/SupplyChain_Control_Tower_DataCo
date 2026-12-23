@@ -85,7 +85,7 @@ describe('SpecGuard AI version', () => {
   const routes = (more: Record<string, () => Response> = {}) => ({
     [`GET ${S}/ai`]: () => Response.json(ai.locked),
     [`POST ${S}/ai/unlock`]: () => Response.json(ai.unlocked),
-    [`POST ${S}/samples/ai-frame-quality-spec`]: () => Response.json(ai.waiting, { status: 201 }),
+    [`POST ${S}/samples/new-frame-quality-spec`]: () => Response.json(ai.waiting, { status: 201 }),
     [`POST ${S}/cases/${id}/material`]: () => Response.json(ai.result),
     [`GET ${S}/cases/${id}/ai`]: () => Response.json(ai.plan),
     [`POST ${S}/cases/${id}/ai`]: () => Response.json(ai.reply),
@@ -95,7 +95,7 @@ describe('SpecGuard AI version', () => {
   const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
-    await user.click(await screen.findByRole('button', { name: /鋁框/ }))
+    await user.click(await screen.findByRole('button', { name: /鋁框.*兩種等級/ }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
   }
 
@@ -112,6 +112,15 @@ describe('SpecGuard AI version', () => {
     const form = await screen.findByRole('form', { name: 'AI 建議' })
     expect(within(form).getByText('≥ 9')).toBeInTheDocument()
     expect(within(form).getByLabelText('AI 引用的原文')).toHaveTextContent('We ship goods with 9 min.')
+    // The page opens large, with the same mark and quote, and closes again.
+    await user.click(within(form).getByRole('button', { name: '放大原文' }))
+    const large = await screen.findByRole('dialog', { name: /第 2 頁/ })
+    expect(within(large).getByTestId('sg-mark')).toBeInTheDocument()
+    expect(within(large).getByText(/We ship goods with 9 min\./)).toBeInTheDocument()
+    await user.click(within(large).getByRole('button', { name: '放大' }))
+    expect(within(large).getByText('125%')).toBeInTheDocument()
+    await user.click(within(large).getByRole('button', { name: '關閉' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const boxes = within(form).getAllByRole('checkbox')
     expect(boxes).toHaveLength(4)
     expect(boxes.at(-1)).toHaveAccessibleName(/程式不認得的字/) // the weak ones are last
@@ -119,6 +128,7 @@ describe('SpecGuard AI version', () => {
     for (const box of boxes) { expect(accept).toBeDisabled(); await user.click(box) }
     await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
     await user.click(accept)
+    expect(await screen.findByText(/只用規則 0／12，加上已採用的 AI 建議 1／12/)).toBeInTheDocument()
     expect((await screen.findAllByText(/採用 AI 建議/)).length).toBeGreaterThan(0)
     expect(screen.getByLabelText('AI 引用的原文')).toBeInTheDocument() // the source stays visible
     const sent = JSON.parse(String(fetch.mock.calls.find(([url]) => String(url).endsWith('/accept'))![1]!.body))
@@ -157,6 +167,19 @@ describe('SpecGuard AI version', () => {
     await openDocument(user)
     expect(await screen.findByText(/來源未經確認，不會送給 AI。/, { selector: '.MuiAlert-message' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '請 AI 找這些項目' })).not.toBeInTheDocument()
+  })
+
+  it('offers the same standard documents in both versions', async () => {
+    const names = async (path: string) => {
+      const view = open(path, routes())
+      const found = await Promise.all(['標準範例（STANDARD）', '新版面範例（STANDARD）'].map(async (name) =>
+        within(await screen.findByRole('region', { name })).getAllByRole('button').map((b) => b.textContent)))
+      view.unmount()
+      return found
+    }
+    const rules = await names('/specguard')
+    expect(rules.map((g) => g.length)).toEqual([5, 5])
+    expect(await names('/specguard/ai')).toEqual(rules)
   })
 
   it('says that it is not available when the service has no AI', async () => {

@@ -187,7 +187,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
             : !c ? <>
               {withAi && failure('add') && <Alert severity="warning" sx={{ mb: 2 }}>{text.error(failure('add')!)}</Alert>}
-              <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['ai'] : ['basic', 'standard']} onChoose={add} /></Paper>
+              <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['new', 'standard'] : ['standard', 'new', 'basic']} onChoose={add} /></Paper>
               {withAi && <AiExplained text={text} />}
             </> : <>
               <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{c.file}</Typography>
@@ -197,7 +197,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
               {failure('material') === 'state_changed' || failure('review') === 'state_changed' || failure('accept') === 'state_changed' ? <Alert severity="warning" sx={{ mb: 2 }}>{text.error('state_changed')}</Alert> : null}
               {confirming ? <ConfirmMaterial key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('material')}
                 onConfirm={(choice) => run.mutate({ kind: 'material', call: () => spec.material(c, who, choice) })} />
-                : <>{withAi && !c.sign_off && <AiRun ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={() => aiRun.mutate(c)}
+                : <>{withAi && !c.sign_off && <AiRun c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={() => aiRun.mutate(c)}
                   error={aiRun.isError ? code(aiRun.error) : plan.isError ? code(plan.error) : null} />}
                 <Results key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('review') ?? failure('sign')}
                   suggested={pending}
