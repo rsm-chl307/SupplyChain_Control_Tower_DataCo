@@ -187,7 +187,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
             : !c ? <>
               {withAi && failure('add') && <Alert severity="warning" sx={{ mb: 2 }}>{text.error(failure('add')!)}</Alert>}
-              <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['standard'] : ['standard', 'basic']} onChoose={add} /></Paper>
+              <Paper sx={{ p: { xs: 2, sm: 3 } }}><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['standard'] : ['basic', 'standard']} onChoose={add} /></Paper>
               {withAi && <AiExplained text={text} />}
             </> : <>
               <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{c.file}</Typography>
