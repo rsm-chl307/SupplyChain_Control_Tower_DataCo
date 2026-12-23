@@ -11,6 +11,8 @@ export interface ProxyEnv {
   API_ORIGIN?: string
   /** The separate SpecGuard service for `/api/spec/*`, same format. SpecGuard answers 502 while it is not set. */
   SPEC_API_ORIGIN?: string
+  /** Secret shared with the SpecGuard service, which refuses callers that do not come through this site. */
+  SPEC_PROXY_KEY?: string
 }
 
 const ORIGIN_PATTERN = /^https:\/\/[A-Za-z0-9.-]+$/
@@ -41,6 +43,13 @@ export async function onRequest(context: { request: Request; env: ProxyEnv }): P
     .filter((c) => c && c.startsWith('spec_session=') === isSpec)
   if (cookies.length) headers.set('Cookie', cookies.join('; '))
   else headers.delete('Cookie')
+  // Only this function may name the visitor and the key; a browser's own values are dropped.
+  headers.delete('X-Spec-Proxy-Key')
+  headers.delete('X-Spec-Client')
+  if (isSpec && context.env.SPEC_PROXY_KEY) {
+    headers.set('X-Spec-Proxy-Key', context.env.SPEC_PROXY_KEY.trim())
+    headers.set('X-Spec-Client', request.headers.get('CF-Connecting-IP') ?? '')
+  }
   const init: RequestInit = { method: request.method, headers }
   // Buffered body (uploads are at most 10 MB): works the same in Workers and in Node tests.
   if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer()

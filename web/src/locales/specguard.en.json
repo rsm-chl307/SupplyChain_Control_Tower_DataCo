@@ -273,5 +273,7 @@
   "sg.s.frame-quality-spec": "2 pages",
   "sg.s.junction-box-data-sheet": "1 page",
   "sg.s.glass-quality-spec": "2 pages",
-  "sg.s.cell-catalogue": "10 pages"
+  "sg.s.cell-catalogue": "10 pages",
+  "sg.err.website_only": "This service is only available on the website.",
+  "sg.err.too_many_requests": "Too many requests. Try again later."
 }

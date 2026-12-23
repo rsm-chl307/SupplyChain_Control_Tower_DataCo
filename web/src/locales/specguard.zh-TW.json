@@ -336,5 +336,7 @@
   "sg.s.frame-quality-spec": "2 頁",
   "sg.s.junction-box-data-sheet": "1 頁",
   "sg.s.glass-quality-spec": "2 頁",
-  "sg.s.cell-catalogue": "10 頁"
+  "sg.s.cell-catalogue": "10 頁",
+  "sg.err.website_only": "這個服務只能從網站使用。",
+  "sg.err.too_many_requests": "操作太頻繁，請稍後再試。"
 }
