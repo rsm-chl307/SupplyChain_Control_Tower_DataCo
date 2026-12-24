@@ -408,6 +408,7 @@
   "sg.new.consent": "These documents hold no confidential or personal data. I agree that their text is sent to OpenAI.",
   "sg.new.again": "A new proposal replaces the current list of items.",
   "sg.new.ask": "Propose items with AI",
+  "sg.new.askNoFiles": "Without documents, the AI suggests items from general knowledge.",
   "sg.new.asking": "The AI is preparing items. This can take a minute…",
   "sg.new.self": "Fill in by hand",
   "sg.new.noAi": "AI proposals are not available. You can fill in the items by hand.",

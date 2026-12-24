@@ -471,6 +471,7 @@
   "sg.new.consent": "這些文件不含機密或個人資料，我同意把文件文字送給 OpenAI。",
   "sg.new.again": "重新產生建議會取代目前的項目清單。",
   "sg.new.ask": "由 AI 建議檢測項目",
+  "sg.new.askNoFiles": "如果沒有上傳文件，AI 會依一般知識建議。",
   "sg.new.asking": "AI 正在整理項目，可能需要一分鐘…",
   "sg.new.self": "自行填寫",
   "sg.new.noAi": "AI 建議目前沒有開放，可以自行填寫。",

@@ -55,7 +55,9 @@ describe('a new material', () => {
     await user.click(await screen.findByRole('button', { name: '新增材料' }))
     await user.type(screen.getByLabelText(/材料名稱/), '背板')
     await user.click(screen.getByRole('button', { name: '開始設定' }))
-    await user.click(await screen.findByRole('button', { name: '由 AI 建議檢測項目' }))
+    const askAi = await screen.findByRole('button', { name: '由 AI 建議檢測項目' })
+    expect(screen.getByText('如果沒有上傳文件，AI 會依一般知識建議。')).toBeInTheDocument()
+    await user.click(askAi)
 
     const next = async () => user.click(screen.getByRole('button', { name: '下一步' }))
     const thickness = await screen.findByRole('group', { name: '厚度' })

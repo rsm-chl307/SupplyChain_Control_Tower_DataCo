@@ -76,7 +76,8 @@ export default function NewMaterial({ start, options, me, onClose, onStarted }: 
         <Stack direction="row" sx={{ gap: 1, mt: 1, flexWrap: 'wrap' }}>
           <Button variant="contained" disabled={busy || (s.files.length > 0 && !consent)} onClick={() => ask.mutate()}>{ask.isPending ? t('sg.new.asking') : t('sg.new.ask')}</Button>
           <Button disabled={busy} onClick={() => go(1)}>{t(s.items.length ? 'sg.new.next' : 'sg.new.self')}</Button>
-        </Stack></> : <><Alert severity="info" sx={{ mb: 1 }}>{t(options.ai_after_sign_in ? 'sg.new.aiSignIn' : 'sg.new.noAi')}</Alert><Button variant="contained" disabled={busy} onClick={() => go(1)}>{t('sg.new.self')}</Button></>}
+        </Stack>
+        {s.files.length === 0 && <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>{t('sg.new.askNoFiles')}</Typography>}</> : <><Alert severity="info" sx={{ mb: 1 }}>{t(options.ai_after_sign_in ? 'sg.new.aiSignIn' : 'sg.new.noAi')}</Alert><Button variant="contained" disabled={busy} onClick={() => go(1)}>{t('sg.new.self')}</Button></>}
     </>}
 
     {step === 1 && <>
