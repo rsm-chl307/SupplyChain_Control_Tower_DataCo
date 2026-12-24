@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { openSession, spec, SpecError } from '../api/specguard'
 import type { ItemEdit, MaterialSetting, SettingCheck, SettingItem, Setup } from '../api/specguard'
 import PageHeader from '../components/PageHeader'
@@ -30,7 +30,8 @@ export default function SpecSettingsPage() {
   const drafts = useQuery({ queryKey: DRAFTS, queryFn: spec.setups, enabled: open, retry: false })
   const asked = useQuery({ queryKey: ASKED, queryFn: spec.questions, enabled: open, retry: false })
   const [draft, setDraft] = useState<Setup | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [query] = useSearchParams()
+  const [adding, setAdding] = useState(query.has('new'))
   const [name, setName] = useState('')
   const [remove, setRemove] = useState<string | null>(null)
   const openDraft = useMutation({ mutationFn: (call: () => Promise<Setup>) => call(), onSuccess: (now) => { setDraft(now); setAdding(false); setName('') } })

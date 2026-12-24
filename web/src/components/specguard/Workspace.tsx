@@ -1,3 +1,4 @@
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked'
@@ -58,7 +59,7 @@ function AiExplained({ text: { t } }: { text: SpecText }) {
 }
 
 /** Both versions: sample or upload, confirm the material, results with sources, review, close. */
-export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
+export default function Workspace({ method, canAdd = false }: { method: 'rules' | 'ai'; canAdd?: boolean }) {
   const text = useSpecText()
   const { t } = text
   const client = useQueryClient()
@@ -154,7 +155,6 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
   const confirming = c && (!c.choice || rematerial)
   return <>
     <Typography color="textSecondary" sx={{ mb: 1.5, maxWidth: 900 }}>{t(withAi ? 'sg.ai.intro' : 'sg.rules.intro')}</Typography>
-    <Alert severity="info" variant="outlined" sx={{ mb: 2.5 }}>{t('sg.notice')}</Alert>
     {withAi && <AiAccess ai={ai.data!} text={text} busy={access.isPending} error={access.isError ? code(access.error) : null}
       open={unlockOpen} onOpen={() => setUnlockOpen(true)} onClose={() => { setUnlockOpen(false); setPendingFile(null) }} onUnlock={(p) => access.mutate(p)} onLock={() => access.mutate(null)} />}
     {expired && <Alert severity="warning" sx={{ mb: 2.5 }}>{t('sg.expired')}</Alert>}
@@ -174,6 +174,8 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
                   <Button variant={family === 'unsure' ? 'contained' : 'outlined'} color={family === 'unsure' ? 'primary' : 'inherit'}
                     aria-pressed={family === 'unsure'} startIcon={family === 'unsure' ? <RadioButtonCheckedIcon /> : <RadioButtonUncheckedIcon />}
                     onClick={() => setFamily('unsure')} sx={{ justifyContent: 'flex-start', textAlign: 'left', minHeight: 56 }}>{t('sg.unsure')}</Button>
+                  {canAdd && <Button component={Link} to="/specguard/settings?new=1" variant="outlined" startIcon={<AddRoundedIcon />}
+                    sx={{ justifyContent: 'flex-start', textAlign: 'left', minHeight: 56, borderStyle: 'dashed' }}>{t('sg.new.entry')}</Button>}
                 </Box>
               </Paper>
               <UploadForm key={list.data?.length ?? 0} config={conf} text={text} idleHours={session.data.idle_hours} family={family} file={file} onFile={acceptFile}

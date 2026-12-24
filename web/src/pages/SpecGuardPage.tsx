@@ -19,6 +19,6 @@ export default function SpecGuardPage({ method }: { method: 'rules' | 'ai' }) {
       <Tab value="ai" component={Link} to="/specguard/ai" aria-current={method === 'ai' ? 'page' : undefined} label={label('sg.mode.ai', 'sg.mode.dev', 'warning')} />
     </Tabs>
     {admin.data?.configured && <Button component={Link} to="/specguard/settings" size="small" sx={{ mb: 1 }}>{t('sg.set.link')}</Button>}
-    <Workspace method={method} />
+    <Workspace method={method} canAdd={admin.data?.configured === true} />
   </>
 }
