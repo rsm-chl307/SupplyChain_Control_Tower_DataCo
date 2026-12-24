@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { setLocale } from '../i18n'
 import { mockFetch } from '../test/fetchMock'
@@ -49,7 +49,7 @@ describe('material settings', () => {
     expect(sent(`${A}/unlock`)).toEqual([{ password: 'secret' }])
   })
 
-  it('tries a change, shows its effect and saves it as a new version with name and reason', async () => {
+  it('shows the effect of a change on request, saves it with Done and says so', async () => {
     const user = userEvent.setup()
     const { sent } = open()
     await user.click(await screen.findByRole('button', { name: '修改「厚度」' }))
@@ -63,13 +63,15 @@ describe('material settings', () => {
     const edit = { ctq_id: 'GL.THICKNESS', critical: true, names_en: ['Thickness'], names_zh: ['厚度', '玻璃厚度'], unusual_ok: false,
       limits: { FRONT_AR: { nominal: '3.2', tol: '0.15' }, REAR: { nominal: '2.0', tol: '0.15' } } }
     expect(sent(`${GLASS}/check`)).toEqual([{ expected_version: 1, items: [edit] }])
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    const save = screen.getByRole('button', { name: '儲存為新版本' })
+    expect(within(dialog).getByText(/目前只是試算/)).toBeInTheDocument()
+    expect(sent(GLASS)).toEqual([])
+    const save = within(dialog).getByRole('button', { name: '完成' })
     expect(save).toBeDisabled()
     await user.type(screen.getByLabelText(/修改人/), '小陳')
     await user.type(screen.getByLabelText(/修改原因/), '新圖面')
     await user.click(save)
-    expect(await screen.findByText('已儲存第 2 版。新的檢測會採用這個版本。')).toBeInTheDocument()
+    expect(await screen.findByText('✓ 設定已完成')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(sent(GLASS)).toEqual([{ expected_version: 1, items: [edit], actor: '小陳', reason: '新圖面' }])
     expect(screen.getByRole('button', { name: '恢復這一版' })).toBeInTheDocument()
   })
@@ -80,7 +82,20 @@ describe('material settings', () => {
     await user.click(await screen.findByRole('button', { name: '修改「厚度」' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '試算影響' }))
     expect(await screen.findByText(/會影響沒有修改的項目，因此不能儲存/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '儲存為新版本' })).toBeNull()
+    await user.type(screen.getByLabelText(/修改人/), '小陳')
+    expect(screen.getByRole('button', { name: '完成' })).toBeDisabled()
+    await user.type(screen.getAllByLabelText(/標準值/)[0], '1') // another value: no longer blocked
+    expect(screen.getByRole('button', { name: '完成' })).toBeEnabled()
+  })
+
+  it('changes nothing on Cancel', async () => {
+    const user = userEvent.setup()
+    const { sent } = open()
+    await user.click(await screen.findByRole('button', { name: '修改「厚度」' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '取消' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(sent(GLASS)).toEqual([])
+    expect(screen.queryByText(/設定已完成/)).toBeNull()
   })
 
   it('explains an unusual limit in the dialog and lets the person confirm it', async () => {
@@ -96,5 +111,55 @@ describe('material settings', () => {
   it('is hidden when the service has no settings', async () => {
     open({ [`GET ${A}`]: failure(404, 'not_found') })
     expect(await screen.findByText('材料設定目前沒有開放。')).toBeInTheDocument()
+  })
+})
+
+describe('accounts', () => {
+  const visitor = { client_id: 'c1', nonce: 'n1', email: null }
+  const accounts = (now: () => object) => ({
+    'GET /api/spec/account': () => Response.json(now()),
+    [`GET ${A}`]: () => Response.json({ configured: true, unlocked: true, until: null }),
+  })
+
+  it('starts blank for a visitor, loads the examples on request and asks for no name', async () => {
+    const user = userEvent.setup()
+    let loaded = false
+    const { sent } = open({
+      ...accounts(() => visitor),
+      [`GET ${A}/materials`]: () => Response.json(loaded ? [{ ...first, code: 'SOLAR_GLASS', label: 'Solar glass', label_zh: '光伏玻璃', items: 2 }] : []),
+      [`GET ${A}/setup-options`]: () => Response.json({ units: ['mm'], ai: false, ai_after_sign_in: true }),
+      [`GET ${A}/setups`]: () => Response.json([]),
+      [`GET ${A}/questions`]: () => Response.json([]),
+      [`POST ${A}/examples`]: () => { loaded = true; return Response.json([]) },
+    })
+    expect(await screen.findByText(/您尚未登入，這裡的設定閒置 4 小時後會刪除/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: '載入範例材料' }))
+    await user.click(await screen.findByRole('button', { name: '修改「厚度」' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByLabelText(/修改人/)).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: '完成' }))
+    await screen.findByText('✓ 設定已完成')
+    expect(sent(GLASS)[0]).toMatchObject({ actor: '訪客', reason: '未填寫原因' })
+  })
+
+  it('signs in with the answer of Google, and says when the account is refused', async () => {
+    let answer: (r: { credential: string }) => void = () => {}
+    const initialize = vi.fn((o: { callback: typeof answer }) => { answer = o.callback })
+    vi.stubGlobal('google', { accounts: { id: { initialize, renderButton: vi.fn(), disableAutoSelect: vi.fn() } } })
+    let email: string | null = null, allowed = false
+    const { sent } = open({
+      ...accounts(() => ({ ...visitor, email })),
+      'POST /api/spec/account/sign-in': () => { if (!allowed) return failure(403, 'account_not_allowed')(); email = 'me@example.com'; return Response.json({ ...visitor, email }) },
+    })
+    await waitFor(() => expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ client_id: 'c1', nonce: 'n1' })))
+    answer({ credential: 'token-1' })
+    expect(await screen.findByText(/這個帳號不能登入/)).toBeInTheDocument()
+    allowed = true
+    answer({ credential: 'token-2' })
+    await userEvent.setup().click(await screen.findByRole('button', { name: '帳號選單' }))
+    expect(await screen.findByText('me@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: '登出' })).toBeInTheDocument()
+    expect(sent('/api/spec/account/sign-in')).toEqual([{ credential: 'token-1' }, { credential: 'token-2' }])
+    vi.unstubAllGlobals()
   })
 })

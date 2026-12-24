@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { setLocale } from '../../i18n'
+import AccountMenu from './AccountMenu'
 
 /** Page frame of SpecGuard. */
 export default function SpecGuardShell({ mode, onToggleMode, children }: { mode: 'light' | 'dark'; onToggleMode: () => void; children: ReactNode }) {
@@ -18,13 +19,14 @@ export default function SpecGuardShell({ mode, onToggleMode, children }: { mode:
         <Tooltip title={t('sg.back')}><IconButton component={Link} to="/" aria-label={t('sg.back')} edge="start"><ArrowBackRoundedIcon fontSize="small" /></IconButton></Tooltip>
         <FactCheckOutlinedIcon sx={{ color: 'primary.main', fontSize: 21 }} aria-hidden />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.15 }}>Operations Intelligence /</Typography>
+          <Typography variant="caption" color="textSecondary" noWrap sx={{ display: 'block', lineHeight: 1.15 }}>Operations Intelligence /</Typography>
           <Typography sx={{ fontWeight: 700, lineHeight: 1.25 }}>{t('sg.title')}</Typography>
         </Box>
         <Button color="inherit" size="small" onClick={() => setLocale(en ? 'zh-TW' : 'en')} aria-label={t('web.landing.language')}>{en ? '繁中' : 'EN'}</Button>
         <Tooltip title={t('web.theme.toggle')}><IconButton onClick={onToggleMode} aria-label={t('web.theme.toggle')}>
           {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
         </IconButton></Tooltip>
+        <AccountMenu />
       </Stack>
     </Box>
     <Box component="main" sx={{ maxWidth: 1500, mx: 'auto', px: { xs: 2, sm: 3, xl: 4 }, py: { xs: 2.5, md: 3.5 } }}>{children}</Box>

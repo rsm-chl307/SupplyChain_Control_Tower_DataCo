@@ -54,6 +54,8 @@ export type ReviewInput = {
 
 /** Material settings of the administrator (local service only, ADR-046). */
 export type Shape = 'MIN' | 'MAX' | 'RANGE' | 'NOMINAL_TOL' | 'CATEGORICAL' | 'ATTESTATION'
+/** Sign in with Google (stage M4). email: null for a visitor. */
+export interface Account { client_id: string; nonce: string; email: string | null }
 export interface AdminStatus { configured: boolean; unlocked: boolean; until: number | null }
 export interface SettingVersion { version: number; reason: string; changed_by: string; changed_at: string; restored_from: number | null }
 export interface MaterialRow extends SettingVersion { code: string; label: string; label_zh: string; items: number }
@@ -95,7 +97,7 @@ export interface SetupCheck {
   documents: { file: string; read: number; unclear: ItemName[]; missing: ItemName[] }[]
   readings: { file: string; ctq_id: string; name: string; name_zh: string; unit: string; value: SpecValue; page: number | null; quote: string }[]
 }
-export interface SetupOptions { units: string[]; ai: boolean }
+export interface SetupOptions { units: string[]; ai: boolean; ai_after_sign_in?: boolean }
 export interface NameQuestion { id: string; material: string; label: string; label_zh: string; item: string; item_zh: string; name: string; file: string; quote: string }
 
 export class SpecError extends Error {
@@ -148,6 +150,12 @@ export const spec = {
   aiRun: (c: SpecCase, actor: string, consent: boolean) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent }),
   aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[]) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings }),
+  account: () => call<Account>('GET', '/account'),
+  signIn: (credential: string) => call<Account>('POST', '/account/sign-in', { credential }),
+  signOut: () => call<Account>('POST', '/account/sign-out', {}),
+  examples: () => call<MaterialRow[]>('POST', '/admin/examples', {}),
+  settingsExport: () => call<object>('GET', '/admin/export'),
+  settingsClear: () => call<MaterialRow[]>('DELETE', '/admin/materials'),
   admin: () => call<AdminStatus>('GET', '/admin'),
   adminUnlock: (password: string) => call<AdminStatus>('POST', '/admin/unlock', { password }),
   adminLock: () => call<AdminStatus>('POST', '/admin/lock', {}),

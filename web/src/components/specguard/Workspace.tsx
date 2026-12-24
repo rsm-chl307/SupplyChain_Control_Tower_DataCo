@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { openSession, spec, SpecError, type AiPlan, type Sample, type SpecCase, type SpecConfig } from '../../api/specguard'
+import BlankStart from './BlankStart'
 import AiAccess from './AiAccess'
 import AiRun from './AiRun'
 import AiSuggestion from './AiSuggestion'
@@ -144,7 +145,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
     <AiExplained text={text} />
   </>
 
-  const c = current.data, conf = config.data
+  const c = current.data, conf = config.data, blank = Object.keys(conf.families).length === 0
   const result = withAi && ai.data?.unlocked && !c?.sign_off ? plan.data?.result : null
   const pending = result && c ? result.items.filter((i) => i.value && !c.reviews[i.ctq_id]).map((i) => i.ctq_id) : []
   const add = (id: string) => run.mutate({ kind: 'add', call: () => spec.sample(id, who) })
@@ -162,6 +163,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
       <Box sx={{ minWidth: 0 }}>
         {current.isError ? <Alert severity="warning">{text.error(code(current.error))}</Alert>
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
+            : !c && blank ? <BlankStart />
             : !c ? <Stack spacing={2.5}>
               <Paper sx={{ p: { xs: 2, sm: 3 } }} component="section" aria-label={t('sg.chooseMaterial')}>
                 <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>{t('sg.chooseMaterial')}</Typography>
@@ -216,12 +218,12 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
           </ListItemButton>)}</List>
           <Button size="small" color="inherit" startIcon={<DeleteOutlineIcon />} onClick={() => setAsk('clear')}>{t('sg.clear')}</Button>
         </Paper>}
-        <Accordion defaultExpanded={false} sx={{ minWidth: 0 }}>
+        {!blank && <Accordion defaultExpanded={false} sx={{ minWidth: 0 }}>
           <AccordionSummary expandIcon={<ArrowForwardRoundedIcon sx={{ transform: 'rotate(90deg)' }} />}>
             <Typography sx={{ fontWeight: 650 }}>{t('sg.samplesCount', { n: conf.samples.filter((s) => withAi ? s.group === 'standard' : true).length })}</Typography>
           </AccordionSummary>
           <AccordionDetails><SampleChoices config={conf} text={text} busy={run.isPending} groups={withAi ? ['standard'] : ['basic', 'standard']} onChoose={add} /></AccordionDetails>
-        </Accordion>
+        </Accordion>}
         <TextField size="small" label={t('sg.reviewer')} value={actor ?? t('sg.visitor')} onChange={(e) => setActor(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} />
       </Stack>
     </Box>

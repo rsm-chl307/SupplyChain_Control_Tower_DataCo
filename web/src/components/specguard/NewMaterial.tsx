@@ -14,8 +14,8 @@ const numeric = (i: ItemDraft) => i.shape !== 'CATEGORICAL' && i.shape !== 'ATTE
 const itemDone = (i: ItemDraft, units: string[]) => Boolean((i.name_zh || i.name_en).trim() && i.limits && i.limit_confirmed && (!numeric(i) || units.includes(i.unit)))
 
 /** Four steps from a name to the trial. The AI only proposes; a person answers every question. */
-export default function NewMaterial({ start, options, onClose, onStarted }: {
-  start: Setup; options: SetupOptions; onClose: () => void; onStarted: (m: MaterialSetting) => void
+export default function NewMaterial({ start, options, me, onClose, onStarted }: {
+  start: Setup; options: SetupOptions; me: string | null; onClose: () => void; onStarted: (m: MaterialSetting) => void
 }) {
   const text = useSpecText()
   const { t, zh } = text
@@ -25,12 +25,12 @@ export default function NewMaterial({ start, options, onClose, onStarted }: {
   const [consent, setConsent] = useState(false)
   const [products, setProducts] = useState<Record<string, string>>({})
   const [read, setRead] = useState(false)
-  const [who, setWho] = useState('')
+  const [who, setWho] = useState(me ?? '')
   const [reason, setReason] = useState('')
   const files = useMutation({ mutationFn: (call: () => Promise<Setup>) => call(), onSuccess: (now) => setS((old) => ({ ...old, files: now.files })) })
   const ask = useMutation({ mutationFn: () => spec.setupPropose(s.id, consent), onSuccess: (now) => { setS(now); setStep(1) } })
   const check = useMutation({ mutationFn: () => spec.setupCheck(s.id, products), onSuccess: () => setRead(false) })
-  const begin = useMutation({ mutationFn: () => spec.setupStart(s.id, who.trim(), reason.trim()), onSuccess: onStarted })
+  const begin = useMutation({ mutationFn: () => spec.setupStart(s.id, who.trim(), reason.trim() || t('sg.set.noReason')), onSuccess: onStarted })
   const keep = useMutation({ mutationFn: ({ next }: { next: number }) => spec.setupSave(s).then(() => next), onSuccess: (next) => { check.reset(); begin.reset(); setStep(next) } })
   const go = (next: number) => { files.reset(); ask.reset(); keep.mutate({ next }) }
   const busy = files.isPending || ask.isPending || keep.isPending || check.isPending || begin.isPending
@@ -76,7 +76,7 @@ export default function NewMaterial({ start, options, onClose, onStarted }: {
         <Stack direction="row" sx={{ gap: 1, mt: 1, flexWrap: 'wrap' }}>
           <Button variant="contained" disabled={busy || (s.files.length > 0 && !consent)} onClick={() => ask.mutate()}>{ask.isPending ? t('sg.new.asking') : t('sg.new.ask')}</Button>
           <Button disabled={busy} onClick={() => go(1)}>{t(s.items.length ? 'sg.new.next' : 'sg.new.self')}</Button>
-        </Stack></> : <><Alert severity="info" sx={{ mb: 1 }}>{t('sg.new.noAi')}</Alert><Button variant="contained" disabled={busy} onClick={() => go(1)}>{t('sg.new.self')}</Button></>}
+        </Stack></> : <><Alert severity="info" sx={{ mb: 1 }}>{t(options.ai_after_sign_in ? 'sg.new.aiSignIn' : 'sg.new.noAi')}</Alert><Button variant="contained" disabled={busy} onClick={() => go(1)}>{t('sg.new.self')}</Button></>}
     </>}
 
     {step === 1 && <>
@@ -147,10 +147,11 @@ export default function NewMaterial({ start, options, onClose, onStarted }: {
           {check.data.readings.length > 0 && <FormControlLabel control={<Checkbox checked={read} onChange={(e) => setRead(e.target.checked)} />} label={t('sg.new.readOk')} />}
           <Alert severity="info" sx={{ mt: 2 }}>{t('sg.new.trialP')}</Alert>
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mt: 2 }}>
-            <TextField size="small" required label={t('sg.set.who')} value={who} onChange={(e) => setWho(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} />
-            <TextField size="small" required fullWidth label={t('sg.new.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
+            {me === null && <TextField size="small" required label={t('sg.set.who')} value={who} onChange={(e) => setWho(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} />}
+            <TextField size="small" fullWidth label={t('sg.new.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
           </Stack>
-          <Button variant="contained" sx={{ mt: 2 }} disabled={busy || !who.trim() || !reason.trim() || (check.data.readings.length > 0 && !read)} onClick={() => begin.mutate()}>{t('sg.new.start')}</Button>
+          <Stack direction="row" sx={{ gap: 1, mt: 2 }}><Button variant="contained" disabled={busy || !who.trim() || (check.data.readings.length > 0 && !read)} onClick={() => begin.mutate()}>{t('sg.new.start')}</Button>
+            <Button color="inherit" disabled={busy} onClick={() => void spec.setupSave(s).then(onClose, onClose)}>{t('sg.new.later')}</Button></Stack>
         </>}
       </Box>}
       {nav(false)}

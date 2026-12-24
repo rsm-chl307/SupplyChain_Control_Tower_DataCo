@@ -7,6 +7,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   // IPv4 on purpose: "localhost" can mean only ::1 in a container, which port forwarding may not reach.
-  server: { host: '127.0.0.1', port: 5173, proxy: { '/api/spec': process.env.SPECGUARD_ORIGIN ?? 'http://127.0.0.1:8770', '/api': 'http://127.0.0.1:8000' } },
+  server: { host: '127.0.0.1', port: 5173,
+    headers: { 'Referrer-Policy': 'no-referrer-when-downgrade' }, // Google's sign-in button on http://localhost
+    proxy: { '/api/spec': process.env.SPECGUARD_ORIGIN ?? 'http://127.0.0.1:8770', '/api': 'http://127.0.0.1:8000' } },
   test: { environment: 'jsdom', setupFiles: ['./src/test/setup.tsx'], globals: false, testTimeout: 30_000 },
 })
