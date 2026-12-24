@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { openSession, spec, SpecError } from '../api/specguard'
 import type { MaterialSetting, SettingItem, Setup } from '../api/specguard'
 import PageHeader from '../components/PageHeader'
-import { useAccount } from '../components/specguard/account'
+import { OPTIONS, useAccount } from '../components/specguard/account'
 import BlankStart from '../components/specguard/BlankStart'
 import EditItem from '../components/specguard/EditItem'
 import NameQuestions from '../components/specguard/NameQuestions'
@@ -29,9 +29,11 @@ export default function SpecSettingsPage() {
   /** With accounts the settings belong to whoever uses the page, so nobody has to give a name. */
   const personal = Boolean(account.data), me = personal ? t(account.data?.email ? 'sg.me' : 'sg.visitor') : null
   const rows = useQuery({ queryKey: ROWS, queryFn: spec.materials, enabled: open, retry: false })
-  const chosen = code ?? rows.data?.[0]?.code ?? null
+  // After signing in, the material that was shown may not exist.
+  const gone = rows.isSuccess && !rows.isFetching && !rows.data.some((m) => m.code === code)
+  const chosen = (gone ? null : code) ?? rows.data?.[0]?.code ?? null
   const setting = useQuery({ queryKey: [...ROWS, chosen], queryFn: () => spec.setting(chosen!), enabled: open && chosen !== null, retry: false })
-  const options = useQuery({ queryKey: ['sg', 'admin', 'options'], queryFn: spec.setupOptions, enabled: open, retry: false })
+  const options = useQuery({ queryKey: OPTIONS, queryFn: spec.setupOptions, enabled: open, retry: false })
   const drafts = useQuery({ queryKey: DRAFTS, queryFn: spec.setups, enabled: open, retry: false })
   const asked = useQuery({ queryKey: ASKED, queryFn: spec.questions, enabled: open, retry: false })
   const [draft, setDraft] = useState<Setup | null>(null)

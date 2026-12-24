@@ -3,9 +3,9 @@ import TuneRoundedIcon from '@mui/icons-material/TuneRounded'
 import { Alert, Avatar, Box, Button, Divider, IconButton, ListItemIcon, Menu, MenuItem, Snackbar, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { openSession, spec, SpecError, type Account } from '../../api/specguard'
-import { ACCOUNT, useAccount } from './account'
+import { ACCOUNT, OPTIONS, useAccount } from './account'
 import { useSpecText } from './format'
 
 interface GoogleId {
@@ -31,13 +31,14 @@ function google(): Promise<GoogleId> {
 }
 
 /** In the page header: Google's button for a visitor, a menu for the account. Nothing without accounts. */
-export default function AccountMenu() {
+export default function AccountMenu({ onSignedOut }: { onSignedOut: () => void }) {
   const session = useQuery({ queryKey: ['sg', 'session'], queryFn: openSession, staleTime: Infinity, gcTime: 0, retry: 1 })
   const account = useAccount(session.isSuccess)
-  return account.data ? <Signed account={account.data} /> : null
+  return account.data ? <Signed account={account.data} onSignedOut={onSignedOut} /> : null
 }
 
-function Signed({ account }: { account: Account }) {
+function Signed({ account, onSignedOut }: { account: Account; onSignedOut: () => void }) {
+  const navigate = useNavigate()
   const text = useSpecText()
   const { t, zh } = text
   const client = useQueryClient()
@@ -51,10 +52,17 @@ function Signed({ account }: { account: Account }) {
   const change = useMutation({
     mutationFn: (credential: string | null) => (credential === null ? spec.signOut() : spec.signIn(credential)),
     onSuccess: async (now, credential) => {
-      if (credential === null) window.google?.accounts.id.disableAutoSelect()
       client.setQueryData(ACCOUNT, now)
+      if (credential === null) {
+        window.google?.accounts.id.disableAutoSelect()
+        // Back to the start; nothing that was open stays on the screen.
+        void navigate('/specguard'); onSignedOut()
+        for (const key of ['case', 'aiPlan']) client.removeQueries({ queryKey: ['sg', key] })
+      }
       // Other settings apply now, so everything except the workspace itself is asked again.
-      await client.resetQueries({ predicate: ({ queryKey: [a, b] }) => a === 'sg' && !['session', 'account', 'case', 'aiPlan'].includes(String(b)) })
+      await client.resetQueries({ predicate: ({ queryKey: [a, b] }) => a === 'sg' && !['session', 'account', 'case', 'aiPlan', 'options'].includes(String(b)) })
+      // Kept while it is asked again, so a draft that is open stays open after signing in.
+      await client.invalidateQueries({ queryKey: OPTIONS })
     },
     onError: (e) => setMessage(text.error(e instanceof SpecError ? e.code : 'else')),
   })

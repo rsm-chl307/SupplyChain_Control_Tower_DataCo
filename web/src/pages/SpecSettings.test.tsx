@@ -162,4 +162,33 @@ describe('accounts', () => {
     expect(sent('/api/spec/account/sign-in')).toEqual([{ credential: 'token-1' }, { credential: 'token-2' }])
     vi.unstubAllGlobals()
   })
+
+  it('goes back to the start after signing out, also from an open draft', async () => {
+    vi.stubGlobal('google', { accounts: { id: { initialize: vi.fn(), renderButton: vi.fn(), disableAutoSelect: vi.fn() } } })
+    const user = userEvent.setup()
+    let email: string | null = 'me@example.com'
+    const draft = { id: 's1', name: '背板', name_en: '', name_zh: '背板', created_at: first.changed_at, files: [], items: [], dropped: [], ai: null }
+    open({
+      ...accounts(() => ({ ...visitor, email })),
+      'POST /api/spec/account/sign-out': () => { email = null; return Response.json(visitor) },
+      'GET /api/spec/config': () => Response.json({ families: {}, samples: [], genres: [], max_mb: 10, max_pages: 60 }),
+      'GET /api/spec/cases': () => Response.json([]),
+      [`GET ${A}/materials`]: () => Response.json([]),
+      [`GET ${A}/setup-options`]: () => Response.json({ units: ['mm'], ai: email !== null, ai_after_sign_in: email === null }),
+      [`GET ${A}/setups`]: () => Response.json(email ? [draft] : []),
+      [`GET ${A}/setups/s1`]: () => Response.json(draft),
+      [`GET ${A}/questions`]: () => Response.json([]),
+    })
+    await user.click(await screen.findByRole('button', { name: '繼續設定' }))
+    expect(await screen.findByRole('heading', { name: /新增材料：背板/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '帳號選單' }))
+    await user.click(await screen.findByRole('menuitem', { name: '登出' }))
+    expect(await screen.findByText('還沒有材料設定')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/specguard')
+    expect(screen.queryByText(/背板/)).toBeNull()
+    await user.click(await screen.findByRole('link', { name: '材料設定（新增或修改材料）' }))
+    expect(await screen.findByRole('button', { name: '載入範例材料' })).toBeInTheDocument()
+    expect(screen.queryByText(/背板/)).toBeNull()
+    vi.unstubAllGlobals()
+  })
 })
