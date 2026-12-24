@@ -1,12 +1,16 @@
-import { Chip, Tab, Tabs } from '@mui/material'
+import { useQuery } from '@tanstack/react-query'
+import { Button, Chip, Tab, Tabs } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { openSession, spec } from '../api/specguard'
 import PageHeader from '../components/PageHeader'
 import Workspace from '../components/specguard/Workspace'
 
 /** SpecGuard: the rules version and the AI-assisted version share one workspace. */
 export default function SpecGuardPage({ method }: { method: 'rules' | 'ai' }) {
   const { t } = useTranslation()
+  const session = useQuery({ queryKey: ['sg', 'session'], queryFn: openSession, staleTime: Infinity, gcTime: 0, retry: 1 })
+  const admin = useQuery({ queryKey: ['sg', 'admin'], queryFn: spec.admin, enabled: session.isSuccess, staleTime: Infinity, retry: false })
   const label = (name: string, state: string, color: 'success' | 'warning') => <span>{t(name)} <Chip component="span" size="small" variant="outlined" color={color} label={t(state)} sx={{ ml: 0.75, display: { xs: 'none', sm: 'inline-flex' } }} /></span>
   return <>
     <PageHeader id="specguard-title" title={t('sg.subtitle')} />
@@ -14,6 +18,7 @@ export default function SpecGuardPage({ method }: { method: 'rules' | 'ai' }) {
       <Tab value="rules" component={Link} to="/specguard" aria-current={method === 'rules' ? 'page' : undefined} label={label('sg.mode.rules', 'sg.mode.ready', 'success')} />
       <Tab value="ai" component={Link} to="/specguard/ai" aria-current={method === 'ai' ? 'page' : undefined} label={label('sg.mode.ai', 'sg.mode.dev', 'warning')} />
     </Tabs>
+    {admin.data?.configured && <Button component={Link} to="/specguard/settings" size="small" sx={{ mb: 1 }}>{t('sg.set.link')}</Button>}
     <Workspace method={method} />
   </>
 }

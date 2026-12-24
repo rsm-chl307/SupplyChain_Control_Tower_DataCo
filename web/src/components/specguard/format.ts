@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { Comparator, Finding, Review, SpecCase, SpecValue } from '../../api/specguard'
 
 const UNIT: Record<string, string> = { 'ohm*cm': 'Ω·cm', mohm: 'mΩ', degC: '°C', '%/degC': '%/°C', um: 'µm', mm2: 'mm²', deg: '°' }
-const unit = (u: string) => (u && u !== '1' ? ` ${UNIT[u] ?? u}` : '')
+export const unitText = (u: string) => (u && u !== '1' ? UNIT[u] ?? u : '')
+const unit = (u: string) => (unitText(u) ? ` ${unitText(u)}` : '')
 const num = (x: unknown) => {
   const n = Number(x)
   return Math.abs(n) >= 1e6

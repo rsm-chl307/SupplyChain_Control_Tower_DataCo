@@ -50,6 +50,28 @@ export type ReviewInput = {
   page: number | null; cell: string | null; implausible_ok: boolean
 }
 
+/** Material settings of the administrator (local service only, ADR-046). */
+export type Shape = 'MIN' | 'MAX' | 'RANGE' | 'NOMINAL_TOL' | 'CATEGORICAL' | 'ATTESTATION'
+export interface AdminStatus { configured: boolean; unlocked: boolean; until: number | null }
+export interface SettingVersion { version: number; reason: string; changed_by: string; changed_at: string; restored_from: number | null }
+export interface MaterialRow extends SettingVersion { code: string; label: string; label_zh: string; items: number }
+export type SettingLimits = Partial<Record<'lower' | 'upper' | 'nominal' | 'tol' | 'text', string>> & { allowed?: string[] }
+export interface SettingItem {
+  ctq_id: string; name: string; name_zh: string; critical: boolean; shape: Shape; unit: string
+  names_en: string[]; names_zh: string[]; limits: Record<string, SettingLimits>
+}
+export interface MaterialSetting {
+  code: string; label: string; label_zh: string; variants: Record<string, string>; version: number
+  items: SettingItem[]; versions: SettingVersion[]
+}
+export interface ItemEdit {
+  ctq_id: string; critical: boolean; names_en: string[]; names_zh: string[]; limits: Record<string, SettingLimits>; unusual_ok: boolean
+}
+export interface SettingCheck {
+  changed: string[]; documents: number; blocked: boolean
+  effects: { file: string; ctq_id: string; before: Outcome; after: Outcome; edited: boolean }[]
+}
+
 export class SpecError extends Error {
   readonly code: string
   constructor(code: string) { super(code); this.code = code }
@@ -99,5 +121,16 @@ export const spec = {
   aiRun: (c: SpecCase, actor: string, consent: boolean) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent }),
   aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[]) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings }),
+  admin: () => call<AdminStatus>('GET', '/admin'),
+  adminUnlock: (password: string) => call<AdminStatus>('POST', '/admin/unlock', { password }),
+  adminLock: () => call<AdminStatus>('POST', '/admin/lock', {}),
+  materials: () => call<MaterialRow[]>('GET', '/admin/materials'),
+  setting: (code: string) => call<MaterialSetting>('GET', `/admin/materials/${code}`),
+  settingCheck: (m: MaterialSetting, items: ItemEdit[]) =>
+    call<SettingCheck>('POST', `/admin/materials/${m.code}/check`, { expected_version: m.version, items }),
+  settingSave: (m: MaterialSetting, items: ItemEdit[], actor: string, reason: string) =>
+    call<MaterialSetting>('POST', `/admin/materials/${m.code}`, { expected_version: m.version, items, actor, reason }),
+  settingRestore: (m: MaterialSetting, version: number, actor: string, reason: string) =>
+    call<MaterialSetting>('POST', `/admin/materials/${m.code}/restore`, { expected_version: m.version, version, actor, reason }),
   clear: () => call<{ deleted: boolean }>('DELETE', '/session'),
 }
