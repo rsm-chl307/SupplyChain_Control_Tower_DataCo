@@ -12,7 +12,7 @@ export interface SpecValue {
 }
 export interface Citation { quote: string; section: string[]; pages?: number[]; cells?: string[]; box?: [number, number, number, number] | null }
 export interface Finding {
-  ctq_id: string; name: string; kind: string; critical: boolean; unit: string; comparator: Comparator
+  ctq_id: string; name: string; name_zh?: string; kind: string; critical: boolean; unit: string; comparator: Comparator
   outcome: Outcome; reason: string; requirement: SpecValue; actions: Action[]
   extraction: { status: string; value: SpecValue | null; conflict_values?: SpecValue[] | null; authority?: string | null; context?: string | null; citation?: Citation | null } | null
 }
@@ -32,7 +32,7 @@ export interface SpecCase extends CaseSummary {
 export interface Sample extends Choice { id: string; file: string; group: 'basic' | 'standard' }
 export interface SpecConfig {
   max_mb: number; max_pages: number; genres: string[]; samples: Sample[]
-  families: Record<string, { label: string; label_zh: string; variants: Record<string, string> }>
+  families: Record<string, { label: string; label_zh: string; variants: Record<string, string>; trial?: boolean }>
 }
 export interface SpecSession { csrf_token: string; new: boolean; idle_hours: number }
 export interface AiStatus {
@@ -45,6 +45,8 @@ export interface AiItem {
 /** stored_because: the model could not answer now, so the reply stored with the sample is shown. */
 export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; items: AiItem[]; images: Record<string, PageImage> }
 export interface AiPlan { open_items: number; calls: number; max_usd: number; refused: boolean; not_sent: string | null; result: AiResult | null; consent_required?: boolean; stored_sample?: boolean }
+/** supplier: asked only for a material in trial mode. */
+export type MaterialInput = Choice & { product_missing_ok: boolean; supplier: string | null }
 export type ReviewInput = {
   ctq_id: string; action: Action; reason: string; value: string | null; meets: boolean | null
   page: number | null; cell: string | null; implausible_ok: boolean
@@ -62,8 +64,10 @@ export interface SettingItem {
 }
 export interface MaterialSetting {
   code: string; label: string; label_zh: string; variants: Record<string, string>; version: number
-  items: SettingItem[]; versions: SettingVersion[]
+  items: SettingItem[]; versions: SettingVersion[]; trial?: TrialProgress | null
 }
+type TrialCount = Record<'documents' | 'suppliers' | 'readings' | 'critical', number>
+export interface TrialProgress extends TrialCount { wrong: number; needed: TrialCount; can_finish: boolean }
 export interface ItemEdit {
   ctq_id: string; critical: boolean; names_en: string[]; names_zh: string[]; limits: Record<string, SettingLimits>; unusual_ok: boolean
 }
@@ -72,9 +76,32 @@ export interface SettingCheck {
   effects: { file: string; ctq_id: string; before: Outcome; after: Outcome; edited: boolean }[]
 }
 
+/** A new material is prepared as a draft; nothing is used before a person starts the trial (M2). */
+export type FileKind = 'COMPANY_SPEC' | 'SUPPLIER_DATASHEET' | 'COA_OR_CERT'
+export interface Source { file: string; page?: number | null; cell?: string | null; quote: string }
+export interface NameDraft { text: string; source: Source | null; typed?: boolean; answer: 'YES' | 'NO' | 'LATER' | null }
+export interface ItemDraft {
+  name_en: string; name_zh: string; shape: Shape; unit: string; other_unit: string; critical: boolean; names: NameDraft[]
+  limits: SettingLimits | null; limit_source: Source | null; limit_confirmed: boolean; unusual_ok: boolean
+}
+export interface SetupSummary { id: string; name: string; created_at: string }
+export interface Setup extends SetupSummary {
+  name_en: string; name_zh: string; files: { name: string; kind: FileKind; stored: string; readable: boolean }[]
+  items: ItemDraft[]; dropped: { item: string; why: string }[]; ai: { model: string; usd: number; documents: number } | null
+}
+export interface ItemName { ctq_id: string; name: string; name_zh: string }
+export interface SetupCheck {
+  code: string; items: number; blocked: boolean; read: number
+  documents: { file: string; read: number; unclear: ItemName[]; missing: ItemName[] }[]
+  readings: { file: string; ctq_id: string; name: string; name_zh: string; unit: string; value: SpecValue; page: number | null; quote: string }[]
+}
+export interface SetupOptions { units: string[]; ai: boolean }
+export interface NameQuestion { id: string; material: string; label: string; label_zh: string; item: string; item_zh: string; name: string; file: string; quote: string }
+
 export class SpecError extends Error {
   readonly code: string
-  constructor(code: string) { super(code); this.code = code }
+  readonly item: string | null
+  constructor(code: string, item: string | null = null) { super(code); this.code = code; this.item = item }
 }
 
 let csrf: string | null = null
@@ -90,7 +117,7 @@ async function call<T>(method: string, path: string, body?: Blob | object): Prom
       body: body === undefined || body instanceof Blob ? body : JSON.stringify(body) })
   } catch { throw new SpecError('network') }
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw new SpecError(data?.error?.code ?? (response.status >= 500 ? 'network' : 'else'))
+  if (!response.ok) throw new SpecError(data?.error?.code ?? (response.status >= 500 ? 'network' : 'else'), data?.error?.details?.[0]?.item ?? null)
   if (data === null) throw new SpecError('network') // e.g. an HTML page instead of the service
   return data as T
 }
@@ -109,7 +136,7 @@ export const spec = {
   sample: (id: string, actor: string) => call<SpecCase>('POST', `/samples/${id}?${new URLSearchParams({ actor })}`),
   upload: (file: File, actor: string) =>
     call<SpecCase>('POST', `/cases?${new URLSearchParams({ filename: file.name, actor })}`, file),
-  material: (c: SpecCase, actor: string, choice: Choice & { product_missing_ok: boolean }) =>
+  material: (c: SpecCase, actor: string, choice: MaterialInput) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/material`, { ...command(c, actor), ...choice }),
   review: (c: SpecCase, actor: string, input: ReviewInput) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/reviews`, { ...command(c, actor), ...input }),
@@ -132,5 +159,21 @@ export const spec = {
     call<MaterialSetting>('POST', `/admin/materials/${m.code}`, { expected_version: m.version, items, actor, reason }),
   settingRestore: (m: MaterialSetting, version: number, actor: string, reason: string) =>
     call<MaterialSetting>('POST', `/admin/materials/${m.code}/restore`, { expected_version: m.version, version, actor, reason }),
+  finishTrial: (m: MaterialSetting, actor: string, reason: string) =>
+    call<MaterialSetting>('POST', `/admin/materials/${m.code}/finish-trial`, { expected_version: m.version, actor, reason }),
+  setupOptions: () => call<SetupOptions>('GET', '/admin/setup-options'),
+  setups: () => call<SetupSummary[]>('GET', '/admin/setups'),
+  setupBegin: (name: string) => call<Setup>('POST', '/admin/setups', { name }),
+  setup: (id: string) => call<Setup>('GET', `/admin/setups/${id}`),
+  setupDiscard: (id: string) => call<{ deleted: boolean }>('DELETE', `/admin/setups/${id}`),
+  setupFile: (id: string, file: File, kind: FileKind) =>
+    call<Setup>('POST', `/admin/setups/${id}/files?${new URLSearchParams({ filename: file.name, kind })}`, file),
+  setupFileRemove: (id: string, stored: string) => call<Setup>('DELETE', `/admin/setups/${id}/files/${stored}`),
+  setupPropose: (id: string, consent: boolean) => call<Setup>('POST', `/admin/setups/${id}/propose`, { consent }),
+  setupSave: (s: Setup) => call<Setup>('PUT', `/admin/setups/${s.id}`, { name_en: s.name_en, name_zh: s.name_zh, items: s.items }),
+  setupCheck: (id: string, products: Record<string, string>) => call<SetupCheck>('POST', `/admin/setups/${id}/check`, { products }),
+  setupStart: (id: string, actor: string, reason: string) => call<MaterialSetting>('POST', `/admin/setups/${id}/start`, { actor, reason }),
+  questions: () => call<NameQuestion[]>('GET', '/admin/questions'),
+  answer: (id: string, yes: boolean, actor: string) => call<NameQuestion[]>('POST', `/admin/questions/${id}`, { yes, actor }),
   clear: () => call<{ deleted: boolean }>('DELETE', '/session'),
 }

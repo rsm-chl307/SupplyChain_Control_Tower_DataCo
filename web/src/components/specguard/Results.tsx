@@ -82,6 +82,6 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
       </Box>}
     </Box>
     <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 2 }}>
-      {text.family(c.choice!.family, config.families[c.choice!.family]?.label ?? c.choice!.family)} · {t('sg.by')} {c.confirmed_by}</Typography>
+      {text.family(c.choice!.family, config.families[c.choice!.family])} · {t('sg.by')} {c.confirmed_by}</Typography>
   </>
 }

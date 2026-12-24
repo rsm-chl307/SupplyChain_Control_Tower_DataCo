@@ -33,7 +33,7 @@ function SampleChoices({ config, text, busy, groups, onChoose }: {
       <List dense disablePadding sx={{ mt: 1, display: 'grid', gap: 1 }}>
         {samples.map((s) => <ListItemButton key={s.id} disabled={busy} onClick={() => onChoose(s.id)}
           sx={{ borderRadius: 1, px: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main' } }}>
-          <ListItemText primary={text.family(s.family, config.families[s.family]?.label ?? s.family)}
+          <ListItemText primary={text.family(s.family, config.families[s.family])}
             secondary={[`${t(`sg.g.${s.genre}`)} · ${s.file.split('.').pop()!.toUpperCase()}`, text.known(`sg.s.${s.id}`, '')].filter(Boolean).join(t('sg.sep'))} />
           <Typography variant="caption" color="primary.main" sx={{ whiteSpace: 'nowrap', ml: 1 }}>{t('sg.importSample')}</Typography>
         </ListItemButton>)}
@@ -169,7 +169,7 @@ export default function Workspace({ method }: { method: 'rules' | 'ai' }) {
                   {Object.entries(conf.families).map(([key, value]) => <Button key={key} variant={family === key ? 'contained' : 'outlined'} color={family === key ? 'primary' : 'inherit'}
                     aria-pressed={family === key} startIcon={family === key ? <RadioButtonCheckedIcon /> : <RadioButtonUncheckedIcon />}
                     onClick={() => setFamily(key)} sx={{ justifyContent: 'flex-start', textAlign: 'left', minHeight: 56, overflowWrap: 'anywhere' }}>
-                    {text.family(key, value.label)}
+                    {text.family(key, value)}
                   </Button>)}
                   <Button variant={family === 'unsure' ? 'contained' : 'outlined'} color={family === 'unsure' ? 'primary' : 'inherit'}
                     aria-pressed={family === 'unsure'} startIcon={family === 'unsure' ? <RadioButtonCheckedIcon /> : <RadioButtonUncheckedIcon />}

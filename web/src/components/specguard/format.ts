@@ -45,8 +45,8 @@ export function useSpecText() {
   return {
     t, zh, known,
     acted: (r: Review) => t(r.origin?.kind === 'AI_SUGGESTION' ? 'sg.ai.accepted' : `sg.acted.${r.action}`),
-    item: (f: Finding) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name) : f.name),
-    family: (id: string, label: string) => (zh ? known(`sg.family.${id}`, label) : label),
+    item: (f: { ctq_id: string; name: string; name_zh?: string }) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name_zh || f.name) : f.name),
+    family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
     authority: (a: string) => known(`sg.auth.${a}`, a),
     why: (c: SpecCase, f: Finding) => (c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
