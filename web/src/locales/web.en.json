@@ -38,7 +38,7 @@
   "web.portal.product.specguard.capability.3": "Rule-based Specification Extraction",
   "web.portal.product.specguard.capability.4": "Deterministic Compliance Rule Engine",
   "web.portal.product.specguard.capability.5": "Source Evidence and Human Review",
-  "web.portal.product.specguard.capability.6": "AI-assisted Extraction (In Development)",
+  "web.portal.product.specguard.capability.6": "AI-assisted Extraction (Testing, password required)",
   "web.portal.product.specguard.focus": "Material Compliance",
   "web.portal.product.specguard.key": "Rule-based extraction and deterministic validation",
   "web.portal.product.materials.name": "Material Risk Monitor",

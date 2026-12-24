@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -35,9 +35,90 @@ beforeEach(() => {
 })
 
 describe('SpecGuard rules version', () => {
+  it('starts with a collapsed sample drawer and imports a sample on demand', async () => {
+    const user = userEvent.setup()
+    open('/specguard')
+    expect(await screen.findByRole('button', { name: /試用範例（10 份）/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /接線盒.*產品規格書.*1 頁/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /試用範例（10 份）/ }))
+    await user.click(screen.getByRole('button', { name: /接線盒.*產品規格書.*1 頁.*導入範例/ }))
+    expect(await screen.findByText('這份文件是哪一種原物料？')).toBeInTheDocument()
+  })
+
+  it('accepts one dragged file, prevents stray drops, and requires the safety check', async () => {
+    const user = userEvent.setup()
+    const { calls } = open('/specguard', { [`POST ${S}/cases`]: failure(422, 'too_complex') })
+    const zone = await screen.findByRole('button', { name: /拖曳文件到這裡/ })
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['a'], 'own.csv')] } })
+    expect(await screen.findByText('請先選擇原物料，再上傳文件。')).toBeInTheDocument()
+    const stray = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(stray, 'dataTransfer', { value: { types: ['Files'] } })
+    window.dispatchEvent(stray)
+    expect(stray.defaultPrevented).toBe(true)
+    await user.click(screen.getByRole('button', { name: /不確定，讓系統建議/ }))
+    fireEvent.dragOver(zone, { dataTransfer: { files: [] } })
+    expect(zone).toHaveStyle({ borderColor: 'primary.main' })
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['a'], 'own.csv')] } })
+    const form = screen.getByRole('form', { name: '上傳文件' })
+    expect(within(form).getByText('own.csv')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: '上傳' })).toBeDisabled()
+    expect(calls()).not.toContain(`POST ${S}/cases`)
+    await user.click(within(form).getByRole('checkbox'))
+    await user.click(within(form).getByRole('button', { name: '上傳' }))
+    expect(calls()).toContain(`POST ${S}/cases`)
+  })
+
+  it('rejects multiple files, unsupported formats, and files over the limit', async () => {
+    const user = userEvent.setup()
+    open('/specguard')
+    await user.click(await screen.findByRole('button', { name: /不確定，讓系統建議/ }))
+    const zone = screen.getByRole('button', { name: /拖曳文件到這裡/ })
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['a'], 'a.csv'), new File(['b'], 'b.csv')] } })
+    expect(screen.getByText('一次只能上傳一份文件。')).toBeInTheDocument()
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['a'], 'bad.txt')] } })
+    expect(screen.getByText(/不支援這種檔案/)).toBeInTheDocument()
+    fireEvent.drop(zone, { dataTransfer: { files: [new File([new Uint8Array((fixture.config.max_mb + 1) * 1024 * 1024)], 'large.pdf')] } })
+    expect(screen.getByText(/檔案超過 10 MB/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '上傳' })).not.toBeInTheDocument()
+  })
+
+  it('asks for the material first, however the file arrives, and ignores dragged text', async () => {
+    const user = userEvent.setup()
+    open('/specguard')
+    const form = await screen.findByRole('form', { name: '上傳文件' })
+    const input = within(form).getByLabelText('選擇檔案')
+    expect(input).toHaveAttribute('tabindex', '-1') // the large area is the one keyboard stop
+    await user.upload(input, new File(['a'], 'own.csv'))
+    expect(await screen.findByText('請先選擇原物料，再上傳文件。')).toBeInTheDocument()
+    expect(screen.queryByText('own.csv')).not.toBeInTheDocument()
+    const material = screen.getByRole('button', { name: /^鋁框/ })
+    expect(material).toHaveAttribute('aria-pressed', 'false')
+    expect(within(material).queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(material)
+    expect(material).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.drop(screen.getByRole('button', { name: /拖曳文件到這裡/ }), { dataTransfer: { files: [] } })
+    expect(screen.queryByText('一次只能上傳一份文件。')).not.toBeInTheDocument()
+  })
+
+  it('carries the selected material into confirmation and flags a different system guess', async () => {
+    const user = userEvent.setup()
+    const { calls } = open('/specguard', { [`POST ${S}/cases`]: () => Response.json({ ...waiting, suggested: null }, { status: 201 }) })
+    await user.click(await screen.findByRole('button', { name: /鋁框/ }))
+    const form = screen.getByRole('form', { name: '上傳文件' })
+    await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'own.csv'))
+    await user.click(within(form).getByRole('checkbox'))
+    await user.click(within(form).getByRole('button', { name: '上傳' }))
+    expect(await screen.findByText(/你選擇「鋁框」，系統建議「接線盒」/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '更改' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /接線盒/ })).not.toBeInTheDocument()
+    expect(calls()).toContain(`POST ${S}/cases`)
+    await user.click(screen.getByRole('button', { name: '更改' }))
+    expect(screen.getByRole('radio', { name: /接線盒/ })).toBeInTheDocument()
+  })
   it('leads from a sample to the results, and extracts only after the confirmation', async () => {
     const user = userEvent.setup()
     const { fetch, calls } = open('/specguard')
+    await user.click(await screen.findByRole('button', { name: /試用範例/ }))
     await user.click(await screen.findByRole('button', { name: /接線盒.*產品規格書.*1 頁/ }))
     expect(await screen.findByText('這份文件是哪一種原物料？')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -55,7 +136,7 @@ describe('SpecGuard rules version', () => {
     const user = userEvent.setup()
     const { fetch, calls } = open('/specguard', { [`POST ${S}/cases`]: failure(422, 'too_complex') })
     const form = await screen.findByRole('form', { name: '上傳文件' })
-    expect(within(form).queryByRole('combobox')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /不確定，讓系統建議/ }))
     await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'a.csv'))
     const send = within(form).getByRole('button', { name: '上傳' })
     expect(send).toBeDisabled()
@@ -69,6 +150,7 @@ describe('SpecGuard rules version', () => {
   it('opens a new workspace and says so when the old one was deleted', async () => {
     const user = userEvent.setup()
     const { calls } = open('/specguard', { [`POST ${S}/samples/junction-box-data-sheet`]: failure(401, 'session_required') })
+    await user.click(await screen.findByRole('button', { name: /試用範例/ }))
     await user.click(await screen.findByRole('button', { name: /接線盒.*產品規格書.*1 頁/ }))
     expect(await screen.findByText(/暫存區已過期/)).toBeInTheDocument()
     await waitFor(() => expect(calls().filter((c) => c === `GET ${S}/session`)).toHaveLength(2))
@@ -92,22 +174,65 @@ describe('SpecGuard AI version', () => {
     [`POST ${S}/cases/${id}/ai/accept`]: () => Response.json(ai.accepted),
     ...more,
   })
-  const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
+  const unlock = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /不確定，讓系統建議/ }))
+    await user.click(screen.getByRole('button', { name: /拖曳文件到這裡/ }))
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
+  }
+  const openDocument = async (user: ReturnType<typeof userEvent.setup>) => {
+    await unlock(user)
+    await user.click(await screen.findByRole('button', { name: /試用範例/ }))
     await user.click(await screen.findByRole('button', { name: /鋁框.*產品型錄.*8 頁/ }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
   }
 
+  it('keeps a dropped file through password unlock and never speaks of replay', async () => {
+    const user = userEvent.setup()
+    open('/specguard/ai', routes())
+    expect(await screen.findByRole('button', { name: /試用範例（5 份）/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /不確定，讓系統建議/ }))
+    fireEvent.drop(screen.getByRole('button', { name: /拖曳文件到這裡/ }), { dataTransfer: { files: [new File(['a'], 'own.csv')] } })
+    expect(await screen.findByRole('dialog', { name: /AI/ })).toBeInTheDocument()
+    expect(screen.queryByText('own.csv')).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/重播|預存/)
+    await user.type(screen.getByLabelText(/AI 存取密碼/), ' local-demo ') // pasted with spaces
+    await user.click(screen.getByLabelText('顯示密碼'))
+    expect(screen.getByLabelText(/AI 存取密碼/)).toHaveAttribute('type', 'text')
+    await user.click(screen.getByRole('button', { name: '解鎖' }))
+    expect(await screen.findByText('own.csv')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: '上傳' })).toBeDisabled()
+  })
+
+  it('lets a visitor unlock after importing a sample', async () => {
+    const user = userEvent.setup()
+    open('/specguard/ai', routes())
+    await user.click(await screen.findByRole('button', { name: /試用範例/ }))
+    await user.click(screen.getByRole('button', { name: /鋁框.*產品型錄.*8 頁/ }))
+    await user.click(await screen.findByRole('button', { name: '確認材料' }))
+    expect(await screen.findByText('AI 功能尚未解鎖')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '解鎖' }))
+    await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
+    await user.click(screen.getByRole('dialog', { name: /AI/ }).querySelector('button[type=submit]')!)
+    expect(await screen.findByRole('button', { name: '執行 AI 判讀' })).toBeInTheDocument()
+  })
+
   it('leads from the password to a value that a person accepted, warning by warning', async () => {
     const user = userEvent.setup()
     const { fetch, calls } = open('/specguard/ai', routes())
+    expect(await screen.findByRole('button', { name: /拖曳文件到這裡/ })).toBeInTheDocument()
+    await user.click(screen.getByText('AI 流程與資料傳送說明'))
+    expect(screen.getByText('會送給 AI 的內容')).toBeInTheDocument()
     await openDocument(user)
-    const run = await screen.findByRole('button', { name: '請 AI 找這些項目' })
+    const run = await screen.findByRole('button', { name: '執行 AI 判讀' })
+    expect(screen.getByText('待處理 12 項，其中 11 項規則未能擷取，可由 AI 輔助判讀')).toBeInTheDocument()
+    expect(screen.queryByText(/只用規則 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
     expect(screen.getByText(/不產生費用/)).toBeInTheDocument()
     expect(calls()).not.toContain(`POST ${S}/cases/${id}/ai`) // nothing runs by itself
     await user.click(run)
     expect(await screen.findByText('AI 建議 9 項，擋下 1 項，未找到 1 項')).toBeInTheDocument()
+    expect(screen.queryByText(/只用規則 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
     const form = await screen.findByRole('form', { name: 'AI 建議' })
     expect(within(form).getByText('≥ 9')).toBeInTheDocument()
@@ -123,7 +248,9 @@ describe('SpecGuard AI version', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const boxes = within(form).getAllByRole('checkbox')
     expect(boxes).toHaveLength(4)
-    expect(boxes.at(-1)).toHaveAccessibleName(/程式不認得的字/) // the weak ones are last
+    expect(boxes.at(-1)).toHaveAccessibleName(/「ship」這個字不影響「≥ 9」的意思/) // the weak ones are last
+    expect(within(form).getByText(/文件其他地方也有這個項目的數值。 文件寫著：「3」/)).toBeInTheDocument()
+    expect(within(form).queryByText(/程式注意到|R42/)).not.toBeInTheDocument()
     const accept = within(form).getByRole('button', { name: '採用這個數值' })
     for (const box of boxes) { expect(accept).toBeDisabled(); await user.click(box) }
     await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
@@ -152,7 +279,7 @@ describe('SpecGuard AI version', () => {
       [`POST ${S}/cases/${id}/ai`]: failure(429, 'ai_budget') }))
     await openDocument(user)
     expect(await screen.findByText(/送到 OpenAI（gpt-6-luna），費用最多 US\$0.0123/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '請 AI 找這些項目' }))
+    await user.click(screen.getByRole('button', { name: '執行 AI 判讀' }))
     expect(await screen.findByText(/已達費用上限/)).toBeInTheDocument()
   })
 
@@ -162,14 +289,13 @@ describe('SpecGuard AI version', () => {
     const { fetch, calls } = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: () => Response.json(live),
       [`POST ${S}/cases`]: () => Response.json(ai.waiting, { status: 201 }),
       [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 1, max_usd: 0.004, consent_required: true }) }))
-    await user.type(await screen.findByLabelText(/AI 存取密碼/), 'local-demo')
-    await user.click(screen.getByRole('button', { name: '解鎖' }))
+    await unlock(user)
     const form = await screen.findByRole('form', { name: '上傳文件' })
     await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'a.csv'))
     await user.click(within(form).getByRole('checkbox'))
     await user.click(within(form).getByRole('button', { name: '上傳' }))
     await user.click(await screen.findByRole('button', { name: '確認材料' }))
-    const run = await screen.findByRole('button', { name: '請 AI 找這些項目' })
+    const run = await screen.findByRole('button', { name: '執行 AI 判讀' })
     expect(run).toBeDisabled()
     await user.click(screen.getByRole('checkbox', { name: /同意把文件文字送給 OpenAI/ }))
     expect(calls()).not.toContain(`POST ${S}/cases/${id}/ai`)
@@ -186,26 +312,29 @@ describe('SpecGuard AI version', () => {
       [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 1, stored_sample: true }),
       [`POST ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.reply, stored_because: 'BUDGET_EXCEEDED' }) }))
     await openDocument(user)
-    await user.click(await screen.findByRole('button', { name: '請 AI 找這些項目' }))
+    await user.click(await screen.findByRole('button', { name: '執行 AI 判讀' }))
     expect(await screen.findByText(/額度已用完，以下是這份範例先前存好的真實回答/)).toBeInTheDocument()
   })
 
   it('says why a document is not sent, and that a password is wrong', async () => {
     const user = userEvent.setup()
     const first = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: failure(401, 'ai_wrong_password') }))
+    await user.click(await screen.findByRole('button', { name: /不確定，讓系統建議/ }))
+    await user.click(screen.getByRole('button', { name: /拖曳文件到這裡/ }))
     await user.type(await screen.findByLabelText(/AI 存取密碼/), 'x')
     await user.click(screen.getByRole('button', { name: '解鎖' }))
-    expect(await screen.findByText('密碼不正確。')).toBeInTheDocument()
+    expect(await screen.findByText(/密碼不正確。連續錯 5 次會鎖定/)).toBeInTheDocument()
     first.unmount()
     open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, open_items: 0, not_sent: 'ORIGIN_NOT_APPROVED' }) }))
     await openDocument(user)
     expect(await screen.findByText(/來源未經確認，不會送給 AI。/, { selector: '.MuiAlert-message' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '請 AI 找這些項目' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '執行 AI 判讀' })).not.toBeInTheDocument()
   })
 
   it('offers the same standard documents in both versions', async () => {
     const names = async (path: string) => {
       const view = open(path, routes())
+      await userEvent.setup().click(await screen.findByRole('button', { name: /試用範例/ }))
       const found = within(await screen.findByRole('region', { name: '標準範例' })).getAllByRole('button').map((b) => b.textContent)
       view.unmount()
       return found

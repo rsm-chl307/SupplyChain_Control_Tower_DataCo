@@ -38,7 +38,7 @@
   "web.portal.product.specguard.capability.3": "關鍵規格擷取（規則式）",
   "web.portal.product.specguard.capability.4": "確定性合規規則引擎",
   "web.portal.product.specguard.capability.5": "原文出處與人工覆核",
-  "web.portal.product.specguard.capability.6": "AI 輔助擷取（開發中）",
+  "web.portal.product.specguard.capability.6": "AI 輔助擷取（測試中，需密碼）",
   "web.portal.product.specguard.focus": "原物料合規",
   "web.portal.product.specguard.key": "規則式擷取與確定性驗證",
   "web.portal.product.materials.name": "Material Risk Monitor",

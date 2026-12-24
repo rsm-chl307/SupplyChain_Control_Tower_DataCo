@@ -22,6 +22,12 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
     <SmartToyOutlinedIcon fontSize="small" color="primary" aria-hidden />{t('sg.ai.title')}</Typography>
   const quote = item.quote && <Box component="blockquote" aria-label={t('sg.ai.quote')} sx={{ m: 0, my: 1, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{item.quote}</Box>
   const page = image && <SourcePage image={image} alt={`${c.file} · ${t('sg.page', { n: item.page! })}`} box={item.box} quote={item.quote} />
+  /** The words that raised the doubt, unless the label or the quote above shows them already. */
+  const said = (w: AiItem['warnings'][number]) => {
+    if (w.code === 'UNKNOWN_WORD' || w.detail.includes('…')) return ''
+    if (w.code === 'NAME_OF_OTHER_ITEM') return w.detail.split(', ').map((id) => { const other = c.findings.find((x) => x.ctq_id === id); return other ? text.item(other) : id }).join(t('sg.sep'))
+    return w.detail.replace(/^R\d+: /, '')
+  }
   const frame = { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }
   // Accepted: the source stays visible for the next reader.
   if (c.reviews[f.ctq_id]) return <Box sx={{ mt: 1 }}>{quote}{page}</Box>
@@ -44,8 +50,10 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
       <FormGroup>{warnings.map((w) => <FormControlLabel key={w.code} sx={{ alignItems: 'flex-start', m: 0, mt: 1 }}
         control={<Checkbox size="small" sx={{ p: 0, pr: 1 }} checked={checked.includes(w.code)}
           onChange={(e) => setChecked(e.target.checked ? [...checked, w.code] : checked.filter((x) => x !== w.code))} />}
-        label={<Typography variant="body2">{text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f) })}
-          {w.detail && <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{t('sg.ai.noticed', { text: w.detail.replace(/^R\d+: /, '') })}</Typography>}
+        label={<Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>
+          {text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f), value: aiValue(item.value!), word: w.detail })}
+          <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+            {text.known(`sg.ai.y.${w.code}`, '')}{said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}</Typography>
         </Typography>} />)}</FormGroup>
     </Box>}
     <TextField required fullWidth multiline minRows={1} size="small" sx={{ mt: 2 }} label={t('sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />

@@ -26,9 +26,8 @@ export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
     <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
       <SmartToyOutlinedIcon color="primary" aria-hidden />
       <Stack sx={{ flex: 1, minWidth: 220 }}>
-        <Typography sx={{ fontWeight: 650 }}>{result
-          ? t('sg.ai.summary', { found: count('FILLED', 'WARNED'), blocked: count('REJECTED'), none: count('NOT_STATED', 'UNCLEAR') })
-          : t('sg.ai.open', { n: plan.open_items })}</Typography>
+        <Typography sx={{ fontWeight: 650 }}>{t('sg.ai.openCombined', { n: c.open_items.length, m: plan.open_items })}</Typography>
+        {result && <Typography variant="body2">{t('sg.ai.summary', { found: count('FILLED', 'WARNED'), blocked: count('REJECTED'), none: count('NOT_STATED', 'UNCLEAR') })}</Typography>}
         <Typography variant="body2" color="textSecondary">{result
           ? `${t('sg.ai.next')} ${result.usd > 0 ? t('sg.ai.paid', { usd: result.usd.toFixed(4) }) : t('sg.ai.free')}`
           : stored ? t('sg.ai.freeRun') : ai.available ? t('sg.ai.costs', { usd: plan.max_usd.toFixed(4), model: ai.model }) : t('sg.ai.noReply')}</Typography>
@@ -38,7 +37,7 @@ export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
     {!result && mustAgree && <FormControlLabel sx={{ alignItems: 'flex-start', m: 0, mt: 1.5 }} control={<Checkbox size="small" checked={consent} disabled={busy} onChange={(e) => setConsent(e.target.checked)} sx={{ p: 0, pr: 1 }} />}
       label={<Typography variant="body2">{t('sg.ai.consent')}</Typography>} />}
     {result?.stored_because && <Alert severity="warning" variant="outlined" sx={{ mt: 1.5 }}>{t(result.stored_because === 'BUDGET_EXCEEDED' ? 'sg.ai.storedBudget' : 'sg.ai.storedElse')}</Alert>}
-    <Typography variant="body2" sx={{ mt: 1.5 }}>{t('sg.ai.compare', { rules: decided.length - byAi, both: decided.length, all: c.findings.length })}</Typography>
+    {byAi > 0 && <Typography variant="body2" sx={{ mt: 1.5 }}>{t('sg.ai.compare', { rules: decided.length - byAi, both: decided.length, all: c.findings.length })}</Typography>}
     {busy && <LinearProgress sx={{ mt: 1.5 }} />}
     {problem}
   </Paper>

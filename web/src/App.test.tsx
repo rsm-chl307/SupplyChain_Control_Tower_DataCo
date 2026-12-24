@@ -23,6 +23,7 @@ describe('app shell', () => {
     expect(within(portalNav).getByRole('link', { name: '產品組合' })).toHaveAttribute('href', '#products')
     expect(within(portalNav).getByRole('link', { name: '平台能力' })).toHaveAttribute('href', '#capabilities')
     expect(screen.getByText('原物料規格合規檢測系統')).toBeInTheDocument()
+    expect(screen.getByText('AI 輔助擷取（測試中，需密碼）')).toBeInTheDocument()
     expect(screen.getByText('原物料缺料風險監測平台')).toBeInTheDocument()
     expect(screen.getAllByText('In Development／開發中')).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Under Development／開發中' })).toHaveLength(1)
