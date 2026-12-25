@@ -587,3 +587,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Deployed (Owner-authorised, back end only):** Cloud Build → Artifact Registry → Cloud Run `control-tower-api` (revision `00001-4d7`, commit `22ba7b6`). The secrets are referenced by name and the runtime uses its own identity. The AI is off. Read-only audits: 0 FAIL before and after deployment. The external smoke tests pass. Report: `docs/web_app/PHASE1_BACKEND_DEPLOYMENT_REPORT.md`.
 - **Not done:** the front end and the Pages proxy (Phase 2), AI activation (Phase 3), W4 acceptance. Streamlit is not retired: the Owner's condition ("once the web app is the same") is not met yet (`docs/web_app/SCOPE.md` §8).
 - **Presentation:** both deck prompts were rewritten for the web app and the demo v2 numbers (re-read from the engine). New content: lines, changeovers, materials and MRP, This week, countermeasures, refusal explanations, and the Cloud Run deployment. 11 screenshots were re-captured from the web app; the old Streamlit set was moved to `docs/presentation/screenshots/streamlit_v1_2026-12-13/`. The 71.7% Copilot evaluation is kept and labelled as measured on demo v1.
+
+### 2026-12-25 — Copilot evaluation standard (proposed)
+
+- **Owner request:** a stable, checkable evaluation standard for the Copilot, including when it is good enough.
+- **Done:** `docs/ai_copilot/evaluation/COPILOT_EVALUATION_STANDARD.md` with machine-readable rules, a checker and scorer (`scripts/copilot_eval_standard.py`) and offline tests. It upgrades the V2 method of 2026-12-12: 10 types with 20 questions each, 40 safety and 20 consistency items, levels L0 to L3.
+- **Finding:** measured against the new limits, the V2 result (71.7%) is at demo level and not yet good enough.
+- **Not done:** no AI question was asked. The first official form, its key, the safety items and the web runner are still to be built.
+- **Next:** Owner approval of the standard, then the first official form.
