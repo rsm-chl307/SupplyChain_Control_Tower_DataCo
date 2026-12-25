@@ -1,7 +1,7 @@
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
-import { Box, Button, Checkbox, FormControlLabel, FormGroup, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Checkbox, FormControlLabel, FormGroup, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
-import type { AiItem, AiResult, Finding, SpecCase } from '../../api/specguard'
+import type { AiBasis, AiItem, AiResult, Finding, SpecCase } from '../../api/specguard'
 import { aiValue, type SpecText } from './format'
 import SourcePage from './SourcePage'
 
@@ -11,13 +11,18 @@ const WEAK = ['NAME_NOT_FOUND', 'UNKNOWN_WORD']
 /** One answer of the AI beside its source. Only a person's acceptance turns it into a value. */
 export default function AiSuggestion({ c, f, item, result, text, busy, error, onAccept }: {
   c: SpecCase; f: Finding; item: AiItem; result: AiResult; text: SpecText; busy: boolean; error: string | null
-  onAccept: (reason: string, confirmed: string[]) => void
+  onAccept: (reason: string, confirmed: string[], basis: AiBasis | null) => void
 }) {
   const { t } = text
   const [checked, setChecked] = useState<string[]>([])
   const [reason, setReason] = useState('')
+  const [basis, setBasis] = useState<AiBasis | 'NONE' | null>(null)
+  // The document does not say what the value is worth, or says that it is only a reference (ADR-049).
+  const classify = item.result === 'BASIS_OPEN' || item.result === 'REFERENCE'
+  const options = (['SUPPLIER_SPEC', 'REFERENCE', 'NONE'] as const).filter((o) => o !== 'SUPPLIER_SPEC' || item.may_be_spec)
+  const asReference = basis === 'REFERENCE'
   const image = item.page ? result.images[item.page] : undefined
-  const warnings = [...item.warnings].sort((a, b) => Number(WEAK.includes(a.code)) - Number(WEAK.includes(b.code)))
+  const warnings = (classify && basis !== 'SUPPLIER_SPEC' ? [] : [...item.warnings]).sort((a, b) => Number(WEAK.includes(a.code)) - Number(WEAK.includes(b.code)))
   const head = <Typography variant="h4" component="h4" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1 }}>
     <SmartToyOutlinedIcon fontSize="small" color="primary" aria-hidden />{t('sg.ai.title')}</Typography>
   const quote = item.quote && <Box component="blockquote" aria-label={t('sg.ai.quote')} sx={{ m: 0, my: 1, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{item.quote}</Box>
@@ -39,12 +44,21 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
       {quote}
     </> : <Typography variant="body2" color="textSecondary">{t(item.result === 'NOT_STATED' ? 'sg.ai.none' : 'sg.ai.unclear')}</Typography>}
   </Box>
-  return <Box component="form" aria-label={t('sg.ai.title')} sx={frame} onSubmit={(e) => { e.preventDefault(); onAccept(reason, checked) }}>
+  return <Box component="form" aria-label={t('sg.ai.title')} sx={frame} onSubmit={(e) => { e.preventDefault(); onAccept(reason, asReference ? [] : checked, basis === 'NONE' ? null : basis) }}>
     {head}
     <Typography sx={{ fontSize: '1.15rem', fontWeight: 700 }}>{aiValue(item.value)}</Typography>
     <Typography variant="body2" color="textSecondary">{item.page ? t('sg.page', { n: item.page }) : `${t('sg.cell')} ${item.cell}`}</Typography>
     {quote}
     {page}
+    {classify && <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mt: 2 }}>
+      <Typography component="legend" variant="body2" sx={{ fontWeight: 650, p: 0 }}>{t('sg.ai.basis')}</Typography>
+      <Alert severity="info" variant="outlined" sx={{ my: 1 }}>{t(item.result === 'REFERENCE' ? 'sg.ai.basisReference' : item.may_be_spec ? 'sg.ai.basisOpen' : 'sg.ai.basisNoTolerance')}</Alert>
+      <RadioGroup aria-label={t('sg.ai.basis')} value={basis ?? ''} onChange={(e) => setBasis(e.target.value as AiBasis | 'NONE')}>
+        {options.map((o) => <FormControlLabel key={o} value={o} sx={{ alignItems: 'flex-start', m: 0, mt: 1 }} control={<Radio size="small" sx={{ p: 0, pr: 1 }} />}
+          label={<Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>{t(`sg.ai.basis.${o}`)}
+            <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block' }}>{t(`sg.ai.basisHint.${o}`)}</Typography></Typography>} />)}
+      </RadioGroup>
+    </Box>}
     {warnings.length > 0 && <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mt: 2 }}>
       <Typography component="legend" variant="body2" sx={{ fontWeight: 650, p: 0 }}>{t('sg.ai.confirm')}</Typography>
       <FormGroup>{warnings.map((w) => <FormControlLabel key={w.code} sx={{ alignItems: 'flex-start', m: 0, mt: 1 }}
@@ -56,11 +70,11 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
             {text.known(`sg.ai.y.${w.code}`, '')}{said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}</Typography>
         </Typography>} />)}</FormGroup>
     </Box>}
-    <TextField required fullWidth multiline minRows={1} size="small" sx={{ mt: 2 }} label={t('sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
+    {(!classify || (basis && basis !== 'NONE')) && <><TextField required fullWidth multiline minRows={1} size="small" sx={{ mt: 2 }} label={t('sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1.5 }}>
-      <Button type="submit" variant="contained" size="small" disabled={busy || checked.length < warnings.length}>{t('sg.ai.use')}</Button>
+      <Button type="submit" variant="contained" size="small" disabled={busy || checked.length < warnings.length}>{t(asReference ? 'sg.ai.useReference' : 'sg.ai.use')}</Button>
       {error && <Typography role="alert" variant="body2" color="warning">{text.error(error)}</Typography>}
-    </Stack>
+    </Stack></>}
     <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 1 }}>{t('sg.ai.orBelow')}</Typography>
   </Box>
 }

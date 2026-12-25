@@ -16,7 +16,7 @@ export interface Finding {
   outcome: Outcome; reason: string; requirement: SpecValue; actions: Action[]
   extraction: { status: string; value: SpecValue | null; conflict_values?: SpecValue[] | null; authority?: string | null; context?: string | null; citation?: Citation | null } | null
 }
-export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null; origin?: { kind: string } | null }
+export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null; origin?: { kind: string; basis?: AiBasis; shown_value?: string } | null }
 export interface PageImage { src: string; width: number; height: number }
 export type Box = [number, number, number, number]
 export interface CaseSummary {
@@ -38,9 +38,11 @@ export interface SpecSession { csrf_token: string; new: boolean; idle_hours: num
 export interface AiStatus {
   configured: boolean; mode: 'live' | 'replay' | null; available: boolean; unlocked: boolean; until: number | null; blocked: boolean; model: string
 }
+/** What a person says a value is worth when the document does not (BASIS_OPEN) or calls it a reference (REFERENCE). */
+export type AiBasis = 'SUPPLIER_SPEC' | 'REFERENCE'
 export interface AiItem {
-  ctq_id: string; result: 'FILLED' | 'WARNED' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
-  quote: string | null; value?: string; said?: string | null; page?: number | null; cell?: string | null; box?: Box | null
+  ctq_id: string; result: 'FILLED' | 'WARNED' | 'BASIS_OPEN' | 'REFERENCE' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
+  quote: string | null; value?: string; said?: string | null; may_be_spec?: boolean; page?: number | null; cell?: string | null; box?: Box | null
 }
 /** stored_because: the model could not answer now, so the reply stored with the sample is shown. */
 export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; items: AiItem[]; images: Record<string, PageImage> }
@@ -148,8 +150,8 @@ export const spec = {
   aiLock: () => call<AiStatus>('POST', '/ai/lock', {}),
   aiPlan: (id: string) => call<AiPlan>('GET', `/cases/${id}/ai`),
   aiRun: (c: SpecCase, actor: string, consent: boolean) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent }),
-  aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[]) =>
-    call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings }),
+  aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[], basis: AiBasis | null = null) =>
+    call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings, basis }),
   account: () => call<Account>('GET', '/account'),
   signIn: (credential: string) => call<Account>('POST', '/account/sign-in', { credential }),
   signOut: () => call<Account>('POST', '/account/sign-out', {}),

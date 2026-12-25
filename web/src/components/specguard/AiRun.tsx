@@ -27,9 +27,9 @@ export default function AiRun({ c, ai, plan, text, busy, error, onRun }: {
       <SmartToyOutlinedIcon color="primary" aria-hidden />
       <Stack sx={{ flex: 1, minWidth: 220 }}>
         <Typography sx={{ fontWeight: 650 }}>{t('sg.ai.openCombined', { n: c.open_items.length, m: plan.open_items })}</Typography>
-        {result && <Typography variant="body2">{t('sg.ai.summary', { found: count('FILLED', 'WARNED'), blocked: count('REJECTED'), none: count('NOT_STATED', 'UNCLEAR') })}</Typography>}
+        {result && <Typography variant="body2">{t('sg.ai.summary', { found: count('FILLED', 'WARNED', 'BASIS_OPEN', 'REFERENCE'), blocked: count('REJECTED'), none: count('NOT_STATED', 'UNCLEAR') })}</Typography>}
         <Typography variant="body2" color="textSecondary">{result
-          ? `${t('sg.ai.next')} ${result.usd > 0 ? t('sg.ai.paid', { usd: result.usd.toFixed(4) }) : t('sg.ai.free')}`
+          ? `${t('sg.ai.next')}${count('BASIS_OPEN', 'REFERENCE') ? t('sg.ai.toClassify', { n: count('BASIS_OPEN', 'REFERENCE') }) : ''} ${result.usd > 0 ? t('sg.ai.paid', { usd: result.usd.toFixed(4) }) : t('sg.ai.free')}`
           : stored ? t('sg.ai.freeRun') : ai.available ? t('sg.ai.costs', { usd: plan.max_usd.toFixed(4), model: ai.model }) : t('sg.ai.noReply')}</Typography>
       </Stack>
       {!result && <Button variant="contained" size="small" disabled={busy || plan.refused || (!stored && !ai.available) || (mustAgree && !consent)} onClick={() => onRun(consent)}>{t(busy ? 'sg.ai.running' : 'sg.ai.run')}</Button>}

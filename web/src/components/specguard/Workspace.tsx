@@ -203,7 +203,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                     const item = result?.items.find((i) => i.ctq_id === f.ctq_id)
                     const review = c.reviews[f.ctq_id]
                     return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')}
-                      onAccept={(reason, confirmed) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed) })} />
+                      onAccept={(reason, confirmed, basis) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis) })} />
                   }}
                   onReview={(input) => run.mutate({ kind: 'review', call: () => spec.review(c, who, input) })}
                   onSignOff={() => run.mutate({ kind: 'sign', call: () => spec.signOff(c, who) })}

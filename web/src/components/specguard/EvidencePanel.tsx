@@ -22,7 +22,8 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
   let source: ReactNode
   if (review && (review.page || review.cell)) {
     source = <Facts rows={[[t('sg.where'), review.page ? t('sg.page', { n: review.page }) : `${t('sg.cell')} ${review.cell}`], [t('sg.kind'), review.origin ? text.acted(review) : t('sg.byHand')]]} />
-  } else if (!cited) source = <Typography variant="body2" color="textSecondary">{t('sg.noSrc')}</Typography>
+  } else if (review?.origin?.basis) source = <Facts rows={[[t('sg.kind'), text.acted(review)]]} />
+  else if (!cited) source = <Typography variant="body2" color="textSecondary">{t('sg.noSrc')}</Typography>
   else {
     const page = cited.pages?.[0]
     const rows: [string, ReactNode][] = [[t('sg.where'), [page ? t('sg.page', { n: page }) : `${t('sg.cell')} ${cited.cells?.[0]}`, ...cited.section].join(' › ')]]

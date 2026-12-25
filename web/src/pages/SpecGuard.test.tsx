@@ -263,6 +263,47 @@ describe('SpecGuard AI version', () => {
     expect(sent.confirmed_warnings.sort()).toEqual(ai.reply.items.find((i) => i.ctq_id === 'AF.HARDNESS')!.warnings.map((w) => w.code).sort())
   })
 
+  describe('a value whose worth the document does not say', () => {
+    const item = ai.reply.items.find((i) => i.ctq_id === 'AF.HARDNESS')!
+    const start = async (change: object) => {
+      const user = userEvent.setup()
+      const reply = { ...ai.reply, items: ai.reply.items.map((i) => (i === item ? { ...i, ...change } : i)) }
+      const { fetch } = open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, result: reply }) }))
+      await openDocument(user)
+      expect(await screen.findByText(/其中 1 項需要您判斷數值的性質/)).toBeInTheDocument()
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
+      const form = await screen.findByRole('form', { name: 'AI 建議' })
+      const sent = () => JSON.parse(String(fetch.mock.calls.find(([url]) => String(url).endsWith('/accept'))![1]!.body))
+      return { user, form, sent }
+    }
+
+    it('is accepted as a specification only after that choice and every warning', async () => {
+      const { user, form, sent } = await start({ result: 'BASIS_OPEN', may_be_spec: true })
+      expect(within(form).queryByRole('button', { name: /採用這個數值|記為參考值/ })).not.toBeInTheDocument()
+      expect(within(form).queryAllByRole('checkbox')).toHaveLength(0)
+      await user.click(within(form).getByRole('radio', { name: /不適用/ }))
+      expect(within(form).queryByRole('button', { name: /採用這個數值|記為參考值/ })).not.toBeInTheDocument()
+      await user.click(within(form).getByRole('radio', { name: /供應商規格/ }))
+      const accept = within(form).getByRole('button', { name: '採用這個數值' })
+      expect(accept).toBeDisabled()
+      for (const box of within(form).getAllByRole('checkbox')) await user.click(box)
+      await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
+      await user.click(accept)
+      await waitFor(() => expect(sent()).toMatchObject({ ctq_id: 'AF.HARDNESS', basis: 'SUPPLIER_SPEC' }))
+      expect(sent().confirmed_warnings).toHaveLength(item.warnings.length)
+    })
+
+    it('is recorded as a reference value and called not guaranteed', async () => {
+      const { user, form, sent } = await start({ result: 'REFERENCE', may_be_spec: false })
+      expect(within(form).getByText(/不是保證值，不能作為合格依據/)).toBeInTheDocument()
+      expect(within(form).queryByRole('radio', { name: /供應商規格/ })).not.toBeInTheDocument()
+      await user.click(within(form).getByRole('radio', { name: /參考值（非保證值）/ }))
+      await user.type(within(form).getByLabelText(/覆核理由/), '型錄寫 typical')
+      await user.click(within(form).getByRole('button', { name: '記為參考值' }))
+      await waitFor(() => expect(sent()).toMatchObject({ basis: 'REFERENCE', confirmed_warnings: [] }))
+    })
+  })
+
   it('shows a refused answer with its reason and without a way to accept it', async () => {
     const user = userEvent.setup()
     open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, result: ai.reply }) }))
