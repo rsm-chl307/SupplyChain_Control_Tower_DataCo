@@ -38,7 +38,13 @@ export default function AiSuggestion({ c, f, item, result, text, busy, error, on
   if (c.reviews[f.ctq_id]) return <Box sx={{ mt: 1 }}>{quote}{page}</Box>
   if (!item.value) return <Box component="section" aria-label={t('sg.ai.title')} sx={frame}>
     {head}
-    {item.result === 'REJECTED' ? <>
+    {item.result === 'AS_WRITTEN' ? <>
+      <Typography sx={{ fontSize: '1.15rem', fontWeight: 700, overflowWrap: 'anywhere' }}>{item.said ?? '—'}</Typography>
+      <Typography variant="body2" color="textSecondary">{item.page ? t('sg.page', { n: item.page }) : item.cell && `${t('sg.cell')} ${item.cell}`}</Typography>
+      <Alert severity="warning" variant="outlined" sx={{ my: 1 }}>{t('sg.ai.asWritten')} {text.known(`sg.ai.no.${item.check}`, t('sg.ai.no.else'))}</Alert>
+      {quote}
+      {page}
+    </> : item.result === 'REJECTED' ? <>
       <Typography variant="body2">{t('sg.ai.blocked', { value: item.said ?? '—' })}</Typography>
       <Typography variant="body2" color="textSecondary">{text.known(`sg.ai.no.${item.check}`, t('sg.ai.no.else'))}</Typography>
       {quote}

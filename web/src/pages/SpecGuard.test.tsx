@@ -304,6 +304,18 @@ describe('SpecGuard AI version', () => {
     })
   })
 
+  it('shows text it could not turn into a value, with the reason and without a way to accept it', async () => {
+    const user = userEvent.setup()
+    const items = ai.reply.items.map((i) => (i.ctq_id === 'AF.HARDNESS' ? { ctq_id: i.ctq_id, result: 'AS_WRITTEN', check: 'VALUE_HAS_OTHER_TEXT', warnings: [], quote: 'Hardness: up to 12 HW', said: 'up to 12 HW', page: 1, cell: null } : i))
+    open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, result: { ...ai.reply, items } }) }))
+    await openDocument(user)
+    expect(await screen.findByText(/另有 1 項只顯示原文/)).toBeInTheDocument()
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
+    expect(await screen.findByText('up to 12 HW')).toBeInTheDocument()
+    expect(screen.getByText(/系統沒有把它當成數值.*數值旁邊還有其他文字/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
+  })
+
   it('shows a refused answer with its reason and without a way to accept it', async () => {
     const user = userEvent.setup()
     open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, result: ai.reply }) }))

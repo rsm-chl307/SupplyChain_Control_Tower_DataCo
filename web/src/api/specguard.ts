@@ -40,8 +40,9 @@ export interface AiStatus {
 }
 /** What a person says a value is worth when the document does not (BASIS_OPEN) or calls it a reference (REFERENCE). */
 export type AiBasis = 'SUPPLIER_SPEC' | 'REFERENCE'
+/** AS_WRITTEN: the text is in the document, but the program cannot make a value of it; a person types it. */
 export interface AiItem {
-  ctq_id: string; result: 'FILLED' | 'WARNED' | 'BASIS_OPEN' | 'REFERENCE' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
+  ctq_id: string; result: 'FILLED' | 'WARNED' | 'BASIS_OPEN' | 'REFERENCE' | 'AS_WRITTEN' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
   quote: string | null; value?: string; said?: string | null; may_be_spec?: boolean; page?: number | null; cell?: string | null; box?: Box | null
 }
 /** stored_because: the model could not answer now, so the reply stored with the sample is shown. */
