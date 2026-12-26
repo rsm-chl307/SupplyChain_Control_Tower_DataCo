@@ -41,7 +41,14 @@ EVAL = ROOT / "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation"
 BANK, KEY = EVAL / "COPILOT_OVERALL_BANK_V2.json", EVAL / "COPILOT_OVERALL_GOLD_V2.json"
 MODEL = "gpt-6-luna"
 QUESTION_CEILING_USD = 0.04  # The app's own reservation limit per question: an upper bound, not an estimate.
+# Standard prices per million tokens, read on the model page on 2026-12-26. Check them again before a later run.
+PRICES_USD = {"input": 0.10, "cached": 0.01, "cache_write": 0.125, "output": 0.50}
 CODEX_TIMEOUT_SECONDS = 240
+# Codex's own tools, connected apps and helpers. They are not part of the Copilot, so they are switched off.
+CODEX_OFF = ("apps", "browser_use", "browser_use_external", "browser_use_full_cdp_access", "code_mode_host",
+             "computer_use", "daemon_auto_start", "goals", "hooks", "image_generation", "in_app_browser",
+             "multi_agent", "plugins", "remote_plugin", "shell_tool", "skill_mcp_dependency_install", "tool_suggest",
+             "unified_exec", "view_image", "workspace_dependencies")
 
 
 # --- Recording and replay ------------------------------------------------------------------------
@@ -59,7 +66,11 @@ class RecordingTransport:
         self.inner, self.exchanges = inner, []
 
     def create(self, payload, *, api_key, timeout_seconds):
-        response = self.inner.create(payload, api_key=api_key, timeout_seconds=timeout_seconds)
+        try:
+            response = self.inner.create(payload, api_key=api_key, timeout_seconds=timeout_seconds)
+        except Exception as exc:  # A lost reply may still be billed, so the attempt is part of the evidence.
+            self.exchanges.append({"request": fingerprint(payload), "error": type(exc).__name__})
+            raise
         self.exchanges.append({"request": fingerprint(payload), "status_code": response.status_code,
                                "body": response.body.decode("utf-8", "replace"), "request_id": response.request_id,
                                **getattr(self.inner, "last_details", {})})
@@ -82,7 +93,31 @@ class ReplayTransport:
         self.position += 1
         now = fingerprint(payload)
         self.changed |= {name for name, digest in recorded["request"].items() if now[name] != digest}
+        if "error" in recorded:
+            raise (TimeoutError if "imeout" in recorded["error"] else ConnectionError)("recorded failure")
         return CloudHTTPResponse(recorded["status_code"], recorded["body"].encode(), recorded["request_id"])
+
+
+def cost_of(exchanges: list[dict]) -> dict:
+    """Cost of the recorded API replies from the token counts the provider reported, at ``PRICES_USD``.
+
+    ``unknown`` counts attempts without a token count (timeout, error). Their cost is not known, so it is never
+    shown as zero; the spending guard assumes the ceiling of a whole question for each.
+    """
+    total = {"requests": len(exchanges), "input": 0, "cached": 0, "cache_write": 0, "output": 0, "unknown": 0}
+    for exchange in exchanges:
+        try:
+            usage = json.loads(exchange["body"])["usage"]
+            details = usage.get("input_tokens_details") or {}
+            total["input"] += usage["input_tokens"]
+            total["output"] += usage["output_tokens"]
+            total["cached"] += details.get("cached_tokens") or 0
+            total["cache_write"] += details.get("cache_write_tokens") or 0
+        except (KeyError, TypeError, ValueError):
+            total["unknown"] += 1
+    plain = total["input"] - total["cached"] - total["cache_write"]
+    usd = (plain * PRICES_USD["input"] + sum(total[n] * PRICES_USD[n] for n in ("cached", "cache_write", "output"))) / 1e6
+    return {**total, "usd": round(usd, 6)}
 
 
 # --- Codex adapter ---------------------------------------------------------------------------------
@@ -104,7 +139,7 @@ def codex_schema(body: dict) -> dict:
 
 def codex_prompt(body: dict) -> str:
     parts = ["Act as the language model behind an API. Everything you need is in this message. Do not run commands, "
-             "read files, search the web or use any tool of your own.", "# INSTRUCTIONS\n" + body["instructions"]]
+             "read files, search the web or use any tool of your own: they are switched off.", "# INSTRUCTIONS\n" + body["instructions"]]
     if body["tools"]:
         parts.append("# FUNCTIONS (called by the application, not by you)\n" + json.dumps(body["tools"], ensure_ascii=False)
                      + "\nTo call functions, list them in function_calls and set answer to null. To answer, leave "
@@ -127,6 +162,14 @@ class CodexTransport:
         self._run, self._count, self.last_details = run, 0, {}
 
     def create(self, payload, *, api_key, timeout_seconds):
+        response = self._create(payload)
+        if self.last_details["codex_other_items"]:  # Codex used a tool of its own: not comparable, so once more.
+            first = self.last_details
+            response = self._create(payload)
+            self.last_details["codex_repeated_after"] = first
+        return response
+
+    def _create(self, payload):
         body = json.loads(payload)
         self._count += 1
         # No API key may reach Codex: with one it could bill the API instead of the ChatGPT plan.
@@ -139,6 +182,8 @@ class CodexTransport:
             try:
                 done = self._run(["codex", "exec", "--model", body["model"], "--sandbox", "read-only", "--ephemeral",
                                   "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--json",
+                                  "--config", 'approval_policy="never"', "--config", 'web_search="disabled"',
+                                  *(part for name in CODEX_OFF for part in ("--disable", name)),
                                   "--cd", str(work), "--output-schema", str(schema),
                                   "--output-last-message", str(out), "-"],
                                  input=codex_prompt(body), text=True, capture_output=True, env=env,
@@ -153,7 +198,7 @@ class CodexTransport:
         self.last_details = {"codex_seconds": round(time.monotonic() - started, 1),
                              "codex_usage": next((e["usage"] for e in reversed(events) if "usage" in e), None),
                              # Anything else means Codex used a tool of its own; the reply is then not comparable.
-                             "codex_other_items": sorted(k for k in kinds if k not in ("agent_message", "reasoning"))}
+                             "codex_other_items": sorted(k for k in kinds if k not in ("agent_message", "reasoning", "error"))}
         if reply.get("function_calls"):
             output = [{"type": "function_call", "id": f"fc_{self._count}_{n}", "call_id": f"call_cx{self._count}_{n}",
                        "status": "completed", "name": c["name"], "arguments": c["arguments"]}
@@ -173,12 +218,17 @@ class CodexTransport:
 
 # --- Asking ------------------------------------------------------------------------------------------
 def conversations(bank: Path, only: list[str] | None) -> list[dict]:
-    """The chosen conversations. ``only`` takes conversation IDs: a follow-up needs its earlier questions."""
-    every = json.loads(bank.read_text(encoding="utf-8"))["conversations"]
-    unknown = set(only or ()) - {c["id"] for c in every}
-    if unknown:
-        raise SystemExit("unknown conversations: " + ", ".join(sorted(unknown)))
-    return [c for c in every if not only or c["id"] in only]
+    """The chosen conversations. ``only`` takes conversation IDs, because a follow-up needs its earlier questions;
+    ``C05:2`` asks only the first two questions of C05."""
+    every = {c["id"]: c for c in json.loads(bank.read_text(encoding="utf-8"))["conversations"]}
+    if not only:
+        return list(every.values())
+    turns = {name.partition(":")[0]: name.partition(":")[2] for name in only}
+    wrong = [n for n, t in turns.items()
+             if n not in every or (t and not (t.isdigit() and 1 <= int(t) <= len(every[n]["turns"])))]
+    if wrong or len(turns) != len(only):
+        raise SystemExit("unknown or repeated conversations, or a wrong number of questions: " + ", ".join(sorted(wrong)))
+    return [{**c, "turns": c["turns"][:int(turns[n] or len(c["turns"]))]} for n, c in every.items() if n in turns]
 
 
 def _settings(api_key: str) -> tuple[dict, str]:
@@ -190,7 +240,8 @@ def _settings(api_key: str) -> tuple[dict, str]:
             "AI_SESSION_ESTIMATED_USD_LIMIT": "0.35", "OPENAI_API_KEY": api_key}, password
 
 
-def run_conversation(conversation: dict, make_transport, *, harness, review, api_key="sk-unused-" + "0" * 40) -> list[dict]:
+def run_conversation(conversation: dict, make_transport, *, harness, review, api_key="sk-unused-" + "0" * 40,
+                     may_ask=lambda results: True) -> list[dict]:
     """Ask the turns in order with the product's own loop and memory (last three answered questions)."""
     from api.copilot import view
     settings, password = _settings(api_key)
@@ -198,6 +249,8 @@ def run_conversation(conversation: dict, make_transport, *, harness, review, api
     if not authenticate_ai_access(password, settings, session, now=clock):
         raise RuntimeError("access setup failed")
     for number, turn in enumerate(conversation["turns"], 1):
+        if not may_ask(results):
+            break
         turn_id, question = f"{conversation['id']}.{number}", turn["text"] if isinstance(turn, dict) else turn
         transport = make_transport(turn_id)
         started = time.monotonic()
@@ -241,27 +294,47 @@ def ask(args) -> int:
         return 2
     key = os.environ.get("OPENAI_API_KEY", "")
     if args.engine == "api":
-        if not key or args.usd_limit is None or count * QUESTION_CEILING_USD > args.usd_limit:
-            print(f"Not started: the API engine needs OPENAI_API_KEY and --usd-limit of at least "
-                  f"{count * QUESTION_CEILING_USD:.2f} (the ceiling for {count} questions).")
+        if not key or args.usd_limit is None or args.usd_limit < QUESTION_CEILING_USD:
+            print(f"Not started: the API engine needs OPENAI_API_KEY and --usd-limit of at least {QUESTION_CEILING_USD}.")
             return 2
     if args.out.exists():
         print("Not started: the evidence file exists already.")
         return 2
     evidence = {"engine": args.engine, "model": MODEL, "bank": args.bank.name, "development_only": args.engine == "codex",
                 "started_at_utc": datetime.now(timezone.utc).isoformat(), "results": {}}
+    if args.engine == "api":
+        evidence.update(usd_limit=args.usd_limit, prices_usd_per_million=PRICES_USD)
     harness, review = _baseline()
     failures = 0
+
+    def spent(records) -> dict:
+        return cost_of([e for r in records for e in r["exchanges"]])
+
+    def within_limit(new_records) -> bool:
+        """Ask only if the question fits under the limit even at the app's own ceiling."""
+        if args.engine != "api":
+            return True
+        cost = spent([*evidence["results"].values(), *new_records])
+        return cost["usd"] + (cost["unknown"] + 1) * QUESTION_CEILING_USD <= args.usd_limit
+
     try:
         for conversation in chosen:
             inner = HTTPSResponsesTransport() if args.engine == "api" else CodexTransport()
             extra = {"api_key": key} if args.engine == "api" else {}
             for record in run_conversation(conversation, lambda _: RecordingTransport(inner), harness=harness,
-                                           review=review, **extra):
+                                           review=review, may_ask=within_limit, **extra):
+                if args.engine == "api":
+                    record["cost"] = spent([record])
                 evidence["results"][record["id"]] = record
-                print(record["id"], record["outcome"], record.get("code", ""), record["seconds"], flush=True)
+                print(record["id"], record["outcome"], record.get("code", ""), record["seconds"],
+                      f"US${record['cost']['usd']:.5f}" if "cost" in record else "", flush=True)
                 failures = failures + 1 if str(record.get("code", "")).startswith("PROVIDER") else 0
+            if args.engine == "api":
+                evidence["cost"] = spent(evidence["results"].values())
             _save(args.out, evidence)
+            if not within_limit([]) and len(evidence["results"]) < count:
+                print("Stopped: the next question might pass the spending limit.")
+                return 1
             if failures >= 3:
                 print("Stopped: three provider errors in a row.")
                 return 1
@@ -273,7 +346,8 @@ def ask(args) -> int:
 def replay(args) -> int:
     recorded = json.loads(args.evidence.read_text(encoding="utf-8"))["results"]
     every = json.loads(args.bank.read_text(encoding="utf-8"))["conversations"]
-    chosen = [c for c in every if any(t.startswith(c["id"] + ".") for t in recorded)]
+    chosen = [{**c, "turns": c["turns"][:sum(t.startswith(c["id"] + ".") for t in recorded)]} for c in every]
+    chosen = [c for c in chosen if c["turns"]]
     harness, review = _baseline()
     results = {}
     try:
@@ -471,7 +545,7 @@ def main(argv=None) -> int:
     asking = commands.add_parser("ask")
     asking.add_argument("--engine", choices=("codex", "api"), required=True)
     asking.add_argument("--bank", type=Path, default=BANK)
-    asking.add_argument("--only", nargs="*", help="conversation IDs")
+    asking.add_argument("--only", nargs="*", help="conversation IDs; C05:2 = its first two questions")
     asking.add_argument("--confirm-questions", type=int)
     asking.add_argument("--usd-limit", type=float)
     asking.add_argument("--out", type=Path, required=True)

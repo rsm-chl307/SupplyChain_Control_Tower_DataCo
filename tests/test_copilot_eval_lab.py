@@ -107,7 +107,10 @@ class CodexTests(unittest.TestCase):
         for option in ("read-only", "--ephemeral", "--ignore-user-config", "--ignore-rules"):
             self.assertIn(option, command)
         self.assertEqual(set(schema["required"]), {"function_calls", "answer"})
-        self.assertEqual(transport.last_details["codex_other_items"], ["command_execution"])
+        self.assertEqual(command.count("--disable"), len(lab.CODEX_OFF))
+        # Codex used a tool of its own, so the request was repeated once and both attempts are recorded.
+        self.assertEqual(data["id"], "resp_codex2")
+        self.assertEqual(transport.last_details["codex_repeated_after"]["codex_other_items"], ["command_execution"])
 
     def test_structured_answer_and_failure(self):
         form = {"type": "json_schema", "name": "n", "schema": SCHEMA, "strict": True}
@@ -124,12 +127,49 @@ class GateTests(unittest.TestCase):
             out = str(Path(folder, "e.json"))
             for extra in (["--engine", "codex"], ["--engine", "codex", "--confirm-questions", "119"],
                           ["--engine", "api", "--confirm-questions", "120"],
-                          ["--engine", "api", "--confirm-questions", "120", "--usd-limit", "1"]):
+                          ["--engine", "api", "--confirm-questions", "120", "--usd-limit", "0.03"]):
                 with (self.subTest(extra), patch.dict("os.environ", {"OPENAI_API_KEY": "sk-x"}),
                       contextlib.redirect_stdout(io.StringIO()) as printed):
                     self.assertEqual(lab.main(["ask", "--out", out, *extra]), 2)
                 self.assertIn("Not started", printed.getvalue())
             self.assertFalse(Path(out).exists())
+
+
+    def ask_api(self, limit, only, count, inner):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder, "e.json")
+            with (patch.object(lab, "HTTPSResponsesTransport", return_value=inner),
+                  patch.dict("os.environ", {"OPENAI_API_KEY": "sk-x" + "0" * 40}),
+                  contextlib.redirect_stdout(io.StringIO()) as printed):
+                code = lab.main(["ask", "--engine", "api", "--only", *only, "--confirm-questions", str(count),
+                                 "--usd-limit", str(limit), "--out", str(out)])
+            return code, json.loads(out.read_text()), printed.getvalue()
+
+    def test_real_cost_is_recorded_and_the_limit_stops_the_run(self):
+        code, evidence, _ = self.ask_api(1, ["S01", "S04"], 2, Model())
+        self.assertEqual((code, len(evidence["results"])), (0, 2))
+        self.assertEqual(evidence["cost"]["requests"], sum(r["cost"]["requests"] for r in evidence["results"].values()))
+        self.assertGreater(evidence["cost"]["usd"], 0)
+        # A lost reply has an unknown cost, so it counts as the ceiling of a whole question.
+        broken = Model()
+        broken.create = lambda *_, **__: (_ for _ in ()).throw(TimeoutError())
+        code, evidence, printed = self.ask_api(0.05, ["S01", "S04", "S06"], 3, broken)
+        self.assertEqual((code, len(evidence["results"])), (1, 1))
+        self.assertGreaterEqual(evidence["cost"]["unknown"], 1)
+        self.assertIn("spending limit", printed)
+
+    def test_cost_uses_every_reported_price(self):
+        body = json.dumps({"usage": {"input_tokens": 1_000_000, "output_tokens": 100_000, "input_tokens_details": {
+            "cached_tokens": 400_000, "cache_write_tokens": 200_000}}})
+        cost = lab.cost_of([{"body": body}, {"error": "TimeoutError"}])
+        self.assertEqual((cost["usd"], cost["unknown"]), (0.119, 1))  # 0.04 + 0.004 + 0.025 + 0.05
+
+    def test_part_of_a_conversation(self):
+        chosen = lab.conversations(lab.BANK, ["C05:2", "S01"])
+        self.assertEqual([(c["id"], len(c["turns"])) for c in chosen], [("S01", 1), ("C05", 2)])
+        for wrong in (["C05:4"], ["C05:0"], ["X1"], ["C05", "C05:1"]):
+            with self.subTest(wrong), self.assertRaises(SystemExit):
+                lab.conversations(lab.BANK, wrong)
 
 
 class DataCheckTests(unittest.TestCase):

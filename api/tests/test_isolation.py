@@ -19,6 +19,14 @@ OWNER_REQUESTED = {
     # Owner 2026-12-16: the W1 web wording also in Streamlit (Copilot notice).
     "dashboard/copilot_view.py",
 }
+# Existing src/ files the Owner allowed to change, by decision (SCOPE §4). Both apps share them.
+OWNER_ALLOWED_SRC = {
+    # Copilot fixes after evaluation V2, Owner 2026-12-26: 「允許這次修正改動共用的 src」.
+    "src/ai_brief/builder.py", "src/ai_brief/contract.py", "src/ai_copilot/local_tool_contracts.py",
+    "src/ai_copilot/local_tool_gateway.py", "src/ai_copilot/local_tool_orchestrator.py",
+    "src/ai_copilot/local_whatif.py", "src/ai_copilot/metric_catalog.py",
+    "src/ai_copilot/stage6_local_validation.py", "src/planning_risk.py", "src/synthetic_context.py",
+}
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -45,8 +53,9 @@ class Isolation(unittest.TestCase):
         if _git("cat-file", "-e", f"{BASELINE}^{{commit}}").returncode != 0:
             self.skipTest("baseline commit not available (shallow checkout)")
         diff = _git("diff", "--name-status", BASELINE, "--", "src")
-        changed = [line for line in diff.stdout.splitlines() if line and not line.startswith("A")]
-        self.assertEqual(changed, [], "existing src/ files may not be modified or deleted")
+        changed = [line for line in diff.stdout.splitlines() if line and not line.startswith("A")
+                   and not (line.startswith("M\t") and line[2:] in OWNER_ALLOWED_SRC)]
+        self.assertEqual(changed, [], "existing src/ files may not be modified or deleted without an Owner decision")
 
     def test_allowlist_excludes_web_roots(self):
         text = (REPO_ROOT / "docs/deployment/STREAMLIT_CLOUD_ALLOWLIST.txt").read_text(encoding="utf-8")
