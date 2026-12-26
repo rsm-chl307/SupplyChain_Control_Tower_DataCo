@@ -316,6 +316,86 @@ describe('SpecGuard AI version', () => {
     expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
   })
 
+  describe('the design in which the AI reads every item', () => {
+    const old = ai.reply.items.find((i) => i.ctq_id === 'AF.HARDNESS')!
+    const words = { name: 'Shore hardness', limit: 'min.', worth: null, condition: null }
+    const start = async (item: object, seq = ai.result.seq) => {
+      const user = userEvent.setup()
+      const reply = { ...ai.reply, design: 'fields', seq, items: ai.reply.items.map((i) => (i === old ? { ctq_id: i.ctq_id, check: '', quote: null, warnings: [], ...words, ...item } : i)) }
+      const { fetch, calls } = open('/specguard/ai', routes({
+        [`GET ${S}/ai`]: () => Response.json({ ...ai.locked, design: 'fields' }),
+        [`POST ${S}/ai/unlock`]: () => Response.json({ ...ai.unlocked, design: 'fields' }),
+        [`POST ${S}/cases/${id}/ai`]: () => Response.json(reply),
+        [`GET ${S}/cases/${id}`]: () => Response.json({ ...ai.result, seq }) }))
+      await openDocument(user)
+      await user.click(await screen.findByRole('button', { name: '執行 AI 判讀' }))
+      await screen.findByText(/與規則一致/)
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
+      const sent = () => JSON.parse(String(fetch.mock.calls.find(([url]) => String(url).endsWith('/accept'))![1]!.body))
+      return { user, sent, calls }
+    }
+    const place = { page: old.page, cell: old.cell, box: old.box }
+
+    it('puts the name in the document beside the value and asks whether it is the item', async () => {
+      const warnings = [{ code: 'NAME_BY_MODEL', detail: 'Shore hardness ≥ 9' }, { code: 'RULES_DOUBT', detail: 'UNEXPLAINED: NUMBER: Value: 12' }]
+      const { user, sent } = await start({ ...old, ...words, result: 'WARNED', warnings })
+      const form = await screen.findByRole('form', { name: 'AI 建議' })
+      expect(within(form).getByLabelText('文件上的原字')).toHaveTextContent('項目名稱Shore hardness上下限寫法min.')
+      expect(within(form).getByRole('checkbox', { name: /「Shore hardness」就是「韋氏硬度」/ })).toBeInTheDocument()
+      expect(within(form).getByText(/文件寫著：「Value: 12」/)).toBeInTheDocument()
+      expect(form).not.toHaveTextContent(/UNEXPLAINED|_/) // no internal codes
+      expect(form).not.toHaveTextContent(/安全|輕|嚴重/) // no levels: they proved unreliable
+      for (const box of within(form).getAllByRole('checkbox')) await user.click(box)
+      await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
+      await user.click(within(form).getByRole('button', { name: '採用這個數值' }))
+      await waitFor(() => expect(sent()).toMatchObject({ confirmed_warnings: ['NAME_BY_MODEL', 'RULES_DOUBT'] }))
+      expect(sent()).not.toHaveProperty('reading')
+    })
+
+    it('shows both readings side by side and takes over the one a person chooses', async () => {
+      const readings = [
+        { by: 'RULES', result: 'CHECKED', value: '≥ 8 HW', quote: 'Hardness min. 8 HW', warnings: [], may_be_spec: false, ...place },
+        { by: 'AI', result: 'REFERENCE', value: '≥ 9 HW', quote: 'Average hardness 9 HW', warnings: [{ code: 'SECOND_VALUE', detail: '3' }], may_be_spec: false, ...place }]
+      const { user, sent, calls } = await start({ result: 'TWO_VALUES', readings }, ai.result.seq + 1)
+      expect(calls()).toContain(`GET ${S}/cases/${id}`) // the withdrawn result is fetched again
+      const both = await screen.findByRole('region', { name: '規則和 AI 讀到的不同' })
+      expect(both).toHaveTextContent(/規則讀到的數值≥ 8 HW規格限值/)
+      expect(both).toHaveTextContent(/AI 讀到的數值≥ 9 HW參考值（非保證值）/)
+      expect(within(both).getByText('Average hardness 9 HW')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
+      await user.click(within(both).getByRole('radio', { name: /AI 讀到的數值/ }))
+      expect(screen.getByRole('radio', { name: /參考值（非保證值）.*只留下紀錄/ })).toBeInTheDocument()
+      await user.click(within(both).getByRole('radio', { name: /規則讀到的數值/ }))
+      const form = screen.getByRole('form', { name: '規則讀到的數值' })
+      expect(within(form).queryAllByRole('checkbox')).toHaveLength(0) // the doubts are about the other one
+      await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
+      await user.click(within(form).getByRole('button', { name: '採用這個數值' }))
+      await waitFor(() => expect(sent()).toMatchObject({ reading: 'RULES', confirmed_warnings: [], expected_seq: ai.result.seq + 1 }))
+    })
+
+    it('says so when both read the same value', async () => {
+      await start({ result: 'AGREED' })
+      expect(await screen.findByText('規則和 AI 讀到相同的數值。')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
+    })
+
+    it('asks for a person when the AI did not confirm the value of the rules', async () => {
+      await start({ ...old, result: 'CHECKED', by: 'RULES', warnings: [] })
+      const form = await screen.findByRole('form', { name: '規則讀到的數值' })
+      expect(within(form).getByText(/AI 沒有讀到相同的數值/)).toBeInTheDocument()
+      expect(within(form).queryByLabelText('文件上的原字')).not.toBeInTheDocument()
+    })
+  })
+
+  it('has a text in both languages for every doubt and refusal of the service', () => {
+    const doubts = ['COLUMN_NOT_CERTAIN', 'LIMIT_BY_MODEL', 'NAME_BY_MODEL', 'NUMBER_AMBIGUOUS', 'RULES_DOUBT', 'SEVERAL_COLUMNS', 'WORTH_BY_MODEL']
+    const refusals = ['LIMIT_LEFT_OUT', 'LIMIT_NOT_WRITTEN', 'LIMIT_OF_OTHER_COLUMN', 'LIMIT_CONTRADICTED', 'EVIDENCE_NOT_FOUND', 'NUMBER_NOT_IN_ROW', 'ANSWER_INCOMPLETE', 'UNIT_CONTRADICTED', 'ROW_NOT_FOUND']
+    for (const texts of [zh, en] as Record<string, string>[]) {
+      for (const d of doubts) expect(texts[`sg.ai.w.${d}`] && texts[`sg.ai.y.${d}`], d).toBeTruthy()
+      for (const r of refusals) expect(texts[`sg.ai.no.${r}`], r).toBeTruthy()
+    }
+  })
+
   it('shows a refused answer with its reason and without a way to accept it', async () => {
     const user = userEvent.setup()
     open('/specguard/ai', routes({ [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, result: ai.reply }) }))

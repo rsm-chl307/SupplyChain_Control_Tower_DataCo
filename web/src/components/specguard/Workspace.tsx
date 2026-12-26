@@ -36,7 +36,7 @@ function SampleChoices({ config, text, busy, groups, onChoose }: {
         {samples.map((s) => <ListItemButton key={s.id} disabled={busy} onClick={() => onChoose(s.id)}
           sx={{ borderRadius: 1, px: 1.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main' } }}>
           <ListItemText primary={text.family(s.family, config.families[s.family])}
-            secondary={[`${t(`sg.g.${s.genre}`)} · ${s.file.split('.').pop()!.toUpperCase()}`, text.known(`sg.s.${s.id}`, '')].filter(Boolean).join(t('sg.sep'))} />
+            secondary={[`${t(`sg.g.${s.genre}`)} · ${s.file.split('.').pop()!.toUpperCase()}`, text.known(`sg.s.${s.id}`, s.product)].filter(Boolean).join(t('sg.sep'))} />
           <Typography variant="caption" color="primary.main" sx={{ whiteSpace: 'nowrap', ml: 1 }}>{t('sg.importSample')}</Typography>
         </ListItemButton>)}
       </List>
@@ -45,11 +45,12 @@ function SampleChoices({ config, text, busy, groups, onChoose }: {
 }
 
 /** How the AI version works and what leaves the service. */
-function AiExplained({ text: { t } }: { text: SpecText }) {
+function AiExplained({ text: { t, known }, design = 'text' }: { text: SpecText; design?: string }) {
+  const step = (key: string) => known(`${key}.${design}`, t(key))
   return <Accordion sx={{ mt: 2.5 }}>
     <AccordionSummary expandIcon={<ArrowForwardRoundedIcon sx={{ transform: 'rotate(90deg)' }} />}>{t('sg.ai.details')}</AccordionSummary>
     <AccordionDetails><Typography variant="h4">{t('sg.ai.flow')}</Typography><Box component="ol" sx={{ m: 0, pl: 2.5 }}>
-      {[1, 2, 3, 4].map((n) => <Typography component="li" variant="body2" key={n} sx={{ mb: 0.5 }}><b>{t(`sg.ai.step${n}`)}</b>{t('sg.colon')}{t(`sg.ai.step${n}d`)}</Typography>)}
+      {[1, 2, 3, 4].map((n) => <Typography component="li" variant="body2" key={n} sx={{ mb: 0.5 }}><b>{step(`sg.ai.step${n}`)}</b>{t('sg.colon')}{step(`sg.ai.step${n}d`)}</Typography>)}
     </Box>
     <Typography variant="h4" sx={{ mt: 2 }}>{t('sg.ai.sentTitle')}</Typography>
       <Typography variant="body2">{t('sg.ai.sent')}</Typography>
@@ -103,7 +104,11 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
     enabled: withAi && Boolean(ai.data?.unlocked && current.data?.choice && !current.data.sign_off) })
   const aiRun = useMutation({
     mutationFn: ({ c, consent }: { c: SpecCase; consent: boolean }) => spec.aiRun(c, who, consent),
-    onSuccess: (result, { c }) => client.setQueryData<AiPlan>(aiPlan(c.case_id), (old) => old && { ...old, calls: 0, result }),
+    onSuccess: async (result, { c }) => {
+      // Values of the rules that the AI did not confirm no longer decide: fetch the document again first.
+      if (result.seq && result.seq !== c.seq) await client.invalidateQueries({ queryKey: detail(c.case_id) })
+      client.setQueryData<AiPlan>(aiPlan(c.case_id), (old) => old && { ...old, calls: 0, result })
+    },
   })
   const access = useMutation({ mutationFn: (password: string | null) => (password === null ? spec.aiLock() : spec.aiUnlock(password)),
     onSuccess: (status) => {
@@ -147,7 +152,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
 
   const c = current.data, conf = config.data, blank = Object.keys(conf.families).length === 0
   const result = withAi && ai.data?.unlocked && !c?.sign_off ? plan.data?.result : null
-  const pending = result && c ? result.items.filter((i) => i.value && !c.reviews[i.ctq_id]).map((i) => i.ctq_id) : []
+  const pending = result && c ? result.items.filter((i) => (i.value || i.readings) && !c.reviews[i.ctq_id]).map((i) => i.ctq_id) : []
   const add = (id: string) => run.mutate({ kind: 'add', call: () => spec.sample(id, who) })
   const acceptFile = (next: File | null) => {
     if (withAi && !ai.data?.unlocked && next) { setPendingFile(next); setUnlockOpen(true) }
@@ -155,7 +160,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
   }
   const confirming = c && (!c.choice || rematerial)
   return <>
-    <Typography color="textSecondary" sx={{ mb: 1.5, maxWidth: 900 }}>{t(withAi ? 'sg.ai.intro' : 'sg.rules.intro')}</Typography>
+    <Typography color="textSecondary" sx={{ mb: 1.5, maxWidth: 900 }}>{t(!withAi ? 'sg.rules.intro' : ai.data!.design === 'fields' ? 'sg.ai.introAll' : 'sg.ai.intro')}</Typography>
     {withAi && <AiAccess ai={ai.data!} text={text} busy={access.isPending} error={access.isError ? code(access.error) : null}
       open={unlockOpen} onOpen={() => setUnlockOpen(true)} onClose={() => { setUnlockOpen(false); setPendingFile(null) }} onUnlock={(p) => access.mutate(p)} onLock={() => access.mutate(null)} />}
     {expired && <Alert severity="warning" sx={{ mb: 2.5 }}>{t('sg.expired')}</Alert>}
@@ -185,7 +190,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                 busy={run.isPending && run.variables.kind === 'add'} error={failure('add')}
                 onUpload={(upload) => run.mutate({ kind: 'add', preselected: family, call: () => spec.upload(upload, who) })} />
               {withAi && pickAgain && ai.data?.unlocked && !file && <Alert severity="info">{t('sg.ai.pickAgain')}</Alert>}
-              {withAi && <AiExplained text={text} />}
+              {withAi && <AiExplained text={text} design={ai.data!.design} />}
             </Stack> : <>
               <Button variant="outlined" color="inherit" sx={{ mb: 2 }} onClick={() => show(null)}>{t('sg.anotherDocument')}</Button>
               <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{c.file}</Typography>
@@ -203,7 +208,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                     const item = result?.items.find((i) => i.ctq_id === f.ctq_id)
                     const review = c.reviews[f.ctq_id]
                     return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')}
-                      onAccept={(reason, confirmed, basis) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis) })} />
+                      onAccept={(reason, confirmed, basis, reading) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis, reading) })} />
                   }}
                   onReview={(input) => run.mutate({ kind: 'review', call: () => spec.review(c, who, input) })}
                   onSignOff={() => run.mutate({ kind: 'sign', call: () => spec.signOff(c, who) })}

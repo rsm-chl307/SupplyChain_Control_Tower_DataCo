@@ -44,7 +44,7 @@ export function useSpecText() {
     (i18n.exists(key, { lng: i18n.language, fallbackLng: [] }) ? t(key, values) : otherwise)
   return {
     t, zh, known,
-    acted: (r: Review) => t(r.origin?.basis ? `sg.ai.acted.${r.origin.basis}` : r.origin?.kind === 'AI_SUGGESTION' ? 'sg.ai.accepted' : `sg.acted.${r.action}`),
+    acted: (r: Review) => t(r.origin?.basis ? `sg.ai.acted.${r.origin.basis}` : r.origin?.kind === 'RULES_READING' ? 'sg.ai.acted.RULES' : r.origin?.kind === 'AI_SUGGESTION' ? 'sg.ai.accepted' : `sg.acted.${r.action}`),
     item: (f: { ctq_id: string; name: string; name_zh?: string }) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name_zh || f.name) : f.name),
     family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
