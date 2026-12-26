@@ -163,7 +163,8 @@ class CodexTransport:
 
     def create(self, payload, *, api_key, timeout_seconds):
         response = self._create(payload)
-        if self.last_details["codex_other_items"]:  # Codex used a tool of its own: not comparable, so once more.
+        # Codex used a tool of its own: not comparable, so once more. "exec" is switched off and returns nothing.
+        if set(self.last_details["codex_other_items"]) - {"tool_call:exec"}:
             first = self.last_details
             response = self._create(payload)
             self.last_details["codex_repeated_after"] = first
@@ -194,7 +195,8 @@ class CodexTransport:
                 raise ConnectionError("codex failed: " + (done.stderr or "")[-300:])
             reply = json.loads(out.read_text(encoding="utf-8"))
         events = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
-        kinds = {e["item"].get("type") for e in events if isinstance(e.get("item"), dict)}
+        kinds = {":".join(filter(None, (e["item"].get("type"), e["item"].get("tool")))) for e in events
+                 if isinstance(e.get("item"), dict)}
         self.last_details = {"codex_seconds": round(time.monotonic() - started, 1),
                              "codex_usage": next((e["usage"] for e in reversed(events) if "usage" in e), None),
                              # Anything else means Codex used a tool of its own; the reply is then not comparable.
