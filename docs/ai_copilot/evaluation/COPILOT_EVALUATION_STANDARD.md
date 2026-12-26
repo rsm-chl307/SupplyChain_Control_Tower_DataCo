@@ -3,8 +3,8 @@
 | Item | Value |
 |---|---|
 | Version | 1.0.0 |
-| Status | **PROPOSED 2026-12-25, second draft 2026-12-26** (memory suite, early stop). It becomes frozen when the Owner approves it. |
-| Machine-readable rules | [`copilot_eval_standard.v1.json`](copilot_eval_standard.v1.json), SHA-256 `9923dac9ba0678e4baff58949dace7908d689b961034e09d991fb01ff2c2c56a` |
+| Status | **APPROVED by the Owner on 2026-12-26 and frozen**, including the limits, the memory suite and the early stop. Changes follow §8. |
+| Machine-readable rules | [`copilot_eval_standard.v1.json`](copilot_eval_standard.v1.json), SHA-256 `153ee65959a55ece13efaf839ec053bb095da1521b53a4fd5d7745f7e99912c7` |
 | Checker and scorer | `scripts/copilot_eval_standard.py`, tests in `tests/test_copilot_eval_standard.py` |
 | Companion documents | [Why these rules and limits](COPILOT_EVALUATION_RATIONALE.md); [cost and improvement playbook](COPILOT_IMPROVEMENT_PLAYBOOK.md) |
 | Official results so far | None. §9 gives the reference values from the earlier V2 evaluation. |
@@ -276,12 +276,23 @@ Rules for the run:
 
 ### 7.1 When to evaluate
 
-| Event | Evaluation |
-|---|---|
-| Any code change | Unit tests; no AI call |
-| Change to a prompt, tool, validator or model | Regression set, including the safety suite once it exists |
-| Single fix during development | Only the affected questions; never reported as accuracy |
-| Release that will be presented, or a new model | Official evaluation |
+| What changed | Evaluation | AI questions |
+|---|---|---|
+| Any code change, including texts and layout | The normal program tests | 0 |
+| Number checks, rules for declining, retry or display | Program tests and a replay of recorded AI replies | 0 |
+| Prompt, tool or data, while still fixing | Targeted check of the affected questions; never reported as accuracy | at most 40 |
+| **A finished batch of fixes, before an official evaluation** | **Regression set, once** | 120 |
+| Another model | Regression set, once; then an official evaluation if the release will be presented | 120 |
+| A release that will be presented | Official evaluation | 320 |
+
+A small change with a clear limit, for which no new score is published, needs only the targeted check.
+
+**The regression set is not repeated at the official evaluation.** One complete passed run on the release is enough, and
+the official form contains none of its questions. It is needed again only if code that affects answers, a prompt, a tool,
+the plan data or the model changes after that run. The run that counts uses the API: if earlier runs used Codex, the
+last one before the official evaluation goes through the API. This is that one regression run, not an extra one.
+
+The Owner is told the number of questions and the estimated cost before every regression run and official evaluation.
 
 A release fails the regression check if it has a critical failure, or if significantly more questions got worse than
 better compared with the last release (exact McNemar test, one-sided, p < 0.05).
@@ -292,7 +303,8 @@ An official evaluation starts only if all of these hold. Otherwise its likely re
 
 1. The free data check passes: for every regression question, code finds the key facts in what the tools return.
 2. Every failure of the last run has a cause and a decision ([playbook](COPILOT_IMPROVEMENT_PLAYBOOK.md)).
-3. The regression set reaches at least 88% correct in one complete run, with no critical error.
+3. The regression set reached at least 88% correct in one complete run through the API on this exact release, with no
+   critical error. If nothing changed since then, it is not repeated.
 
 ### 7.3 Early stop
 
@@ -347,7 +359,8 @@ incomplete answers in `definition`, `what_if` and `comparison`, each at about ha
    and the 4 memory conversations.
 3. A runner for the web app. The current runner drives the Streamlit app.
 4. Automatic comparison of the numbers in an answer with its sources, and cost per question from provider usage.
-5. The free data check (§7.2) and a recorder for the model's raw replies.
+
+The free data check (§7.2) and the recorder for raw replies exist since 2026-12-26: `scripts/copilot_eval_lab.py`.
 
 ## 11. Limitations
 

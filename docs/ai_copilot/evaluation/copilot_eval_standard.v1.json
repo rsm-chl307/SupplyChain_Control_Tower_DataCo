@@ -1,7 +1,7 @@
 {
  "standard": "control-tower-copilot-evaluation",
  "version": "1.0.0",
- "status": "PROPOSED",
+ "status": "APPROVED",
  "levels": {
   "L0": "Not acceptable",
   "L1": "Demo-ready (guided demonstration only)",

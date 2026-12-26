@@ -14,7 +14,7 @@ from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS,
 )
 from src.kpi_engine import calculate_sequential_kpis
-from src.planning_risk import plant_bottleneck_summary, product_stock_timeline
+from src.planning_risk import plant_bottleneck_summary, plant_week_extremes, product_stock_timeline
 from src.scenario_generator import generate_sequential_scenarios
 from src.sequential_planner import simulate_sequential
 from src.sequential_validator import validate_sequential_results
@@ -100,6 +100,7 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         records = [{"kind": "SIMULATED_SCENARIO_KPI", "source_ref": "s1", "values": values}]
         if copilot:
             values["Bottleneck_Plant_Weeks"] = int(row["Bottleneck_Plant_Weeks"])
+            values["Ending_Inventory"] = float(row["Ending_Inventory"])  # Copilot evaluation V2, C14.1.
         records += _decision_records(row, base_row, fields, states, pool_results,
                                      table("initial_state"), profile)
         if copilot:
@@ -150,12 +151,14 @@ def _plant_impact_records(pools: pd.DataFrame, initial_state: pd.DataFrame, prof
     alias = _aliases(initial_state, profile)
     summary = plant_bottleneck_summary(pools).set_index(["Scenario", "Plant_ID"])
     plants = sorted({plant for _, plant in summary.index}, key=lambda raw: alias[str(raw)])
+    dates = plant_week_extremes(pools).set_index(["Scenario", "Plant_ID"]).Bottleneck_Week_Dates
     records = []
     for number, plant in enumerate(plants, 6):
         what_if, base = summary.loc[("Stage6_WhatIf", plant)], summary.loc[("Baseline", plant)]
         values = {"Plant_ID": alias[str(plant)],
                   "Bottleneck_Weeks": int(what_if["Bottleneck_Weeks"]),
                   "Baseline_Bottleneck_Weeks": int(base["Bottleneck_Weeks"]),
+                  "Bottleneck_Week_Dates": dates.loc[("Stage6_WhatIf", plant)],
                   "Unmet_Workload": float(what_if["Unmet_Workload"]),
                   "Baseline_Unmet_Workload": float(base["Unmet_Workload"]),
                   # Undefined (null) when the plant has no available capacity, e.g. capacity ×0.
@@ -168,7 +171,9 @@ def _plant_impact_records(pools: pd.DataFrame, initial_state: pd.DataFrame, prof
 def _product_shortfall_records(states: pd.DataFrame, published: pd.DataFrame, initial_state: pd.DataFrame,
                                profile: str, *, first: int) -> list[dict]:
     """Copilot (Owner decision 2026-12-12, item B): one PRODUCT_SHORTFALL record per product that has demand not
-    delivered in its week, in the what-if or in Baseline, read from the same engine run.
+    delivered in its week, in the what-if or in Baseline, read from the same engine run. One short
+    PRODUCT_NO_SHORTFALL record per remaining product follows, so that "is product X affected" has an answer
+    (Copilot evaluation V2, C06.3).
 
     Answers "which products run short first, and by how much": the what-if and Baseline totals, the first week
     with a shortfall and that week's amount, the number of weeks short, and the product's ending backlog.
@@ -184,11 +189,17 @@ def _product_shortfall_records(states: pd.DataFrame, published: pd.DataFrame, in
     totals = dated.groupby(["Scenario", "Product Card Id"])["Current_Unfulfilled_Qty"].sum()
     last = dated[dated["_date"].eq(dated["_date"].max())]
     ending = last.groupby(["Scenario", "Product Card Id"])["Ending_Backlog"].sum()
-    rows = []
+    stock = last.groupby(["Scenario", "Product Card Id"])["Ending_Inventory"].sum()
+    rows, fine = [], []
     for product in sorted({p for _, p in timeline.index}, key=lambda raw: alias[str(raw)]):
         what_if, base = timeline.loc[("Stage6_WhatIf", product)], timeline.loc[("Baseline", product)]
         short, base_short = (float(totals.get((scenario, product), 0.0)) for scenario in ("Stage6_WhatIf", "Baseline"))
+        left = float(stock.get(("Stage6_WhatIf", product), 0.0))
         if short <= 1e-9 and base_short <= 1e-9:
+            fine.append({"Product Card Id": alias[str(product)], "Product_Name": names.get(product, alias[str(product)]),
+                         "Current_Demand_Unfulfilled_Qty": 0.0,
+                         "Ending_Backlog": float(ending.get(("Stage6_WhatIf", product), 0.0)),
+                         "Ending_Inventory": left})
             continue
         rows.append({"Product Card Id": alias[str(product)],
                      "Product_Name": names.get(product, alias[str(product)]),
@@ -199,14 +210,17 @@ def _product_shortfall_records(states: pd.DataFrame, published: pd.DataFrame, in
                      "Baseline_First_Shortfall_Week": base["First_Shortfall_Week"],
                      "Shortfall_Weeks": int(what_if["Shortfall_Weeks"]),
                      "Baseline_Shortfall_Weeks": int(base["Shortfall_Weeks"]),
+                     "Newly_Short": base_short <= 1e-9 < short,
+                     "Ending_Inventory": left,
                      "Ending_Backlog": float(ending.get(("Stage6_WhatIf", product), 0.0)),
                      "Baseline_Ending_Backlog": float(ending.get(("Baseline", product), 0.0))})
-    for values in rows:  # Float noise such as 8.9e-16 left by the engine's subtraction is shown as 0.
+    for values in rows + fine:  # Float noise such as 8.9e-16 left by the engine's subtraction is shown as 0.
         values.update({k: 0.0 for k, v in values.items() if type(v) is float and abs(v) < 1e-9})
     rows.sort(key=lambda v: (v["First_Shortfall_Week"] is None, v["First_Shortfall_Week"] or "",
                              -v["Current_Demand_Unfulfilled_Qty"], int(v["Product Card Id"][4:])))
-    return [{"kind": "PRODUCT_SHORTFALL", "source_ref": f"s{number}", "values": values}
-            for number, values in enumerate(rows, first)]
+    kinds = [("PRODUCT_SHORTFALL", v) for v in rows] + [("PRODUCT_NO_SHORTFALL", v) for v in fine]
+    return [{"kind": kind, "source_ref": f"s{number}", "values": values}
+            for number, (kind, values) in enumerate(kinds, first)]
 
 
 def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.DataFrame,
@@ -237,6 +251,7 @@ def _decision_records(row, base_row, fields, states: pd.DataFrame, pools: pd.Dat
         # count. In the Copilot profile it belongs to the scenario KPI records (s1 what-if, s2 Baseline); each
         # plant's own count is in its PLANT_IMPACT record.
         baseline["Bottleneck_Plant_Weeks"] = int(base_row["Bottleneck_Plant_Weeks"])
+        baseline["Ending_Inventory"] = float(base_row["Ending_Inventory"])
     else:
         constraint["Bottleneck_Plant_Weeks"] = int(row["Bottleneck_Plant_Weeks"])
     dated = states.assign(_date=pd.to_datetime(states["Order_Date"]))

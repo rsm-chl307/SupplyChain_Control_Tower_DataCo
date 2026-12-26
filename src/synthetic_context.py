@@ -171,6 +171,7 @@ class SyntheticHarness:
         self._temp = tempfile.TemporaryDirectory(prefix='sct-synthetic-context-')
         self._closed = False
         self._issued: dict[str, SyntheticContext] = {}
+        self._content_checked: set[tuple] = set()  # Bindings (hashes of every file) that passed _inspect.
         self._secret = secrets.token_bytes(32)
         self._issuer = secrets.token_hex(16)
         try:
@@ -274,7 +275,7 @@ class SyntheticHarness:
                         or m.get('Source_Hashes') != self._source_hashes
                         or not set(ARTIFACT_TABLES) <= set(m.get('Artifacts', {})) <= set(ARTIFACT_TABLES) | _TOLERATED_EXTRA_ARTIFACTS):
                     raise ContextRejected('Unapproved Run provenance')
-                tables, hashes = {}, []
+                contents, hashes = {}, []
                 for name, table in ARTIFACT_TABLES.items():
                     entry = m['Artifacts'][name]
                     if entry['Path'] != name + '.csv':
@@ -285,6 +286,17 @@ class SyntheticHarness:
                     digest = hashlib.sha256(data).hexdigest()
                     if digest != entry['SHA256']:
                         raise ContextRejected('Artifact digest mismatch')
+                    contents[name] = data
+                    hashes.append((name, digest))
+                scenarios = tuple(s['Scenario'] for s in self._config['scenarios'])
+                binding = (m['Run_ID'], hashlib.sha256(raw).hexdigest(), tuple(sorted(hashes)))
+                # Every call reads and hashes all files again. Parsing and validating depend only on those bytes, so
+                # they are done once per content: one scenario read repeated them 29 times (Copilot timeout S02.1).
+                if binding in self._content_checked:
+                    return binding, scenarios
+                tables = {}
+                for name, table in ARTIFACT_TABLES.items():
+                    entry, data = m['Artifacts'][name], contents[name]
                     header = pd.read_csv(BytesIO(data), nrows=0)
                     ids = [c for c in header if c in ['Run_ID', 'Schema_Version', 'Scenario',
                            'Plant_ID', 'Product Card Id', 'Product Name', 'Receipt_ID', 'Order Item Id',
@@ -297,8 +309,6 @@ class SyntheticHarness:
                     if frame.empty and name != 'external_receipts':
                         raise ContextRejected('Required artifact is empty')
                     tables[table] = frame
-                    hashes.append((name, digest))
-                scenarios = tuple(s['Scenario'] for s in self._config['scenarios'])
                 for scenario in scenarios:
                     validate_comparison_input(ComparisonInput(m, tables, scenario))
                 # Check lifecycle even if a corrupt configuration has no scenarios.
@@ -306,7 +316,8 @@ class SyntheticHarness:
                     ('Execution_Status', 'SUCCEEDED'), ('Validation_Status', 'PASSED'),
                     ('Publication_Status', 'PUBLISHED'), ('Schema_Version', 'sequential_v1')]):
                     raise ContextRejected('Run is not valid and published')
-                return (m['Run_ID'], hashlib.sha256(raw).hexdigest(), tuple(sorted(hashes))), scenarios
+                self._content_checked.add(binding)
+                return binding, scenarios
             finally:
                 os.close(fd)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:

@@ -1,0 +1,278 @@
+"""Fixes for the failures of the overall evaluation V2 (2026-12-26). No AI call and no network."""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+import unittest
+from unittest.mock import patch
+
+from src.ai_brief.contract import canonical_bytes
+from src.ai_brief.workflow import prepare_brief
+from src.ai_copilot import stage6_local_validation as s6
+from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
+from src.ai_copilot.local_tool_orchestrator import _number_tokens, structured_answer_check
+from src.ai_copilot.metric_catalog import METRICS, definition_question, glossary, plan_rules, static_number_text
+from src.synthetic_context import SyntheticHarness
+
+FILTERS = dict(product_id=None, plant_id=None, week=None, sort_by=None, sort_order=None, limit=None)
+
+
+class PlanDataTests(unittest.TestCase):
+    """The tools now return what the V2 questions needed (expected values from the V2 answer key)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.harness = SyntheticHarness(fixture_id="extended_v1")
+        review = prepare_brief(cls.harness, cls.harness.issue("Baseline"), profile="copilot").review
+        cls.gateway = LocalPlanningToolGateway(review, role="PLANNER", harness=cls.harness, copilot=True)
+        cls.cache = {}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.harness.close()
+
+    def run_tool(self, name, **args):
+        key = (name, json.dumps(args, sort_keys=True))
+        if key not in self.cache:
+            self.cache[key] = self.gateway.execute({"type": "function_call", "name": name, "arguments": json.dumps(args),
+                                                    "call_id": f"call_{len(self.cache)}"})
+        return self.cache[key]
+
+    def read(self, scenario, section, **filters):
+        args = {"section": section, **FILTERS, **filters}
+        return (self.run_tool("read_planning_section", **args) if scenario == "Baseline" else
+                self.run_tool("inspect_synthetic_scenario", scenario=scenario, **args))
+
+    def what_if(self, plant, demand, capacity):
+        return self.run_tool("simulate_synthetic_what_if", plant_id=plant, demand_multiplier=demand,
+                             capacity_multiplier=capacity)
+
+    @staticmethod
+    def rows(execution, kind):
+        return [r["values"] for r in execution.result["records"] if r["kind"] == kind]
+
+    def test_fulfillment_rate_per_plant(self):  # S12.1, C05.1, C05.2, C09.2
+        surge = {v["Plant_ID"]: v for v in self.rows(self.read("Demand_Surge", "service_analysis"), "service_plant")}
+        self.assertEqual([round(surge[f"PLT-{n}"]["Demand_Fulfillment_Rate"], 4) for n in (1, 2, 3)], [.8557, .9984, 1.0])
+        only = self.read("Demand_Surge", "service_analysis", plant_id="PLT-3").result["records"]
+        self.assertEqual([r["kind"] for r in only], ["service_plant"])
+        total = self.rows(self.read("Demand_Surge", "service_analysis"), "service_total")[0]
+        for field in ("Scenario_Qualified_Demand", "Fulfilled_Current_Qty", "Ending_Backlog", "Ending_Inventory"):
+            self.assertAlmostEqual(sum(v[field] for v in surge.values()), total[field], places=6)
+
+    def test_counts_and_totals_over_all_products(self):  # S04.1, S06.1, C04.1, S32.1
+        execution = self.read("Baseline", "risk_analysis")
+        overview, products = self.rows(execution, "risk_overview")[0], self.rows(execution, "risk_detail")
+        self.assertEqual(overview["Total_Ending_Inventory"], 119.0)
+        self.assertEqual(overview["Products_With_Zero_Ending_Inventory"], 18)
+        self.assertEqual(overview["Products_Total"], len(products))
+        self.assertEqual(overview["Products_At_Risk"], sum(v["Risk_Category"] == "At Risk" for v in products))
+        self.assertAlmostEqual(overview["Total_Ending_Backlog"], sum(v["Ending_Backlog"] for v in products), places=6)
+        surge = self.rows(self.read("Demand_Surge", "risk_analysis"), "risk_overview")[0]
+        self.assertAlmostEqual(surge["Total_Ending_Inventory"], 107.8, places=6)
+
+    def test_products_that_cause_a_scenarios_drop(self):  # S38.1, S49.1
+        worst = self.read("Capacity_Disruption", "risk_analysis", sort_by="Unfulfilled_Change_From_Baseline",
+                          sort_order="desc", limit=3).result["records"]
+        self.assertEqual([r["values"]["Product_Name"] for r in worst],
+                         ["Performance T-Shirt", "Running Shorts", "Hiking Boot"])
+        self.assertAlmostEqual(worst[2]["values"]["Unfulfilled_Change_From_Baseline"], 88.12, places=2)
+        self.assertEqual({r["values"]["Plant_ID"] for r in worst}, {"PLT-1"})
+        newly = {v["Product_Name"] for v in self.rows(self.read("Demand_Surge", "risk_analysis"), "risk_detail")
+                 if v["Risk_Category"] == "At Risk" and v["Baseline_Risk_Category"] != "At Risk"}
+        self.assertEqual(newly, {"Sports Cap", "Trekking Poles"})
+
+    def test_every_peak_and_bottleneck_week_is_listed(self):  # S21.1, C13.2
+        plants = {v["Plant_ID"]: v for v in self.rows(self.read("Baseline", "capacity_analysis"), "plant_summary")}
+        self.assertEqual(plants["PLT-2"]["Peak_Utilization_Week_Dates"], "2017-03-12, 2017-03-19, 2017-03-26")
+        self.assertEqual(plants["PLT-2"]["Lowest_Utilization_Week_Dates"], "2017-01-08")
+        for v in plants.values():
+            self.assertEqual(len(v["Bottleneck_Week_Dates"].split(", ")), v["Bottleneck_Weeks"])
+        p3 = next(v for v in self.rows(self.what_if("PLT-3", 1.0, .6), "PLANT_IMPACT") if v["Plant_ID"] == "PLT-3")
+        weeks = p3["Bottleneck_Week_Dates"].split(", ")
+        self.assertEqual((len(weeks), weeks[0], weeks[-1]), (12, "2017-01-22", "2017-04-23"))
+
+    def test_what_if_covers_inventory_and_every_product(self):  # C14.1, C06.3, S44.1
+        more = self.what_if("PLT-1", 1.3, 1.0)
+        self.assertAlmostEqual(self.rows(more, "SIMULATED_SCENARIO_KPI")[0]["Ending_Inventory"], 70.1, places=6)
+        self.assertEqual(self.rows(more, "BASELINE_KPI")[0]["Ending_Inventory"], 119.0)
+        cut = self.what_if("PLT-1", 1.0, .6)
+        fine, short = self.rows(cut, "PRODUCT_NO_SHORTFALL"), self.rows(cut, "PRODUCT_SHORTFALL")
+        self.assertIn("Camping Tent", {v["Product_Name"] for v in fine})
+        self.assertEqual(len(fine) + len(short), 24)
+        self.assertAlmostEqual(sum(v["Ending_Inventory"] for v in fine + short),
+                               self.rows(cut, "SIMULATED_SCENARIO_KPI")[0]["Ending_Inventory"], places=6)
+        for v in short:
+            self.assertEqual(v["Newly_Short"], v["Baseline_Current_Demand_Unfulfilled_Qty"] == 0
+                             and v["Current_Demand_Unfulfilled_Qty"] > 0)
+
+    def test_answers_about_a_stopped_plant_pass_the_number_check(self):  # S41.1
+        done = self.what_if("PLT-3", 1.0, 0.0)
+        records = {r["kind"]: r for r in reversed(done.result["records"])}
+        what_if, base = records["SIMULATED_SCENARIO_KPI"], records["BASELINE_KPI"]
+        cited = [(what_if, "Demand_Fulfillment_Rate"), (what_if, "Ending_Backlog"), (base, "Demand_Fulfillment_Rate"),
+                 (base, "Ending_Backlog")]
+        facts = [{"id": n, "tool_name": done.tool_name, "scenario_id": done.result["scenario_id"],
+                  "source_ref": r["source_ref"], "field": f, "value": r["values"][f]} for n, (r, f) in enumerate(cited, 1)]
+        self.assertAlmostEqual(facts[0]["value"], .8063, places=4)
+        self.assertAlmostEqual(facts[1]["value"], 1486.48, places=2)
+        rate = f"{facts[2]['value'] * 100:.1f}%"
+        for question, text in (
+                ("如果 P3 整個停工（產能0），會怎樣？",
+                 f"P3 產能降為 0 時，整體需求滿足率由 {rate} 降至 80.6%，期末積壓由 449.48 件增加到 1,486.48 件，增加 1,037 件。"),
+                ("what if P3 stops completely, capacity 0?",
+                 f"With P3 at zero capacity, the fulfillment rate falls from {rate} to 80.6% and ending backlog rises "
+                 "from 449.48 to 1,486.48 units, 1,037 more.")):
+            segments = [{"type": "FACT", "text": text, "fact_ids": [1, 2, 3, 4]}]
+            for draft, passes in ((text, True), (text.replace("1,037", "1,137"), False)):
+                segments[0]["text"] = draft
+                reasons, _ = structured_answer_check((done,), {"answer_status": "ANSWERED", "segments": segments,
+                                                               "facts": facts}, question=question, depth="DIRECT")
+                self.assertEqual(reasons == (), passes, (draft, reasons))
+
+    def test_production_quantity_of_a_product_week(self):  # S20.1
+        row = self.read("Baseline", "inventory_analysis", product_id="Insulated Bottle",
+                        week="2017-03-12").result["records"][0]["values"]
+        self.assertEqual((row["Scenario_Qualified_Demand"], row["Internal_Production_Qty"]), (33.0, 33.0))
+
+    def test_new_fields_have_a_definition(self):
+        for execution in (self.read("Baseline", "risk_analysis"), self.read("Baseline", "service_analysis"),
+                          self.read("Baseline", "capacity_analysis"), self.what_if("PLT-1", 1.3, 1.0)):
+            for record in execution.result["records"]:
+                for field, value in record["values"].items():
+                    if type(value) in (int, float) and field != "Risk_Rank":
+                        self.assertIn(field, METRICS)
+
+    def test_a_first_read_slower_than_one_timeout_still_answers(self):  # S02.1
+        # The real result is computed first, so the test depends only on the added delay, not on machine speed.
+        args = {"scenario": "Demand_Surge", "section": "service_analysis"}
+        slow = LocalPlanningToolGateway(self.gateway._review, role="PLANNER", harness=self.harness, copilot=True)
+        original, ready, calls = slow._perform, {}, []
+
+        def keep(spec, arguments):
+            ready[spec.name] = original(spec, arguments)
+            return ready[spec.name]
+
+        def delayed(spec, arguments):
+            calls.append(spec.name)
+            time.sleep(1.5)
+            return ready[spec.name]
+        slow._timeout = 120.0
+        with patch.object(slow, "_perform", keep):
+            slow.execute({"type": "function_call", "call_id": "call_w", "name": "inspect_synthetic_scenario",
+                          "arguments": json.dumps(args)})
+        slow._timeout = 1.0
+        with patch.object(slow, "_perform", delayed):
+            result = slow.execute({"type": "function_call", "call_id": "call_x", "name": "inspect_synthetic_scenario",
+                                   "arguments": json.dumps(args)})
+        self.assertEqual((len(calls), result.result["scenario_id"]), (1, "Demand_Surge"))
+
+
+class EvidenceCheckTests(unittest.TestCase):
+    """The files are read and hashed on every check, but identical content is parsed and validated only once."""
+
+    def test_unchanged_files_are_validated_once_and_a_change_is_still_rejected(self):
+        from src import synthetic_context as module
+        with patch.object(module, "validate_comparison_input", wraps=module.validate_comparison_input) as checked:
+            with SyntheticHarness(fixture_id="extended_v1") as harness:
+                first = checked.call_count
+                context = harness.issue("Baseline")
+                harness.verify(context)
+                harness.snapshot(context)
+                self.assertGreater(first, 0)
+                self.assertEqual(checked.call_count, first)
+                path = harness._run_path / "allocation_result.csv"
+                original = path.read_bytes()
+                path.write_bytes(original.replace(b"Demand_Surge", b"Demand_Xurge", 1))
+                with self.assertRaises(module.ContextRejected):
+                    harness.verify(context)
+                path.write_bytes(original)
+                harness.verify(context)
+
+
+def execution(records):
+    result = {"tool_name": "read_planning_section", "run_id": "R-1", "scenario_id": "Baseline", "context_id": "c",
+              "section": "risk_analysis",
+              "records": [{"kind": k, "source_ref": ref, "values": v} for k, ref, v in records]}
+    digest = hashlib.sha256(canonical_bytes(result)).hexdigest()
+    return LocalToolExecution("call_1", "read_planning_section", digest, digest, result)
+
+
+def check(question, text, records, cited):
+    done = execution(records)
+    values = {(ref, f): v for _, ref, row in records for f, v in row.items()}
+    facts = [{"id": n, "tool_name": done.tool_name, "scenario_id": "Baseline", "source_ref": ref, "field": f,
+              "value": values[ref, f]} for n, (ref, f) in enumerate(cited, 1)]
+    segments = [{"type": "FACT", "text": text, "fact_ids": [f["id"] for f in facts]}]
+    return structured_answer_check((done,), {"answer_status": "ANSWERED", "segments": segments, "facts": facts},
+                                   question=question, depth="DIRECT")[0]
+
+
+HEADLAMP = ("product_plant", "s1", {"Product_Name": "Headlamp", "Planning_Priority": 3, "Product Card Id": "PRD-1"})
+
+
+class RuleTests(unittest.TestCase):
+    QUESTIONS = {  # V2 definition failures -> words the rule must contain
+        "diff between Watch and At Risk?": ("backlog remains", "no inventory remains", "100%"),
+        "淨需求是怎麼算的？有扣掉在途的貨嗎": ("外部到貨", "扣除"),
+        "優先級是怎麼定的？數字大的比較重要嗎": ("產品主檔", "3 最高", "淨需求"),
+        "how does its priority compare to the other stuff made at that plant?": ("3 is the highest", "product ID"),
+        "為什麼優先級低的就會被排到後面？規則是什麼": ("產品編號",),
+        "Watch 是什麼意思？跟 Healthy 差在哪": ("生產覆蓋率低於 100%", "期末沒有庫存"),
+        "what does backlog actually count here, just late orders or cancelled ones too?": ("no cancelled orders",),
+        "P1 is overloaded in combined stress - which products should i push out first?": ("postpone first",),
+        "P3 的機台稼動率跟良率大概多少": ("沒有機台層級資料",),
+    }
+
+    def test_each_failed_definition_question_now_gets_its_rule(self):
+        for question, words in self.QUESTIONS.items():
+            language = s6.reply_language(question)
+            text = " ".join(glossary(question, language)["rules"])
+            for word in words:
+                self.assertIn(word, text, question)
+                self.assertIn(word, static_number_text(question, language))
+
+    def test_other_questions_get_no_rule(self):
+        for question in ("top 3 plant-weeks with the lowest utilization", "這週需求多少？", "camp stove peak week?"):
+            self.assertEqual(plan_rules(question, "en"), [])
+
+    def test_definition_answers_need_no_current_value(self):  # C08.3
+        question = "what does backlog actually count here, just late orders or cancelled ones too?"
+        text = "Backlog counts undelivered demand that is still owed; cancelled orders are not in it."
+        self.assertTrue(definition_question(question))
+        self.assertEqual(check(question, text, [HEADLAMP], [("s1", "Product_Name")]), ())
+        self.assertFalse(definition_question("how much backlog is left?"))
+        self.assertIn("METRIC_SUBSTITUTION",
+                      check("how much backlog is left?", text, [HEADLAMP], [("s1", "Product_Name")]))
+
+    def test_rule_numbers_are_allowed_but_product_values_are_still_checked(self):
+        for text in ("Priority runs from 1 to 3 and 3 is the highest; Headlamp has priority 3.",
+                     "優先級從 1 到 3，3 最高；Headlamp 的優先級是 3。"):
+            self.assertEqual(check("what priority is Headlamp", text, [HEADLAMP], [("s1", "Planning_Priority")]), (), text)
+        self.assertEqual(check("diff between Watch and At Risk?", "At Risk means a fulfillment rate below 100%.",
+                               [HEADLAMP], [("s1", "Product_Name")]), ())
+        for text in ("Headlamp has priority 2.", "Headlamp fulfillment is 100%.", "1 to 4 products are short."):
+            self.assertTrue(check("what about Headlamp", text, [HEADLAMP], [("s1", "Planning_Priority")]), text)
+
+    def test_scenario_totals_can_be_compared(self):  # S32.1
+        rows = [("risk_overview", "s1", {"Total_Ending_Inventory": 119.0}),
+                ("risk_overview", "s2", {"Total_Ending_Inventory": 107.8})]
+        cited = [("s1", "Total_Ending_Inventory"), ("s2", "Total_Ending_Inventory")]
+        text = "Total ending inventory is 119 units in Baseline and 107.8 units in the surge, 11.2 units lower."
+        question = "total ending inventory baseline vs the surge, how much lower?"
+        self.assertEqual(check(question, text, rows, cited), ())
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", check(question, text.replace("11.2", "12.2"), rows, cited))
+
+    def test_thousands_separators(self):  # S41.1
+        for text, tokens in (("1,486.48 units", {"1486.48"}), ("12,345,678, then 7", {"12345678", "7"}),
+                             ("weeks 3,4 and 1,23", {"3", "4", "1", "23"}), ("1,2345", {"1", "2345"}),
+                             ("2017-03-12,119", {"2017-03-12", "119"})):
+            self.assertEqual(_number_tokens(text), tokens)
+
+    def test_instructions_ask_for_complete_answers(self):
+        self.assertIn(s6.COPILOT_COMPLETENESS_SENTENCE, s6.explanation_v2_instructions(tools_offered=True))
+
+
+if __name__ == "__main__":
+    unittest.main()

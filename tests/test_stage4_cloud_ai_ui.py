@@ -1,5 +1,6 @@
 """Stage 4 UI E2E with synthetic password and FakeProvider only."""
 import socket
+import time
 import unittest
 from unittest.mock import patch
 
@@ -7,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from dashboard import copilot_view
 from src.ai_copilot.cloud_access import password_verifier
+from src.ai_copilot.cloud_ai_service import MIN_REQUEST_INTERVAL_SECONDS
 from src.ai_copilot.provider import FakeProvider, ProviderResult
 
 
@@ -65,6 +67,7 @@ class Stage4CloudAITests(unittest.TestCase):
         self.assertEqual(self.app.session_state["copilot_result"].status, "VALIDATED")
         first = self.app.session_state["copilot_chat"][0]
         self.assertEqual(len(first["digest"]), 64)
+        time.sleep(MIN_REQUEST_INTERVAL_SECONDS + 0.1)  # The app takes one question per second; it now answers faster.
         self.app.text_area(key="copilot_question").set_value("What should management review next?")
         self.app.button(key="copilot_ask").click().run()
         self.assertEqual(len(self.app.session_state["copilot_chat"]), 2)

@@ -31,6 +31,7 @@ def obj(properties,required=None):
 
 def enum(*values):return {'enum':list(values)}
 TEXT={'type':'string','minLength':1,'maxLength':256}
+WEEK_LIST={'type':'string','minLength':1,'maxLength':4096}  # ISO dates joined by ', ', or 'none'.
 NUMBER={'type':['number','null']}
 INTEGER={'type':'integer','minimum':0,'maximum':1000000}
 DATE={'type':'string','format':'date'}
@@ -68,7 +69,10 @@ KINDS={
  # (planning_risk.plant_bottleneck_summary, as shown on the Overview).
  'plant_summary':{'Scenario':SCENARIO,'Plant_ID':ALIAS,
          **{k:NUMBER for k in ['Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity',
-                               'Unmet_Workload','Bottleneck_Weeks','Plant_Weeks','Capacity_Utilization']}},
+                               'Unmet_Workload','Bottleneck_Weeks','Plant_Weeks','Capacity_Utilization',
+                               'Peak_Utilization','Lowest_Utilization']},
+         # Complete week lists (Copilot evaluation V2, 2026-12-26; planning_risk.plant_week_extremes).
+         **{k:WEEK_LIST for k in ['Bottleneck_Week_Dates','Peak_Utilization_Week_Dates','Lowest_Utilization_Week_Dates']}},
  # Copilot record profile only (Owner decision 2026-12-10): plant-week pools with their utilization
  # (planning_risk.plant_week_utilization) and the product-to-plant map (planning_risk.product_plant_map).
  'plant_week':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Order_Date':DATE,'Workload_Unit':TEXT,
@@ -86,7 +90,7 @@ KINDS={
                                'External_Receipts_Qty','Fulfilled_Current_Qty','Fulfilled_Backlog_Qty',
                                'Current_Unfulfilled_Qty','Ending_Inventory','Ending_Backlog','Ending_Opening_Backlog',
                                'Ending_Horizon_Backlog','Lost_Sales_Qty','Allocated_Workload','Unmet_Workload',
-                               'In_Week_Fill_Rate']},
+                               'In_Week_Fill_Rate','Internal_Production_Qty']},
          'Allocation_Order':{'type':'integer','minimum':0,'maximum':1000000}},
  # Copilot scenario service row (2026-12-11, fill rate option C): the scenario row with demand, In_Week_Fill_Rate
  # and ending stock and backlog.
@@ -98,6 +102,19 @@ KINDS={
                                'Fulfilled_Horizon_Backlog_Qty','Fulfilled_Opening_Backlog_Qty','Lost_Sales_Qty',
                                'Ending_Inventory','Ending_Backlog','Ending_Horizon_Backlog','In_Week_Fill_Rate',
                                'Current_Demand_Unfulfilled_Qty']}},
+ # Service KPIs of one plant over the horizon (Copilot evaluation V2: S12.1, C05, C09.2), from performance_result.
+ 'service_plant':{'Aggregation_Level':enum('Scenario × Plant'),'Scenario':SCENARIO,'Plant_ID':ALIAS,
+         'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
+         'Ratio_Zero_Policy':enum('UNDEFINED_WHEN_DENOMINATOR_ZERO'),
+         **{k:NUMBER for k in ['Demand_Fulfillment_Rate','In_Week_Fill_Rate','Scenario_Qualified_Demand',
+                               'Fulfilled_Current_Qty','Current_Demand_Unfulfilled_Qty','Lost_Sales_Qty',
+                               'Ending_Inventory','Ending_Backlog']}},
+ # Counts and totals over all products, computed by code (Copilot evaluation V2: S04.1, S06.1, C04.1).
+ 'risk_overview':{'Scenario':SCENARIO,
+         **{k:INTEGER for k in ['Products_Total','Products_At_Risk','Products_Watch','Products_Healthy',
+                                'Products_With_Zero_Ending_Inventory','Products_With_Ending_Backlog',
+                                'Products_With_In_Week_Shortfall']},
+         'Total_Ending_Inventory':NUMBER,'Total_Ending_Backlog':NUMBER},
  'service_week':{'Aggregation_Level':enum('Scenario × Week'),'Scenario':SCENARIO,'Order_Date':DATE,
          'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
          'Ratio_Zero_Policy':enum('UNDEFINED_WHEN_DENOMINATOR_ZERO'),
@@ -119,7 +136,7 @@ KINDS={
  # Copilot record profile only (Owner decision 2026-12-05, items 9a/9c): the product risk row with the product
  # name, the engine's risk reason and the quantities the reason cites.
  # Risk_Rank (Owner decision 2026-12-06, item G): position in the engine's product risk order (1 = highest).
- 'risk_detail':{'Scenario':SCENARIO,'Product Card Id':ALIAS,'Product_Name':TEXT,'Planning_Priority':enum(1,2,3),
+ 'risk_detail':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Product Card Id':ALIAS,'Product_Name':TEXT,'Planning_Priority':enum(1,2,3),
          'Risk_Rank':{'type':'integer','minimum':1,'maximum':1000000},
          'Risk_Category':enum('At Risk','Watch','Healthy'),'Risk_Reason':TEXT,
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Current_Demand_Unfulfilled_Qty',
@@ -130,7 +147,10 @@ KINDS={
          # recovered (planning_risk.product_stock_timeline); a date is null when the event never happens.
          **{k:{'anyOf':[DATE,{'type':'null'}]} for k in ['First_Shortfall_Week','Last_Shortfall_Week',
                                                          'First_Zero_Inventory_Week','Inventory_Recovery_Week']},
-         'Shortfall_Weeks':INTEGER,'Zero_Inventory_Weeks':INTEGER},
+         'Shortfall_Weeks':INTEGER,'Zero_Inventory_Weeks':INTEGER,
+         # Against Baseline (Copilot evaluation V2: S38.1, S49.1): which products got worse, without a second read.
+         'Baseline_Risk_Category':enum('At Risk','Watch','Healthy',None),
+         'Baseline_Current_Demand_Unfulfilled_Qty':NUMBER,'Unfulfilled_Change_From_Baseline':NUMBER},
  'driver':{'Scenario':SCENARIO,'Plant_ID':ALIAS,'Product Card Id':ALIAS,'Order_Date':DATE,
          **{k:NUMBER for k in ['Product_Unmet_Workload','Product_Allocated_Workload','Plant_Week_Allocated_Workload','Plant_Week_Unmet_Workload','Plant_Week_Capacity_Utilization','Capacity_Reduction_From_Baseline']},
          'Capacity_Shortage':{'type':['boolean','null']}},

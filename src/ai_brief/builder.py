@@ -7,7 +7,7 @@ from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
 from src.planning_inputs import resolve_shortage_policy
-from src.planning_risk import plant_bottleneck_summary,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_extremes,risk_overview,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -44,8 +44,8 @@ def scalar(value):
 # profile (default) keeps max_records (1..4) for every section, so offline evaluation cases are unchanged.
 # risk_analysis lists every product's risk row before driver rows. capacity_analysis (2026-12-06, item F): the
 # scenario total, one summary per plant, then plant-week pools (64 = 1 + 15 plants + 48 pools).
-COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':40,'capacity_analysis':64,'service_analysis':17,
-                         'inventory_analysis':24,'risk_analysis':48,'root_cause_evidence':8,'scenario_comparison':12,
+COPILOT_SECTION_RECORDS={'data_quality':8,'planning_summary':40,'capacity_analysis':64,'service_analysis':32,
+                         'inventory_analysis':24,'risk_analysis':49,'root_cause_evidence':8,'scenario_comparison':12,
                          'system_limitations':7}
 
 
@@ -213,7 +213,8 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
             add('planning_summary','product_plant',mapping.iloc[idx],'product_plant','Scenario × Product',idx,None,'planning_risk',('allocation_result',))
     frame('capacity_analysis','capacity',summary,'performance_result','Scenario')
     if profile=='copilot':
-        plants=plant_bottleneck_summary(pools).reset_index(drop=True)
+        plants=plant_bottleneck_summary(pools).merge(plant_week_extremes(pools),on=['Scenario','Plant_ID'],how='left',
+                                                     validate='one_to_one').reset_index(drop=True)
         source_rows['plant_summary']=len(plants)
         for idx in range(len(plants)):
             add('capacity_analysis','plant_summary',plants.iloc[idx],'plant_summary','Scenario × Plant',idx,None,'planning_risk',('capacity_pools',))
@@ -228,11 +229,13 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     weekly=perf.loc[perf.Aggregation_Level.eq('Scenario × Week')]
     if profile=='copilot':
         # Fill rate option C (Owner decision 2026-12-11): the scenario and weekly rows carry In_Week_Fill_Rate.
-        service_rows=service_fill_detail(pd.concat([summary,weekly])).reset_index(drop=True)
+        by_plant=perf.loc[perf.Aggregation_Level.eq('Scenario × Plant')].sort_values('Plant_ID',kind='mergesort')
+        service_rows=service_fill_detail(pd.concat([summary,by_plant,weekly])).reset_index(drop=True)
         source_rows['service_fill']=len(service_rows)
         for idx in range(len(service_rows)):
-            kind='service_total' if service_rows.iloc[idx]['Aggregation_Level']=='Scenario' else 'service_week'
-            add('service_analysis',kind,service_rows.iloc[idx],'service_fill','Scenario' if kind=='service_total' else 'Scenario × Week',idx,None,'planning_risk',('performance_result',))
+            level=service_rows.iloc[idx]['Aggregation_Level']
+            kind={'Scenario':'service_total','Scenario × Plant':'service_plant'}.get(level,'service_week')
+            add('service_analysis',kind,service_rows.iloc[idx],'service_fill',level,idx,None,'planning_risk',('performance_result',))
     else:
         frame('service_analysis','service',summary,'performance_result','Scenario')
     # Copilot (2026-12-10 re-run follow-up): weekly rows also carry the week's ending inventory and backlog, and
@@ -251,6 +254,15 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         # Item C (Owner decision 2026-12-12): first shortfall / zero-stock week and recovery, per product.
         product=product.merge(product_stock_timeline(selected),on=['Scenario','Product Card Id'],how='left',
                               validate='one_to_one').reset_index(drop=True)
+        product['Plant_ID']=product['Product Card Id'].map(mapping.set_index('Product Card Id').Plant_ID)
+        base=product_risk_ranking(t['allocation'].loc[t['allocation'].Scenario.eq('Baseline')])
+        if len(base):
+            base=base.set_index('Product Card Id')
+            product['Baseline_Risk_Category']=product['Product Card Id'].map(base.Risk_Category)
+            product['Baseline_Current_Demand_Unfulfilled_Qty']=product['Product Card Id'].map(base.Current_Demand_Unfulfilled_Qty)
+            product['Unfulfilled_Change_From_Baseline']=product.Current_Demand_Unfulfilled_Qty-product.Baseline_Current_Demand_Unfulfilled_Qty
+        source_rows['product_overview']=1
+        add('risk_analysis','risk_overview',{'Scenario':scenario,**risk_overview(product)},'product_overview','Scenario',0,None,'planning_risk',('allocation_result',))
     drivers=risk_driver_details(selected,pools).reset_index(drop=True)
     source_rows.update(product_risk=len(product),risk_driver=len(drivers))
     # Interleave a summary and a detailed driver so default preview represents both.
@@ -289,7 +301,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         if profile=='copilot':
             limit=None  # C1 (Owner decision 2026-12-10): every row; the gateway bounds what one read returns.
             if section=='risk_analysis':
-                candidates=[c for c in candidates if c[0]=='risk_detail']+[c for c in candidates if c[0]!='risk_detail']
+                candidates=sorted(candidates,key=lambda c:{'risk_overview':0,'risk_detail':1}.get(c[0],2))  # Stable.
             candidates=_problem_rows_first(section,candidates)
         for kind,row,artifact,grain,index,pointer,definition,upstreams in candidates[:limit]:
             values={k:value(k,row.get(k)) for k in KINDS[kind]}

@@ -263,6 +263,21 @@ EXPLANATION_V2_MULTI_SENTENCE = (
     "returned no data; its reason says why (for example NO_MATCHING_RECORDS, SOURCE_EMPTY_OR_OVERSIZED, "
     "or a limit of this question): do not guess the missing values, and use answer_status PARTIAL when "
     "they matter. Every source_ref is unique across all results.")
+# Copilot evaluation V2 (2026-12-26): 15 of 34 failures had the data but left out part of the answer.
+COPILOT_COMPLETENESS_SENTENCE = (
+    " Before you answer, check these points. (a) Every part of the question is answered; a comparison or 'which' "
+    "question ends with a clear verdict that names the one that is worse, higher or more exposed; when the main "
+    "measure is equal, decide on the next one, such as remaining stock or the stress scenarios, and say so. (b) When "
+    "a cause is asked, name it: for a shortage, the plant whose capacity is short and the product's priority against "
+    "the others at that plant. (c) For the worst or best plant, product or week, quote the total over the plan and the "
+    "number of weeks affected, not only one week. (d) When items tie, or a top list cuts through a tie, say how many "
+    "share the value; for peak or bottleneck weeks name every week from the list fields. (e) For counts and totals "
+    "over all products use the risk_overview values; never count or add up rows yourself. (f) For a what-if, give the "
+    "overall fulfillment rate and ending backlog against Baseline and also the values of the product or plant this "
+    "question or the previous one is about, and separate newly short products from those already short. (g) When the "
+    "question describes a scenario in words, such as a demand surge or a capacity disruption, read that scenario, not "
+    "only Baseline. (h) For a question about a term or rule, first state the matching glossary rule completely, "
+    "then give at most one example; never say a rule is not described when the glossary states it.")
 EXPLANATION_V2_TOOLS_SUFFIX = (
     " If the results so far cannot answer the question, you may call more read-only functions instead "
     "of answering; otherwise return the JSON answer.")
@@ -277,11 +292,14 @@ def copilot_selection_instructions(base: str) -> str:
     """The v2 (Cloud) selection instructions: several function calls allowed (Q7) and history rules (Q8)."""
     for sentence in _ONE_TOOL_SENTENCES:
         base = base.replace(sentence, COPILOT_TOOL_SENTENCE)
-    return base + COPILOT_HISTORY_SENTENCE
+    return base + COPILOT_HISTORY_SENTENCE + (
+        " When the question describes a scenario in words (a demand surge, a capacity disruption), read that scenario. "
+        "glossary.rules states this plan's own rules: for a question about a term or rule, answer from it.")
 
 
 def explanation_v2_instructions(*, tools_offered: bool) -> str:
-    return EXPLANATION_V2_INSTRUCTIONS + COPILOT_HISTORY_SENTENCE + EXPLANATION_V2_MULTI_SENTENCE + (
+    return (EXPLANATION_V2_INSTRUCTIONS + COPILOT_COMPLETENESS_SENTENCE + COPILOT_HISTORY_SENTENCE
+            + EXPLANATION_V2_MULTI_SENTENCE) + (
         EXPLANATION_V2_TOOLS_SUFFIX if tools_offered else "")
 
 

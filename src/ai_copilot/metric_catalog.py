@@ -185,6 +185,31 @@ METRICS = MappingProxyType({
     "Baseline_Shortfall_Weeks": _m("WEEKS", "HORIZON_TOTAL", "Baseline weeks with an in-week shortfall",
         "Baseline 當週未交的週數", "The product's weeks with an in-week shortfall in Baseline.",
         "Baseline 情境下產品有當週未交的週數。"),
+    # Copilot evaluation V2 follow-up (2026-12-26): values that code computes so the model need not.
+    "Peak_Utilization": _m("RATIO", "WEEK", "highest weekly utilization", "最高單週產能利用率",
+        "Highest utilization of the plant in one week.", "該工廠單週產能利用率的最高值。"),
+    "Lowest_Utilization": _m("RATIO", "WEEK", "lowest weekly utilization", "最低單週產能利用率",
+        "Lowest utilization of the plant in one week.", "該工廠單週產能利用率的最低值。"),
+    "Unfulfilled_Change_From_Baseline": _m("EA", "CHANGE", "change of demand not delivered on time vs Baseline", "未準時交付量相對 Baseline 變化",
+        "The product's demand not delivered in its week minus the same value in Baseline.", "產品當週未交總量減去 Baseline 的同一數值。"),
+    "Total_Ending_Inventory": _m("EA", "HORIZON_END", "total ending inventory", "期末庫存合計",
+        "Ending inventory of all products together.", "所有產品期末庫存的合計。"),
+    "Total_Ending_Backlog": _m("EA", "HORIZON_END", "total ending backlog", "期末積壓合計",
+        "Ending backlog of all products together.", "所有產品期末積壓的合計。"),
+    "Products_Total": _m("COUNT", "HORIZON_TOTAL", "number of products", "產品總數",
+        "Number of products in the plan.", "計畫中的產品數。"),
+    "Products_At_Risk": _m("COUNT", "HORIZON_TOTAL", "At Risk products", "At Risk 產品數",
+        "Number of products in the At Risk category.", "類別為 At Risk 的產品數。"),
+    "Products_Watch": _m("COUNT", "HORIZON_TOTAL", "Watch products", "Watch 產品數",
+        "Number of products in the Watch category.", "類別為 Watch 的產品數。"),
+    "Products_Healthy": _m("COUNT", "HORIZON_TOTAL", "Healthy products", "Healthy 產品數",
+        "Number of products in the Healthy category.", "類別為 Healthy 的產品數。"),
+    "Products_With_Zero_Ending_Inventory": _m("COUNT", "HORIZON_TOTAL", "products with zero ending inventory", "期末零庫存產品數",
+        "Number of products with no inventory at the end of the plan.", "期末沒有庫存的產品數。"),
+    "Products_With_Ending_Backlog": _m("COUNT", "HORIZON_TOTAL", "products with ending backlog", "期末有積壓產品數",
+        "Number of products with backlog at the end of the plan.", "期末仍有積壓的產品數。"),
+    "Products_With_In_Week_Shortfall": _m("COUNT", "HORIZON_TOTAL", "products with an in-week shortfall", "有當週未交的產品數",
+        "Number of products with demand not delivered in its week.", "有需求未在當週交付的產品數。"),
 })
 
 RATIO_UNITS = frozenset({"RATIO", "MULTIPLIER"})
@@ -197,6 +222,7 @@ UNIT_TEXT = MappingProxyType({
     "EqWU": ("capacity units (EqWU): capacity one product unit uses times the units made", "產能單位（EqWU）：每件耗用產能 × 生產件數"),
     "RATIO": ("ratio; multiply by 100 to show it as a percentage", "比率；乘以 100 即為百分比"),
     "WEEKS": ("count of weeks or plant-weeks", "週數或廠週數（計數）"),
+    "COUNT": ("number of products", "產品數（計數）"),
     "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
     "ORDER": ("position in an order (first is served first)", "順序位置（越前面越先分配）"),
     "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),
@@ -261,18 +287,24 @@ _SYNONYMS = (
     ("FILL_RATE", r"fill rate|填充率|訂單滿足率|即時滿足率", "EQUIVALENT", ("In_Week_Fill_Rate",)),
     ("BACKLOG", r"backlog|積壓|欠交|unmet demand|未滿足需求", "EQUIVALENT",
      ("Ending_Backlog", "Ending_Horizon_Backlog", "Ending_Opening_Backlog", "Beginning_Backlog",
-      "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change")),
+      "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change", "Total_Ending_Backlog",
+      "Products_With_Ending_Backlog", "Opening_Backlog_Qty", "Fulfilled_Backlog_Qty")),
     # Owner default 2026-12-02: shortage = current-horizon unmet demand, backlog or capacity
     # shortage flags, with the period stated; never a forecast.
     ("SHORTAGE", r"shortage|短缺|缺貨|缺料", "EQUIVALENT",
      ("Ending_Backlog", "Ending_Horizon_Backlog", "Unmet_Workload", "Product_Unmet_Workload",
       "Plant_Week_Unmet_Workload", "Lost_Sales_Qty", "Ending_Inventory", "Workload_Shortage",
       "Capacity_Shortage", "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog",
-      "Ending_Backlog_Change")),
+      "Ending_Backlog_Change", "Current_Demand_Unfulfilled_Qty", "Current_Unfulfilled_Qty", "Shortfall_Weeks",
+      "First_Shortfall_Week", "First_Shortfall_Qty", "Unfulfilled_Change_From_Baseline",
+      "Products_With_In_Week_Shortfall", "Products_With_Zero_Ending_Inventory", "Bottleneck_Weeks",
+      "Bottleneck_Week_Dates", "Risk_Category", "Risk_Rank", "Newly_Short")),
     ("UTILIZATION", r"utili[sz]ation|利用率|稼動率", "EQUIVALENT",
-     ("Capacity_Utilization", "Plant_Week_Capacity_Utilization", "Capacity_Utilization_Change")),
+     ("Capacity_Utilization", "Plant_Week_Capacity_Utilization", "Capacity_Utilization_Change",
+      "Baseline_Capacity_Utilization", "Peak_Utilization", "Lowest_Utilization")),
     ("LOST_SALES", r"lost sales|流失銷售|銷售損失", "EQUIVALENT", ("Lost_Sales_Qty", "Lost_Sales_Qty_Change")),
-    ("ENDING_INVENTORY", r"ending inventory|期末庫存", "EQUIVALENT", ("Ending_Inventory",)),
+    ("ENDING_INVENTORY", r"ending inventory|期末庫存", "EQUIVALENT",
+     ("Ending_Inventory", "Total_Ending_Inventory", "Products_With_Zero_Ending_Inventory")),
     ("PRODUCTION_COVERAGE", r"production coverage|生產覆蓋", "EQUIVALENT", ("Production_Coverage_Rate",)),
 )
 _UNAVAILABLE = re.compile(
@@ -367,6 +399,65 @@ def effective_depth(question_depth: str, tool_name: str | None, section: str | N
     return DEPTHS[rank]
 
 
+# --- Plan rules (Copilot evaluation V2, 2026-12-26) -----------------------------------------------
+# Half of the V2 definition questions failed because the model was never told the plan's own rules. Each rule is
+# stated only when the question touches its topic. Checked against planning_risk.product_risk_ranking,
+# sequential_planner and allocation_engine. Rules hold no Planning values.
+_RULES = (
+    (r"\bwatch\b|\bhealthy\b|at[- ]risk|risk (?:categor|level|status|class)|風險(?:等級|類別|分類|狀態)",
+     "Risk categories (default limits). At Risk: some demand was not delivered in its week, or backlog remains at "
+     "the end of the plan, or sales were lost, or the demand fulfillment rate is below 100%. Watch: not At Risk, but "
+     "internal production covered less than the required production (coverage below 100%), or no inventory remains at "
+     "the end of the plan. Healthy: none of these.",
+     "風險類別（預設門檻）。At Risk：有需求未在當週交付，或期末仍有積壓，或有流失銷售，或需求滿足率低於 100%。Watch：不屬於 "
+     "At Risk，但內部生產少於需求生產量（生產覆蓋率低於 100%），或期末沒有庫存。Healthy：以上皆無。"),
+    (r"net (?:requirement|demand)|淨需求|在途|in[- ]transit|(?:scheduled|external) receipt|預定(?:到貨|收貨)|外部到貨",
+     "Net requirement (Required_Production_Qty) of a product in a week = backlog carried in + the week's demand - "
+     "inventory at the start of the week - external receipts arriving that week, never below zero. External receipts "
+     "are goods already scheduled to arrive (in transit); they are deducted in their arrival week.",
+     "淨需求（Required_Production_Qty，每產品每週）＝帶入的積壓＋當週需求－週初庫存－當週到貨的外部到貨量，最低為零。外部到貨量"
+     "就是已排定會到的貨（在途），在到貨那一週扣除。"),
+    (r"priorit|優先|allocation order|分配順序|(?:push(?:ed)?|move[ds]?) (?:out|back)|postpone|defer|delay|延後|往後排|排到後面|先犧牲|讓出產能",
+     "Priority: Planning_Priority is set per product in the product master data, from 1 to 3; 3 is the highest and "
+     "is served first. When a plant's capacity for a week is short, products are planned by priority (highest first), "
+     "then by larger net requirement, then by product ID; lower ones get what remains. Within a product, backlog is "
+     "served before new demand. The products to postpone first at a plant are therefore those with its lowest "
+     "Planning_Priority, not those with the best risk rank.",
+     "優先級：Planning_Priority 是產品主檔中逐項設定的值，從 1 到 3，3 最高、最先分配。某工廠當週產能不足時，先依優先級（高的先），"
+     "再依淨需求（大的先），再依產品編號排序，排在後面的只能用剩下的產能；同一產品內先補積壓、再交新需求。因此某工廠要先延後的，"
+     "是該廠 Planning_Priority 最低的產品，而不是風險排名較後的產品。"),
+    (r"backlog|積壓|欠交|欠單|cancel|取消",
+     "Backlog is demand that was not delivered in its week and is still owed: it is carried to later weeks and "
+     "delivered when capacity allows. It holds no cancelled orders; demand that is given up is counted separately as "
+     "Lost_Sales_Qty, and only when the scenario's backlog policy allows lost sales.",
+     "積壓（backlog）是未在當週交付、仍欠客戶的需求：會帶到之後的週，等有產能再補交。積壓不包含取消的訂單；放棄的需求另外計入 "
+     "Lost_Sales_Qty，而且只有情境的積壓政策允許流失銷售時才會發生。"),
+    (r"稼動率|稼働率|機台|設備|良率|\bmachines?\b|\bOEE\b|\buptime\b|\byield\b",
+     "The plan has no machine data: no machine uptime, OEE or yield. Say this first. Capacity_Utilization is another "
+     "measure (planned capacity used ÷ available capacity of a plant); give it only under that name.",
+     "計畫沒有機台層級資料：沒有機台稼動率、OEE 或良率，請先說明這一點。Capacity_Utilization 是另一個指標（工廠已使用產能 ÷ 可用"
+     "產能），只能以「產能利用率」的名稱提供。"),
+)
+
+
+def plan_rules(question: str, language: str) -> list[str]:
+    """The plan's rules on the topics the question mentions (static text, no Planning values)."""
+    text = question if isinstance(question, str) else ""
+    return [zh if language == "zh-TW" else en for pattern, en, zh in _RULES
+            if re.search(pattern, text, re.IGNORECASE)]
+
+
+# A question about what a term or rule means. It needs no current value of the metric it names (V2 C08.3).
+_DEFINITION = re.compile(
+    r"what (?:does|do|is|are) .{0,60}\b(?:mean|count|include|stand for|defined)|\bmeaning of\b|\bdefin(?:e|ition)"
+    r"|how (?:is|are) .{0,60}\b(?:calculated|computed|defined|decided|set)\b|\bdiff(?:erence)? between\b"
+    r"|是什麼意思|什麼意思|代表什麼|定義|怎麼算|如何計算|怎麼定|如何決定|規則是|差在哪", re.IGNORECASE)
+
+
+def definition_question(question: str | None) -> bool:
+    return isinstance(question, str) and bool(_DEFINITION.search(question))
+
+
 def glossary(question: str, language: str) -> dict:
     """Static definitions, engine-verified formulas and units for the metrics a question
     mentions, plus concepts the plan does not contain.
@@ -400,13 +491,14 @@ def glossary(question: str, language: str) -> dict:
                            if zh else
                            "Answer fill rate with the in-week fill rate; also show the demand fulfillment rate "
                            "(which counts later backlog deliveries) and say how the two differ.")
-    return {"metrics": entries,
+    return {"metrics": entries, "rules": plan_rules(question, language),
             "not_in_plan": [pair[1] if zh else pair[0] for pair in UNAVAILABLE_CONCEPTS]}
 
 
 def static_number_text(question: str, language: str) -> str:
     """Static glossary text whose numbers a no-tool concept answer may repeat."""
-    return "\n".join(glossary(question, language)["metrics"].values())
+    static = glossary(question, language)
+    return "\n".join([*static["metrics"].values(), *static["rules"]])
 
 
 # --- Simplified Chinese (record only, Owner decision 2026-12-02) ----------------------

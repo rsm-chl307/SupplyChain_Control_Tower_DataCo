@@ -1,7 +1,7 @@
 # Copilot evaluation: cost and improvement playbook
 
 Companion to [COPILOT_EVALUATION_STANDARD.md](COPILOT_EVALUATION_STANDARD.md). Written 2026-12-26. No AI question was
-asked for this document.
+asked for this document or for the fixes in §5.1.
 
 ## 1. The rule
 
@@ -129,12 +129,43 @@ made after V2 (2026-12-15), so step 1 must confirm which causes remain.
 and nothing else changed, V2 would have been 103 of 120 (86%). This is an upper bound for those fixes, not a forecast.
 It also shows that cause C must improve for L2.
 
+### 5.1 What was changed on 2026-12-26
+
+All changes were made and tested without AI. "Offline proof" means that a program test or the data check shows that the
+cause is gone. **It does not show that the model now answers correctly**; only the targeted check can.
+
+| Cause | Questions | Change | Offline proof |
+|---|---|---|---|
+| A Data | S12.1, C05.1, C05.2, C09.2 | One service row per plant | Yes |
+| A Data | C06.3, C13.2, C14.1 | What-if: products without shortfall, every bottleneck week, ending inventory | Yes |
+| B Rule | S52.1, S53.1, C10.3, C12.3, C15.3, C18.3 | The plan's rules (risk categories, net requirement, priority, backlog) are given with the question that touches them | Yes |
+| D Blocked | S41.1 | The number check read "1,486.48" as two numbers and refused right answers above 999. Most likely cause; the draft of V2 was not recorded | Yes |
+| D Blocked | S32.1 | Total ending inventory exists as one value per scenario, and its difference passes the check | Yes |
+| D Blocked | C08.3 | A question about a definition no longer needs a current value | Yes |
+| D Blocked | S02.1 | Files with identical content were parsed 29 times per read; now once. First read of another scenario 36.8 s to 7.9 s, later reads 7.2 s to 0.2 s (same machine, with profiling). One more waiting period before a timeout | Yes |
+| E Limit | S38.1, S45.1 | Change from Baseline and plant per product; rule for what to postpone | Data yes, answer no |
+| C Incomplete | S04.1, S06.1, C04.1 | Counts and totals over all products computed by code | Data yes, answer no |
+| C Incomplete | S20.1, S21.1, S44.1, S49.1 | Production per week, all peak weeks, newly short products, category in Baseline | Data yes, answer no |
+| C Incomplete | S37.1, S46.1, S57.1, C01.2, C09.1, C09.3, C10.1, C16.3 | A checklist in the instructions: every part, clear verdict, cause, ties, the named product; S57.1 also a rule on machine data | **No** |
+
+Open findings of earlier rounds: RF03.1 is the same question as S32.1. RB06.3 (a total confused with one week), RB09.3 (a
+product called recovered) and RE06.1 and RB05.1 (refused, draft not recorded) are covered only by the checklist or not
+proven; they belong in the targeted check.
+
+**Data check, 120 questions:** facts found by code 82, text or judgement that a person must read 30, no data expected 8,
+**missing 0**. The same check on the tools of before the change reports 12 missing, including all 7 questions of cause A;
+so it does find such gaps.
+
+**Side effects to watch:** the risk section grew to 37 KB of the 41 KB allowed for one tool result, and every question
+carries longer instructions. The targeted check measures the cost. For larger plans, the last rows are cut and the
+result says so; the counts and totals still cover all products.
+
 ## 6. Order of work before the first official evaluation
 
-1. Build the data check and the recorder for raw replies.
-2. Fix causes A, B and D with offline tests.
-3. Improve cause C: totals by code and the completeness instruction.
-4. One targeted check of at most 40 questions; measure the real cost per question.
+1. ~~Build the data check and the recorder for raw replies.~~ Done.
+2. ~~Fix causes A, B and D with offline tests.~~ Done.
+3. ~~Improve cause C: totals by code and the completeness instruction.~~ Done; the effect is unproven.
+4. One targeted check of at most 40 questions; measure the real cost per question. It can also be the Codex calibration.
 5. Regression run. Below 88%, return to step 2.
 6. Only now write and freeze official form 1 and run it with early stop.
 
@@ -157,9 +188,19 @@ It also shows that cause C must improve for L2.
 Two effects need attention: a user sees 10 questions but the model knows 3, and "and that one?" after a refused
 question has lost its reference. The memory suite (standard §4.4) measures the first; the second is a design decision.
 
-## 8. Proposal: use Codex instead of the API during development
+## 8. Using Codex instead of the API during development
 
-Status: **proposed 2026-12-26, not built.** No Codex or API question was asked to check it.
+Status: **built 2026-12-26, tested only with a simulated Codex.** No Codex or API question was asked yet.
+
+`scripts/copilot_eval_lab.py` has three commands. `ask` does not start unless the exact number of questions is confirmed.
+
+```bash
+python scripts/copilot_eval_lab.py data-check                          # free, about 30 seconds
+python scripts/copilot_eval_lab.py ask --engine codex --only S01 S02 --confirm-questions 2 --out run.json
+python scripts/copilot_eval_lab.py replay run.json                     # free: recorded replies, current code
+```
+
+`replay` reports when the instructions, tools or data differ from the recording, and when a new reply would be needed.
 
 **Feasible, because:** the local Codex CLI (0.178.0) is signed in with ChatGPT and lists `gpt-6-luna`; `codex exec` runs
 without a dialog and can return JSON in a given schema; and `ask_with_tools` accepts another `transport`. An adapter can

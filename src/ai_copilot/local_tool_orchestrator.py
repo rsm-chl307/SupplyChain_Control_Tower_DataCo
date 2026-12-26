@@ -15,7 +15,7 @@ from src.ai_copilot.local_tool_contracts import (
 )
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.metric_catalog import (
-    DEPTH_BUDGETS, DEPTHS, METRICS, RATIO_UNITS, metric_group, parse_requested_frame,
+    DEPTH_BUDGETS, DEPTHS, METRICS, RATIO_UNITS, definition_question, metric_group, parse_requested_frame,
     requested_scenarios, simplified_characters,
 )
 from src.synthetic_context import SyntheticContext, SyntheticHarness
@@ -87,8 +87,13 @@ class LocalToolOrchestrator:
 _NUMBER_TOKEN = re.compile(r"[A-Za-z0-9._%/-]*[0-9][A-Za-z0-9._%/-]*")
 
 
+# "1,486.48" is one number. It was read as "1" and "486.48", so a right answer above 999 was refused (V2 S41.1).
+_THOUSANDS = re.compile(r"(?<![0-9A-Za-z.,_/-])[0-9]{1,3}(?:,[0-9]{3})+(?!,?[0-9])")
+
+
 def _number_tokens(text: str) -> set[str]:
-    """ASCII tokens that contain a digit, without surrounding sentence punctuation."""
+    """ASCII tokens that contain a digit, without thousands separators and surrounding sentence punctuation."""
+    text = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
     return {token.strip(".-/") for token in _NUMBER_TOKEN.findall(text)} - {""}
 
 
@@ -467,7 +472,7 @@ STRUCTURED_REJECTION_REASONS = (
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
 )
 _NUMERIC_TOKEN = re.compile(r"([0-9]+(?:\.[0-9]+)?)(%|pp|x)?", re.IGNORECASE)
-_PLAIN_UNITS = frozenset({"EA", "EqWU", "WEEKS"})
+_PLAIN_UNITS = frozenset({"EA", "EqWU", "WEEKS", "COUNT"})
 
 
 @dataclass(frozen=True)
@@ -853,6 +858,24 @@ def strip_list_markers(text: str) -> str:
     return _LIST_MARKER.sub(lambda m: m.group(1) + " ", text)
 
 
+# Numbers that belong to a plan rule, not to a result (metric_catalog._RULES): the priority scale, the 100% and zero
+# limits of the risk categories. Only these fixed phrases are exempt; "priority 2" next to a product is still checked.
+_PRIORITY_TOPIC = re.compile(r"priorit|優先", re.IGNORECASE)
+_PRIORITY_SCALE = re.compile(
+    r"(?<![0-9.])1\s*(?:to|through|-|–|~|～|至|到)\s*3(?![0-9.%])"
+    r"|(?<![0-9.])3\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:highest|最高)"
+    r"|(?<![0-9.])1\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:lowest|最低)", re.IGNORECASE)
+_LIMIT_PHRASE = re.compile(
+    r"(?:below|under|less than|低於|未達|不到|小於|<)\s*100\s*%"
+    r"|(?:above|greater than|more than|大於|高於|超過|>)\s*(?:0|zero|零)(?![0-9.])", re.IGNORECASE)
+
+
+def _mask_rule_numbers(text: str) -> str:
+    if _PRIORITY_TOPIC.search(text):
+        text = _PRIORITY_SCALE.sub(" ", text)
+    return _LIMIT_PHRASE.sub(" ", text)
+
+
 def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
                             implicit: list[tuple[str, str, float]],
                             question_values: list[float], identifiers: set[str],
@@ -866,7 +889,7 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
     if any(char.isdigit() and char not in "0123456789" for char in text):
         offending.append("non-ASCII digit")
         return ["DERIVED_NUMBER_UNVERIFIED"], notes
-    text = strip_list_markers(text.replace("\uff05", "%"))
+    text = _mask_rule_numbers(strip_list_markers(text.replace("\uff05", "%")))
     quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
     derived = _derived_candidates(cited) + list(group or ())
     for token in _number_tokens(text):
@@ -1066,7 +1089,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
     if group is not None and claimed != "UNAVAILABLE":
         kind, fields = group
         cites_metric = any(fact["field"] in fields for _, fact in cited_fact_fields)
-        if kind == "EQUIVALENT" and claimed == "ANSWERED" and not cites_metric:
+        if (kind == "EQUIVALENT" and claimed == "ANSWERED" and not cites_metric
+                and not definition_question(question)):
             reasons.add("METRIC_SUBSTITUTION")
         if kind == "RELATED" and (claimed == "ANSWERED" or not _names_field(text, fields)):
             reasons.add("METRIC_SUBSTITUTION")

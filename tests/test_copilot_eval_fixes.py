@@ -37,7 +37,8 @@ class FullBriefTests(unittest.TestCase):
         scenario, weekly, product and product-week rows."""
         rows = [r for s in ("service_analysis", "risk_analysis", "inventory_analysis")
                 for r in self.read(section=s, limit=64)["records"] if "In_Week_Fill_Rate" in r["values"]]
-        self.assertEqual({r["kind"] for r in rows}, {"service_total", "service_week", "risk_detail", "product_week"})
+        self.assertEqual({r["kind"] for r in rows}, {"service_total", "service_plant", "service_week", "risk_detail",
+                                                      "product_week"})
         for record in rows:
             v = record["values"]
             if v["Scenario_Qualified_Demand"]:

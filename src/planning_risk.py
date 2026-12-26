@@ -234,6 +234,48 @@ def plant_week_utilization(capacity_pools: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+def plant_week_extremes(capacity_pools: pd.DataFrame) -> pd.DataFrame:
+    """Complete week lists per Scenario × Plant (Copilot evaluation V2: S21.1, C13.2 named only some weeks).
+
+    ``Bottleneck_Week_Dates`` are the weeks with a capacity shortage; ``Peak_Utilization`` / ``Lowest_Utilization``
+    are the extremes of the weekly utilization and ``..._Week_Dates`` every week that reaches them. Lists are ISO
+    dates joined by ", " ("none" when empty). Nothing is planned here; values come from the plant-week pools.
+    """
+    weeks = plant_week_utilization(capacity_pools)
+    weeks["_week"] = pd.to_datetime(weeks.Order_Date).dt.date.astype(str)
+    rows = []
+    for (scenario, plant), group in weeks.groupby(["Scenario", "Plant_ID"], sort=True):
+        group = group.sort_values("_week", kind="mergesort")
+        used = group.Plant_Week_Capacity_Utilization
+
+        def dates(mask) -> str:
+            return ", ".join(group.loc[mask, "_week"]) or "none"
+
+        high, low = used.max(), used.min()
+        rows.append({"Scenario": scenario, "Plant_ID": plant,
+                     "Bottleneck_Week_Dates": dates(group.Unmet_Workload.astype(float).gt(_EPS)),
+                     "Peak_Utilization": high, "Peak_Utilization_Week_Dates": dates(used.ge(high - _EPS)),
+                     "Lowest_Utilization": low, "Lowest_Utilization_Week_Dates": dates(used.le(low + _EPS))})
+    return pd.DataFrame(rows)
+
+
+def risk_overview(product_risk: pd.DataFrame) -> dict[str, float | int]:
+    """Counts and totals over every product of one scenario (Copilot evaluation V2: S04.1, S06.1, C04.1).
+
+    The model skipped a product when it added or counted rows itself; these are computed by code.
+    """
+    category = product_risk.Risk_Category
+    return {"Products_Total": int(len(product_risk)),
+            "Products_At_Risk": int(category.eq("At Risk").sum()),
+            "Products_Watch": int(category.eq("Watch").sum()),
+            "Products_Healthy": int(category.eq("Healthy").sum()),
+            "Products_With_Zero_Ending_Inventory": int(product_risk.Ending_Inventory.le(_EPS).sum()),
+            "Products_With_Ending_Backlog": int(product_risk.Ending_Backlog.gt(_EPS).sum()),
+            "Products_With_In_Week_Shortfall": int(product_risk.Current_Demand_Unfulfilled_Qty.gt(_EPS).sum()),
+            "Total_Ending_Inventory": float(product_risk.Ending_Inventory.sum()),
+            "Total_Ending_Backlog": float(product_risk.Ending_Backlog.sum())}
+
+
 def in_week_fill_rate(fulfilled_current: pd.Series, demand: pd.Series) -> pd.Series:
     """In-week fill rate (Owner decision 2026-12-11, option C): demand delivered in the week it arose divided by
     that demand. Later backlog deliveries are excluded, unlike Demand_Fulfillment_Rate. Undefined (NaN) when the
@@ -262,7 +304,7 @@ def product_week_detail(allocation: pd.DataFrame) -> pd.DataFrame:
     """
     required = ["Scenario", "Plant_ID", "Product Card Id", "Product Name", "Order_Date", "Scenario_Qualified_Demand",
                 "Fulfilled_Current_Qty", "Current_Unfulfilled_Qty", "Ending_Inventory", "Ending_Backlog",
-                "Allocated_Workload", "Unmet_Workload", "Allocation_Order"]
+                "Allocated_Workload", "Unmet_Workload", "Allocation_Order", "Internal_Production_Qty"]
     _require_columns(allocation, required, "allocation")
     result = allocation.copy()
     result["Product_Name"] = result["Product Name"]

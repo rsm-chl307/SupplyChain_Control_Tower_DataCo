@@ -39,7 +39,9 @@ class CopilotRecordProfileTests(unittest.TestCase):
         brief = self.outcome.review.verify()
         risk = [r for r in brief["risk_analysis"]["records"] if r["kind"] == "risk_detail"]
         self.assertEqual(len(risk), 24)  # all products of the extended demo
-        self.assertEqual(brief["risk_analysis"]["records"][:24], risk)  # product rows come first
+        records = brief["risk_analysis"]["records"]
+        self.assertEqual(records[0]["kind"], "risk_overview")  # counts and totals by code, then the product rows
+        self.assertEqual(records[1:25], risk)
         for record in risk:
             values = record["values"]
             self.assertRegex(values["Product Card Id"], r"^PRD-\d+$")
@@ -90,7 +92,7 @@ class CopilotRecordProfileTests(unittest.TestCase):
                 records = execution.result["records"]
                 self.assertEqual(sum(r["kind"] == "risk_detail" for r in records), 24)
                 self.assertLess(len(execution.as_response_item()["output"]), TOOL_RESULT_MAX_BYTES)
-        first = records[0]
+        first = next(r for r in records if r["kind"] == "risk_detail")
         values, ref, scenario = first["values"], first["source_ref"], execution.result["scenario_id"]
         facts = [{"id": n, "tool_name": "read_planning_section", "scenario_id": scenario, "source_ref": ref,
                   "field": field, "value": values[field]}

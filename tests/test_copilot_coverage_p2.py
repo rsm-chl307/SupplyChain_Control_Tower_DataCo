@@ -55,7 +55,8 @@ def answer_from(body, *, per_output=1):
         result = json.loads(item["output"])
         if result.get("status") == "NOT_AVAILABLE":
             continue
-        record = result["records"][0]
+        # The counts-and-totals row that opens risk_analysis is not a product row.
+        record = next(r for r in result["records"] if r["kind"] != "risk_overview")
         for field in list(record["values"])[:per_output]:
             n += 1
             facts.append({"id": n, "source_ref": record["source_ref"], "field": field})
@@ -247,7 +248,8 @@ class MultiRoundLoopTests(P2Base):
         self.assertEqual(answer.rounds, 1)
         self.assertEqual(len(answer.answer.executions), 2)
         self.assertEqual({f["source_ref"] for f in answer.answer.facts},
-                         {e.result["records"][0]["source_ref"] for e in answer.answer.executions})
+                         {next(r for r in e.result["records"] if r["kind"] != "risk_overview")["source_ref"]
+                          for e in answer.answer.executions})
         self.assertFalse(answer.limit_reached)
         self.assertEqual(answer.answer.answer_status, "ANSWERED")
 

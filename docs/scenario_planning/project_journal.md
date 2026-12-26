@@ -603,3 +603,12 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Finding without AI calls:** at least four V2 questions failed because no fulfillment rate per plant is available to the Copilot; three more because the what-if result lacks data. Both wrong V2 answers skipped a row that the tool had returned.
 - **Not done:** no AI question was asked and no Copilot code was changed.
 - **Next:** Owner approval; then the free data check and the fixes, before any paid run.
+
+### 2026-12-26 — Copilot evaluation standard approved; free fixes for the V2 failures
+
+- **Owner decisions:** the standard and its limits are approved. The regression set runs once per finished batch of fixes, not after every change and not again at the official evaluation. The Owner is told before every regression run and official evaluation.
+- **Built:** data, rules, checks and instructions for the 34 failures of V2 (playbook §5.1); `scripts/copilot_eval_lab.py` with a free data check, recording and replay of raw replies, and a Codex adapter.
+- **Found on the way:** the number check refused right answers with thousands separators, and each scenario read parsed the same files 29 times.
+- **Not proven:** whether the model now answers these questions correctly. No AI question was asked.
+- **Open:** `api/tests/test_isolation.py` fails on purpose. It forbids changes to existing `src/` files (web-app scope §4), and these fixes change the Copilot of both apps. The Owner decides before a merge.
+- **Next:** Owner decision on §4, then a targeted check of 40 questions.

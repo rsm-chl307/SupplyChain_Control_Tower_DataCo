@@ -291,7 +291,14 @@ class LocalPlanningToolGateway:
         try:
             future = pool.submit(self._perform, spec, arguments)
             try:
-                source_result = future.result(timeout=self._timeout)
+                try:
+                    source_result = future.result(timeout=self._timeout)
+                except FutureTimeout:
+                    # The first read of another scenario builds its Brief (about 10 s locally, longer on a small
+                    # server; V2 S02.1 failed on this). The same work gets one more waiting period.
+                    if spec.name != "inspect_synthetic_scenario":
+                        raise
+                    source_result = future.result(timeout=self._timeout)
             except FutureTimeout:
                 future.cancel()
                 raise LocalToolRejected("TOOL_TIMEOUT") from None
