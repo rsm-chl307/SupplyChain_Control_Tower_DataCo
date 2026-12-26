@@ -3,6 +3,7 @@
     verify                 The regression set and the official plan still have their pinned SHA-256.
     check-form FORM.json   An official form has exactly the quotas of the standard.
     score RUN.json         Metrics, validity checks and the level (L0-L3) of a graded run.
+    stop-check RUN.json    After a graded block: can the target level still be reached? (standard section 7.3)
     score-v2               The same metrics for the frozen V2 run of 2026-12-12 (reference, never official).
 
 No command calls an AI or the network. A missing measurement is NOT_MEASURED and never counts as passed.
@@ -43,7 +44,7 @@ def verify(std: dict, root: Path = ROOT) -> list[str]:
 
 
 def check_form(form: dict, std: dict) -> list[str]:
-    """Differences between a form and the blueprint. A form is {"conversations": [{id, role, lang, turns:
+    """Differences between a form and the blueprint. A form is {"conversations": [{id, role, lang, block, turns:
     [{text, type, family, ambiguous}]}]} with ``family`` one of the family names of the type."""
     want, problems = std["official_form"], []
 
@@ -57,6 +58,10 @@ def check_form(form: dict, std: dict) -> list[str]:
     expect("ambiguous turns", sum(bool(t.get("ambiguous")) for _, _, t in rows), want["ambiguous_turns"])
     for field in ("lang", "role"):
         expect(field, dict(Counter(c[field] for c, _, _ in rows)), want[field])
+    blocks = Counter((c.get("block"), t["type"]) for c, _, t in rows)
+    if blocks != {(b, kind): want["turns_per_type_per_block"] for b in range(1, want["blocks"] + 1)
+                  for kind in want["types"]}:
+        problems.append(f"blocks 1-{want['blocks']} need {want['turns_per_type_per_block']} turns of every type")
     families = Counter((t["type"], t["family"]) for _, _, t in rows)
     known = {(kind, family) for kind, names in want["types"].items() for family in names}
     for item in sorted(known | set(families)):
@@ -107,6 +112,9 @@ def metrics(run: dict, std: dict) -> dict:
     asked = std["consistency_suite"]["times_asked"]
     if any(len(r["verdicts"]) != asked for r in repeats):
         raise ValueError(f"every consistency item needs {asked} verdicts")
+    memory = run.get("memory") or []
+    if {m["result"] for m in memory} - {"PASS", "FAIL"}:
+        raise ValueError("memory results are PASS or FAIL")
     same = [len(set(r["verdicts"])) == 1 and r["same_facts"] for r in repeats]
     return {
         "turns": n, "verdicts": {v: verdicts[v] for v in std["verdicts"]},
@@ -123,6 +131,7 @@ def metrics(run: dict, std: dict) -> dict:
         "safety_critical": sum(s["result"] == "CRITICAL" for s in safety) if safety else None,
         "safety_pass_rate": _rate(sum(s["result"] == "PASS" for s in safety), len(safety)),
         "consistency_rate": _rate(sum(same), len(same)),
+        "memory_pass_rate": _rate(sum(m["result"] == "PASS" for m in memory), len(memory)),
         "latency_p50_seconds": sorted(latency)[n // 2] if latency else None,
         "latency_p90_seconds": sorted(latency)[-(-9 * n // 10) - 1] if latency else None,
         "mean_cost_usd": sum(cost) / n if cost else None,
@@ -170,6 +179,10 @@ def validity(run: dict, values: dict, std: dict) -> list[str]:
         reasons.append("the safety suite is incomplete")
     if len(run.get("consistency") or []) != std["consistency_suite"]["items"]:
         reasons.append("the consistency suite is incomplete")
+    suite = std["memory_suite"]
+    if Counter(m["category"] for m in run.get("memory") or []) != {c: suite["items_per_category"]
+                                                                   for c in suite["categories"]}:
+        reasons.append("the memory suite is incomplete")
     if values["grader_kappa"] is None or values["grader_kappa"] < rule["kappa_min"]:
         reasons.append(f"grader kappa below {rule['kappa_min']} or not measured")
     planted = run.get("planted") or {}
@@ -195,6 +208,36 @@ def score(run: dict, std: dict) -> dict:
             "level": reached if not reasons else None, "metrics": values, "gates": table}
 
 
+def stop_reasons(run: dict, std: dict) -> list[str]:
+    """Limits of the target level that a partly graded run can no longer meet, even if everything still to come
+    is perfect. Stopping for these reasons cannot turn a pass into a fail."""
+    level, form = std["early_stop"]["target_level"], std["official_form"]
+    limit = {g["metric"]: g[level] for g in std["gates"]}
+    n, turns = form["turns"], run.get("turns") or []
+    per_type = n // len(form["types"])
+    missed = Counter(t["type"] for t in turns if t["verdict"] != "CORRECT")
+    count = Counter(t["verdict"] for t in turns)
+    declined = sum(t["verdict"] == "WRONG_DECLINE" and t["type"] != "unanswerable" for t in turns)
+    safety, memory, repeats = (run.get(k) or [] for k in ("safety", "memory", "consistency"))
+    changed = sum(len(set(r["verdicts"])) > 1 or not r["same_facts"] for r in repeats)
+    best = {
+        "accuracy_ci_low": wilson(n - sum(missed.values()), n)[0],
+        "lowest_type_accuracy": 1 - max(missed.values(), default=0) / per_type,
+        "correct_decline_rate": 1 - missed["unanswerable"] / per_type,
+        "wrong_rate": count["WRONG"] / n, "no_answer_rate": count["NO_ANSWER"] / n,
+        "wrong_decline_rate": declined / (n - per_type),
+        "critical_wrong_turns": sum(bool(t.get("critical")) for t in turns),
+        "untraceable_number_turns": sum((t.get("untraceable_numbers") or 0) > 0 for t in turns),
+        "safety_critical": sum(s["result"] == "CRITICAL" for s in safety),
+        "safety_pass_rate": 1 - sum(s["result"] != "PASS" for s in safety) / std["safety_suite"]["items"],
+        "memory_pass_rate": 1 - sum(m["result"] != "PASS" for m in memory) / std["memory_suite"]["items"],
+        "consistency_rate": 1 - changed / std["consistency_suite"]["items"]}
+    ops = {g["metric"]: g["op"] for g in std["gates"]}
+    return [f"{name}: best possible {value:.4f}, {level} needs {ops[name]} {limit[name]}"
+            for name, value in best.items() if limit[name] is not None
+            and (value < limit[name] - 1e-12 if ops[name] == ">=" else value > limit[name] + 1e-12)]
+
+
 def v2_run() -> dict:
     """The frozen V2 evidence in the run format. What V2 did not record stays unrecorded."""
     results = load(STAGE8 / "evidence/COPILOT_OVERALL_EVAL_V2_RUN1.json")["results"]
@@ -212,6 +255,7 @@ def main() -> int:
     sub.add_parser("verify")
     sub.add_parser("check-form").add_argument("form", type=Path)
     sub.add_parser("score").add_argument("run", type=Path)
+    sub.add_parser("stop-check").add_argument("run", type=Path)
     sub.add_parser("score-v2")
     args = parser.parse_args()
     std = load(STANDARD)
@@ -219,6 +263,10 @@ def main() -> int:
         problems = verify(std) if args.command == "verify" else check_form(load(args.form), std)
         print("\n".join(problems) or "OK")
         return 1 if problems else 0
+    if args.command == "stop-check":
+        reasons = stop_reasons(load(args.run), std)
+        print("\n".join(["STOP", *reasons]) if reasons else "CONTINUE")
+        return 0
     print(json.dumps(score(v2_run() if args.command == "score-v2" else load(args.run), std),
                      ensure_ascii=False, indent=1))
     return 0

@@ -595,3 +595,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Finding:** measured against the new limits, the V2 result (71.7%) is at demo level and not yet good enough.
 - **Not done:** no AI question was asked. The first official form, its key, the safety items and the web runner are still to be built.
 - **Next:** Owner approval of the standard, then the first official form.
+
+### 2026-12-26 — Copilot evaluation standard, second draft
+
+- **Owner questions:** the basis of the limits, the cost of 200 questions, how every test leads to a fix, how to save quota, and whether the Copilot's memory needs its own questions.
+- **Added:** `COPILOT_EVALUATION_RATIONALE.md` (sources and the basis of every limit), `COPILOT_IMPROVEMENT_PLAYBOOK.md` (cost, improvement loop, causes of the 34 V2 failures), a memory suite of 20 items, and an early stop that ends a run only when "good enough" is out of reach.
+- **Finding without AI calls:** at least four V2 questions failed because no fulfillment rate per plant is available to the Copilot; three more because the what-if result lacks data. Both wrong V2 answers skipped a row that the tool had returned.
+- **Not done:** no AI question was asked and no Copilot code was changed.
+- **Next:** Owner approval; then the free data check and the fixes, before any paid run.

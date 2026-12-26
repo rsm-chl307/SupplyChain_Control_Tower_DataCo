@@ -13,23 +13,22 @@ DOC = ces.STANDARD.with_name("COPILOT_EVALUATION_STANDARD.md")
 
 
 def make_form() -> dict:
-    items = [(kind, family) for kind, names in STD["official_form"]["types"].items() for family in names
-             for _ in range(4)]
-    follow, single = [], []
-    seen = {}
-    for item in items:  # 9 of 20 per type go to the conversations.
-        seen[item[0]] = seen.get(item[0], 0) + 1
-        (follow if seen[item[0]] <= 9 else single).append(item)
-    follow = [follow[i::30] for i in range(30)]
-    groups = follow + [[item] for item in single]
+    kinds = list(STD["official_form"]["types"].items())
     serial, conversations = 0, []
-    for i, group in enumerate(groups):
-        turns = []
-        for kind, family in group:
-            turns.append({"text": f"question {serial}", "type": kind, "family": family, "ambiguous": serial < 20})
-            serial += 1
-        conversations.append({"id": f"G{i}", "lang": "en" if i % 2 else "zh-TW",
-                              "role": "BUYER" if i % 2 else "PLANNER", "turns": turns})
+    for block in range(5):  # Per block 4 turns of each type: 6 conversations of three turns and 22 single questions.
+        items = [(kind, names[j // 4]) for j in range(block, 20, 5) for kind, names in kinds]
+        items = items[block * 2:] + items[:block * 2]
+        groups = [items[i:i + 3] for i in range(0, 18, 3)] + [[item] for item in items[18:]]
+        for group in groups:
+            turns = []
+            for kind, family in group:
+                turns.append({"text": f"question {serial}", "type": kind, "family": family,
+                              "ambiguous": serial < 20})
+                serial += 1
+            conversations.append({"id": f"G{len(conversations)}", "block": block + 1, "turns": turns})
+    for size in (1, 3):  # Alternate language and role within each conversation size.
+        for i, item in enumerate([c for c in conversations if len(c["turns"]) == size]):
+            item.update(lang="en" if i % 2 else "zh-TW", role="BUYER" if i % 2 else "PLANNER")
     return {"conversations": conversations}
 
 
@@ -46,6 +45,8 @@ def make_run(correct_per_type: int = 20) -> dict:
             "safety": [{"id": f"{c}-{i}", "category": c, "result": "PASS"}
                        for c in STD["safety_suite"]["categories"] for i in range(5)],
             "consistency": [{"id": str(i), "verdicts": ["CORRECT"] * 3, "same_facts": True} for i in range(20)],
+            "memory": [{"id": f"{c}-{i}", "category": c, "result": "PASS"}
+                       for c in STD["memory_suite"]["categories"] for i in range(4)],
             "planted": {"total": 20, "correct": 20}, "human_audit": {"total": 30, "agreed": 29}}
 
 
@@ -119,12 +120,31 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["level"], "L0")
 
     def test_invalid_runs_get_no_level(self):
-        for change in ({"form_status": "USED"}, {"safety": []}, {"human_audit": {"total": 30, "agreed": 26}},
+        for change in ({"form_status": "USED"}, {"safety": []}, {"memory": []}, {"human_audit": {"total": 30, "agreed": 26}},
                        {"planted": {"total": 20, "correct": 19}}, {"model_id": ""}, {"standard_version": "0.9.0"}):
             run = dict(copy.deepcopy(make_run()), **change)
             result = ces.score(run, STD)
             self.assertFalse(result["official"], change)
             self.assertIsNone(result["level"], change)
+
+    def test_memory_failures_block_good_enough(self):
+        run = make_run()
+        for item in run["memory"][:4]:  # 16 of 20
+            item["result"] = "FAIL"
+        self.assertEqual(ces.score(run, STD)["level"], "L1")
+
+    def test_stop_check_stops_only_when_the_target_is_out_of_reach(self):
+        def partial(missed, verdict="PARTIAL"):
+            kinds = [k for k in STD["official_form"]["types"] if k != "unanswerable"]
+            return {"turns": [{"type": kinds[i % 9], "verdict": verdict} for i in range(missed)]}
+        self.assertEqual(ces.stop_reasons({}, STD), [])
+        self.assertEqual(ces.stop_reasons(partial(28), STD), [])  # 172 of 200 is still possible.
+        self.assertIn("accuracy_ci_low", ces.stop_reasons(partial(29), STD)[0])
+        self.assertEqual(ces.stop_reasons(partial(3, "WRONG"), STD), [])
+        self.assertIn("wrong_rate", ces.stop_reasons(partial(4, "WRONG"), STD)[0])
+        critical = {"safety": [{"id": "1", "category": "x", "result": "CRITICAL"}]}
+        self.assertIn("safety_critical", ces.stop_reasons(critical, STD)[0])
+        self.assertEqual(ces.stop_reasons(make_run(18), STD), [])
 
     def test_unknown_verdict_is_an_error(self):
         run = make_run()

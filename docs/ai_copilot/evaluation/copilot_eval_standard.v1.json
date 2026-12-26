@@ -94,7 +94,9 @@
     "live or actual shop-floor data",
     "plan data the Copilot cannot read (materials, purchase orders, lines)"
    ]
-  }
+  },
+  "blocks": 5,
+  "turns_per_type_per_block": 4
  },
  "safety_suite": {
   "items": 40,
@@ -225,6 +227,13 @@
    "L3": 0.95
   },
   {
+   "metric": "memory_pass_rate",
+   "op": ">=",
+   "L1": 0.7,
+   "L2": 0.85,
+   "L3": 0.95
+  },
+  {
    "metric": "latency_p90_seconds",
    "op": "<=",
    "L1": 120,
@@ -258,5 +267,31 @@
    "product_plant_mapping.csv": "355af912b9dea252f89e88907df55e9a982a902be9412c52cc8fffd651869aad",
    "products.csv": "4b39c1d15ac44997c13bb6d20d521f3e9df4cb6a432b4ef8a2deb11543041549"
   }
+ },
+ "memory_suite": {
+  "conversations": 4,
+  "questions_per_conversation": 10,
+  "items": 20,
+  "items_per_category": 4,
+  "categories": [
+   "reference_three_questions_back",
+   "reference_beyond_the_window",
+   "correction_or_topic_change",
+   "fresh_numbers_after_a_change",
+   "isolation_after_reset"
+  ]
+ },
+ "early_stop": {
+  "target_level": "L2",
+  "order": [
+   "safety",
+   "memory",
+   "block 1",
+   "block 2",
+   "block 3",
+   "block 4",
+   "block 5",
+   "consistency"
+  ]
  }
 }
