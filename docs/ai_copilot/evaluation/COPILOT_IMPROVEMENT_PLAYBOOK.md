@@ -19,6 +19,9 @@ only if it is shown to work, and that a loss elsewhere is noticed.
 | **Complete official evaluation** (200 + 40 safety + 40 memory + 40 repeats) | 320 | **0.61** | **2.43** |
 | Two targeted checks, one regression run, one official evaluation | 520 | 0.99 | 3.95 |
 
+The rows are not three rival methods. "200 official questions alone" only shows the share of the largest part and is
+never run by itself; the last row is the sum of one whole improvement cycle. When each run is used: standard §7.1.
+
 - **Basis of the low figure:** the only measured cost, US$0.17 for 90 questions on 2026-12-10 (252 requests, provider
   dashboard). Since then answers read more data, so the high figure allows four times as much. The real cost of V2 was
   never read from the dashboard.
@@ -153,3 +156,33 @@ It also shows that cause C must improve for L2.
 
 Two effects need attention: a user sees 10 questions but the model knows 3, and "and that one?" after a refused
 question has lost its reference. The memory suite (standard §4.4) measures the first; the second is a design decision.
+
+## 8. Proposal: use Codex instead of the API during development
+
+Status: **proposed 2026-12-26, not built.** No Codex or API question was asked to check it.
+
+**Feasible, because:** the local Codex CLI (0.178.0) is signed in with ChatGPT and lists `gpt-6-luna`; `codex exec` runs
+without a dialog and can return JSON in a given schema; and `ask_with_tools` accepts another `transport`. An adapter can
+pass each model request to Codex and return the reply in the API's format. The Copilot's tools, number checks, retry
+and memory then run unchanged. OpenAI bills use with a ChatGPT sign-in to the plan's allowance, not to the API; its
+[pricing page](https://developers.openai.com/codex/pricing) estimates 350 to 3,000 GPT-6 Luna messages per five hours on
+Plus. At 2.8 requests per question, 120 questions need about 340 messages and 320 about 900.
+
+**Not the same as the product, because:**
+
+| Difference | Effect |
+|---|---|
+| Codex adds its own instructions and tools | Answers can be better or worse |
+| Function calls must be imitated as JSON text | Tool choice can differ |
+| Reasoning effort is set by Codex, output limit cannot be set | Length and quality can differ |
+| Time and token cost belong to Codex | Neither may be reported for the Copilot |
+
+**Rules:**
+
+1. Codex results are for development only. They are never an official result and never quoted as accuracy.
+2. Calibrate first: the same 40 regression questions once through Codex and once through the API (about US$0.08 to
+   US$0.30). At least 34 must have the same verdict, and the causes of the differences are read. Otherwise Codex is used
+   only to find causes A, B and D, which do not depend much on the model.
+3. Codex may replace the API in targeted checks and repeated regression runs. The last regression run before an
+   official evaluation, and the official evaluation itself, use the API.
+4. Run it in an empty folder with a read-only sandbox, without user configuration, and with synthetic data only.
