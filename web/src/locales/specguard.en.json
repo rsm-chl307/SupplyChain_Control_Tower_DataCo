@@ -251,6 +251,8 @@
   "sg.ai.w.NAME_NOT_FOUND": "“{value}” is about “{item}”",
   "sg.ai.w.NAME_OF_OTHER_ITEM": "“{value}” is about “{item}”, not another item",
   "sg.ai.w.OTHER_VALUE_FOR_ITEM": "“{value}” is the value that applies to this product",
+  "sg.ai.y.OTHER_TEST_CONDITION": "The document gives several values for different test conditions. They cannot be compared with each other.",
+  "sg.ai.w.OTHER_TEST_CONDITION": "“{value}” was measured under the condition you need",
   "sg.ai.w.SECOND_VALUE": "“{value}” is the right number",
   "sg.ai.w.NEGATED": "The text does not rule out “{value}”",
   "sg.ai.y.READ_AS": "The document writes the value in an unusual way. The system read it in the standard form.",

@@ -314,6 +314,8 @@
   "sg.ai.w.NAME_NOT_FOUND": "「{value}」說的是「{item}」",
   "sg.ai.w.NAME_OF_OTHER_ITEM": "「{value}」說的是「{item}」，不是其他項目",
   "sg.ai.w.OTHER_VALUE_FOR_ITEM": "「{value}」才是這個產品適用的數值",
+  "sg.ai.y.OTHER_TEST_CONDITION": "文件用不同的測試條件寫了不只一個數值。條件不同，數值不能直接互相比較。",
+  "sg.ai.w.OTHER_TEST_CONDITION": "「{value}」的測試條件就是你要的條件",
   "sg.ai.w.SECOND_VALUE": "「{value}」是正確的數字",
   "sg.ai.w.NEGATED": "原文沒有否定「{value}」",
   "sg.ai.y.READ_AS": "原文的寫法比較特別，系統把它換成標準寫法再讀。",
