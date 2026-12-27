@@ -11,7 +11,7 @@ export default function SpecGuardPage({ method }: { method: 'rules' | 'ai' }) {
   const { t } = useTranslation()
   const session = useQuery({ queryKey: ['sg', 'session'], queryFn: openSession, staleTime: Infinity, gcTime: 0, retry: 1 })
   const admin = useQuery({ queryKey: ['sg', 'admin'], queryFn: spec.admin, enabled: session.isSuccess, staleTime: Infinity, retry: false })
-  const label = (name: string, state: string, color: 'success' | 'warning') => <span>{t(name)} <Chip component="span" size="small" variant="outlined" color={color} label={t(state)} sx={{ ml: 0.75, display: { xs: 'none', sm: 'inline-flex' } }} /></span>
+  const label = (name: string, state: string, color: 'success' | 'warning') => <span>{t(name)} <Chip component="span" size="small" variant="outlined" color={color} label={t(state)} sx={{ ml: { xs: 'auto', sm: 0.75 }, mr: { xs: 'auto', sm: 0 }, mt: { xs: 0.5, sm: 0 }, display: { xs: color === 'warning' ? 'flex' : 'none', sm: 'inline-flex' }, width: 'fit-content' }} /></span>
   return <>
     <PageHeader id="specguard-title" title={t('sg.subtitle')} />
     <Tabs value={method} variant="scrollable" aria-label={t('sg.mode.label')} component="nav" sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minWidth: { xs: 0, sm: 90 }, width: { xs: '50%', sm: 'auto' }, px: { xs: 1, sm: 2 } }, '& .MuiTabs-flexContainer': { width: { xs: '100%', sm: 'auto' } } }}>
