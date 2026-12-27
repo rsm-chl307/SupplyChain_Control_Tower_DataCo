@@ -640,3 +640,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Built:** the question and a fixed note that it got no answer; no text or number of the rejected draft. The evaluation tool follows the same rule.
 - **Not proven:** the effect on follow-ups such as C08.2 needs a question through the API.
 - **Next:** with the Owner's approval, a complete regression run of 120 questions.
+
+### 2026-12-27 — Copilot regression run 2: 101 of 120, not passed
+
+- **Owner decision:** run the 120 regression questions again on `a144453`, limit US$1.
+- **Result:** 101 correct (106 needed), two critical failures (C11.3, S27.1). Cost US$0.2726. Graders agree with kappa 0.91. Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-27_RUN2.md`.
+- **Learned:** 7 of 19 failures come from our own checks, which removed right content. Run 1 (109) was partly luck; both runs together give 87.5 %, right at the limit.
+- **Next:** free fixes of the checks and a check for the direction of a priority change; then, with approval, a targeted check that repeats each question.
