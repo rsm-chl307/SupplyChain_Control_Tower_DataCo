@@ -2,7 +2,7 @@ import { Alert, Box, Button, Chip, Stack, Table, TableBody, TableCell, TableHead
 import { useRef, useState, type ReactNode } from 'react'
 import type { Action, AiItem, Finding, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
 import EvidencePanel from './EvidencePanel'
-import { aiValue, limitText, shownAs, type Shown, type SpecText } from './format'
+import { aiValue, deviates, limitText, shownAs, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
 import ReviewForm from './ReviewForm'
@@ -25,8 +25,9 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
   const list = useRef<HTMLDivElement>(null)
   const state = (f: Finding) => shownAs(c, f, aiItem?.(f))
   /** An item the person has just recorded stays undecided: the name of the open state would be wrong. */
-  const label = (f: Finding) => (f.outcome === 'UNKNOWN' && c.reviews[f.ctq_id]?.origin ? t('sg.docOut.NEEDS_REVIEW') : t(`sg.out.${state(f)}`))
+  const label = (f: Finding) => (deviates(f) ? t('sg.out.JUDGED_MET') : f.outcome === 'UNKNOWN' && c.reviews[f.ctq_id]?.origin ? t('sg.docOut.NEEDS_REVIEW') : t(`sg.out.${state(f)}`))
   const count = (o: Shown) => c.findings.filter((f) => state(f) === o).length
+  const differing = c.findings.filter(deviates).length // said beside the result of the whole document as well
   const filters = ORDER.filter((o) => count(o) > 0 || !(AFTER_AI.includes(o) || (o === 'UNKNOWN' && AFTER_AI.some(count))))
   const sorted = [...c.findings].sort((a, b) => ORDER.indexOf(state(a)) - ORDER.indexOf(state(b)) || Number(b.critical) - Number(a.critical))
   const rows = sorted.filter((f) => filter === 'ALL' || state(f) === filter)
@@ -47,7 +48,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
     ?? sorted.find((f) => c.open_items.includes(f.ctq_id))
   return <>
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
-      <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{c.outcome && <OutcomeLabel outcome={c.outcome} text={t(`sg.docOut.${c.outcome}`)} />}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: '1.05rem' }}>{c.outcome && <OutcomeLabel outcome={c.outcome} text={`${t(`sg.docOut.${c.outcome}`)}${differing ? t('sg.docDiffers', { n: differing }) : ''}`} />}</Typography>
       <Typography variant="body2" color="textSecondary" sx={{ flex: 1, minWidth: 180 }}>
         {c.sign_off ? t('sg.signed', { who: c.sign_off.actor, when: new Date(c.sign_off.at).toLocaleString(zh ? 'zh-TW' : 'en') }) : left ? t('sg.left', { n: left }) : t('sg.signReady')}
       </Typography>

@@ -42,7 +42,7 @@ export interface AiStatus {
 /** What a person says a value is worth when the document does not (BASIS_OPEN) or calls it a reference (REFERENCE). */
 export type AiBasis = 'SUPPLIER_SPEC' | 'REFERENCE'
 /** What the person decides about a value that is read right but only partly meets the requirement. */
-export type AiDecision = 'NOT_MET' | 'ASK_SUPPLIER'
+export type AiDecision = 'MET' | 'NOT_MET' | 'ASK_SUPPLIER'
 /** What the rules would decide if a person took the value over; worked out by the service, nothing is stored. */
 export interface Preview { outcome: Outcome; reason: string }
 /** AS_WRITTEN: the text is in the document, but the program cannot make a value of it; a person types it. */

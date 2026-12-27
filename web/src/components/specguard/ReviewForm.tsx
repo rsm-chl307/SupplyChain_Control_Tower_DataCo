@@ -3,8 +3,9 @@ import { useState } from 'react'
 import type { Action, Finding, ReviewInput, SpecCase } from '../../api/specguard'
 import type { SpecText } from './format'
 
-/** NOT_MET: the value is read right, only a part of it meets the requirement, and a person says that this is not enough. */
-type Pick = Action | 'NOT_MET'
+/** The value is read right, but only a part of it meets the requirement: a person accepts it (MET) or says that this is not enough. */
+const JUDGED: Partial<Record<Pick, boolean>> = { MET: true, NOT_MET: false }
+type Pick = Action | 'MET' | 'NOT_MET'
 
 export default function ReviewForm({ c, f, text, busy, error, start, onReview }: {
   c: SpecCase; f: Finding; text: SpecText; busy: boolean; error: string | null; start?: Action; onReview: (input: ReviewInput) => void
@@ -18,8 +19,8 @@ export default function ReviewForm({ c, f, text, busy, error, start, onReview }:
   const [reason, setReason] = useState('')
   const [unusual, setUnusual] = useState(false)
   // The rules cannot decide such a value, and a second "read correctly" would not decide it either.
-  const partly = f.actions.includes('CONFIRM') && ['PARTIAL_OVERLAP', 'JUDGED_NOT_MET'].includes(f.reason)
-  const options: Pick[] = partly ? ['NOT_MET', 'ASK_SUPPLIER', 'CORRECT'] : f.actions.filter((a) => a !== 'CONFIRM' || done?.action !== 'CORRECT')
+  const partly = f.actions.includes('CONFIRM') && ['PARTIAL_OVERLAP', 'JUDGED_MET', 'JUDGED_NOT_MET'].includes(f.reason)
+  const options: Pick[] = partly ? ['MET', 'NOT_MET', 'ASK_SUPPLIER', 'CORRECT'] : f.actions.filter((a) => a !== 'CONFIRM' || done?.action !== 'CORRECT')
   const [change, setChange] = useState(!done || (f.reason === 'PARTIAL_OVERLAP' && done.action !== 'ASK_SUPPLIER'))
   const past = done && <Typography variant="body2" sx={{ mb: 1 }}>
     {[t('sg.saved', { who: done.actor, what: text.acted(done) }), done.value && text.stated(c, f), done.reason].filter(Boolean).join(t('sg.sep'))}</Typography>
@@ -34,7 +35,7 @@ export default function ReviewForm({ c, f, text, busy, error, start, onReview }:
   return <Box component="form" sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }} onSubmit={(e) => {
     e.preventDefault()
     if (!action) return
-    onReview({ ctq_id: f.ctq_id, action: action === 'NOT_MET' ? 'CONFIRM' : action, reason: reason.trim() || (simple ? t('sg.autoReason') : ''), value: action === 'CORRECT' ? value : null, meets: action === 'JUDGE' ? meets === 'yes' : action === 'NOT_MET' ? false : null,
+    onReview({ ctq_id: f.ctq_id, action: action === 'MET' || action === 'NOT_MET' ? 'CONFIRM' : action, reason: reason.trim() || (simple ? t('sg.autoReason') : ''), value: action === 'CORRECT' ? value : null, meets: action === 'JUDGE' ? meets === 'yes' : JUDGED[action] ?? null,
       page: changes && pdf ? Number(place) : null, cell: changes && !pdf ? place : null, implausible_ok: unusual })
   }}>
     <Typography variant="h4" id="sg-review" sx={{ mb: 0.5 }}>{t('sg.dec')}</Typography>

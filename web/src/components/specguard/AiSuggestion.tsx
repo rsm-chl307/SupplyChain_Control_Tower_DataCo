@@ -155,7 +155,7 @@ function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, c
         {step('sg.ai.decide')}
         <Typography variant="body2">{t(`sg.ai.after.${partly ? 'PARTLY' : known ? outcome : 'ELSE'}`, { value, limit })}</Typography>
         {partly && <RadioGroup row aria-label={t('sg.ai.decide')} value={decision} onChange={(e) => setDecision(e.target.value as AiDecision)}>
-          {(['NOT_MET', 'ASK_SUPPLIER'] as const).map((d) => <FormControlLabel key={d} value={d} control={<Radio size="small" slotProps={{ input: { required: true } }} />} label={<Typography variant="body2">{t(`sg.act.${d}`)}</Typography>} />)}
+          {(['MET', 'NOT_MET', 'ASK_SUPPLIER'] as const).map((d) => <FormControlLabel key={d} value={d} control={<Radio size="small" slotProps={{ input: { required: true } }} />} label={<Typography variant="body2">{t(`sg.act.${d}`)}</Typography>} />)}
         </RadioGroup>}
       </Box>}
       <TextField required={asReference || !passes} fullWidth multiline minRows={1} size="small" sx={{ mt: 1.5 }} label={t(!asReference && passes ? 'sg.note' : 'sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />

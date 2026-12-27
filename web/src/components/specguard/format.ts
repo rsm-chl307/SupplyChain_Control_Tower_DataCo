@@ -50,6 +50,9 @@ export function shownAs(c: SpecCase, f: Finding, ai?: AiItem): Shown {
   return f.outcome === 'UNKNOWN' && ai.result === 'NOT_STATED' ? 'BOTH_MISSED' : 'NEEDS_REVIEW'
 }
 
+/** Accepted by a person although a part of the value is outside the requirement: never shown as a plain pass. */
+export const deviates = (f: Finding) => f.reason === 'JUDGED_MET'
+
 /** Texts that depend on the language and on a person's review. */
 export function useSpecText() {
   const { t, i18n } = useTranslation()
@@ -59,7 +62,7 @@ export function useSpecText() {
   return {
     t, zh, known,
     acted: (r: Review) => [t(r.origin?.basis ? `sg.ai.acted.${r.origin.basis}` : r.action === 'ASK_SUPPLIER' ? 'sg.acted.ASK_SUPPLIER' : r.origin?.kind === 'RULES_READING' ? 'sg.ai.acted.RULES' : r.origin?.kind === 'AI_SUGGESTION' ? 'sg.ai.accepted' : `sg.acted.${r.action}`),
-      r.action !== 'JUDGE' && r.meets === false && t('sg.acted.NOT_MET')].filter(Boolean).join(t('sg.sep')),
+      r.action !== 'JUDGE' && typeof r.meets === 'boolean' && t(r.meets ? 'sg.acted.MET' : 'sg.acted.NOT_MET')].filter(Boolean).join(t('sg.sep')),
     item: (f: { ctq_id: string; name: string; name_zh?: string }) => (zh ? known(`sg.ctq.${f.ctq_id}`, f.name_zh || f.name) : f.name),
     family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),

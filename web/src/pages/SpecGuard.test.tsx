@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiItem, Finding, SpecCase } from '../api/specguard'
 import App from '../App'
 import EvidencePanel from '../components/specguard/EvidencePanel'
+import Results from '../components/specguard/Results'
 import ReviewForm from '../components/specguard/ReviewForm'
-import { shownAs, type Shown, type SpecText } from '../components/specguard/format'
+import { shownAs, useSpecText, type Shown, type SpecText } from '../components/specguard/format'
 import i18n, { setLocale } from '../i18n'
 import en from '../locales/specguard.en.json'
 import zh from '../locales/specguard.zh-TW.json'
@@ -447,7 +448,7 @@ describe('SpecGuard AI version', () => {
       it('lets a person say fail where only a part meets the requirement', async () => {
         const { user, sent, form } = await decide({ outcome: 'NEEDS_REVIEW', reason: 'PARTIAL_OVERLAP' })
         expect(form).toHaveTextContent(/只有一部分符合買方要求/)
-        expect(within(form).queryByRole('radio', { name: '合格' })).not.toBeInTheDocument() // never a pass by hand
+        expect(within(form).queryByRole('radio', { name: '合格' })).not.toBeInTheDocument() // never a plain pass
         const record = within(form).getByRole('button', { name: '記錄決定' })
         expect(record).toBeDisabled()
         expect(within(form).getByRole('radio', { name: '請供應商補件' })).toBeInTheDocument()
@@ -455,6 +456,14 @@ describe('SpecGuard AI version', () => {
         await user.type(within(form).getByLabelText(/覆核理由（必填）/), '保證值太低')
         await user.click(record)
         await waitFor(() => expect(sent()).toMatchObject({ decision: 'NOT_MET', reason: '保證值太低' }))
+      })
+
+      it('lets a person accept it, but only as different from the specification and with a reason', async () => {
+        const { user, sent, form } = await decide({ outcome: 'NEEDS_REVIEW', reason: 'PARTIAL_OVERLAP' })
+        await user.click(within(form).getByRole('radio', { name: '合格（與預設規格不同）' }))
+        await user.type(within(form).getByLabelText(/覆核理由（必填）/), '長度差 5 mm 不影響安裝')
+        await user.click(within(form).getByRole('button', { name: '記錄決定' }))
+        await waitFor(() => expect(sent()).toMatchObject({ decision: 'MET', reason: '長度差 5 mm 不影響安裝' }))
       })
 
       it('needs one click and no reason for a value that meets the requirement', async () => {
@@ -613,8 +622,18 @@ describe('the review form', () => {
     expect(onReview).toHaveBeenCalledWith(expect.objectContaining({ action: 'CONFIRM', meets: false, value: null, reason: 'too low' }))
   })
 
+  it('offers to accept it as different from the specification, also after another decision', async () => {
+    const user = userEvent.setup(), onReview = show({ outcome: 'FAIL', reason: 'JUDGED_NOT_MET' }, { [f.ctq_id]: { action: 'CONFIRM', actor: 'Lin', reason: 'r', meets: false } })
+    await user.click(screen.getByRole('button', { name: 'sg.changeDec' }))
+    await user.click(screen.getByRole('radio', { name: 'sg.act.MET' }))
+    await user.type(screen.getByLabelText(/sg\.reason/), 'fits')
+    await user.click(screen.getByRole('button', { name: 'sg.save' }))
+    expect(onReview).toHaveBeenCalledWith(expect.objectContaining({ action: 'CONFIRM', meets: true, reason: 'fits' }))
+  })
+
   it('does not offer it where the rules decide', () => {
     show({ outcome: 'PASS', reason: 'WITHIN_LIMITS' })
+    expect(screen.queryByRole('radio', { name: 'sg.act.MET' })).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'sg.act.NOT_MET' })).not.toBeInTheDocument()
   })
 
@@ -627,6 +646,15 @@ describe('the review form', () => {
     show({ outcome: 'NEEDS_REVIEW', reason: 'PARTIAL_OVERLAP' }, done)
     expect(screen.getByRole('radio', { name: 'sg.act.NOT_MET' })).toBeInTheDocument()
   })
+})
+
+it('never shows an accepted deviation as a plain pass', () => {
+  const [one, ...others] = result.findings as unknown as Finding[]
+  const c = { ...result, outcome: 'PASS', findings: [{ ...one, outcome: 'PASS', reason: 'JUDGED_MET' }, ...others.map((x) => ({ ...x, outcome: 'PASS', reason: 'WITHIN_LIMITS' }))] } as unknown as SpecCase
+  const Page = () => <Results c={c} config={{ families: {} } as never} text={useSpecText()} busy={false} error={null} onReview={vi.fn()} onSignOff={vi.fn()} onRematerial={vi.fn()} />
+  render(<Page />)
+  expect(screen.getByText('全部合格（其中 1 項與預設規格不同）')).toBeInTheDocument()
+  expect(screen.getAllByText('合格（與預設規格不同）').length).toBeGreaterThan(0)
 })
 
 it('has every text in both languages, except material and item names that the service gives in English', () => {
