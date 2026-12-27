@@ -109,7 +109,11 @@ back reference and the reverse Baseline citation are accepted, answers must name
 data are to be called "not in the plan". On the recorded replies C08.1 and C16.3 are now correct. All 221 recordings
 were replayed against the code before the first batch: 17 changed, none for the worse.
 
-**Open, needs an Owner decision:** keep a refused question in the memory. The change is in the web app
-(`api/copilot/service.py`) and in its Streamlit counterpart (`dashboard/copilot_view.py`, protected).
+**Third change, Owner decision of the same day (C08.2):** the web app keeps a refused question in the memory, with the
+fixed text "No answer was given to this question" and nothing of the rejected draft. It takes one of the three places.
+Questions that were never sent (limits, access, pacing) are not kept. An answer that only says "not in the plan" is
+kept the same way. The evaluation tool uses the same function as the web app (`api/copilot/view.py`, `remember`). The
+Streamlit page is frozen and still forgets refused questions. **Not proven:** a replay cannot show whether the model
+now answers such a follow-up correctly, because the recorded replies were given without this memory.
 
 Evidence (outside Git): `SupplyChain_Control_Tower_DataCo_eval_evidence/targeted_20261227/`.

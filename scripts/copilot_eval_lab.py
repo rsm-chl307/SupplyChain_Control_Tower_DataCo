@@ -244,7 +244,7 @@ def _settings(api_key: str) -> tuple[dict, str]:
 
 def run_conversation(conversation: dict, make_transport, *, harness, review, api_key="sk-unused-" + "0" * 40,
                      may_ask=lambda results: True) -> list[dict]:
-    """Ask the turns in order with the product's own loop and memory (last three answered questions)."""
+    """Ask the turns in order with the product's own loop and memory (last three questions sent)."""
     from api.copilot import view
     settings, password = _settings(api_key)
     service, session, clock, history, results = CloudAIService(), {}, time.time(), [], []
@@ -259,14 +259,15 @@ def run_conversation(conversation: dict, make_transport, *, harness, review, api
         record = {"id": turn_id, "question": question, "role": conversation["role"]}
         try:
             answer = service.ask_with_tools(session, settings, review, harness, conversation["role"], question,
-                                            transport=transport, prior_turns=tuple(history[-3:]), now=clock + number)
+                                            transport=transport, prior_turns=tuple((item["question"], item["summary"]) for item in history),
+                                            now=clock + number)
         except CloudAIRejected as exc:
             record.update(outcome="REJECTED", code=exc.code, ref=exc.ref)
+            if exc.code not in view.NOT_SENT_CODES:
+                history = view.remember(history, question)
         else:
             record.update(outcome="ANSWERED", answer=view.answer_payload(answer, review))
-            summary = view.history_summary(answer.answer)
-            if summary:
-                history.append((question, summary))
+            history = view.remember(history, question, answer.answer)
         record["seconds"] = round(time.monotonic() - started, 1)
         for name in ("exchanges", "exhausted"):
             if hasattr(transport, name):

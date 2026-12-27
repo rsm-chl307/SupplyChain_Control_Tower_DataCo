@@ -69,6 +69,30 @@ class RecordAndReplayTests(unittest.TestCase):
             finally:
                 harness.close()
 
+    def test_a_refused_question_is_remembered_as_in_the_web_app(self):  # C08.2
+        class RefusedFirst(Model):
+            asked = []
+
+            def create(self, payload, *, api_key, timeout_seconds):
+                user = next(json.loads(i["content"]) for i in json.loads(payload)["input"] if i.get("role") == "user")
+                self.asked.append(user)
+                answer = super().create(payload, api_key=api_key, timeout_seconds=timeout_seconds)
+                if user["question"].startswith("Under demand surge"):  # A number that is not in the plan.
+                    return CloudHTTPResponse(200, answer.body.replace(b"119 units", b"12.5 units"), answer.request_id)
+                return answer
+
+        harness, review = lab._baseline()
+        try:
+            model = RefusedFirst()
+            conversation = {"id": "T03", "role": "PLANNER",
+                            "turns": ["Under demand surge, what is the inventory?", "what is the total ending inventory?"]}
+            results = lab.run_conversation(conversation, lambda _: model, harness=harness, review=review)
+        finally:
+            harness.close()
+        self.assertEqual([r["outcome"] for r in results], ["REJECTED", "ANSWERED"])
+        self.assertEqual(model.asked[-1]["conversation_history"], [
+            {"question": conversation["turns"][0], "answer": "[No answer was given to this question.]"}])
+
 
 class LongReasoningTests(unittest.TestCase):
     def test_a_reply_with_long_reasoning_is_read_and_a_larger_one_refused(self):  # S49.1

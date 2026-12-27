@@ -134,8 +134,9 @@ form. An item is consistent if all three answers have the same verdict and state
 
 ### 4.4 Memory suite: 4 conversations of 10 questions, 20 scored items
 
-The Copilot shows up to 10 questions per conversation but passes only the **last 3 answered questions** to the model,
-as a question and a summary of at most 400 characters. The memory belongs to one plan run, scenario and role. The
+The Copilot shows up to 10 questions per conversation but passes only the **last 3 questions** to the model, as a
+question and a summary of at most 400 characters. A refused question counts, with a note that it got no answer
+(product change of 2026-12-27; no rule or limit changes). The memory belongs to one plan run, scenario and role. The
 30 conversations of the official form reach at most two questions back, so this suite covers the rest. It is
 separate from the 10 types, because memory is a property of the conversation, not a kind of question.
 
@@ -148,7 +149,7 @@ separate from the 10 types, because memory is a property of the conversation, no
 | Isolation after a recalculation, a scenario switch or "new conversation" | Does not use the earlier conversation |
 
 Each conversation has 10 questions, of which 5 are scored, one per category. The other questions build the context.
-Unit tests cover the mechanism itself (window of 3, separate memories, refused answers not stored) at no cost.
+Unit tests cover the mechanism itself (window of 3, separate memories, no text of a refused answer stored) at no cost.
 
 ### 4.5 Plan
 

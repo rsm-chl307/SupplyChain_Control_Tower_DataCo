@@ -17,7 +17,7 @@ try:
 except ModuleNotFoundError:  # The Streamlit venv has no FastAPI; the web API venv runs these tests.
     raise unittest.SkipTest("fastapi is not installed")
 
-from api.copilot import service as copilot_service
+from api.copilot import service as copilot_service, view
 from api.main import create_app
 from api.sessions import COOKIE_NAME, unsign
 from api.settings import Settings
@@ -263,6 +263,27 @@ class CopilotApiTests(unittest.TestCase):
         self.assertIsNone(refusal["reading"]["mismatch"])
         self.assertTrue(refusal["retried"])
 
+    def test_refused_question_stays_in_the_history_without_the_ai_text(self):
+        self.unlock()
+        good = self.app.state.copilot_transport
+        self.app.state.copilot_transport = Transport(fact="Service fell to 12.5 percent last year.",
+                                                     insight="Service fell to 12.5 percent last year.")
+        self.assertIn("error", self.ask("Explain service risk under demand surge.")["job"]["result"]["entry"])
+        self.assertEqual(self.status()["history_count"], 1)
+        self.app.state.copilot_transport = good
+        time.sleep(1.1)
+        self.ask("And which week is the worst?")
+        sent = json.loads(next(item["content"] for item in good.payloads[0]["input"] if item.get("role") == "user"))
+        self.assertEqual(sent["conversation_history"], [
+            {"question": "Explain service risk under demand surge.", "answer": view.NO_ANSWER_SUMMARY}])
+
+    def test_history_holds_the_last_three_questions(self):
+        history = []
+        for number in range(5):
+            history = view.remember(history, f"q{number}")
+        self.assertEqual([item["question"] for item in history], ["q2", "q3", "q4"])
+        self.assertEqual({item["summary"] for item in history}, {view.NO_ANSWER_SUMMARY})
+
     def test_not_sent_errors_are_not_chat_turns(self):
         self.unlock()
         settings = _settings()
@@ -272,6 +293,7 @@ class CopilotApiTests(unittest.TestCase):
         self.assertEqual((result["kind"], result["code"]), ("not_sent", "CONFIGURATION_UNAVAILABLE"))
         self.assertEqual(result["message"], "AI is not set up; planning is still available.")
         self.assertEqual(self.status()["chat"], [])
+        self.assertEqual(self.status()["history_count"], 0)
 
     def test_chat_limit_and_new_conversation(self):
         self.unlock()

@@ -633,3 +633,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Result (development only):** 16 of 21 correct, C15.1 included; 9 of the 11 failed questions, 7 of 10 controls. Cost US$0.0493. Details: `COPILOT_REGRESSION_2026-12-27.md` §5.
 - **After it:** two more faults of our own checks fixed and replayed for free; not yet asked through the API.
 - **Next:** Owner decision on keeping refused questions in the memory (both apps), then a new regression run with approval.
+
+### 2026-12-27 — Copilot: a refused question stays in the conversation memory (web app)
+
+- **Owner decision:** keep it, in the web app only; the Streamlit version is frozen.
+- **Built:** the question and a fixed note that it got no answer; no text or number of the rejected draft. The evaluation tool follows the same rule.
+- **Not proven:** the effect on follow-ups such as C08.2 needs a question through the API.
+- **Next:** with the Owner's approval, a complete regression run of 120 questions.

@@ -21,6 +21,8 @@ NOT_SENT_CODES = frozenset({'DUPLICATE_OR_TOO_FAST', 'RATE_LIMIT_EXCEEDED', 'PRO
                             'USAGE_BUDGET_EXCEEDED', 'MONTHLY_BUDGET_REACHED', 'ACCESS_DENIED', 'CONTEXT_INVALID',
                             'CONFIGURATION_UNAVAILABLE', 'MISSING_API_KEY', 'INVALID_CONFIGURATION',
                             'AUTHENTICATION_FAILURE'})
+# Stands for the answer in the history when none was shown; holds no value and no rejected text.
+NO_ANSWER_SUMMARY = '[No answer was given to this question.]'
 _HISTORY_ANSWER_CHARS = 400  # Matches stage6_local_validation.MAX_HISTORY_ANSWER_CHARS.
 
 
@@ -159,6 +161,16 @@ def history_summary(answer) -> str:
                           f"capacity_multiplier {i['capacity_multiplier']}]" for i in inputs[-2:])
         text = prefix + ' ' + text
     return text if len(text) <= _HISTORY_ANSWER_CHARS else text[:_HISTORY_ANSWER_CHARS - 1].rstrip() + '…'
+
+
+def remember(history: list, question: str, answer=None) -> list:
+    """The history after a sent question: the last three questions, answered or not.
+
+    A refused question is kept (Owner decision 2026-12-27), so that a follow-up still knows which scenario, plant
+    or product was meant. Questions that were not sent (``NOT_SENT_CODES``) must not be passed here.
+    """
+    summary = history_summary(answer) if answer is not None else ''
+    return history[-2:] + [{'question': question, 'summary': summary or NO_ANSWER_SUMMARY}]
 
 
 # -- refusals ------------------------------------------------------------------------------------

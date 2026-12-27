@@ -8,6 +8,8 @@ Differences from the Streamlit page (UI plumbing only):
 - The trusted Context expires after 300 s (src/synthetic_context.py). Streamlit then asks the user to load the
   demo data again; the API rebuilds it before the next question, so the chat is keyed by plan run, scenario and
   role instead of the Context signature.
+- A refused question stays in the history of the next questions, without any answer text (Owner decision
+  2026-12-27). The Streamlit page is frozen and forgets it.
 - The simulated-AI preview and the rejected-draft debug view are not part of the web app.
 """
 from __future__ import annotations
@@ -227,11 +229,10 @@ def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, 
             except Exception:  # noqa: BLE001  The plain message is still shown.
                 details = None
             entry = {'question': question, 'error': view.failure_message(exc, locale), 'refusal': details}
+            shown = None
         else:
             entry = {'question': question, 'answer': view.answer_payload(answer, ctx['review'])}
-            summary = view.history_summary(answer.answer)
-            if summary:
-                copilot['history'][key] = copilot['history'].get(key, [])[-2:] + [
-                    {'question': question, 'summary': summary}]
+            shown = answer.answer
+        copilot['history'][key] = view.remember(copilot['history'].get(key, []), question, shown)
         copilot['chat'][key] = (chat(copilot, key) + [entry])[-MAX_CHAT_TURNS:]
         return {'kind': 'turn', 'entry': entry}
