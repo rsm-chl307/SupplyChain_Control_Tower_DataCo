@@ -383,7 +383,9 @@ describe('SpecGuard AI version', () => {
       const row = () => within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }).closest('tr')!
       expect(row()).toHaveTextContent('AI 已讀到，等待確認')
       expect(row()).not.toHaveTextContent('沒找到')
-      expect(screen.getByText(/關鍵字搜尋沒有找到，但 AI 讀到了/)).toBeInTheDocument()
+      const panel = screen.getByRole('region', { name: '韋氏硬度' })
+      expect(within(panel).getByText('請對照下方的原文，決定是否採用。')).toBeInTheDocument()
+      expect(panel).not.toHaveTextContent(/關鍵字搜尋(沒有)?找到/) // how it was found does not help the person
       expect(screen.queryByText(/因此沒有出處可以顯示/)).not.toBeInTheDocument()
       const missed = ai.reply.items.find((i) => i.result === 'NOT_STATED')!
       const name = (zh as Record<string, string>)[`sg.ctq.${missed.ctq_id}`]

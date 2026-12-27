@@ -63,7 +63,7 @@ export function useSpecText() {
     family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
     authority: (a: string) => known(`sg.auth.${a}`, a),
-    why: (c: SpecCase, f: Finding, shown?: Shown) => (shown === 'AI_READ' ? t(f.outcome === 'UNKNOWN' ? 'sg.why.AI_READ' : 'sg.why.AI_READ_SEEN') : shown === 'BOTH_MISSED' ? t('sg.why.BOTH_MISSED')
+    why: (c: SpecCase, f: Finding, shown?: Shown) => (shown === 'AI_READ' || shown === 'BOTH_MISSED' ? t(`sg.why.${shown}`)
       : shown === 'NEEDS_REVIEW' && f.outcome === 'UNKNOWN' && !c.reviews[f.ctq_id] ? t('sg.why.AI_UNSURE') : c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
       : known(`sg.why.${f.reason.split(':')[0]}`, t('sg.whyElse'))),
     stated: (c: SpecCase, f: Finding) => {
