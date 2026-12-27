@@ -1,7 +1,7 @@
 # Copilot evaluation: cost and improvement playbook
 
 Companion to [COPILOT_EVALUATION_STANDARD.md](COPILOT_EVALUATION_STANDARD.md). Written 2026-12-26. No AI question was
-asked for this document or for the fixes in §5.1.
+asked for the fixes in §5.1; the first check with AI is in the [targeted check](COPILOT_TARGETED_CHECK_2026-12-26.md).
 
 ## 1. The rule
 
@@ -29,7 +29,8 @@ never run by itself; the last row is the sum of one whole improvement cycle. Whe
 - **Prices:** `gpt-6-luna` US$0.10 per million input tokens, US$0.50 output, US$0.01 cached input, from the project's
   price review of 2026-11-30. Check them before a run.
 - The two graders and the author are Claude agents. They use the Claude subscription, not the OpenAI budget.
-- The first targeted check must record tokens per question. It replaces this estimate with a measurement.
+- **Measured 2026-12-26:** 40 questions through the API cost US$0.0908, plus one reply of unknown size
+  ([report](COPILOT_TARGETED_CHECK_2026-12-26.md)). That is about US$0.0023 to 0.0026 per question, near the low figure.
 
 ## 3. Fewer questions, or the same questions for less
 
@@ -165,7 +166,8 @@ result says so; the counts and totals still cover all products.
 1. ~~Build the data check and the recorder for raw replies.~~ Done.
 2. ~~Fix causes A, B and D with offline tests.~~ Done.
 3. ~~Improve cause C: totals by code and the completeness instruction.~~ Done; the effect is unproven.
-4. One targeted check of at most 40 questions; measure the real cost per question. It can also be the Codex calibration.
+4. ~~One targeted check of at most 40 questions with the real cost, also the Codex calibration.~~ Done 2026-12-26: 35 of 40
+   correct through the API; the causes on our side are fixed except S49.1.
 5. Regression run. Below 88%, return to step 2.
 6. Only now write and freeze official form 1 and run it with early stop.
 
@@ -190,7 +192,8 @@ question has lost its reference. The memory suite (standard §4.4) measures the 
 
 ## 8. Using Codex instead of the API during development
 
-Status: **built 2026-12-26, tested only with a simulated Codex.** No Codex or API question was asked yet.
+Status: **calibrated 2026-12-26 and not accepted as a replacement.** Codex and the API got the same verdict for 28 of 40
+questions; 34 were needed ([report](COPILOT_TARGETED_CHECK_2026-12-26.md)). Codex is used only to find causes A, B and D.
 
 `scripts/copilot_eval_lab.py` has three commands. `ask` does not start unless the exact number of questions is confirmed.
 

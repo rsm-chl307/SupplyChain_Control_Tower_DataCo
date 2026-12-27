@@ -118,7 +118,7 @@ def selected_records(section: str, records: list[dict], selection: dict) -> tupl
 
     Without sort_by the records keep the Brief order (problem rows first, option B). With sort_by only the
     detail rows are ranked: the most common record kind that has the field with a rankable value (summary rows
-    such as the scenario total are left out). Ties keep the Brief order. Raises SORT_FIELD_UNAVAILABLE when no
+    such as the scenario total are left out; ranked rows per plant are added at the end). Ties keep the Brief order. Raises SORT_FIELD_UNAVAILABLE when no
     row can be ranked by that field.
     """
     sort_by, order, limit = selection.get("sort_by"), selection.get("sort_order"), selection.get("limit")
@@ -136,7 +136,12 @@ def selected_records(section: str, records: list[dict], selection: dict) -> tupl
             raise LocalToolRejected("SORT_FIELD_UNAVAILABLE")
         kind = max(sorted(counts), key=lambda name: counts[name])
         pool = [r for r in records if r["kind"] == kind and _sort_key(r["values"].get(sort_by)) is not None]
-        pool = sorted(pool, key=lambda r: _sort_key(r["values"][sort_by]), reverse=order != "asc")
+        # The rows per plant follow the ranked rows: a question about plants sorted by a rate lost them (S12.1).
+        plants = [r for r in records if r["kind"] == "service_plant" != kind
+                  and _sort_key(r["values"].get(sort_by)) is not None]
+        pool, plants = (sorted(rows, key=lambda r: _sort_key(r["values"][sort_by]), reverse=order != "asc")
+                        for rows in (pool, plants))
+        pool += plants
     return pool[:limit], {"matched_rows": len(pool), "sort_by": sort_by,
                           "sort_order": (order or "desc") if sort_by is not None else None}
 

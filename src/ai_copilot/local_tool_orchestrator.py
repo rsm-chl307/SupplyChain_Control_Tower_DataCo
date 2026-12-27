@@ -172,11 +172,18 @@ def _zh_value(digits: str) -> float | None:
     return float(total + section + current)
 
 
+# "these two measures" / 「這兩項數值」 points back at values already named; it states no amount of the plan.
+_BACK_REFERENCE = re.compile(
+    r"\b(?:the|these|those|both)\s+(?:two|three|four)\s+(?:measures|metrics|rates|definitions)\b"
+    r"|[這这那][兩两二三四][項项個个種种](?:數值|数值|指標|指标|數字|数字|定義|定义)", re.IGNORECASE)
+
+
 def _spelled_numbers(text: str) -> list[float]:
-    """Values of spelled-out English/Chinese numbers (ordinals and idioms excluded).
+    """Values of spelled-out English/Chinese numbers (ordinals, idioms and back references excluded).
 
     A bare 'one' / '一' (article-like count) is not returned.
     """
+    text = _BACK_REFERENCE.sub(" ", text)
     values: list[float] = []
     words = [w.lower() for w in _EN_WORD.findall(text)]
     i = 0
@@ -282,6 +289,15 @@ def _verified_percentage(token: str, ratios: list[float]) -> bool:
     return any(abs(shown - ratio * 100) <= tolerance for ratio in ratios)
 
 
+# The net requirement never falls below zero: a rule of the plan. Exempt only in an answer without plan data that
+# explains the net requirement; next to tool results "lowest is 0" is a claim about the plan and stays checked.
+_NET_TOPIC = re.compile(r"淨需求|净需求|net[ _](?:requirement|demand|need)|Required_Production_Qty", re.IGNORECASE)
+_ZERO_FLOOR = re.compile(
+    r"(?:最低|最小|至少|不低於|不低于|不小於|不小于)\s*(?:值)?\s*(?:為|为|是)?\s*(?:0(?![0-9%]|\.[0-9])|零)"
+    r"|(?:not|never|no)\s+(?:\w+\s+)?(?:below|less than|lower than)\s+(?:0(?![0-9%]|\.[0-9])|zero)"
+    r"|(?:minimum|floor)\s+(?:of|is|at)\s+(?:0(?![0-9%]|\.[0-9])|zero)|\bmax\s*[(（]\s*0\s*[,，]", re.IGNORECASE)
+
+
 def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecution, ...],
                                question: str | None = None,
                                static_text: str | None = None) -> bool:
@@ -294,6 +310,8 @@ def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecutio
     if any(char.isdigit() and char not in "0123456789" for char in summary):
         return False  # Full-width or other non-ASCII digits cannot be verified.
     summary = summary.replace("\uff05", "%")  # Full-width percent sign.
+    if not executions and _NET_TOPIC.search(summary):
+        summary = _ZERO_FLOOR.sub(" ", summary)
     unverified = _number_tokens(summary) - verifiable_number_tokens(executions, question, static_text)
     if unverified:
         ratios = _ratio_values(executions)
@@ -931,6 +949,15 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
     return reasons, notes
 
 
+_SHORT_PLANT = re.compile(r"(?<![A-Za-z0-9_-])P([1-9][0-9]*)(?![A-Za-z0-9_-])")
+
+
+def _full_plant_names(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
+    """``P3``, the name shown to the user, as ``PLT-3`` for the checks, if the results contain that plant."""
+    known = {record["values"].get("Plant_ID") for e in executions for record in e.result["records"]}
+    return _SHORT_PLANT.sub(lambda m: f"PLT-{m[1]}" if f"PLT-{m[1]}" in known else m[0], text)
+
+
 def _record_grains(executions: tuple[LocalToolExecution, ...]) -> dict[tuple[str, str], set[str]]:
     grains: dict[tuple[str, str], set[str]] = {}
     for execution in executions:
@@ -951,6 +978,19 @@ def _names_field(text: str, fields: frozenset[str]) -> bool:
     lowered = text.casefold()
     return any(field.casefold() in lowered or METRICS[field].en.casefold() in lowered
                or METRICS[field].zh in text for field in fields if field in METRICS)
+
+
+# Service rate metrics, and the unit fields that show which product or plant lowers them.
+_SERVICE_METRICS = frozenset({"SERVICE_LEVEL", "FILL_RATE"})
+_SERVICE_DRIVERS = frozenset({"Current_Demand_Unfulfilled_Qty", "Unfulfilled_Change_From_Baseline"})
+_DRIVER_QUESTION = re.compile(
+    r"拖累|拉低|(?:哪|那)(?:幾|些|個|几|个)*[^？?。]{0,12}(?:造成|導致|影響)"
+    r"|\bwhich\b[^?.]{0,60}\b(?:drag|driv|caus|responsible|behind|contribut)", re.IGNORECASE)
+
+
+def driver_question(question: object) -> bool:
+    """True when the question asks which items lower a rate, not for the rate itself."""
+    return isinstance(question, str) and _DRIVER_QUESTION.search(question) is not None
 
 
 def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed: object, *,
@@ -1061,12 +1101,13 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
             reasons.add("FACT_SEGMENT_UNCITED")
         cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in seg["fact_ids"]
                  if _num(facts[i]["value"]) is not None]
+        checked = _full_plant_names(seg["text"], executions)
         found, notes = _segment_number_reasons(
-            seg["text"], cited, implicit, question_values, identifiers,
+            checked, cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]]))
         reasons.update(found)
-        reasons.update(entity_binding_reasons(seg["text"], [facts[i] for i in seg["fact_ids"]],
+        reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]],
                                               *_record_entities(executions)))
         derivations += notes
         if seg["type"] == "FACT":
@@ -1088,6 +1129,8 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
     group = metric_group(frame["metric"])
     if group is not None and claimed != "UNAVAILABLE":
         kind, fields = group
+        if frame["metric"] in _SERVICE_METRICS and driver_question(question):
+            fields = fields | _SERVICE_DRIVERS  # "Which products drag the rate down?" is answered in units.
         cites_metric = any(fact["field"] in fields for _, fact in cited_fact_fields)
         if (kind == "EQUIVALENT" and claimed == "ANSWERED" and not cites_metric
                 and not definition_question(question)):
@@ -1391,10 +1434,10 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
         cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in ids
                  if _num(facts[i]["value"]) is not None]
         found, _ = _segment_number_reasons(
-            seg["text"], cited, implicit, question_values, identifiers,
+            _full_plant_names(seg["text"], executions), cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
-        found += entity_binding_reasons(seg["text"], [facts[i] for i in ids], *_record_entities(executions))
+        found += entity_binding_reasons(_full_plant_names(seg["text"], executions), [facts[i] for i in ids], *_record_entities(executions))
         if found:
             failing.append(position)
     return failing, facts
@@ -1435,11 +1478,11 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
                  if _num(facts[i].get("value")) is not None and not facts[i].get("_unknown_source")]
         offending: list[str] = []
         found, _ = _segment_number_reasons(
-            seg["text"], cited, implicit, question_values, identifiers,
+            _full_plant_names(seg["text"], executions), cited, implicit, question_values, identifiers,
             allow_derived=seg.get("type") != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")]),
             offending=offending)
-        found += entity_binding_reasons(seg["text"], [facts[i] for i in ids], *entities)
+        found += entity_binding_reasons(_full_plant_names(seg["text"], executions), [facts[i] for i in ids], *entities)
         out["segments"].append({
             "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
             "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"

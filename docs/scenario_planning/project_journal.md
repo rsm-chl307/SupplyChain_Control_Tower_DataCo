@@ -612,3 +612,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Not proven:** whether the model now answers these questions correctly. No AI question was asked.
 - **Open:** `api/tests/test_isolation.py` fails on purpose. It forbids changes to existing `src/` files (web-app scope §4), and these fixes change the Copilot of both apps. The Owner decides before a merge.
 - **Next:** Owner decision on §4, then a targeted check of 40 questions.
+
+### 2026-12-27 — Copilot targeted check: 40 questions through Codex and the API
+
+- **Owner decisions:** the Copilot fixes may change the ten shared `src/` files (web-app scope §4); 40 questions through both engines, API limit US$1, record the real cost.
+- **Result (development only):** 35 of 40 correct through the API, 30 through Codex; the same verdict for 28, 34 needed, so **Codex does not replace the API**. API cost US$0.0908 plus one reply of unknown size. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-26.md`.
+- **Finding:** all five answers that were not correct through the API were stopped by our own code. Four fixes for the checks and one for sorting are done and replayed for free on all 80 recordings.
+- **Open:** S49.1, a reply above our size limit, needs a change in `src/ai_copilot/cloud_question.py`, which is not in the Owner's exception.
+- **Next:** Owner decision on S49.1, then the regression run of 120 questions through the API.

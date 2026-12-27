@@ -11,7 +11,9 @@ from src.ai_brief.contract import canonical_bytes
 from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot import stage6_local_validation as s6
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
-from src.ai_copilot.local_tool_orchestrator import _number_tokens, structured_answer_check
+from src.ai_copilot.local_tool_orchestrator import (
+    _number_tokens, driver_question, structured_answer_check, summary_numbers_verifiable,
+)
 from src.ai_copilot.metric_catalog import METRICS, definition_question, glossary, plan_rules, static_number_text
 from src.synthetic_context import SyntheticHarness
 
@@ -60,6 +62,14 @@ class PlanDataTests(unittest.TestCase):
         total = self.rows(self.read("Demand_Surge", "service_analysis"), "service_total")[0]
         for field in ("Scenario_Qualified_Demand", "Fulfilled_Current_Qty", "Ending_Backlog", "Ending_Inventory"):
             self.assertAlmostEqual(sum(v[field] for v in surge.values()), total[field], places=6)
+
+    def test_sorting_keeps_the_rows_per_plant(self):  # S12.1, targeted check 2026-12-26
+        ranked = self.read("Demand_Surge", "service_analysis", sort_by="In_Week_Fill_Rate", sort_order="asc", limit=64)
+        kinds = [r["kind"] for r in ranked.result["records"]]
+        self.assertEqual(kinds, ["service_week"] * 16 + ["service_plant"] * 3)
+        self.assertEqual([v["Plant_ID"] for v in self.rows(ranked, "service_plant")], ["PLT-1", "PLT-2", "PLT-3"])
+        worst = self.read("Demand_Surge", "service_analysis", sort_by="In_Week_Fill_Rate", sort_order="asc", limit=1)
+        self.assertEqual([r["kind"] for r in worst.result["records"]], ["service_week"])
 
     def test_counts_and_totals_over_all_products(self):  # S04.1, S06.1, C04.1, S32.1
         execution = self.read("Baseline", "risk_analysis")
@@ -269,6 +279,41 @@ class RuleTests(unittest.TestCase):
                              ("weeks 3,4 and 1,23", {"3", "4", "1", "23"}), ("1,2345", {"1", "2345"}),
                              ("2017-03-12,119", {"2017-03-12", "119"})):
             self.assertEqual(_number_tokens(text), tokens)
+
+    # The next four: right drafts that our own checks refused in the targeted check of 2026-12-26.
+    def test_zero_floor_of_the_net_requirement(self):  # S53.1
+        for text in ("淨需求＝積壓＋需求－庫存－到貨量，最低為 0。", "淨需求＝積壓＋需求－庫存，最低為零。",
+                     "淨需求＝max（0，積壓＋需求－庫存）。", "Net requirement is never below 0."):
+            self.assertTrue(summary_numbers_verifiable(text, ()), text)
+        for text in ("期末庫存最低為 0。", "淨需求最低為 5。", "淨需求是 0。", "Net requirement is never below 0.5."):
+            self.assertFalse(summary_numbers_verifiable(text, ()), text)
+
+    def test_short_plant_names_are_read_as_the_plant(self):  # C05.2
+        rows = [("service_plant", f"s{n}", {"Plant_ID": f"PLT-{n}", "In_Week_Fill_Rate": rate})
+                for n, rate in ((1, .6067), (3, .9856))]
+        question, cited = "and for the other plant?", [("s2", "In_Week_Fill_Rate")]
+        rows = [(kind, f"s{i}", values) for i, (kind, _, values) in enumerate(rows, 1)]
+        self.assertEqual(check(question, "For P3 the in-week fill rate is 98.56%.", rows, cited), ())
+        self.assertIn("NUMBER_ENTITY_MISMATCH", check(question, "For P1 the in-week fill rate is 98.56%.", rows, cited))
+        self.assertIn("UNVERIFIED_IDENTIFIER", check(question, "For P7 the in-week fill rate is 98.56%.", rows, cited))
+
+    def test_pointing_back_is_not_a_quantity(self):  # C09.1, S57.1
+        cited = [("s1", "Planning_Priority")]
+        for text in ("Headlamp has priority 3. The two measures differ.", "Headlamp 的優先級是 3，無法提供這兩項數值。"):
+            self.assertEqual(check("what priority is Headlamp", text, [HEADLAMP], cited), (), text)
+        for text in ("Headlamp has priority 3 and two products are short.", "Headlamp 的優先級是 3，有兩項產品缺貨。"):
+            self.assertIn("DERIVED_NUMBER_UNVERIFIED",
+                          check("what priority is Headlamp", text, [HEADLAMP], cited), text)
+
+    def test_products_that_lower_a_rate_may_be_ranked_in_units(self):  # S38.1
+        rows = [("risk_detail", "s1", {"Product_Name": "Headlamp", "Unfulfilled_Change_From_Baseline": 548.0})]
+        cited, text = [("s1", "Unfulfilled_Change_From_Baseline")], "Headlamp 的未滿足量增加 548。"
+        question = "產能中斷情境滿足率下降，主要是哪幾個產品拖累？為什麼是它們"
+        self.assertTrue(driver_question(question))
+        self.assertNotIn("METRIC_SUBSTITUTION", check(question, text, rows, cited))
+        for other in ("這個情境的滿足率是多少？", "what is the fill rate?"):
+            self.assertFalse(driver_question(other))
+            self.assertIn("METRIC_SUBSTITUTION", check(other, text, rows, cited))
 
     def test_instructions_ask_for_complete_answers(self):
         self.assertIn(s6.COPILOT_COMPLETENESS_SENTENCE, s6.explanation_v2_instructions(tools_offered=True))
