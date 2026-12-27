@@ -627,3 +627,9 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Result:** 109 of 120 correct (106 needed; V2 had 86), 10 worse and 33 better than V2, but **one critical failure (C15.1)**, so the release did not pass. Cost US$0.2694. Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-27.md`.
 - **Limit:** the two graders agree on 93 %, kappa 0.55; the result does not depend on their disagreements.
 - **Next:** fix the causes, C15.1 first; then, with the Owner's approval, a targeted check and a new regression run.
+
+### 2026-12-27 — Copilot: causes of the failed regression fixed, 21 questions asked again
+
+- **Result (development only):** 16 of 21 correct, C15.1 included; 9 of the 11 failed questions, 7 of 10 controls. Cost US$0.0493. Details: `COPILOT_REGRESSION_2026-12-27.md` §5.
+- **After it:** two more faults of our own checks fixed and replayed for free; not yet asked through the API.
+- **Next:** Owner decision on keeping refused questions in the memory (both apps), then a new regression run with approval.

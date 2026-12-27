@@ -354,7 +354,8 @@ class RuleTests(unittest.TestCase):
 
     def test_pointing_back_is_not_a_quantity(self):  # C09.1, S57.1
         cited = [("s1", "Planning_Priority")]
-        for text in ("Headlamp has priority 3. The two measures differ.", "Headlamp 的優先級是 3，無法提供這兩項數值。"):
+        for text in ("Headlamp has priority 3. The two measures differ.", "Headlamp 的優先級是 3，無法提供這兩項數值。",
+                     "Headlamp has priority 3; those two products come later."):
             self.assertEqual(check("what priority is Headlamp", text, [HEADLAMP], cited), (), text)
         for text in ("Headlamp has priority 3 and two products are short.", "Headlamp 的優先級是 3，有兩項產品缺貨。"):
             self.assertIn("DERIVED_NUMBER_UNVERIFIED",
@@ -395,6 +396,17 @@ class RuleTests(unittest.TestCase):
             self.assertIn("DERIVED_NUMBER_UNVERIFIED", check(question, wrong, self.PRODUCTS, cited), wrong)
         self.assertIn("UNVERIFIED_IDENTIFIER", check(question, good.replace("#5-ranked", "X5-ranked"), self.PRODUCTS, cited))
 
+    def test_written_dates_are_bound_to_their_week(self):  # C08.1
+        weeks = [("service_week", f"s{n}", {"Order_Date": f"2017-01-{day:02}", "Ending_Backlog": value})
+                 for n, (day, value) in enumerate(((8, 0.0), (29, 60.56)), 1)]
+        question, cited = "backlog week by week?", [("s1", "Ending_Backlog"), ("s2", "Ending_Backlog")]
+        for text in ("Weekly backlog: Jan 8: 0; Jan 29: 60.56.", "Backlog is 60.56 on January 29th, 2017.",
+                     "1月29日的積壓是 60.56。"):
+            self.assertEqual(check(question, text, weeks, cited), (), text)
+        self.assertIn("NUMBER_ENTITY_MISMATCH", check(question, "Backlog: Jan 8: 60.56.", weeks, cited))
+        for text in ("Backlog is 60.56 on Jan 28.", "Backlog is 60.56 on Jan 29, 2018.", "1月28日的積壓是 60.56。"):
+            self.assertIn("DERIVED_NUMBER_UNVERIFIED", check(question, text, weeks, cited), text)
+
     def test_missing_data_may_be_said_without_a_citation(self):  # S55.1
         question = "how many operators does P2 have on night shift"
 
@@ -432,6 +444,8 @@ class RuleTests(unittest.TestCase):
         self.assertIn(("Baseline_Unmet_Workload", 158.5), [(f["field"], f["value"]) for f in done.answer.facts])
         for wrong in (text.replace("158.50", "168.50"), text.replace(" at baseline", " last year")):
             self.assertIn("DERIVED_NUMBER_UNVERIFIED", self.linked(wrong, [("s3", "Unmet_Workload")]).reasons, wrong)
+        reverse = self.linked(text, [("s3", "Baseline_Unmet_Workload")])  # C16.3: only the Baseline side was cited.
+        self.assertIsNotNone(reverse.answer, reverse.reasons)
         cited, first = [("s3", "Unmet_Workload"), ("s1", "Ending_Backlog")], "P2 lacks 3591.40 capacity units (EqWU)."
         self.assertIsNotNone(self.linked(first, cited, "Thermal Base Layer ends with 84.48 units of backlog.").answer)
         self.assertIsNone(self.linked(first, cited, "Sports Cap ends with 84.48 units of backlog.").answer)

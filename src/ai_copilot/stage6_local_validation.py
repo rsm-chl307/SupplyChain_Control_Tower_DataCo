@@ -278,7 +278,8 @@ COPILOT_COMPLETENESS_SENTENCE = (
     "question describes a scenario in words, such as a demand surge or a capacity disruption, read that scenario, not "
     "only Baseline. (h) For a question about a term or rule, first state the matching glossary rule completely, "
     "then give at most one example; never say a rule is not described when the glossary states it. (i) When the "
-    "question names one plant, read its rows with the plant_id filter; name and recommend only products made there.")
+    "question names one plant, read its rows with the plant_id filter; name and recommend only products made there. (j) Name the scenario whose "
+    "values you give, also in a short answer. (k) When asked whether a product is short, also give its risk category.")
 EXPLANATION_V2_TOOLS_SUFFIX = (
     " If the results so far cannot answer the question, you may call more read-only functions instead "
     "of answering; otherwise return the JSON answer.")
@@ -295,7 +296,9 @@ def copilot_selection_instructions(base: str) -> str:
         base = base.replace(sentence, COPILOT_TOOL_SENTENCE)
     return base + COPILOT_HISTORY_SENTENCE + (
         " When the question describes a scenario in words (a demand surge, a capacity disruption), read that scenario. "
-        "glossary.rules states this plan's own rules: for a question about a term or rule, answer from it.")
+        "glossary.rules states this plan's own rules: for a question about a term or rule, answer from it. "
+        "When the plan holds no data of the kind asked for, such as staff or shifts, say plainly that the plan does not "
+        "contain it; 'cannot read' is only for line and material results.")
 
 
 def explanation_v2_instructions(*, tools_offered: bool) -> str:

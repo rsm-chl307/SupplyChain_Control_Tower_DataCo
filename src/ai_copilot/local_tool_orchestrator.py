@@ -175,6 +175,7 @@ def _zh_value(digits: str) -> float | None:
 # "these two measures" / 「這兩項數值」 points back at values already named; it states no amount of the plan.
 _BACK_REFERENCE = re.compile(
     r"\b(?:the|these|those|both)\s+(?:two|three|four)\s+(?:measures|metrics|rates|definitions)\b"
+    r"|\b(?:these|those)\s+(?:two|three|four)\s+(?:products|items|plants)\b"
     r"|[這这那][兩两二三四][項项個个種种](?:數值|数值|指標|指标|數字|数字|定義|定义)", re.IGNORECASE)
 
 
@@ -964,9 +965,35 @@ _HYPHENATED_NUMBER = re.compile(
     r"percentage)\b)", re.IGNORECASE)
 
 
+_MONTHS = {name: i for i, name in enumerate(
+    ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+_WRITTEN_DATE = re.compile(
+    r"\b(?P<m>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(?P<d>[0-9]{1,2})(?:st|nd|rd|th)?"
+    r"(?:,?\s+(?P<y>[0-9]{4}))?(?![0-9A-Za-z%]|\.[0-9])"
+    r"|(?:(?P<zy>[0-9]{4})\s*年\s*)?(?<![0-9])(?P<zm>[0-9]{1,2})\s*月\s*(?P<zd>[0-9]{1,2})\s*[日號号]", re.IGNORECASE)
+
+
+def _plan_dates(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
+    """"Jan 8" and 「1月8日」 as the plan date they name (targeted check 2026-12-27, C08.1), so the check also binds the
+    value next to it to that week. A day that no result contains stays as written and is refused as before."""
+    if not _WRITTEN_DATE.search(text):
+        return text
+    known: dict[tuple[int, int], set[str]] = {}
+    for execution in executions:
+        for day in _DATE.findall(canonical_bytes(execution.result).decode("utf-8")):
+            known.setdefault((int(day[5:7]), int(day[8:])), set()).add(day)
+
+    def iso(match: re.Match) -> str:
+        month = _MONTHS[match["m"][:3].lower()] if match["m"] else int(match["zm"])
+        year = match["y"] or match["zy"]
+        days = {d for d in known.get((month, int(match["d"] or match["zd"])), ()) if not year or d.startswith(year)}
+        return f" {days.pop()} " if len(days) == 1 else match[0]
+    return _WRITTEN_DATE.sub(iso, text)
+
+
 def _checked_text(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
     """The segment text as the number and entity checks read it."""
-    return _full_plant_names(_HYPHENATED_NUMBER.sub(r"\1 ", text), executions)
+    return _full_plant_names(_HYPHENATED_NUMBER.sub(r"\1 ", _plan_dates(text, executions)), executions)
 
 
 _ASKS_PRODUCTS = re.compile(
@@ -1436,7 +1463,7 @@ def link_missing_citations(executions: tuple[LocalToolExecution, ...], proposed:
     """Add the citation of a right number whose source is certain (regression 2026-12-27, S39.1).
 
     The text is never changed. Only two sources count: (a) the segment mentions Baseline and cites field X of a record
-    whose ``Baseline_X`` is the number; (b) the number has decimals, and the answer already cites it in another
+    whose ``Baseline_X`` is the number, or the reverse; (b) the number has decimals, and the answer already cites it in another
     segment for a product that this segment names. Every number still passes the strict check afterwards.
     """
     if type(proposed) is not dict or type(proposed.get("facts")) is not list or type(proposed.get("segments")) is not list:
@@ -1466,7 +1493,8 @@ def link_missing_citations(executions: tuple[LocalToolExecution, ...], proposed:
                     _matches(float(match[1]), decimals, (match[2] or "").lower() in ("%", "pp"), candidate)
                     for candidate in _quote_candidates(fact["field"], value, ""))
             siblings = [item for f in cited if _BASELINE_WORD.search(text)
-                        for item in index.get((f["source_ref"], "Baseline_" + f["field"]), ())
+                        for name in ("Baseline_" + f["field"], f["field"].removeprefix("Baseline_"))
+                        if name != f["field"] for item in index.get((f["source_ref"], name), ())
                         if item["tool_name"] == f["tool_name"] and shows(item)]
             known = [f for f in facts.values() if decimals and shows(f) and products
                      and entities.get((f["tool_name"], f["source_ref"]), {}).get("product") in products]

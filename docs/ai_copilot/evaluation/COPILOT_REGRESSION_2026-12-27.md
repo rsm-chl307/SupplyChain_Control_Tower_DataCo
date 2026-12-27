@@ -79,3 +79,37 @@ Each paid step needs the Owner's approval. The pass rule is not changed.
 
 Evidence (outside Git): `SupplyChain_Control_Tower_DataCo_eval_evidence/regression_20261227/`: raw replies, packets,
 both graders' files and the decisions.
+
+## 5. Fixes and targeted check, the same day
+
+Development only: graded by the session that wrote the fixes, not blind. Cost US$0.0493 of US$0.15 allowed, 53 requests.
+
+**First batch (`aae119a`), before the check**
+
+| Cause | Fix |
+|---|---|
+| C15.1 | An answer to "which products" of one plant may not name products made at another plant; the priority rule is now also given for more Chinese wordings of "postpone" |
+| C16.2 | "#1-ranked" and "84.48-unit" are checked as numbers |
+| S39.1 | A right number without its citation gets it from code when the source is certain; the text is never changed |
+| S55.1 | Statements about the whole plan are no longer hidden by a plant filter; "the plan does not provide this" may be said without a citation, only after the retry and without any number |
+| S51.1, C19.1 | Rules for the workload unit and for changeovers |
+
+**Result: 16 of 21 correct.** Of the 11 questions that had failed, 9 are correct (C15.1 included) and two are partial:
+S36.1 lacks the risk category, S55.1 says "I can't read" instead of "the plan does not contain". Of 10 control questions
+that had been correct, 7 stayed correct:
+
+| Question | What happened | Cause |
+|---|---|---|
+| C08.1 | Refused; the draft was right | Dates written "Jan 8" were read as the number 8 |
+| C08.2 | Right week (2017-04-23), but the Baseline value 449.48 instead of 708.73, without naming the scenario | A refused question is not kept in the conversation memory, so the follow-up lost "demand surge" |
+| C16.3 | Partial; the first draft was right | "those two products" was read as an amount; the retry lost a citation |
+
+**Second batch, after the check, not yet asked through the API:** written dates are bound to their week, the
+back reference and the reverse Baseline citation are accepted, answers must name their scenario, and missing kinds of
+data are to be called "not in the plan". On the recorded replies C08.1 and C16.3 are now correct. All 221 recordings
+were replayed against the code before the first batch: 17 changed, none for the worse.
+
+**Open, needs an Owner decision:** keep a refused question in the memory. The change is in the web app
+(`api/copilot/service.py`) and in its Streamlit counterpart (`dashboard/copilot_view.py`, protected).
+
+Evidence (outside Git): `SupplyChain_Control_Tower_DataCo_eval_evidence/targeted_20261227/`.
