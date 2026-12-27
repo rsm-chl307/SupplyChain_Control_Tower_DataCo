@@ -441,6 +441,7 @@ describe('SpecGuard AI version', () => {
     await user.click(within(await screen.findByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }))
     expect(await screen.findByText('AI 回答「16 μm min.」，但程式沒有接受。')).toBeInTheDocument()
     expect(screen.getByText(/AI 也沒有可以採用的答案/)).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }).closest('tr')).toHaveTextContent('無法判定，需自行判斷')
     expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
   })
 

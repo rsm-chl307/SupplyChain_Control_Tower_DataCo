@@ -62,7 +62,7 @@
   "sg.act.ASK_SUPPLIER": "Ask the supplier",
   "sg.out.PASS": "Pass",
   "sg.out.FAIL": "Fail",
-  "sg.out.NEEDS_REVIEW": "Needs review",
+  "sg.out.NEEDS_REVIEW": "Undecided, needs your judgement",
   "sg.out.UNKNOWN": "Not found",
   "sg.docOut.PASS": "All items pass",
   "sg.docOut.FAIL": "Some items fail",
