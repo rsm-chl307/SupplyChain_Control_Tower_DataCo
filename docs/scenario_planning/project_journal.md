@@ -620,3 +620,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Finding:** all five answers that were not correct through the API were stopped by our own code. Four fixes for the checks and one for sorting are done and replayed for free on all 80 recordings.
 - **S49.1:** the reply was above our size limit; raised from 128 to 400 KB in `src/ai_copilot/cloud_question.py` with the Owner's permission. Not proven, because the recorded reply is cut off.
 - **Next:** Owner approval of the regression run, 120 questions through the API.
+
+### 2026-12-27 — Copilot regression run: 109 of 120, not passed
+
+- **Owner decision:** two free fixes (peak backlog week, plant with the capacity cut), then the 120 regression questions through the API, limit US$1.
+- **Result:** 109 of 120 correct (106 needed; V2 had 86), 10 worse and 33 better than V2, but **one critical failure (C15.1)**, so the release did not pass. Cost US$0.2694. Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-27.md`.
+- **Limit:** the two graders agree on 93 %, kappa 0.55; the result does not depend on their disagreements.
+- **Next:** fix the causes, C15.1 first; then, with the Owner's approval, a targeted check and a new regression run.
