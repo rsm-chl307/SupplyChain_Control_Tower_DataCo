@@ -37,13 +37,17 @@ export function interval(v: SpecValue, comparator?: Comparator): [number, number
 }
 
 export type Shown = Outcome | 'AI_READ' | 'BOTH_MISSED'
-/** What the list says about an item. "Not found" is the result of keyword search alone, so it is said more exactly once the AI has answered. */
+/**
+ * What the list says about an open item, by what the person has to do next: compare one answer of the AI with its source
+ * (AI_READ), or look and choose (NEEDS_REVIEW). For the display only; the outcome of the service does not change.
+ */
 export function shownAs(c: SpecCase, f: Finding, ai?: AiItem): Shown {
-  if (f.outcome !== 'UNKNOWN') return f.outcome
-  if (c.reviews[f.ctq_id]) return c.reviews[f.ctq_id].origin ? 'NEEDS_REVIEW' : 'UNKNOWN'
-  if (!ai) return 'UNKNOWN'
-  if (ai.value || ai.readings || ai.result === 'AS_WRITTEN') return 'AI_READ'
-  return ai.result === 'NOT_STATED' ? 'BOTH_MISSED' : 'NEEDS_REVIEW' // refused or unclear: the AI saw something
+  if (f.outcome === 'PASS' || f.outcome === 'FAIL') return f.outcome
+  if (c.reviews[f.ctq_id]) return c.reviews[f.ctq_id].origin ? 'NEEDS_REVIEW' : f.outcome
+  if (!ai) return f.outcome
+  if (ai.readings || ai.by === 'RULES' || ai.result === 'AGREED') return 'NEEDS_REVIEW'
+  if (ai.value || ai.result === 'AS_WRITTEN') return 'AI_READ'
+  return f.outcome === 'UNKNOWN' && ai.result === 'NOT_STATED' ? 'BOTH_MISSED' : 'NEEDS_REVIEW'
 }
 
 /** Texts that depend on the language and on a person's review. */
@@ -59,7 +63,7 @@ export function useSpecText() {
     family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
     authority: (a: string) => known(`sg.auth.${a}`, a),
-    why: (c: SpecCase, f: Finding, shown?: Shown) => (shown === 'AI_READ' || shown === 'BOTH_MISSED' ? t(`sg.why.${shown}`)
+    why: (c: SpecCase, f: Finding, shown?: Shown) => (shown === 'AI_READ' ? t(f.outcome === 'UNKNOWN' ? 'sg.why.AI_READ' : 'sg.why.AI_READ_SEEN') : shown === 'BOTH_MISSED' ? t('sg.why.BOTH_MISSED')
       : shown === 'NEEDS_REVIEW' && f.outcome === 'UNKNOWN' && !c.reviews[f.ctq_id] ? t('sg.why.AI_UNSURE') : c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
       : known(`sg.why.${f.reason.split(':')[0]}`, t('sg.whyElse'))),
     stated: (c: SpecCase, f: Finding) => {

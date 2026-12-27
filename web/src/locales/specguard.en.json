@@ -605,5 +605,6 @@
   "sg.out.BOTH_MISSED": "Not found by keyword search or AI",
   "sg.why.AI_READ": "Keyword search did not find this item, but the AI did. Please compare it with the source below.",
   "sg.why.BOTH_MISSED": "Neither keyword search nor the AI found this item. It may still be in the document: look there first, then ask the supplier.",
-  "sg.why.AI_UNSURE": "Keyword search did not find this item, and the AI gave no usable answer. Please check the document."
+  "sg.why.AI_UNSURE": "Keyword search did not find this item, and the AI gave no usable answer. Please check the document.",
+  "sg.why.AI_READ_SEEN": "Keyword search found this item but could not judge it; the AI has read it. Please compare it with the source below and decide whether to use it."
 }

@@ -2,7 +2,9 @@ import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AiItem, Finding, SpecCase } from '../api/specguard'
 import App from '../App'
+import { shownAs } from '../components/specguard/format'
 import i18n, { setLocale } from '../i18n'
 import en from '../locales/specguard.en.json'
 import zh from '../locales/specguard.zh-TW.json'
@@ -388,6 +390,25 @@ describe('SpecGuard AI version', () => {
       await user.click(screen.getByRole('button', { name: /關鍵字和 AI 都沒找到/ })) // also a filter
       expect(within(screen.getByRole('table')).queryByRole('button', { name: '韋氏硬度' })).not.toBeInTheDocument()
       expect(within(screen.getByRole('table')).getByRole('button', { name })).toBeInTheDocument()
+    })
+
+    it('labels an open item by what the person has to do next', () => {
+      const item = (x: object) => ({ ...old, value: null, warnings: [], ...x }) as unknown as AiItem
+      const c = { ...ai.result, reviews: {} } as unknown as SpecCase
+      const finding = (outcome: string) => ({ ...ai.result.findings.find((f) => f.ctq_id === 'AF.HARDNESS')!, outcome }) as unknown as Finding
+      for (const open of ['NEEDS_REVIEW', 'UNKNOWN']) {
+        const f = finding(open)
+        expect(shownAs(c, f, item({ result: 'WARNED', value: '≥ 9 HW' }))).toBe('AI_READ')
+        expect(shownAs(c, f, item({ result: 'AS_WRITTEN' }))).toBe('AI_READ')
+        expect(shownAs(c, f, item({ result: 'TWO_VALUES', readings: [] }))).toBe('NEEDS_REVIEW')
+        expect(shownAs(c, f, item({ result: 'CHECKED', by: 'RULES', value: '≥ 9 HW' }))).toBe('NEEDS_REVIEW')
+        expect(shownAs(c, f, item({ result: 'REJECTED' }))).toBe('NEEDS_REVIEW')
+        expect(shownAs(c, f)).toBe(open)
+      }
+      expect(shownAs(c, finding('NEEDS_REVIEW'), item({ result: 'AGREED', value: '≥ 9 HW' }))).toBe('NEEDS_REVIEW') // partly inside the limits
+      expect(shownAs(c, finding('NEEDS_REVIEW'), item({ result: 'NOT_STATED' }))).toBe('NEEDS_REVIEW')
+      expect(shownAs(c, finding('UNKNOWN'), item({ result: 'NOT_STATED' }))).toBe('BOTH_MISSED')
+      expect(shownAs(c, finding('PASS'), item({ result: 'AGREED', value: '≥ 9 HW' }))).toBe('PASS')
     })
 
     it('says so when both read the same value', async () => {
