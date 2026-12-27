@@ -277,7 +277,8 @@ COPILOT_COMPLETENESS_SENTENCE = (
     "question or the previous one is about, and separate newly short products from those already short. (g) When the "
     "question describes a scenario in words, such as a demand surge or a capacity disruption, read that scenario, not "
     "only Baseline. (h) For a question about a term or rule, first state the matching glossary rule completely, "
-    "then give at most one example; never say a rule is not described when the glossary states it.")
+    "then give at most one example; never say a rule is not described when the glossary states it. (i) When the "
+    "question names one plant, read its rows with the plant_id filter; name and recommend only products made there.")
 EXPLANATION_V2_TOOLS_SUFFIX = (
     " If the results so far cannot answer the question, you may call more read-only functions instead "
     "of answering; otherwise return the JSON answer.")
@@ -373,6 +374,9 @@ RETRY_HINTS = {
                                   "backlog, capacity shortfall or lost sales above zero. Do not deny a shortfall the "
                                   "data shows: name the items that are short with their values, or remove that "
                                   "fact and the claim."),
+    "PRODUCT_SCOPE_MISMATCH": ("The question asks about the products of one plant, but a segment names a product made at "
+                               "another plant. Read that plant's rows with the plant_id filter or use only its rows, "
+                               "and name only products made there."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
     "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
     "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",

@@ -79,6 +79,14 @@ def _product_code(brief: dict, product: str) -> str | None:
     return next(iter(codes)) if len(codes) == 1 else None
 
 
+def section_filters(brief: dict, section: str, arguments: dict) -> dict:
+    """The filters that apply to ``section``. Statements about the whole plan (limitations, data quality) have no
+    product, plant or week; a filter would only hide them (regression 2026-12-27, S55.1), so none is applied."""
+    fields = {"Product Card Id", "Plant_ID", "Order_Date"}
+    bound = any(fields & set(record["values"]) for record in brief[section]["records"])
+    return tool_filters(arguments) if bound else {}
+
+
 def filtered_records(brief: dict, section: str, filters: dict) -> list[dict]:
     """Coverage redesign Q4: the section's records that match every given filter (backend, deterministic).
 
@@ -231,7 +239,7 @@ class LocalPlanningToolGateway:
         copilot_profile = review._draft.profile == "copilot"
         if not records or (not copilot_profile and len(records) > 4):
             raise LocalToolRejected("SOURCE_EMPTY_OR_OVERSIZED")
-        filters = tool_filters(arguments)
+        filters = section_filters(brief, section, arguments) if copilot_profile else tool_filters(arguments)
         result = _projection(spec.name, context, section, filters, filtered_records(brief, section, filters),
                              tool_selection(arguments) if copilot_profile else None)
         return _SourceResult(review, json.loads(canonical_bytes(result)))
@@ -270,7 +278,8 @@ class LocalPlanningToolGateway:
                     or (spec.name == "inspect_synthetic_scenario"
                         and context["scenario_id"] != arguments["scenario"])):
                 raise LocalToolRejected("RESULT_PROVENANCE_INVALID")
-            filters = tool_filters(arguments)
+            filters = (section_filters(brief, arguments["section"], arguments)
+                       if review._draft.profile == "copilot" else tool_filters(arguments))
             expected = _projection(spec.name, context, arguments["section"], filters,
                                    filtered_records(brief, arguments["section"], filters),
                                    tool_selection(arguments) if review._draft.profile == "copilot" else None)

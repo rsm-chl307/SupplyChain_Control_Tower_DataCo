@@ -14,7 +14,8 @@ from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot import stage6_local_validation as s6
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    _number_tokens, driver_question, structured_answer_check, summary_numbers_verifiable,
+    _number_tokens, asked_plant, driver_question, evaluate_structured_answer, salvage_structured_answer, structured_answer_check,
+    summary_numbers_verifiable,
 )
 from src.ai_copilot.metric_catalog import METRICS, definition_question, glossary, plan_rules, static_number_text
 from src.planning_risk import backlog_peak
@@ -174,6 +175,23 @@ class PlanDataTests(unittest.TestCase):
                                                                "facts": facts}, question=question, depth="DIRECT")
                 self.assertEqual(reasons == (), passes, (draft, reasons))
 
+    def test_plan_statements_are_not_hidden_by_a_plant_filter(self):  # S55.1
+        plain = self.read("Baseline", "system_limitations").result
+        read = self.read("Baseline", "system_limitations", plant_id="PLT-2", week="2017-01-08").result
+        self.assertEqual(read["records"], plain["records"])
+        self.assertNotIn("filters", read)
+        self.assertNotIn("changeover", json.dumps(read["records"]).lower())  # C19.1: this plan has no line data.
+        with self.assertRaisesRegex(Exception, "NO_MATCHING_RECORDS"):
+            self.read("Baseline", "risk_analysis", plant_id="PLT-9")
+
+    def test_workload_is_pieces_times_a_factor_per_product(self):  # S51.1: the stated rule holds in the plan.
+        for product, factor in (("PRD-1", 1.5), ("PRD-6", .6)):
+            rows = self.rows(self.read("Baseline", "inventory_analysis", product_id=product), "product_week")
+            made = [r for r in rows if r["Internal_Production_Qty"]]
+            self.assertTrue(made)
+            for row in made:
+                self.assertAlmostEqual(row["Allocated_Workload"], factor * row["Internal_Production_Qty"], places=6)
+
     def test_production_quantity_of_a_product_week(self):  # S20.1
         row = self.read("Baseline", "inventory_analysis", product_id="Insulated Bottle",
                         week="2017-03-12").result["records"][0]["values"]
@@ -266,6 +284,10 @@ class RuleTests(unittest.TestCase):
         "what does backlog actually count here, just late orders or cancelled ones too?": ("no cancelled orders",),
         "P1 is overloaded in combined stress - which products should i push out first?": ("postpone first",),
         "P3 的機台稼動率跟良率大概多少": ("沒有機台層級資料",),
+        # Regression run 2026-12-27.
+        "產能中斷情境下，P1 有哪些產品可以先往後延？": ("Planning_Priority 最低",),  # C15.1
+        "工作負荷單位是什麼？為什麼不是用件數算": ("件數 × 係數",),  # S51.1
+        "P2 換線時間大概多久？排程有考慮嗎": ("沒有考慮換線", "system_limitations"),  # C19.1
     }
 
     def test_each_failed_definition_question_now_gets_its_rule(self):
@@ -347,6 +369,72 @@ class RuleTests(unittest.TestCase):
         for other in ("這個情境的滿足率是多少？", "what is the fill rate?"):
             self.assertFalse(driver_question(other))
             self.assertIn("METRIC_SUBSTITUTION", check(other, text, rows, cited))
+
+    PRODUCTS = [("risk_detail", "s1", {"Product Card Id": "PRD-9", "Product_Name": "Thermal Base Layer", "Plant_ID": "PLT-1",
+                                       "Planning_Priority": 1, "Risk_Rank": 5, "Ending_Backlog": 84.48}),
+                ("risk_detail", "s2", {"Product Card Id": "PRD-21", "Product_Name": "Sports Cap", "Plant_ID": "PLT-3",
+                                       "Planning_Priority": 2, "Risk_Rank": 24, "Ending_Backlog": 0.0})]
+
+    def test_products_of_another_plant_are_refused(self):  # C15.1
+        cited = [("s1", "Product_Name"), ("s2", "Product_Name")]
+        for question in ("產能中斷情境下，P1 有哪些產品可以先往後延？", "which products should P1 push out first?"):
+            self.assertEqual(asked_plant(question), "PLT-1")
+            self.assertNotIn("PRODUCT_SCOPE_MISMATCH", check(question, "Thermal Base Layer 可以先延。", self.PRODUCTS, cited))
+            for text in ("Sports Cap 可以先延。", "Thermal Base Layer、Sports Cap 可以先延。", "先延 P3 的 Sports Cap。"):
+                self.assertIn("PRODUCT_SCOPE_MISMATCH", check(question, text, self.PRODUCTS, cited), text)
+        for question in ("哪些產品可以先延？", "P1 和 P3 有哪些產品缺貨？", "P1 的產品可以請其他廠支援嗎，哪些產品？",
+                         "P1 的產能利用率是多少？", "Is Sports Cap made at P1?"):
+            self.assertIsNone(asked_plant(question), question)
+            self.assertNotIn("PRODUCT_SCOPE_MISMATCH", check(question, "Sports Cap 可以先延。", self.PRODUCTS, cited))
+
+    def test_a_number_joined_to_a_word_is_checked_as_a_number(self):  # C16.2
+        question, cited = "how bad is the backlog?", [("s1", "Risk_Rank"), ("s1", "Ending_Backlog")]
+        good = "The #5-ranked product Thermal Base Layer has an 84.48-unit backlog."
+        self.assertEqual(check(question, good, self.PRODUCTS, cited), ())
+        for wrong in (good.replace("#5", "#4"), good.replace("84.48", "94.48")):
+            self.assertIn("DERIVED_NUMBER_UNVERIFIED", check(question, wrong, self.PRODUCTS, cited), wrong)
+        self.assertIn("UNVERIFIED_IDENTIFIER", check(question, good.replace("#5-ranked", "X5-ranked"), self.PRODUCTS, cited))
+
+    def test_missing_data_may_be_said_without_a_citation(self):  # S55.1
+        question = "how many operators does P2 have on night shift"
+
+        def salvaged(text, status="UNAVAILABLE", kind="FACT"):
+            done = (execution([("limitation", "s1", {"Limitations": "No forecast."})]),)
+            proposed = {"answer_status": status, "facts": [], "segments": [{"type": kind, "text": text, "fact_ids": []}]}
+            evaluation = evaluate_structured_answer(done, proposed, question=question, depth="DIRECT")
+            self.assertIsNone(evaluation.answer)  # The first attempt still gets a retry.
+            return salvage_structured_answer(done, evaluation, question=question, depth="DIRECT")
+
+        good = "The plan does not provide P2's operator count by shift."
+        self.assertEqual(salvaged(good).answer_status, "UNAVAILABLE")
+        self.assertIsNone(salvaged(good, status="ANSWERED"))
+        self.assertIsNone(salvaged(good, kind="RECOMMENDATION"))
+        for text in ("The plan does not provide it; P2 usually has 12 operators.", "P2 has twelve operators.",
+                     "The count is missing, but there is no shortage at P2."):
+            self.assertIsNone(salvaged(text), text)
+
+    def linked(self, text, cited, second=None):
+        """The evaluation of a one or two segment answer that cites ``cited`` in its first segment."""
+        plant = ("whatif_plant", "s3", {"Plant_ID": "PLT-2", "Unmet_Workload": 3591.4, "Baseline_Unmet_Workload": 158.5})
+        done = execution(self.PRODUCTS + [plant])
+        facts = [{"id": i, "source_ref": ref, "field": field} for i, (ref, field) in enumerate(cited, 1)]
+        segments = [{"type": "FACT", "text": text, "fact_ids": [f["id"] for f in facts]}]
+        if second:
+            segments.append({"type": "FACT", "text": second, "fact_ids": [1]})
+        return evaluate_structured_answer((done,), {"answer_status": "ANSWERED", "segments": segments, "facts": facts},
+                                          question="what if P2 runs at 70%?", depth="DIRECT")
+
+    def test_a_right_number_without_its_citation_is_linked(self):  # S39.1
+        text = "P2 lacks 3591.40 capacity units (EqWU), compared with 158.50 at baseline."
+        done = self.linked(text, [("s3", "Unmet_Workload")])
+        self.assertIsNotNone(done.answer, done.reasons)
+        self.assertIn("FACTS_LINKED", done.repairs)
+        self.assertIn(("Baseline_Unmet_Workload", 158.5), [(f["field"], f["value"]) for f in done.answer.facts])
+        for wrong in (text.replace("158.50", "168.50"), text.replace(" at baseline", " last year")):
+            self.assertIn("DERIVED_NUMBER_UNVERIFIED", self.linked(wrong, [("s3", "Unmet_Workload")]).reasons, wrong)
+        cited, first = [("s3", "Unmet_Workload"), ("s1", "Ending_Backlog")], "P2 lacks 3591.40 capacity units (EqWU)."
+        self.assertIsNotNone(self.linked(first, cited, "Thermal Base Layer ends with 84.48 units of backlog.").answer)
+        self.assertIsNone(self.linked(first, cited, "Sports Cap ends with 84.48 units of backlog.").answer)
 
     def test_instructions_ask_for_complete_answers(self):
         self.assertIn(s6.COPILOT_COMPLETENESS_SENTENCE, s6.explanation_v2_instructions(tools_offered=True))

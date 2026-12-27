@@ -421,7 +421,7 @@ _RULES = (
      "are goods already scheduled to arrive (in transit); they are deducted in their arrival week.",
      "淨需求（Required_Production_Qty，每產品每週）＝帶入的積壓＋當週需求－週初庫存－當週到貨的外部到貨量，最低為零。外部到貨量"
      "就是已排定會到的貨（在途），在到貨那一週扣除。"),
-    (r"priorit|優先|allocation order|分配順序|(?:push(?:ed)?|move[ds]?) (?:out|back)|postpone|defer|delay|延後|往後排|排到後面|先犧牲|讓出產能",
+    (r"priorit|優先|allocation order|分配順序|(?:push(?:ed)?|move[ds]?) (?:out|back)|postpone|defer|delay|延後|延遲|延期|先延|往後排|往後延|往後挪|排到後面|先犧牲|讓出產能",
      "Priority: Planning_Priority is set per product in the product master data, from 1 to 3; 3 is the highest and "
      "is served first. When a plant's capacity for a week is short, products are planned by priority (highest first), "
      "then by larger net requirement, then by product ID; lower ones get what remains. Within a product, backlog is "
@@ -441,6 +441,21 @@ _RULES = (
      "measure (planned capacity used ÷ available capacity of a plant); give it only under that name.",
      "計畫沒有機台層級資料：沒有機台稼動率、OEE 或良率，請先說明這一點。Capacity_Utilization 是另一個指標（工廠已使用產能 ÷ 可用"
      "產能），只能以「產能利用率」的名稱提供。"),
+    (r"\bEqWU\b|產能單位|工作負荷|工作量單位|workload (?:units?|factors?)|units? of workload|equivalent workload",
+     "Workload unit: EqWU, equivalent workload units. Each product has its own workload factor, the capacity one piece "
+     "uses; workload = pieces × factor. Pieces are not used because products need different amounts of plant capacity "
+     "per piece, so equal piece counts can fill a plant very differently. The factors are an input of the plan; the "
+     "Copilot does not list them, but Allocated_Workload ÷ Internal_Production_Qty of a product shows its factor.",
+     "工作負荷單位是 EqWU（等效工作負荷單位）。每個產品都有自己的工作負荷係數，也就是每件耗用的產能；工作負荷＝件數 × 係數。不直接用件數，"
+     "是因為不同產品每件耗用的工廠產能不同，同樣件數占用的產能可能差很多。係數是計畫的輸入資料；Copilot 不直接列出，但用某產品的 "
+     "Allocated_Workload ÷ Internal_Production_Qty 就能看出。"),
+    (r"換線|換模|換產|change[- ]?overs?|set-?up times?",
+     "Changeover time: a plan without line data does not model changeovers; plant capacity is one weekly total and no "
+     "changeover time is deducted. Only a plan with line data charges changeover hours. Read system_limitations to "
+     "tell: if no limitation there mentions changeover, say clearly that this plan does not model changeovers and "
+     "holds no changeover times.",
+     "換線時間：沒有產線資料的計畫不會模擬換線，工廠產能只是每週一個總量，不扣除換線時間；只有含產線資料的計畫才會計入換線工時。請讀取 "
+     "system_limitations 判斷：如果其中沒有任何一條提到 changeover，就要明確說明這份計畫沒有考慮換線，也沒有換線時間資料。"),
 )
 
 

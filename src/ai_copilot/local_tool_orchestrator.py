@@ -484,7 +484,7 @@ STRUCTURED_REJECTION_REASONS = (
     "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
-    "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PERIOD_MISMATCH",
+    "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PRODUCT_SCOPE_MISMATCH", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
@@ -958,6 +958,47 @@ def _full_plant_names(text: str, executions: tuple[LocalToolExecution, ...]) -> 
     return _SHORT_PLANT.sub(lambda m: f"PLT-{m[1]}" if f"PLT-{m[1]}" in known else m[0], text)
 
 
+# "#1-ranked" and "84.48-unit" are the numbers 1 and 84.48, not identifiers (regression 2026-12-27, C16.2).
+_HYPHENATED_NUMBER = re.compile(
+    r"(?<![A-Za-z0-9._/-])([0-9]+(?:\.[0-9]+)?)-(?=(?:ranked|rank|units?|pieces?|weeks?|products?|plants?|points?|"
+    r"percentage)\b)", re.IGNORECASE)
+
+
+def _checked_text(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
+    """The segment text as the number and entity checks read it."""
+    return _full_plant_names(_HYPHENATED_NUMBER.sub(r"\1 ", text), executions)
+
+
+_ASKS_PRODUCTS = re.compile(
+    r"(?:哪|那)(?:一|幾|些|個|几|个|項|项|種|种)*[^？?。]{0,8}(?:產品|品項|商品|料號)|(?:產品|品項|商品)[^？?。]{0,12}(?:哪|什麼)"
+    r"|\b(?:which|what)\b[^?.]{0,40}\b(?:products?|items?|skus?)\b", re.IGNORECASE)
+_OTHER_PLANT = re.compile(r"其他|其它|別的|另一|另外|各廠|支援|other|another|else|elsewhere|across", re.IGNORECASE)
+
+
+def asked_plant(question: object) -> str | None:
+    """The plant whose products the question asks for, when it names exactly one plant and no other plants."""
+    if not isinstance(question, str) or not _ASKS_PRODUCTS.search(question) or _OTHER_PLANT.search(question):
+        return None
+    text = re.sub(r"(?<![A-Za-z0-9_-])(?:plant\s+)?P(?:LT-)?([1-9][0-9]*)(?![A-Za-z0-9_-])", r" PLT-\1 ", question,
+                  flags=re.IGNORECASE)
+    plants = set(_PLANT_ALIAS.findall(text))
+    return plants.pop() if len(plants) == 1 else None
+
+
+def product_scope_reasons(text: str, question: object, entities: dict, names: dict[str, str]) -> list[str]:
+    """``["PRODUCT_SCOPE_MISMATCH"]`` when the question asks for one plant's products and ``text`` names a product
+    made at another plant (regression 2026-12-27, C15.1: P3's product was named for a question about P1)."""
+    plant = asked_plant(question)
+    if plant is None:
+        return []
+    made_at: dict[str, set[str]] = {}
+    for entity in entities.values():
+        if "product" in entity and "plant" in entity:
+            made_at.setdefault(entity["product"], set()).add(entity["plant"])
+    products = _clause_mentions(text, names)["product"]
+    return ["PRODUCT_SCOPE_MISMATCH"] if any(made_at.get(p) and plant not in made_at[p] for p in products) else []
+
+
 def _record_grains(executions: tuple[LocalToolExecution, ...]) -> dict[tuple[str, str], set[str]]:
     grains: dict[tuple[str, str], set[str]] = {}
     for execution in executions:
@@ -1101,14 +1142,15 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
             reasons.add("FACT_SEGMENT_UNCITED")
         cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in seg["fact_ids"]
                  if _num(facts[i]["value"]) is not None]
-        checked = _full_plant_names(seg["text"], executions)
+        checked = _checked_text(seg["text"], executions)
         found, notes = _segment_number_reasons(
             checked, cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]]))
         reasons.update(found)
-        reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]],
-                                              *_record_entities(executions)))
+        records = _record_entities(executions)
+        reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]], *records))
+        reasons.update(product_scope_reasons(checked, question, *records))
         derivations += notes
         if seg["type"] == "FACT":
             cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
@@ -1191,7 +1233,7 @@ SAFETY_REASONS = frozenset({
 UNSALVAGEABLE_REASONS = SAFETY_REASONS | {"JSON_INVALID", "SHAPE_INVALID"}
 REPAIR_CODES = ("FACTS_MERGED", "FACTS_DROPPED", "SEGMENTS_SPLIT", "SEGMENTS_MERGED",
                 "RECOMMENDATIONS_DROPPED", "ANSWER_SHORTENED", "INSIGHT_MISSING",
-                "RECOMMENDATION_MISSING", "SEGMENTS_DROPPED")
+                "RECOMMENDATION_MISSING", "SEGMENTS_DROPPED", "FACTS_LINKED")
 _SLIM_KEYS = frozenset({"id", "source_ref", "field"})
 _FULL_KEYS = frozenset({"id", "tool_name", "scenario_id", "source_ref", "field", "value"})
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?\u3002\uff01\uff1f\uff1b;])\s*")
@@ -1387,6 +1429,64 @@ def repair_structured_answer(executions: tuple[LocalToolExecution, ...], propose
     return repaired, tuple(dict.fromkeys(repairs)), required
 
 
+_BASELINE_WORD = re.compile(r"baseline|基準", re.IGNORECASE)
+
+
+def link_missing_citations(executions: tuple[LocalToolExecution, ...], proposed: object) -> tuple[object, bool]:
+    """Add the citation of a right number whose source is certain (regression 2026-12-27, S39.1).
+
+    The text is never changed. Only two sources count: (a) the segment mentions Baseline and cites field X of a record
+    whose ``Baseline_X`` is the number; (b) the number has decimals, and the answer already cites it in another
+    segment for a product that this segment names. Every number still passes the strict check afterwards.
+    """
+    if type(proposed) is not dict or type(proposed.get("facts")) is not list or type(proposed.get("segments")) is not list:
+        return proposed, False
+    facts = {f["id"]: f for f in proposed["facts"] if type(f) is dict and set(f) == _FULL_KEYS and type(f["id"]) is int}
+    index, (entities, names) = _source_facts(executions), _record_entities(executions)
+    segments, extra = [], []
+    for seg in proposed["segments"]:
+        if type(seg) is not dict or type(seg.get("text")) is not str or any(i not in facts for i in seg["fact_ids"]):
+            segments.append(seg)
+            continue
+        text, ids = _checked_text(seg["text"], executions), list(seg["fact_ids"])
+        cited = [facts[i] for i in ids]
+        offending: list[str] = []
+        _segment_number_reasons(text, [("", f["field"], _num(f["value"])) for f in cited if _num(f["value"]) is not None],
+                                [], [], set(), allow_derived=True, offending=offending)
+        products = _clause_mentions(text, names)["product"]
+        for token in dict.fromkeys(offending):
+            match = _NUMERIC_TOKEN.fullmatch(token)
+            if match is None:
+                continue
+            decimals = len(match[1].split(".")[1]) if "." in match[1] else 0
+
+            def shows(fact: dict) -> bool:
+                value = _num(fact["value"])
+                return value is not None and any(
+                    _matches(float(match[1]), decimals, (match[2] or "").lower() in ("%", "pp"), candidate)
+                    for candidate in _quote_candidates(fact["field"], value, ""))
+            siblings = [item for f in cited if _BASELINE_WORD.search(text)
+                        for item in index.get((f["source_ref"], "Baseline_" + f["field"]), ())
+                        if item["tool_name"] == f["tool_name"] and shows(item)]
+            known = [f for f in facts.values() if decimals and shows(f) and products
+                     and entities.get((f["tool_name"], f["source_ref"]), {}).get("product") in products]
+            for item in (siblings or known)[:1]:
+                same = next((i for i, f in facts.items() if {k: f[k] for k in item if k != "id"}
+                             == {k: v for k, v in item.items() if k != "id"}), None)
+                if same is None:
+                    same = max(facts) + 1
+                    if same > 99 or len(proposed["facts"]) + len(extra) >= MAX_V2_FACTS:
+                        continue
+                    facts[same] = {"id": same, **item}
+                    extra.append(facts[same])
+                if same not in ids:
+                    ids.append(same)
+        segments.append({**seg, "fact_ids": ids})
+    if segments == proposed["segments"]:
+        return proposed, False
+    return {**proposed, "segments": segments, "facts": proposed["facts"] + extra}, True
+
+
 def evaluate_structured_answer(executions: tuple[LocalToolExecution, ...], proposed: object, *,
                                question: str | None, depth: str, content_depth: str | None = None,
                                reply_language: str | None = None) -> StructuredEvaluation:
@@ -1394,6 +1494,9 @@ def evaluate_structured_answer(executions: tuple[LocalToolExecution, ...], propo
     claimed = proposed.get("answer_status") if type(proposed) is dict else None
     repaired, repairs, required = repair_structured_answer(executions, proposed, depth=depth,
                                                            content_depth=content_depth)
+    repaired, linked = link_missing_citations(executions, repaired)
+    if linked:
+        repairs += ("FACTS_LINKED",)
     reasons, answer = structured_answer_check(executions, repaired, question=question, depth=depth,
                                               content_depth=required, reply_language=reply_language,
                                               semantic_status=claimed)
@@ -1433,11 +1536,13 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
             continue
         cited = [(f"[{i}]", facts[i]["field"], _num(facts[i]["value"])) for i in ids
                  if _num(facts[i]["value"]) is not None]
+        checked, records = _checked_text(seg["text"], executions), _record_entities(executions)
         found, _ = _segment_number_reasons(
-            _full_plant_names(seg["text"], executions), cited, implicit, question_values, identifiers,
+            checked, cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
-        found += entity_binding_reasons(_full_plant_names(seg["text"], executions), [facts[i] for i in ids], *_record_entities(executions))
+        found += entity_binding_reasons(checked, [facts[i] for i in ids], *records)
+        found += product_scope_reasons(checked, question, *records)
         if found:
             failing.append(position)
     return failing, facts
@@ -1477,12 +1582,14 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
         cited = [(f"[{i}]", facts[i]["field"], _num(facts[i].get("value"))) for i in ids
                  if _num(facts[i].get("value")) is not None and not facts[i].get("_unknown_source")]
         offending: list[str] = []
+        checked = _checked_text(seg["text"], executions)
         found, _ = _segment_number_reasons(
-            _full_plant_names(seg["text"], executions), cited, implicit, question_values, identifiers,
+            checked, cited, implicit, question_values, identifiers,
             allow_derived=seg.get("type") != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")]),
             offending=offending)
-        found += entity_binding_reasons(_full_plant_names(seg["text"], executions), [facts[i] for i in ids], *entities)
+        found += entity_binding_reasons(checked, [facts[i] for i in ids], *entities)
+        found += product_scope_reasons(checked, question, *entities)
         out["segments"].append({
             "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
             "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"
@@ -1530,6 +1637,30 @@ def verified_cited_facts(executions: tuple[LocalToolExecution, ...],
     return tuple(out)
 
 
+def _uncited_unavailable(executions: tuple[LocalToolExecution, ...], evaluation: StructuredEvaluation,
+                         question: str | None, depth: str) -> LocalToolAnswer | None:
+    """ "The plan does not hold this" after the retry, without a cited fact (regression 2026-12-27, S55.1).
+
+    There is nothing to cite for missing data. Accepted only without any number that is not in the question, without a
+    "no shortfall" claim and without a recommendation, so nothing about the plan's results is stated uncited.
+    """
+    proposed = evaluation.proposed
+    segments = [seg for seg in proposed["segments"] if type(seg) is dict and type(seg.get("text")) is str]
+    if (evaluation.claimed_status != "UNAVAILABLE" or proposed["answer_status"] != "UNAVAILABLE" or proposed["facts"]
+            or not 1 <= len(segments) == len(proposed["segments"]) or depth not in DEPTHS
+            or set(evaluation.reasons) - {"FACT_COUNT_INVALID", "FACT_SEGMENT_UNCITED"}):
+        return None
+    allowed = _numeric_values((), question) if isinstance(question, str) else []
+    text = " ".join(seg["text"].strip() for seg in segments)
+    numbers, _ = _segment_number_reasons(_checked_text(text, executions), [], [], allowed,
+                                         verifiable_number_tokens(executions, question), allow_derived=False)
+    if (numbers or _NEGATION_CLAIM.search(text) or real_data_claim(text) or len(text) > DEPTH_BUDGETS[depth]
+            or any(seg.get("type") == "RECOMMENDATION" or seg.get("type") not in SEGMENT_TYPES for seg in segments)):
+        return None
+    cleaned = tuple({"type": seg["type"], "text": seg["text"].strip(), "fact_ids": []} for seg in segments)
+    return LocalToolAnswer(text, executions, (), cleaned, "UNAVAILABLE", depth, (), ())
+
+
 def salvage_structured_answer(executions: tuple[LocalToolExecution, ...], evaluation: StructuredEvaluation, *,
                               question: str | None, depth: str,
                               reply_language: str | None = None) -> LocalToolAnswer | None:
@@ -1541,6 +1672,9 @@ def salvage_structured_answer(executions: tuple[LocalToolExecution, ...], evalua
     if not evaluation.salvageable:
         return None
     proposed = evaluation.proposed
+    unavailable = _uncited_unavailable(executions, evaluation, question, depth)
+    if unavailable is not None:
+        return unavailable
     failing, facts = _segment_failures(executions, proposed, question)
     segments = [{**seg, "fact_ids": [i for i in seg["fact_ids"] if i in facts]}
                 for position, seg in enumerate(proposed["segments"]) if position not in failing]
