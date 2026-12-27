@@ -7,7 +7,7 @@ from src.ai_brief.adapter import SourceBundle, SourceBlocked
 from src.ai_brief.contract import (KINDS, PROFILE_DATA_MODES, RUN_FIELDS,SCOPE_FIELDS,SECTIONS,VERSION,DEFINITIONS,PRIVACY,
                                    BriefRejected,canonical_bytes)
 from src.planning_inputs import resolve_shortage_policy
-from src.planning_risk import plant_bottleneck_summary,plant_week_extremes,risk_overview,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
+from src.planning_risk import plant_bottleneck_summary,plant_week_extremes,plant_capacity_change,backlog_peak,risk_overview,plant_week_utilization, product_week_detail, service_fill_detail, in_week_fill_rate,product_plant_map,product_risk_ranking,product_stock_timeline,TIMELINE_DATE_FIELDS,risk_driver_details,investigation_views
 
 LIMITATIONS=(
  'Demand basis is declared by the source configuration; no forecast model is generated.',
@@ -214,7 +214,9 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
     frame('capacity_analysis','capacity',summary,'performance_result','Scenario')
     if profile=='copilot':
         plants=plant_bottleneck_summary(pools).merge(plant_week_extremes(pools),on=['Scenario','Plant_ID'],how='left',
-                                                     validate='one_to_one').reset_index(drop=True)
+                                                     validate='one_to_one')
+        capacity_change=plant_capacity_change(pools)
+        plants=plants.merge(capacity_change,on=['Scenario','Plant_ID'],how='left',validate='one_to_one').reset_index(drop=True)
         source_rows['plant_summary']=len(plants)
         for idx in range(len(plants)):
             add('capacity_analysis','plant_summary',plants.iloc[idx],'plant_summary','Scenario × Plant',idx,None,'planning_risk',('capacity_pools',))
@@ -235,7 +237,9 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         for idx in range(len(service_rows)):
             level=service_rows.iloc[idx]['Aggregation_Level']
             kind={'Scenario':'service_total','Scenario × Plant':'service_plant'}.get(level,'service_week')
-            add('service_analysis',kind,service_rows.iloc[idx],'service_fill',level,idx,None,'planning_risk',('performance_result',))
+            row=service_rows.iloc[idx]
+            if kind=='service_total':row=pd.concat([row,pd.Series(backlog_peak(weekly))])
+            add('service_analysis',kind,row,'service_fill',level,idx,None,'planning_risk',('performance_result',))
     else:
         frame('service_analysis','service',summary,'performance_result','Scenario')
     # Copilot (2026-12-10 re-run follow-up): weekly rows also carry the week's ending inventory and backlog, and
@@ -255,6 +259,7 @@ def build_draft(bundle: SourceBundle, *, max_records: int=2, profile: str='compa
         product=product.merge(product_stock_timeline(selected),on=['Scenario','Product Card Id'],how='left',
                               validate='one_to_one').reset_index(drop=True)
         product['Plant_ID']=product['Product Card Id'].map(mapping.set_index('Product Card Id').Plant_ID)
+        product['Plant_Capacity_Change_Rate']=product.Plant_ID.map(capacity_change.set_index('Plant_ID').Plant_Capacity_Change_Rate)
         base=product_risk_ranking(t['allocation'].loc[t['allocation'].Scenario.eq('Baseline')])
         if len(base):
             base=base.set_index('Product Card Id')

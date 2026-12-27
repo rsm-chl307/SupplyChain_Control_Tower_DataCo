@@ -188,6 +188,10 @@ METRICS = MappingProxyType({
     # Copilot evaluation V2 follow-up (2026-12-26): values that code computes so the model need not.
     "Peak_Utilization": _m("RATIO", "WEEK", "highest weekly utilization", "最高單週產能利用率",
         "Highest utilization of the plant in one week.", "該工廠單週產能利用率的最高值。"),
+    "Plant_Capacity_Change_Rate": _m("RATIO", "HORIZON_TOTAL", "capacity change of the plant vs Baseline", "工廠產能相對 Baseline 的變化率",
+        "Share by which the plant's capacity differs from Baseline; negative means a cut.", "該工廠產能相對 Baseline 增減的比例；負值表示被削減。"),
+    "Peak_Weekly_Backlog": _m("EA", "WEEK", "highest weekly backlog", "最高單週積壓",
+        "Highest total backlog at the end of any week.", "各週週末總積壓的最高值。"),
     "Lowest_Utilization": _m("RATIO", "WEEK", "lowest weekly utilization", "最低單週產能利用率",
         "Lowest utilization of the plant in one week.", "該工廠單週產能利用率的最低值。"),
     "Unfulfilled_Change_From_Baseline": _m("EA", "CHANGE", "change of demand not delivered on time vs Baseline", "未準時交付量相對 Baseline 變化",
@@ -287,7 +291,7 @@ _SYNONYMS = (
     ("FILL_RATE", r"fill rate|填充率|訂單滿足率|即時滿足率", "EQUIVALENT", ("In_Week_Fill_Rate",)),
     ("BACKLOG", r"backlog|積壓|欠交|unmet demand|未滿足需求", "EQUIVALENT",
      ("Ending_Backlog", "Ending_Horizon_Backlog", "Ending_Opening_Backlog", "Beginning_Backlog",
-      "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change", "Total_Ending_Backlog",
+      "Baseline_Ending_Backlog", "WhatIf_Ending_Backlog", "Ending_Backlog_Change", "Total_Ending_Backlog", "Peak_Weekly_Backlog",
       "Products_With_Ending_Backlog", "Opening_Backlog_Qty", "Fulfilled_Backlog_Qty")),
     # Owner default 2026-12-02: shortage = current-horizon unmet demand, backlog or capacity
     # shortage flags, with the period stated; never a forecast.

@@ -259,6 +259,31 @@ def plant_week_extremes(capacity_pools: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def plant_capacity_change(capacity_pools: pd.DataFrame) -> pd.DataFrame:
+    """Capacity of each plant against its Baseline capacity over the horizon (Copilot check 2026-12-26, S38.1).
+
+    ``Plant_Capacity_Change_Rate`` is -0.2 when a scenario cuts the plant by 20% in every week, 0 when it is unchanged
+    and missing when the plant has no Baseline capacity. It names the plant whose cut causes a scenario's shortfall.
+    """
+    fields = ["Available_Workload_Capacity", "Baseline_Workload_Capacity"]
+    _require_columns(capacity_pools, ["Scenario", "Plant_ID", *fields], "capacity_pools")
+    total = capacity_pools.astype({f: float for f in fields}).groupby(
+        ["Scenario", "Plant_ID"], as_index=False, sort=True)[fields].sum()
+    change = total[fields[0]].div(total[fields[1]].where(total[fields[1]].gt(_EPS))).sub(1.0)
+    total["Plant_Capacity_Change_Rate"] = change.where(change.abs().gt(_EPS) | change.isna(), 0.0).round(12)
+    return total[["Scenario", "Plant_ID", "Plant_Capacity_Change_Rate"]]
+
+
+def backlog_peak(weekly: pd.DataFrame) -> dict[str, float | str]:
+    """The highest weekly total backlog of one scenario and every week that reaches it (C08.2: a wrong week named)."""
+    _require_columns(weekly, ["Order_Date", "Ending_Backlog"], "performance")
+    backlog = weekly.Ending_Backlog.astype(float)
+    if weekly.empty or not backlog.max() > _EPS:
+        return {"Peak_Weekly_Backlog": 0.0, "Peak_Backlog_Week_Dates": "none"}
+    weeks = pd.to_datetime(weekly.Order_Date).dt.date.astype(str)[backlog.ge(backlog.max() - _EPS)]
+    return {"Peak_Weekly_Backlog": float(backlog.max()), "Peak_Backlog_Week_Dates": ", ".join(sorted(weeks))}
+
+
 def risk_overview(product_risk: pd.DataFrame) -> dict[str, float | int]:
     """Counts and totals over every product of one scenario (Copilot evaluation V2: S04.1, S06.1, C04.1).
 

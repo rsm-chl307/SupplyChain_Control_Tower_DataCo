@@ -59,6 +59,10 @@ not a new measurement.
 Open findings of the Codex run: C08.2 (wrong peak week), C18.2 (contradicts itself) and C06.3 (ignored the product of the
 earlier question) were correct through the API; the difference may be Codex or chance.
 
+Two free changes before the regression run (Owner 2026-12-27): `service_total` now states the highest weekly backlog and
+its week (C08.2 named a wrong week through Codex), and the plant and product rows state the capacity change of the
+plant against Baseline (the cause that S38.1 lacked).
+
 Known limit: the reasoning of a turn that calls tools is sent back in the next request, which may hold 192,000 bytes.
 Very long reasoning there would still end in `INPUT_LIMIT_EXCEEDED`. It did not happen in this run.
 

@@ -70,7 +70,7 @@ KINDS={
  'plant_summary':{'Scenario':SCENARIO,'Plant_ID':ALIAS,
          **{k:NUMBER for k in ['Available_Workload_Capacity','Allocated_Workload','Remaining_Workload_Capacity',
                                'Unmet_Workload','Bottleneck_Weeks','Plant_Weeks','Capacity_Utilization',
-                               'Peak_Utilization','Lowest_Utilization']},
+                               'Peak_Utilization','Lowest_Utilization','Plant_Capacity_Change_Rate']},
          # Complete week lists (Copilot evaluation V2, 2026-12-26; planning_risk.plant_week_extremes).
          **{k:WEEK_LIST for k in ['Bottleneck_Week_Dates','Peak_Utilization_Week_Dates','Lowest_Utilization_Week_Dates']}},
  # Copilot record profile only (Owner decision 2026-12-10): plant-week pools with their utilization
@@ -101,7 +101,8 @@ KINDS={
                                'Production_Coverage_Rate','Scenario_Qualified_Demand','Fulfilled_Current_Qty',
                                'Fulfilled_Horizon_Backlog_Qty','Fulfilled_Opening_Backlog_Qty','Lost_Sales_Qty',
                                'Ending_Inventory','Ending_Backlog','Ending_Horizon_Backlog','In_Week_Fill_Rate',
-                               'Current_Demand_Unfulfilled_Qty']}},
+                               'Current_Demand_Unfulfilled_Qty','Peak_Weekly_Backlog']},
+         'Peak_Backlog_Week_Dates':WEEK_LIST},
  # Service KPIs of one plant over the horizon (Copilot evaluation V2: S12.1, C05, C09.2), from performance_result.
  'service_plant':{'Aggregation_Level':enum('Scenario × Plant'),'Scenario':SCENARIO,'Plant_ID':ALIAS,
          'Fulfillment_Basis':enum('HORIZON_ORIGIN_COHORT','CURRENT_WEEK_COHORT'),
@@ -142,7 +143,7 @@ KINDS={
          **{k:NUMBER for k in ['Demand_Fulfillment_Rate','Production_Coverage_Rate','Current_Demand_Unfulfilled_Qty',
                                'Ending_Inventory','Ending_Backlog','Lost_Sales_Qty','Unmet_Workload',
                                'Scenario_Qualified_Demand','Fulfilled_Current_Qty','In_Week_Fill_Rate',
-                               'Opening_Inventory_Qty','Opening_Backlog_Qty','First_Shortfall_Qty']},
+                               'Opening_Inventory_Qty','Opening_Backlog_Qty','First_Shortfall_Qty','Plant_Capacity_Change_Rate']},
          # Owner decision 2026-12-12 (item C): when the product first ran short or out of stock and whether it
          # recovered (planning_risk.product_stock_timeline); a date is null when the event never happens.
          **{k:{'anyOf':[DATE,{'type':'null'}]} for k in ['First_Shortfall_Week','Last_Shortfall_Week',

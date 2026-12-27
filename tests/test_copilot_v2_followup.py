@@ -7,6 +7,8 @@ import time
 import unittest
 from unittest.mock import patch
 
+import pandas as pd
+
 from src.ai_brief.contract import canonical_bytes
 from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot import stage6_local_validation as s6
@@ -15,6 +17,7 @@ from src.ai_copilot.local_tool_orchestrator import (
     _number_tokens, driver_question, structured_answer_check, summary_numbers_verifiable,
 )
 from src.ai_copilot.metric_catalog import METRICS, definition_question, glossary, plan_rules, static_number_text
+from src.planning_risk import backlog_peak
 from src.synthetic_context import SyntheticHarness
 
 FILTERS = dict(product_id=None, plant_id=None, week=None, sort_by=None, sort_order=None, limit=None)
@@ -70,6 +73,36 @@ class PlanDataTests(unittest.TestCase):
         self.assertEqual([v["Plant_ID"] for v in self.rows(ranked, "service_plant")], ["PLT-1", "PLT-2", "PLT-3"])
         worst = self.read("Demand_Surge", "service_analysis", sort_by="In_Week_Fill_Rate", sort_order="asc", limit=1)
         self.assertEqual([r["kind"] for r in worst.result["records"]], ["service_week"])
+
+    def test_peak_backlog_week(self):  # C08.2
+        total = self.rows(self.read("Demand_Surge", "service_analysis"), "service_total")[0]
+        self.assertEqual(total["Peak_Backlog_Week_Dates"], "2017-04-23")
+        self.assertAlmostEqual(total["Peak_Weekly_Backlog"], 708.729, places=3)
+        for scenario in ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress"):
+            read = self.read(scenario, "service_analysis")
+            total, weeks = self.rows(read, "service_total")[0], self.rows(read, "service_week")
+            high = max(w["Ending_Backlog"] for w in weeks)
+            self.assertAlmostEqual(total["Peak_Weekly_Backlog"], high)
+            self.assertEqual(total["Peak_Backlog_Week_Dates"],
+                             ", ".join(sorted(w["Order_Date"] for w in weeks if abs(w["Ending_Backlog"] - high) < 1e-9)))
+
+    def test_no_backlog_has_no_peak_week(self):
+        none = backlog_peak(pd.DataFrame({"Order_Date": ["2017-01-08"], "Ending_Backlog": [0.0]}))
+        self.assertEqual(none, {"Peak_Weekly_Backlog": 0.0, "Peak_Backlog_Week_Dates": "none"})
+
+    def test_the_plant_whose_capacity_is_cut_is_named(self):  # S38.1
+        expected = {"Baseline": 0.0, "Demand_Surge": 0.0, "Capacity_Disruption": -.2, "Combined_Stress": -.2}
+        for scenario, cut in expected.items():
+            plants = {v["Plant_ID"]: v["Plant_Capacity_Change_Rate"] for v in
+                      self.rows(self.read(scenario, "capacity_analysis"), "plant_summary")}
+            self.assertEqual(plants, {"PLT-1": cut, "PLT-2": 0.0, "PLT-3": 0.0})
+            risk = self.read(scenario, "risk_analysis")
+            self.assertEqual(len(self.rows(risk, "risk_detail")), 24)  # Every product still fits in one result.
+            for v in self.rows(risk, "risk_detail"):
+                self.assertEqual(v["Plant_Capacity_Change_Rate"], plants[v["Plant_ID"]])
+        record = ("plant_summary", "s1", {"Plant_ID": "PLT-1", "Plant_Capacity_Change_Rate": -.2})
+        for text, passes in (("P1 loses 20% of its capacity.", True), ("P1 loses 30% of its capacity.", False)):
+            self.assertEqual(check("why?", text, [record], [("s1", "Plant_Capacity_Change_Rate")]) == (), passes, text)
 
     def test_counts_and_totals_over_all_products(self):  # S04.1, S06.1, C04.1, S32.1
         execution = self.read("Baseline", "risk_analysis")
