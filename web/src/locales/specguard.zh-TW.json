@@ -62,7 +62,7 @@
   "sg.act.ASK_SUPPLIER": "請供應商補件",
   "sg.out.PASS": "合格",
   "sg.out.FAIL": "不合格",
-  "sg.out.NEEDS_REVIEW": "無法判定，需自行判斷",
+  "sg.out.NEEDS_REVIEW": "無法判定，需使用者自行判斷",
   "sg.out.UNKNOWN": "系統沒找到",
   "sg.docOut.PASS": "全部合格",
   "sg.docOut.FAIL": "有項目不合格",

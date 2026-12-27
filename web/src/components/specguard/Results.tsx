@@ -81,7 +81,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
       </Box>
       {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
         <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
-        <EvidencePanel c={c} f={current} text={text} shown={state(current)} label={label(current)}>
+        <EvidencePanel c={c} f={current} text={text} shown={state(current)} label={label(current)} ai={aiItem?.(current)}>
           {aid?.(current)}
           <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
         </EvidencePanel>

@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiItem, Finding, SpecCase } from '../api/specguard'
 import App from '../App'
-import { shownAs } from '../components/specguard/format'
+import EvidencePanel from '../components/specguard/EvidencePanel'
+import { shownAs, type Shown, type SpecText } from '../components/specguard/format'
 import i18n, { setLocale } from '../i18n'
 import en from '../locales/specguard.en.json'
 import zh from '../locales/specguard.zh-TW.json'
@@ -411,6 +412,23 @@ describe('SpecGuard AI version', () => {
       expect(shownAs(c, finding('PASS'), item({ result: 'AGREED', value: '≥ 9 HW' }))).toBe('PASS')
     })
 
+    it('shows the page once, beside the suggestion of the AI', () => {
+      const f = result.findings.find((x) => x.extraction?.citation?.box) as unknown as Finding
+      const cited = f.extraction!.citation!, c = { ...result, reviews: {} } as unknown as SpecCase
+      const item = { ...old, page: cited.pages![0], cell: null, box: cited.box } as unknown as AiItem
+      const text = { t: (k: string) => k, item: () => 'x', why: () => '', stated: () => '', authority: (a: string) => a } as unknown as SpecText
+      const show = (shown: Shown, ai?: AiItem) => {
+        const { container, unmount } = render(<EvidencePanel c={c} f={f} text={text} shown={shown} label="" ai={ai} />)
+        const seen = [container.querySelectorAll('img').length, container.querySelectorAll('blockquote').length]
+        unmount()
+        return seen
+      }
+      expect(show('NEEDS_REVIEW', item)).toEqual([1, 1])
+      expect(show('AI_READ', item)).toEqual([0, 0])
+      const [x0, , x1, y1] = cited.box!
+      expect(show('AI_READ', { ...item, box: [x0, y1 + 50, x1, y1 + 60] })).toEqual([0, 1]) // another passage: its words stay
+    })
+
     it('says so when both read the same value', async () => {
       await start({ result: 'AGREED' })
       expect(await screen.findByText('關鍵字搜尋和 AI 讀到相同的數值。')).toBeInTheDocument()
@@ -441,7 +459,7 @@ describe('SpecGuard AI version', () => {
     await user.click(within(await screen.findByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }))
     expect(await screen.findByText('AI 回答「16 μm min.」，但程式沒有接受。')).toBeInTheDocument()
     expect(screen.getByText(/AI 也沒有可以採用的答案/)).toBeInTheDocument()
-    expect(within(screen.getByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }).closest('tr')).toHaveTextContent('無法判定，需自行判斷')
+    expect(within(screen.getByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }).closest('tr')).toHaveTextContent('無法判定，需使用者自行判斷')
     expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
   })
 

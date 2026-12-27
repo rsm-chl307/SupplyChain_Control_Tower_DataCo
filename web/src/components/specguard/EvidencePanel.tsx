@@ -1,6 +1,6 @@
 import { Box, Paper, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import type { Finding, SpecCase } from '../../api/specguard'
+import type { AiItem, Box as Place, Finding, SpecCase } from '../../api/specguard'
 import { limitText, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
@@ -15,7 +15,9 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   </Box>
 }
 
-export default function EvidencePanel({ c, f, text, shown, label, children }: { c: SpecCase; f: Finding; text: SpecText; shown: Shown; label: string; children?: ReactNode }) {
+const sameLine = (a?: Place | null, b?: Place | null) => !!a && !!b && a[1] < b[3] && b[1] < a[3]
+
+export default function EvidencePanel({ c, f, text, shown, label, ai, children }: { c: SpecCase; f: Finding; text: SpecText; shown: Shown; label: string; ai?: AiItem; children?: ReactNode }) {
   const { t } = text
   const review = c.reviews[f.ctq_id], cited = f.extraction?.citation
   const bar = RangeBar({ c, f, text })
@@ -27,13 +29,16 @@ export default function EvidencePanel({ c, f, text, shown, label, children }: { 
   else if (!cited) source = <Typography variant="body2" color="textSecondary">{t('sg.noSrc')}</Typography>
   else {
     const page = cited.pages?.[0]
-    const rows: [string, ReactNode][] = [[t('sg.where'), [page ? t('sg.page', { n: page }) : `${t('sg.cell')} ${cited.cells?.[0]}`, ...cited.section].join(' › ')]]
+    // The AI shows its passage and the page below: one picture is enough, and the same passage is not cited twice.
+    const pictured = shown === 'AI_READ' && !!(ai?.page || ai?.cell)
+    const repeated = pictured && (ai?.page ? cited.pages?.includes(ai.page) && sameLine(cited.box, ai.box) : cited.cells?.includes(ai!.cell!))
+    const rows: [string, ReactNode][] = repeated ? [] : [[t('sg.where'), [page ? t('sg.page', { n: page }) : `${t('sg.cell')} ${cited.cells?.[0]}`, ...cited.section].join(' › ')]]
     if (f.extraction?.authority) rows.push([t('sg.kind'), text.authority(f.extraction.authority)])
     if (f.extraction?.context) rows.push([t('sg.cond'), f.extraction.context])
     source = <>
-      <Facts rows={rows} />
-      <Box component="blockquote" aria-label={t('sg.quote')} sx={{ m: 0, mb: 1.5, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{cited.quote}</Box>
-      {page && c.images[page] ? <SourcePage image={c.images[page]} alt={`${c.file} · ${t('sg.page', { n: page })}`} box={cited.box} quote={cited.quote} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
+      {rows.length > 0 && <Facts rows={rows} />}
+      {!repeated && <Box component="blockquote" aria-label={t('sg.quote')} sx={{ m: 0, mb: 1.5, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' }}>{cited.quote}</Box>}
+      {pictured ? null : page && c.images[page] ? <SourcePage image={c.images[page]} alt={`${c.file} · ${t('sg.page', { n: page })}`} box={cited.box} quote={cited.quote} /> : <Typography variant="body2" color="textSecondary">{t('sg.noImg')}</Typography>}
     </>
   }
   return <Paper component="section" aria-label={text.item(f)} sx={{ p: 2, position: { lg: 'sticky' }, top: 16, maxHeight: { lg: 'calc(100vh - 32px)' }, overflow: 'auto' }}>
