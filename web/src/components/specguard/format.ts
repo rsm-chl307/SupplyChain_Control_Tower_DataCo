@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Comparator, Finding, Review, SpecCase, SpecValue } from '../../api/specguard'
+import type { AiItem, Comparator, Finding, Outcome, Review, SpecCase, SpecValue } from '../../api/specguard'
 
 const UNIT: Record<string, string> = { 'ohm*cm': 'Ω·cm', mohm: 'mΩ', degC: '°C', '%/degC': '%/°C', um: 'µm', mm2: 'mm²', deg: '°' }
 export const unitText = (u: string) => (u && u !== '1' ? UNIT[u] ?? u : '')
@@ -36,6 +36,16 @@ export function interval(v: SpecValue, comparator?: Comparator): [number, number
   return null
 }
 
+export type Shown = Outcome | 'AI_READ' | 'BOTH_MISSED'
+/** What the list says about an item. "Not found" is the result of keyword search alone, so it is said more exactly once the AI has answered. */
+export function shownAs(c: SpecCase, f: Finding, ai?: AiItem): Shown {
+  if (f.outcome !== 'UNKNOWN') return f.outcome
+  if (c.reviews[f.ctq_id]) return c.reviews[f.ctq_id].origin ? 'NEEDS_REVIEW' : 'UNKNOWN'
+  if (!ai) return 'UNKNOWN'
+  if (ai.value || ai.readings || ai.result === 'AS_WRITTEN') return 'AI_READ'
+  return ai.result === 'NOT_STATED' ? 'BOTH_MISSED' : 'NEEDS_REVIEW' // refused or unclear: the AI saw something
+}
+
 /** Texts that depend on the language and on a person's review. */
 export function useSpecText() {
   const { t, i18n } = useTranslation()
@@ -49,7 +59,8 @@ export function useSpecText() {
     family: (id: string, m?: { label: string; label_zh: string }) => (zh ? known(`sg.family.${id}`, m?.label_zh || id) : m?.label ?? id),
     error: (code: string) => known(`sg.err.${code}`, t('sg.err.else')),
     authority: (a: string) => known(`sg.auth.${a}`, a),
-    why: (c: SpecCase, f: Finding) => (c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
+    why: (c: SpecCase, f: Finding, shown?: Shown) => (shown === 'AI_READ' || shown === 'BOTH_MISSED' ? t(`sg.why.${shown}`)
+      : shown === 'NEEDS_REVIEW' && f.outcome === 'UNKNOWN' && !c.reviews[f.ctq_id] ? t('sg.why.AI_UNSURE') : c.reviews[f.ctq_id]?.action === 'JUDGE' ? t('sg.acted.JUDGE')
       : known(`sg.why.${f.reason.split(':')[0]}`, t('sg.whyElse'))),
     stated: (c: SpecCase, f: Finding) => {
       const r = c.reviews[f.ctq_id], e = f.extraction

@@ -1,7 +1,7 @@
 import { Box, Paper, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import type { Finding, SpecCase } from '../../api/specguard'
-import { limitText, type SpecText } from './format'
+import { limitText, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
 import SourcePage from './SourcePage'
@@ -15,7 +15,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   </Box>
 }
 
-export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f: Finding; text: SpecText; children?: ReactNode }) {
+export default function EvidencePanel({ c, f, text, shown, label, children }: { c: SpecCase; f: Finding; text: SpecText; shown: Shown; label: string; children?: ReactNode }) {
   const { t } = text
   const review = c.reviews[f.ctq_id], cited = f.extraction?.citation
   const bar = RangeBar({ c, f, text })
@@ -23,6 +23,7 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
   if (review && (review.page || review.cell)) {
     source = <Facts rows={[[t('sg.where'), review.page ? t('sg.page', { n: review.page }) : `${t('sg.cell')} ${review.cell}`], [t('sg.kind'), review.origin ? text.acted(review) : t('sg.byHand')]]} />
   } else if (review?.origin?.basis) source = <Facts rows={[[t('sg.kind'), text.acted(review)]]} />
+  else if (!cited && shown === 'AI_READ') source = null // the AI names the place below
   else if (!cited) source = <Typography variant="body2" color="textSecondary">{t('sg.noSrc')}</Typography>
   else {
     const page = cited.pages?.[0]
@@ -37,8 +38,8 @@ export default function EvidencePanel({ c, f, text, children }: { c: SpecCase; f
   }
   return <Paper component="section" aria-label={text.item(f)} sx={{ p: 2, position: { lg: 'sticky' }, top: 16, maxHeight: { lg: 'calc(100vh - 32px)' }, overflow: 'auto' }}>
     <Typography variant="h3">{text.item(f)}</Typography>
-    <Box sx={{ mt: 1, fontWeight: 600 }}><OutcomeLabel outcome={f.outcome} text={t(`sg.out.${f.outcome}`)} /></Box>
-    <Typography variant="body2" color="textSecondary">{text.why(c, f)}</Typography>
+    <Box sx={{ mt: 1, fontWeight: 600 }}><OutcomeLabel outcome={shown} text={label} /></Box>
+    <Typography variant="body2" color="textSecondary">{text.why(c, f, shown)}</Typography>
     <Facts rows={[[t('sg.req'), limitText(f.requirement, f.comparator, f.unit)], [t('sg.val'), text.stated(c, f) || t('sg.noVal')]]} />
     {bar && <Box sx={{ mb: 1.5 }}>{bar}
       <Typography variant="caption" color="textSecondary" component="div" sx={{ display: 'flex', gap: 2, mt: 0.5, flexWrap: 'wrap' }}>

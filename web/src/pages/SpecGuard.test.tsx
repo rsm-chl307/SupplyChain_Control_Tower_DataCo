@@ -226,13 +226,13 @@ describe('SpecGuard AI version', () => {
     expect(screen.getByText('會送給 AI 的內容')).toBeInTheDocument()
     await openDocument(user)
     const run = await screen.findByRole('button', { name: '執行 AI 判讀' })
-    expect(screen.getByText('待處理 12 項，其中 11 項規則未能擷取，可由 AI 輔助判讀')).toBeInTheDocument()
-    expect(screen.queryByText(/只用規則 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
+    expect(screen.getByText('待處理 12 項，其中 11 項關鍵字搜尋沒有讀到，可由 AI 輔助判讀')).toBeInTheDocument()
+    expect(screen.queryByText(/只用關鍵字搜尋 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
     expect(screen.getByText(/不產生費用/)).toBeInTheDocument()
     expect(calls()).not.toContain(`POST ${S}/cases/${id}/ai`) // nothing runs by itself
     await user.click(run)
     expect(await screen.findByText('AI 建議 9 項，擋下 1 項，未找到 1 項')).toBeInTheDocument()
-    expect(screen.queryByText(/只用規則 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/只用關鍵字搜尋 0／12，加上已採用的 AI 建議 0／12/)).not.toBeInTheDocument()
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
     const form = await screen.findByRole('form', { name: 'AI 建議' })
     expect(within(form).getByText('≥ 9')).toBeInTheDocument()
@@ -255,7 +255,7 @@ describe('SpecGuard AI version', () => {
     for (const box of boxes) { expect(accept).toBeDisabled(); await user.click(box) }
     await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
     await user.click(accept)
-    expect(await screen.findByText(/只用規則 0／12，加上已採用的 AI 建議 1／12/)).toBeInTheDocument()
+    expect(await screen.findByText(/只用關鍵字搜尋 0／12，加上已採用的 AI 建議 1／12/)).toBeInTheDocument()
     expect((await screen.findAllByText(/採用 AI 建議/)).length).toBeGreaterThan(0)
     expect(screen.getByLabelText('AI 引用的原文')).toBeInTheDocument() // the source stays visible
     const sent = JSON.parse(String(fetch.mock.calls.find(([url]) => String(url).endsWith('/accept'))![1]!.body))
@@ -329,7 +329,7 @@ describe('SpecGuard AI version', () => {
         [`GET ${S}/cases/${id}`]: () => Response.json({ ...ai.result, seq }) }))
       await openDocument(user)
       await user.click(await screen.findByRole('button', { name: '執行 AI 判讀' }))
-      await screen.findByText(/與規則一致/)
+      await screen.findByText(/與關鍵字搜尋一致/)
       await user.click(within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }))
       const sent = () => JSON.parse(String(fetch.mock.calls.find(([url]) => String(url).endsWith('/accept'))![1]!.body))
       return { user, sent, calls }
@@ -358,30 +358,47 @@ describe('SpecGuard AI version', () => {
         { by: 'AI', result: 'REFERENCE', value: '≥ 9 HW', quote: 'Average hardness 9 HW', warnings: [{ code: 'SECOND_VALUE', detail: '3' }], may_be_spec: false, ...place }]
       const { user, sent, calls } = await start({ result: 'TWO_VALUES', readings }, ai.result.seq + 1)
       expect(calls()).toContain(`GET ${S}/cases/${id}`) // the withdrawn result is fetched again
-      const both = await screen.findByRole('region', { name: '規則和 AI 讀到的不同' })
-      expect(both).toHaveTextContent(/規則讀到的數值≥ 8 HW規格限值/)
+      const both = await screen.findByRole('region', { name: '關鍵字搜尋和 AI 讀到的不同' })
+      expect(both).toHaveTextContent(/關鍵字搜尋讀到的數值≥ 8 HW規格限值/)
       expect(both).toHaveTextContent(/AI 讀到的數值≥ 9 HW參考值（非保證值）/)
       expect(within(both).getByText('Average hardness 9 HW')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
       await user.click(within(both).getByRole('radio', { name: /AI 讀到的數值/ }))
       expect(screen.getByRole('radio', { name: /參考值（非保證值）.*只留下紀錄/ })).toBeInTheDocument()
-      await user.click(within(both).getByRole('radio', { name: /規則讀到的數值/ }))
-      const form = screen.getByRole('form', { name: '規則讀到的數值' })
+      await user.click(within(both).getByRole('radio', { name: /關鍵字搜尋讀到的數值/ }))
+      const form = screen.getByRole('form', { name: '關鍵字搜尋讀到的數值' })
       expect(within(form).queryAllByRole('checkbox')).toHaveLength(0) // the doubts are about the other one
       await user.type(within(form).getByLabelText(/覆核理由/), '已看原文')
       await user.click(within(form).getByRole('button', { name: '採用這個數值' }))
       await waitFor(() => expect(sent()).toMatchObject({ reading: 'RULES', confirmed_warnings: [], expected_seq: ai.result.seq + 1 }))
     })
 
+    it('no longer says "not found" where the AI has read something', async () => {
+      const finding = ai.result.findings.find((f) => f.ctq_id === 'AF.HARDNESS')!
+      expect(finding.outcome).toBe('UNKNOWN')
+      const { user } = await start({ ...old, result: 'CHECKED', warnings: [] })
+      const row = () => within(screen.getByRole('table')).getByRole('button', { name: '韋氏硬度' }).closest('tr')!
+      expect(row()).toHaveTextContent('AI 已讀到，待你確認')
+      expect(row()).not.toHaveTextContent('沒找到')
+      expect(screen.getByText(/關鍵字搜尋沒有找到，但 AI 讀到了/)).toBeInTheDocument()
+      expect(screen.queryByText(/因此沒有出處可以顯示/)).not.toBeInTheDocument()
+      const missed = ai.reply.items.find((i) => i.result === 'NOT_STATED')!
+      const name = (zh as Record<string, string>)[`sg.ctq.${missed.ctq_id}`]
+      expect(within(screen.getByRole('table')).getByRole('button', { name }).closest('tr')).toHaveTextContent('關鍵字和 AI 都沒找到')
+      await user.click(screen.getByRole('button', { name: /關鍵字和 AI 都沒找到/ })) // also a filter
+      expect(within(screen.getByRole('table')).queryByRole('button', { name: '韋氏硬度' })).not.toBeInTheDocument()
+      expect(within(screen.getByRole('table')).getByRole('button', { name })).toBeInTheDocument()
+    })
+
     it('says so when both read the same value', async () => {
       await start({ result: 'AGREED' })
-      expect(await screen.findByText('規則和 AI 讀到相同的數值。')).toBeInTheDocument()
+      expect(await screen.findByText('關鍵字搜尋和 AI 讀到相同的數值。')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
     })
 
     it('asks for a person when the AI did not confirm the value of the rules', async () => {
       await start({ ...old, result: 'CHECKED', by: 'RULES', warnings: [] })
-      const form = await screen.findByRole('form', { name: '規則讀到的數值' })
+      const form = await screen.findByRole('form', { name: '關鍵字搜尋讀到的數值' })
       expect(within(form).getByText(/AI 沒有讀到相同的數值/)).toBeInTheDocument()
       expect(within(form).queryByLabelText('文件上的原字')).not.toBeInTheDocument()
     })
@@ -402,6 +419,7 @@ describe('SpecGuard AI version', () => {
     await openDocument(user)
     await user.click(within(await screen.findByRole('table')).getByRole('button', { name: '陽極氧化膜厚' }))
     expect(await screen.findByText('AI 回答「16 μm min.」，但程式沒有接受。')).toBeInTheDocument()
+    expect(screen.getByText(/AI 也沒有可以採用的答案/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '採用這個數值' })).not.toBeInTheDocument()
   })
 

@@ -1,29 +1,35 @@
 import { Alert, Box, Button, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useRef, useState, type ReactNode } from 'react'
-import type { Finding, Outcome, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
+import type { AiItem, Finding, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
 import EvidencePanel from './EvidencePanel'
-import { limitText, type SpecText } from './format'
+import { limitText, shownAs, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
 import ReviewForm from './ReviewForm'
 
 /** On a phone the result stands under the item name instead of in a fourth column. */
 const WIDE = { display: { xs: 'none', sm: 'table-cell' } }
-const ORDER: Outcome[] = ['FAIL', 'NEEDS_REVIEW', 'UNKNOWN', 'PASS']
+const ORDER: Shown[] = ['FAIL', 'NEEDS_REVIEW', 'AI_READ', 'UNKNOWN', 'BOTH_MISSED', 'PASS']
+/** These filters are offered only when there is such an item. */
+const AFTER_AI: Shown[] = ['AI_READ', 'BOTH_MISSED']
 
-export default function Results({ c, config, text, busy, error, suggested = [], aid, onReview, onSignOff, onRematerial }: {
+export default function Results({ c, config, text, busy, error, suggested = [], aiItem, aid, onReview, onSignOff, onRematerial }: {
   c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null
-  suggested?: string[]; aid?: (f: Finding) => ReactNode // items with an open AI suggestion, and its panel
+  suggested?: string[]; aiItem?: (f: Finding) => AiItem | undefined; aid?: (f: Finding) => ReactNode // items with an open AI suggestion, and its panel
   onReview: (input: ReviewInput) => void; onSignOff: () => void; onRematerial: () => void
 }) {
   const { t, zh } = text
-  const [filter, setFilter] = useState<Outcome | 'ALL'>('ALL')
+  const [filter, setFilter] = useState<Shown | 'ALL'>('ALL')
   const [picked, setPicked] = useState<string | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const count = (o: Outcome) => c.findings.filter((f) => f.outcome === o).length
-  const sorted = [...c.findings].sort((a, b) => ORDER.indexOf(a.outcome) - ORDER.indexOf(b.outcome) || Number(b.critical) - Number(a.critical))
-  const rows = sorted.filter((f) => filter === 'ALL' || f.outcome === filter)
+  const state = (f: Finding) => shownAs(c, f, aiItem?.(f))
+  /** An item the person has just recorded stays undecided: the name of the open state would be wrong. */
+  const label = (f: Finding) => (f.outcome === 'UNKNOWN' && c.reviews[f.ctq_id]?.origin ? t('sg.docOut.NEEDS_REVIEW') : t(`sg.out.${state(f)}`))
+  const count = (o: Shown) => c.findings.filter((f) => state(f) === o).length
+  const filters = ORDER.filter((o) => count(o) > 0 || !(AFTER_AI.includes(o) || (o === 'UNKNOWN' && AFTER_AI.some(count))))
+  const sorted = [...c.findings].sort((a, b) => ORDER.indexOf(state(a)) - ORDER.indexOf(state(b)) || Number(b.critical) - Number(a.critical))
+  const rows = sorted.filter((f) => filter === 'ALL' || state(f) === filter)
   const current = rows.find((f) => f.ctq_id === picked) ?? rows[0]
   const pick = (id: string) => {
     setPicked(id)
@@ -46,10 +52,10 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
       </>}
     </Stack>
     {error && ['four_eyes', 'open_items', 'signed_off'].includes(error) && <Alert severity="warning" sx={{ mb: 2 }}>{text.error(error)}</Alert>}
-    <ToggleButtonGroup exclusive size="small" value={filter} onChange={(_, v: Outcome | 'ALL' | null) => v && setFilter(v)} aria-label={t('sg.res')}
+    <ToggleButtonGroup exclusive size="small" value={filter} onChange={(_, v: Shown | 'ALL' | null) => v && setFilter(v)} aria-label={t('sg.res')}
       sx={{ mb: 2, flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { border: 1, borderColor: 'divider', borderRadius: '8px !important', m: '0 !important', textTransform: 'none', color: 'text.primary' } }}>
       <ToggleButton value="ALL">{t('sg.all')}&nbsp;<b>{c.findings.length}</b></ToggleButton>
-      {ORDER.map((o) => <ToggleButton key={o} value={o}><OutcomeLabel outcome={o} text={t(`sg.out.${o}`)} />&nbsp;<b>{count(o)}</b></ToggleButton>)}
+      {filters.map((o) => <ToggleButton key={o} value={o}><OutcomeLabel outcome={o} text={t(`sg.out.${o}`)} />&nbsp;<b>{count(o)}</b></ToggleButton>)}
     </ToggleButtonGroup>
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.15fr) minmax(340px,.85fr)' }, gap: 2.5, alignItems: 'start' }}>
       <Box ref={list} sx={{ overflowX: 'auto' }}>
@@ -62,11 +68,11 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
                 <Box component="button" type="button" aria-pressed={f === current} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 } }}>{text.item(f)}</Box>
                 {suggested.includes(f.ctq_id) && <Chip size="small" color="primary" variant="outlined" label={t('sg.ai.chip')} sx={{ ml: 0.75, height: 20 }} />}
                 {f.critical && <Chip size="small" variant="outlined" label={t('sg.crit')} sx={{ ml: 0.75, height: 20 }} />}
-                <Box sx={{ display: { sm: 'none' }, mt: 0.5 }}><OutcomeLabel outcome={f.outcome} text={t(`sg.out.${f.outcome}`)} /></Box>
+                <Box sx={{ display: { sm: 'none' }, mt: 0.5 }}><OutcomeLabel outcome={state(f)} text={label(f)} /></Box>
               </TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{limitText(f.requirement, f.comparator, f.unit)}</TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{text.stated(c, f) || <Typography component="span" variant="body2" color="textSecondary">{t('sg.noVal')}</Typography>}<RangeBar c={c} f={f} text={text} /></TableCell>
-              <TableCell sx={WIDE}><OutcomeLabel outcome={f.outcome} text={t(`sg.out.${f.outcome}`)} />
+              <TableCell sx={WIDE}><OutcomeLabel outcome={state(f)} text={label(f)} />
                 {review && <Typography variant="caption" color="textSecondary" component="div">{t('sg.saved', { who: review.actor, what: text.acted(review) })}</Typography>}</TableCell>
             </TableRow>
           })}</TableBody>
@@ -75,7 +81,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
       </Box>
       {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
         <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
-        <EvidencePanel c={c} f={current} text={text}>
+        <EvidencePanel c={c} f={current} text={text} shown={state(current)} label={label(current)}>
           {aid?.(current)}
           <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
         </EvidencePanel>

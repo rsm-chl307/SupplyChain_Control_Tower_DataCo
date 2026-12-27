@@ -203,7 +203,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                 : <>{withAi && !c.sign_off && <AiRun key={`ai-run-${c.case_id}`} c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={(consent) => aiRun.mutate({ c, consent })}
                   error={aiRun.isError ? code(aiRun.error) : plan.isError ? code(plan.error) : null} />}
                 <Results key={`results-${c.case_id}`} c={c} config={conf} text={text} busy={run.isPending} error={failure('review') ?? failure('sign')}
-                  suggested={pending}
+                  suggested={pending} aiItem={(f) => result?.items.find((i) => i.ctq_id === f.ctq_id)}
                   aid={(f) => {
                     const item = result?.items.find((i) => i.ctq_id === f.ctq_id)
                     const review = c.reviews[f.ctq_id]
