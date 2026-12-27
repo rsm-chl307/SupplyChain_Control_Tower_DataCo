@@ -618,5 +618,5 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Owner decisions:** the Copilot fixes may change the ten shared `src/` files (web-app scope §4); 40 questions through both engines, API limit US$1, record the real cost.
 - **Result (development only):** 35 of 40 correct through the API, 30 through Codex; the same verdict for 28, 34 needed, so **Codex does not replace the API**. API cost US$0.0908 plus one reply of unknown size. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-26.md`.
 - **Finding:** all five answers that were not correct through the API were stopped by our own code. Four fixes for the checks and one for sorting are done and replayed for free on all 80 recordings.
-- **Open:** S49.1, a reply above our size limit, needs a change in `src/ai_copilot/cloud_question.py`, which is not in the Owner's exception.
-- **Next:** Owner decision on S49.1, then the regression run of 120 questions through the API.
+- **S49.1:** the reply was above our size limit; raised from 128 to 400 KB in `src/ai_copilot/cloud_question.py` with the Owner's permission. Not proven, because the recorded reply is cut off.
+- **Next:** Owner approval of the regression run, 120 questions through the API.

@@ -167,7 +167,7 @@ result says so; the counts and totals still cover all products.
 2. ~~Fix causes A, B and D with offline tests.~~ Done.
 3. ~~Improve cause C: totals by code and the completeness instruction.~~ Done; the effect is unproven.
 4. ~~One targeted check of at most 40 questions with the real cost, also the Codex calibration.~~ Done 2026-12-26: 35 of 40
-   correct through the API; the causes on our side are fixed except S49.1.
+   correct through the API; the causes on our side are fixed (S49.1 not yet proven).
 5. Regression run. Below 88%, return to step 2.
 6. Only now write and freeze official form 1 and run it with early stop.
 

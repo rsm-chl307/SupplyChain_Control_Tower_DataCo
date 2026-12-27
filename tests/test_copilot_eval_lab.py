@@ -70,6 +70,30 @@ class RecordAndReplayTests(unittest.TestCase):
                 harness.close()
 
 
+class LongReasoningTests(unittest.TestCase):
+    def test_a_reply_with_long_reasoning_is_read_and_a_larger_one_refused(self):  # S49.1
+        class Padded(Model):
+            def __init__(self, size):
+                super().__init__()
+                self.size = size
+
+            def create(self, payload, **options):
+                response = super().create(payload, **options)
+                body = json.loads(response.body)
+                if body["output"][0]["type"] == "message":  # Reasoning of a tool turn is sent back and has its own limit.
+                    body["output"].insert(0, {"type": "reasoning", "id": "rs_1", "summary": [],
+                                              "encrypted_content": "x" * self.size})
+                return CloudHTTPResponse(200, json.dumps(body).encode(), response.request_id)
+        harness, review = lab._baseline()
+        try:
+            for size, outcome in ((8_000 * 24, ("ANSWERED", None)), (400_000, ("REJECTED", "OUTPUT_LIMIT_EXCEEDED"))):
+                conversation = {"id": "T01", "role": "PLANNER", "turns": ["what is the total ending inventory?"]}
+                record = lab.run_conversation(conversation, lambda _: Padded(size), harness=harness, review=review)[0]
+                self.assertEqual((record["outcome"], record.get("code")), outcome)
+        finally:
+            harness.close()
+
+
 SCHEMA = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"], "additionalProperties": False}
 
 

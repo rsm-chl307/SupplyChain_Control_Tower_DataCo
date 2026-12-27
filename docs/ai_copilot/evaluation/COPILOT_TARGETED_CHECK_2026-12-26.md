@@ -47,7 +47,7 @@ In all five the model's draft or the data was usable; our own code stopped it.
 | C09.1 | "The two measures" counted as an unverified quantity, so the verdict was dropped | Phrases that point back are not quantities | Correct |
 | S57.1 | The same, with 「這兩項數值」 | The same | Correct |
 | S38.1 | The question names a rate; the answer ranks products by undelivered units | Allowed when the question asks which items lower a rate | Partial: does not say that only P1's capacity is cut |
-| S49.1 | The reply was larger than the 128,000 bytes our reader accepts | **Open:** `src/ai_copilot/cloud_question.py` is not among the files the Owner allowed | Not possible |
+| S49.1 | The reply was larger than the 128,000 bytes our reader accepts | The limit is now 400,000 bytes (Owner 2026-12-27). The reply holds the encrypted reasoning, about 21 to 23 bytes per token; tokens and cost keep their limits | Not possible: the recorded reply is cut off, so it is unproven |
 
 Also fixed: "P3" is read as plant PLT-3 (C05.2; this also lets the check notice a value of the wrong plant), and sorting no
 longer drops the rows per plant (S12.1; the API recovered with a second read, Codex did not).
@@ -59,7 +59,9 @@ not a new measurement.
 Open findings of the Codex run: C08.2 (wrong peak week), C18.2 (contradicts itself) and C06.3 (ignored the product of the
 earlier question) were correct through the API; the difference may be Codex or chance.
 
+Known limit: the reasoning of a turn that calls tools is sent back in the next request, which may hold 192,000 bytes.
+Very long reasoning there would still end in `INPUT_LIMIT_EXCEEDED`. It did not happen in this run.
+
 ## Next
 
-1. Owner decision on S49.1.
-2. Regression run, 120 questions, through the API. The Owner is told count and cost first.
+Regression run, 120 questions, through the API, after the Owner agrees to count and cost. It also asks S49.1 again.

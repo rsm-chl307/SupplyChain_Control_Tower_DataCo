@@ -13,7 +13,7 @@ from src.ai_copilot.cloud_access import authenticate_ai_access, password_verifie
 from src.ai_copilot.cloud_ai_service import CloudAIRejected, CloudAIService
 from src.ai_copilot.cloud_question import (
     CloudHTTPResponse, CloudOpenAIProvider, CloudProviderFailure,
-    HTTPSResponsesTransport, prepare_cloud_question,
+    HTTPSResponsesTransport, MAX_HTTP_RESPONSE_BYTES, prepare_cloud_question,
 )
 from src.ai_copilot.credential_provider import StreamlitSecretsCredential
 from dashboard.copilot_view import fake_result
@@ -180,7 +180,7 @@ class Stage6CloudProviderTests(unittest.TestCase):
         invalid = RecordingTransport(self.response(text="{}"))
         self.rejected("PROVIDER_ERROR", invalid)
         self.service = CloudAIService()
-        oversized = RecordingTransport(CloudHTTPResponse(200, b"x" * 128_001))
+        oversized = RecordingTransport(CloudHTTPResponse(200, b"x" * (MAX_HTTP_RESPONSE_BYTES + 1)))
         self.rejected("PROVIDER_OUTCOME_UNKNOWN", oversized)
         self.assertEqual(len(oversized.calls), 1)
 

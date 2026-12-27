@@ -25,7 +25,9 @@ from src.ai_copilot.provider_base import (
 from src.ai_copilot.cloud_knowledge import select_business_context
 from src.ai_copilot.credential_provider import CredentialUnavailable
 
-MAX_HTTP_RESPONSE_BYTES = 128_000
+# A reply also carries the encrypted reasoning, about 21 to 23 bytes per output token (measured 2026-12-26), so the
+# 8,000 output tokens of a tool turn need about 200 KB. 128 KB lost paid replies (S49.1). Tokens and cost keep their limits.
+MAX_HTTP_RESPONSE_BYTES = 400_000
 _TICKET_LOCK = Lock()
 _SERVICE_TICKETS: dict[str, tuple[str, str, float]] = {}
 

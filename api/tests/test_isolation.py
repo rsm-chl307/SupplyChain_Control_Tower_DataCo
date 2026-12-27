@@ -26,6 +26,8 @@ OWNER_ALLOWED_SRC = {
     "src/ai_copilot/local_tool_gateway.py", "src/ai_copilot/local_tool_orchestrator.py",
     "src/ai_copilot/local_whatif.py", "src/ai_copilot/metric_catalog.py",
     "src/ai_copilot/stage6_local_validation.py", "src/planning_risk.py", "src/synthetic_context.py",
+    # Size limit of a provider reply, Owner 2026-12-27: 「允許修改 src/ai_copilot/cloud_question.py」.
+    "src/ai_copilot/cloud_question.py",
 }
 
 
