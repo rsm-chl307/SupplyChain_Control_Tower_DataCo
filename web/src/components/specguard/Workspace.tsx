@@ -204,11 +204,11 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                   error={aiRun.isError ? code(aiRun.error) : plan.isError ? code(plan.error) : null} />}
                 <Results key={`results-${c.case_id}`} c={c} config={conf} text={text} busy={run.isPending} error={failure('review') ?? failure('sign')}
                   suggested={pending} aiItem={(f) => result?.items.find((i) => i.ctq_id === f.ctq_id)}
-                  aid={(f) => {
+                  aid={(f, manual) => {
                     const item = result?.items.find((i) => i.ctq_id === f.ctq_id)
                     const review = c.reviews[f.ctq_id]
-                    return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')}
-                      onAccept={(reason, confirmed, basis, reading) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis, reading) })} />
+                    return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')} manual={manual}
+                      onAccept={(reason, confirmed, basis, reading, decision) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis, reading, decision) })} />
                   }}
                   onReview={(input) => run.mutate({ kind: 'review', call: () => spec.review(c, who, input) })}
                   onSignOff={() => run.mutate({ kind: 'sign', call: () => spec.signOff(c, who) })}

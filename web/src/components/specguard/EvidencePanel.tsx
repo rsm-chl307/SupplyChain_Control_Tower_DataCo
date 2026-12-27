@@ -1,7 +1,7 @@
 import { Box, Paper, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import type { AiItem, Box as Place, Finding, SpecCase } from '../../api/specguard'
-import { limitText, type Shown, type SpecText } from './format'
+import { aiValue, limitText, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
 import SourcePage from './SourcePage'
@@ -21,6 +21,8 @@ export default function EvidencePanel({ c, f, text, shown, label, ai, children }
   const { t } = text
   const review = c.reviews[f.ctq_id], cited = f.extraction?.citation
   const bar = RangeBar({ c, f, text })
+  // The value of the AI is not "no value": it is read, but not used before a person has confirmed it.
+  const seen = shown === 'AI_READ' && (ai?.value ? aiValue(ai.value) : ai?.said)
   let source: ReactNode
   if (review && (review.page || review.cell)) {
     source = <Facts rows={[[t('sg.where'), review.page ? t('sg.page', { n: review.page }) : `${t('sg.cell')} ${review.cell}`], [t('sg.kind'), review.origin ? text.acted(review) : t('sg.byHand')]]} />
@@ -45,7 +47,7 @@ export default function EvidencePanel({ c, f, text, shown, label, ai, children }
     <Typography variant="h3">{text.item(f)}</Typography>
     <Box sx={{ mt: 1, fontWeight: 600 }}><OutcomeLabel outcome={shown} text={label} /></Box>
     <Typography variant="body2" color="textSecondary">{text.why(c, f, shown)}</Typography>
-    <Facts rows={[[t('sg.req'), limitText(f.requirement, f.comparator, f.unit)], [t('sg.val'), text.stated(c, f) || t('sg.noVal')]]} />
+    <Facts rows={[[t('sg.req'), limitText(f.requirement, f.comparator, f.unit)], seen ? [t('sg.ai.readAs'), t('sg.ai.notUsed', { value: seen })] : [t('sg.val'), text.stated(c, f) || t('sg.noVal')]]} />
     {bar && <Box sx={{ mb: 1.5 }}>{bar}
       <Typography variant="caption" color="textSecondary" component="div" sx={{ display: 'flex', gap: 2, mt: 0.5, flexWrap: 'wrap' }}>
         <span><Box component="i" sx={{ display: 'inline-block', width: 18, height: 8, borderRadius: 0.5, bgcolor: 'text.secondary', opacity: 0.35, mr: 0.75 }} />{t('sg.acc')}</span>

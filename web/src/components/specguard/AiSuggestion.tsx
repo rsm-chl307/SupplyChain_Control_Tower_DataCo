@@ -1,8 +1,8 @@
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormGroup, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material'
-import { useState } from 'react'
-import type { AiBasis, AiItem, AiReading, AiResult, Finding, ReadBy, SpecCase } from '../../api/specguard'
-import { aiValue, type SpecText } from './format'
+import { Alert, Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material'
+import { useState, type ReactNode } from 'react'
+import type { Action, AiBasis, AiDecision, AiItem, AiReading, AiResult, Finding, ReadBy, SpecCase } from '../../api/specguard'
+import { aiValue, limitText, type SpecText } from './format'
 import SourcePage from './SourcePage'
 
 /** Doubts that can turn the result around come first; the two frequent, weak ones come last. */
@@ -10,7 +10,8 @@ const WEAK = ['NAME_NOT_FOUND', 'UNKNOWN_WORD']
 
 interface Props {
   c: SpecCase; f: Finding; item: AiItem; result: AiResult; text: SpecText; busy: boolean; error: string | null
-  onAccept: (reason: string, confirmed: string[], basis: AiBasis | null, reading: ReadBy | null) => void
+  manual: (start?: Action) => ReactNode // the form in which a person enters the value or asks the supplier
+  onAccept: (reason: string, confirmed: string[], basis: AiBasis | null, reading: ReadBy | null, decision: AiDecision | null) => void
 }
 const frame = { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }
 const quoted = { m: 0, my: 1, px: 1.5, py: 1, bgcolor: 'background.default', borderRadius: 1, fontSize: '.86rem', overflowWrap: 'anywhere' } as const
@@ -19,7 +20,7 @@ const nature = (r: AiReading) => (r.result === 'REFERENCE' ? 'reference' : r.res
 /** Where the rules and the AI differ, both readings stand side by side and a person chooses one. */
 export default function AiSuggestion(props: Props) {
   const { c, f, item, text: { t } } = props
-  const [by, setBy] = useState<ReadBy | null>(null)
+  const [by, setBy] = useState<ReadBy | 'NEITHER' | null>(null)
   const readings = item.readings
   if (!readings) return <Suggestion {...props} />
   const review = c.reviews[f.ctq_id]
@@ -29,7 +30,7 @@ export default function AiSuggestion(props: Props) {
   return <Box component="section" aria-label={t('sg.ai.two')} sx={frame}>
     <Typography variant="h4" component="h4">{t('sg.ai.two')}</Typography>
     <Typography variant="body2" color="textSecondary" sx={{ my: 1 }}>{t('sg.ai.twoHint')}</Typography>
-    <RadioGroup aria-label={t('sg.ai.two')} value={by ?? ''} onChange={(e) => setBy(e.target.value as ReadBy)}
+    <RadioGroup aria-label={t('sg.ai.two')} value={by ?? ''} onChange={(e) => setBy(e.target.value as ReadBy | 'NEITHER')}
       sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(2, minmax(0,1fr))' }, gap: 1 }}>
       {readings.map((r) => <Box key={r.by} sx={{ border: 1, borderColor: by === r.by ? 'primary.main' : 'divider', borderRadius: 1, p: 1.25, minWidth: 0 }}>
         <FormControlLabel value={r.by} disabled={!r.value} sx={{ alignItems: 'flex-start', m: 0 }} control={<Radio size="small" sx={{ p: 0, pr: 1 }} />}
@@ -39,15 +40,17 @@ export default function AiSuggestion(props: Props) {
         {r.by === 'AI' && item.name && <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{t('sg.ai.words.name')}{t('sg.colon')}<b>{item.name}</b></Typography>}
         {r.quote && <Box component="blockquote" sx={quoted}>{r.quote}</Box>}
       </Box>)}
+      <FormControlLabel value="NEITHER" sx={{ m: 0, gridColumn: '1 / -1' }} control={<Radio size="small" sx={{ p: 0, pr: 1 }} />} label={<Typography variant="body2">{t('sg.ai.neither')}</Typography>} />
     </RadioGroup>
-    {one ?? <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 1 }}>{t('sg.ai.neither')}</Typography>}
+    {by === 'NEITHER' ? props.manual('CORRECT') : one}
   </Box>
 }
 
 /** One reading beside its source. Only a person's acceptance turns it into a value. */
-function Suggestion({ c, f, item, result, text, busy, error, onAccept, chosen = false }: Props & { chosen?: boolean }) {
+function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, chosen = false }: Props & { chosen?: boolean }) {
   const { t } = text
-  const [checked, setChecked] = useState<string[]>([])
+  const [answers, setAnswers] = useState<Record<string, 'yes' | 'no'>>({})
+  const [decision, setDecision] = useState<AiDecision | ''>('')
   const [reason, setReason] = useState('')
   const [basis, setBasis] = useState<AiBasis | 'NONE' | null>(null)
   // The document does not say what the value is worth, or says that it is only a reference (ADR-049).
@@ -80,13 +83,13 @@ function Suggestion({ c, f, item, result, text, busy, error, onAccept, chosen = 
     return w.detail.replace(/^R\d+: /, '')
   }
   // Accepted: the source stays visible for the next reader.
-  if (c.reviews[f.ctq_id]) return <Box sx={{ mt: 1 }}>{quote}{page}</Box>
-  if (item.result === 'AGREED' && !item.value) return <Box component="section" aria-label={t('sg.ai.title')} sx={frame}>
+  if (c.reviews[f.ctq_id]) return <><Box sx={{ mt: 1 }}>{quote}{page}</Box>{manual()}</>
+  if (item.result === 'AGREED' && !item.value) return <><Box component="section" aria-label={t('sg.ai.title')} sx={frame}>
     {head}
     <Typography variant="body2">{t('sg.ai.agreed')}</Typography>
     {source}
-  </Box>
-  if (!item.value) return <Box component="section" aria-label={t('sg.ai.title')} sx={frame}>
+  </Box>{manual()}</>
+  if (!item.value) return <><Box component="section" aria-label={t('sg.ai.title')} sx={frame}>
     {head}
     {item.result === 'AS_WRITTEN' ? <>
       <Typography sx={{ fontSize: '1.15rem', fontWeight: 700, overflowWrap: 'anywhere' }}>{item.said ?? '—'}</Typography>
@@ -101,17 +104,31 @@ function Suggestion({ c, f, item, result, text, busy, error, onAccept, chosen = 
       {source}
       {quote}
     </> : <Typography variant="body2" color="textSecondary">{t(item.result === 'NOT_STATED' ? 'sg.ai.none' : 'sg.ai.unclear')}</Typography>}
-  </Box>
-  return <Box component="form" aria-label={t(title)} sx={frame} onSubmit={(e) => { e.preventDefault(); onAccept(reason, asReference ? [] : checked, basis === 'NONE' ? null : basis, chosen ? item.by! : null) }}>
+  </Box>{manual(item.result === 'AS_WRITTEN' ? 'CORRECT' : undefined)}</>
+
+  const value = aiValue(item.value), limit = limitText(f.requirement, f.comparator, f.unit)
+  /** Every doubt is one question; without a doubt the person still confirms the value itself. */
+  const questions = warnings.length > 0 ? warnings.map((w) => ({
+    code: w.code, ask: text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f), value, word: (w.code === 'NAME_BY_MODEL' && item.name) || w.detail }),
+    hint: `${text.known(`sg.ai.y.${w.code}`, '')}${said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}`,
+  })) : [{ code: 'VALUE', ask: t('sg.ai.w.VALUE', { item: text.item(f), value }), hint: '' }]
+  const comparing = !classify || basis === 'SUPPLIER_SPEC'
+  const wrong = basis === 'NONE' || (comparing && questions.some((q) => answers[q.code] === 'no'))
+  const right = comparing && questions.every((q) => answers[q.code] === 'yes')
+  // Shown only now, so that a good result does not invite to skip the comparison with the document.
+  const { outcome, reason: why } = item.preview ?? {}
+  const partly = why === 'PARTIAL_OVERLAP', passes = outcome === 'PASS', known = passes || outcome === 'FAIL'
+  const step = (key: string) => <Typography component="legend" variant="h4" sx={{ p: 0, mb: 0.5 }}>{t(key)}</Typography>
+  const plain = { border: 0, p: 0, m: 0, mt: 2, minWidth: 0 }
+  return <Box component="section" aria-label={t(title)} sx={frame}>
     {head}
     {byRules && !chosen && <Alert severity="info" variant="outlined" sx={{ mb: 1 }}>{t('sg.ai.rulesOnly')}</Alert>}
-    <Typography sx={{ fontSize: '1.15rem', fontWeight: 700 }}>{aiValue(item.value)}</Typography>
     <Typography variant="body2" color="textSecondary">{item.page ? t('sg.page', { n: item.page }) : `${t('sg.cell')} ${item.cell}`}</Typography>
     {source}
     {quote}
     {page}
-    {classify && <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mt: 2 }}>
-      <Typography component="legend" variant="body2" sx={{ fontWeight: 650, p: 0 }}>{t('sg.ai.basis')}</Typography>
+    {classify && <Box component="fieldset" sx={plain}>
+      {step('sg.ai.basis')}
       <Alert severity="info" variant="outlined" sx={{ my: 1 }}>{t(item.result === 'REFERENCE' ? 'sg.ai.basisReference' : item.may_be_spec ? 'sg.ai.basisOpen' : 'sg.ai.basisNoTolerance')}</Alert>
       <RadioGroup aria-label={t('sg.ai.basis')} value={basis ?? ''} onChange={(e) => setBasis(e.target.value as AiBasis | 'NONE')}>
         {options.map((o) => <FormControlLabel key={o} value={o} sx={{ alignItems: 'flex-start', m: 0, mt: 1 }} control={<Radio size="small" sx={{ p: 0, pr: 1 }} />}
@@ -119,22 +136,33 @@ function Suggestion({ c, f, item, result, text, busy, error, onAccept, chosen = 
             <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block' }}>{t(`sg.ai.basisHint.${o}`)}</Typography></Typography>} />)}
       </RadioGroup>
     </Box>}
-    {warnings.length > 0 && <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mt: 2 }}>
-      <Typography component="legend" variant="body2" sx={{ fontWeight: 650, p: 0 }}>{t('sg.ai.confirm')}</Typography>
-      <FormGroup>{warnings.map((w) => <FormControlLabel key={w.code} sx={{ alignItems: 'flex-start', m: 0, mt: 1 }}
-        control={<Checkbox size="small" sx={{ p: 0, pr: 1 }} checked={checked.includes(w.code)}
-          onChange={(e) => setChecked(e.target.checked ? [...checked, w.code] : checked.filter((x) => x !== w.code))} />}
-        label={<Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>
-          {text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f), value: aiValue(item.value!), word: (w.code === 'NAME_BY_MODEL' && item.name) || w.detail })}
-          <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
-            {text.known(`sg.ai.y.${w.code}`, '')}{said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}</Typography>
-        </Typography>} />)}</FormGroup>
+    {comparing && <Box component="fieldset" sx={plain}>
+      {step(byRules ? 'sg.ai.readRules' : 'sg.ai.readRight')}
+      {questions.map((q) => <Box key={q.code} sx={{ mt: 1 }}>
+        <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{t('sg.ai.ask', { text: q.ask })}</Typography>
+        {q.hint.trim() && <Typography variant="caption" color="textSecondary" component="p" sx={{ overflowWrap: 'anywhere' }}>{q.hint}</Typography>}
+        <RadioGroup row aria-label={t('sg.ai.ask', { text: q.ask })} value={answers[q.code] ?? ''} onChange={(e) => setAnswers({ ...answers, [q.code]: e.target.value as 'yes' | 'no' })}>
+          {(['yes', 'no'] as const).map((k) => <FormControlLabel key={k} value={k} control={<Radio size="small" />} label={<Typography variant="body2">{t(`sg.ai.answer.${k}`)}</Typography>} />)}
+        </RadioGroup>
+      </Box>)}
     </Box>}
-    {(!classify || (basis && basis !== 'NONE')) && <><TextField required fullWidth multiline minRows={1} size="small" sx={{ mt: 2 }} label={t('sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1.5 }}>
-      <Button type="submit" variant="contained" size="small" disabled={busy || checked.length < warnings.length}>{t(asReference ? 'sg.ai.useReference' : 'sg.ai.use')}</Button>
-      {error && <Typography role="alert" variant="body2" color="warning">{text.error(error)}</Typography>}
-    </Stack></>}
-    <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 1 }}>{t('sg.ai.orBelow')}</Typography>
+    {wrong && manual('CORRECT')}
+    {!wrong && (right || asReference) && <Box component="form" aria-label={t('sg.ai.decide')} sx={{ mt: 2 }} onSubmit={(e) => {
+      e.preventDefault()
+      onAccept(reason.trim() || (passes ? t('sg.autoReason') : ''), asReference ? [] : warnings.map((w) => w.code), basis, chosen ? item.by! : null, partly && !asReference ? decision || null : null)
+    }}>
+      {!asReference && <Box component="fieldset" sx={{ ...plain, mt: 0 }}>
+        {step('sg.ai.decide')}
+        <Typography variant="body2">{t(`sg.ai.after.${partly ? 'PARTLY' : known ? outcome : 'ELSE'}`, { value, limit })}</Typography>
+        {partly && <RadioGroup row aria-label={t('sg.ai.decide')} value={decision} onChange={(e) => setDecision(e.target.value as AiDecision)}>
+          {(['NOT_MET', 'ASK_SUPPLIER'] as const).map((d) => <FormControlLabel key={d} value={d} control={<Radio size="small" slotProps={{ input: { required: true } }} />} label={<Typography variant="body2">{t(`sg.act.${d}`)}</Typography>} />)}
+        </RadioGroup>}
+      </Box>}
+      <TextField required={asReference || !passes} fullWidth multiline minRows={1} size="small" sx={{ mt: 1.5 }} label={t(!asReference && passes ? 'sg.note' : 'sg.reason')} value={reason} onChange={(e) => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 1.5 }}>
+        <Button type="submit" variant="contained" size="small" disabled={busy || (partly && !asReference && !decision)}>{t(asReference ? 'sg.ai.useReference' : partly ? 'sg.ai.record' : known ? `sg.ai.use.${outcome}` : 'sg.ai.use')}</Button>
+        {error && <Typography role="alert" variant="body2" color="warning">{text.error(error)}</Typography>}
+      </Stack>
+    </Box>}
   </Box>
 }

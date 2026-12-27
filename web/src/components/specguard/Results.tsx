@@ -1,8 +1,8 @@
 import { Alert, Box, Button, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useRef, useState, type ReactNode } from 'react'
-import type { AiItem, Finding, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
+import type { Action, AiItem, Finding, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
 import EvidencePanel from './EvidencePanel'
-import { limitText, shownAs, type Shown, type SpecText } from './format'
+import { aiValue, limitText, shownAs, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
 import ReviewForm from './ReviewForm'
@@ -15,7 +15,7 @@ const AFTER_AI: Shown[] = ['AI_READ', 'BOTH_MISSED']
 
 export default function Results({ c, config, text, busy, error, suggested = [], aiItem, aid, onReview, onSignOff, onRematerial }: {
   c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null
-  suggested?: string[]; aiItem?: (f: Finding) => AiItem | undefined; aid?: (f: Finding) => ReactNode // items with an open AI suggestion, and its panel
+  suggested?: string[]; aiItem?: (f: Finding) => AiItem | undefined; aid?: (f: Finding, manual: (start?: Action) => ReactNode) => ReactNode // items with an open AI suggestion; its panel, which places the manual form
   onReview: (input: ReviewInput) => void; onSignOff: () => void; onRematerial: () => void
 }) {
   const { t, zh } = text
@@ -31,6 +31,12 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
   const sorted = [...c.findings].sort((a, b) => ORDER.indexOf(state(a)) - ORDER.indexOf(state(b)) || Number(b.critical) - Number(a.critical))
   const rows = sorted.filter((f) => filter === 'ALL' || state(f) === filter)
   const current = rows.find((f) => f.ctq_id === picked) ?? rows[0]
+  /** Read by the AI and not used yet: shown in the list as well, so that it does not say "no value" there. */
+  const seen = (f: Finding) => {
+    const ai = state(f) === 'AI_READ' ? aiItem?.(f) : undefined
+    return ai?.value ? aiValue(ai.value) : ai?.said
+  }
+  const manual = (f: Finding) => (start?: Action) => <ReviewForm key={`${f.ctq_id}-${c.seq}`} c={c} f={f} text={text} busy={busy} error={error} start={start} onReview={onReview} />
   const pick = (id: string) => {
     setPicked(id)
     if (window.matchMedia?.('(max-width: 1199px)').matches) panel.current?.scrollIntoView({ block: 'start' })
@@ -71,7 +77,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
                 <Box sx={{ display: { sm: 'none' }, mt: 0.5 }}><OutcomeLabel outcome={state(f)} text={label(f)} /></Box>
               </TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{limitText(f.requirement, f.comparator, f.unit)}</TableCell>
-              <TableCell sx={{ overflowWrap: 'anywhere' }}>{text.stated(c, f) || <Typography component="span" variant="body2" color="textSecondary">{t('sg.noVal')}</Typography>}<RangeBar c={c} f={f} text={text} /></TableCell>
+              <TableCell sx={{ overflowWrap: 'anywhere' }}>{seen(f) ? t('sg.ai.notUsed', { value: seen(f)! }) : text.stated(c, f) || <Typography component="span" variant="body2" color="textSecondary">{t('sg.noVal')}</Typography>}<RangeBar c={c} f={f} text={text} /></TableCell>
               <TableCell sx={WIDE}><OutcomeLabel outcome={state(f)} text={label(f)} />
                 {review && <Typography variant="caption" color="textSecondary" component="div">{t('sg.saved', { who: review.actor, what: text.acted(review) })}</Typography>}</TableCell>
             </TableRow>
@@ -82,8 +88,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
       {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
         <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
         <EvidencePanel c={c} f={current} text={text} shown={state(current)} label={label(current)} ai={aiItem?.(current)}>
-          {aid?.(current)}
-          <ReviewForm key={`${current.ctq_id}-${c.seq}`} c={c} f={current} text={text} busy={busy} error={error} onReview={onReview} />
+          {aid?.(current, manual(current)) || manual(current)()}
         </EvidencePanel>
       </Box>}
     </Box>
