@@ -65,7 +65,7 @@ def _make_trusted_request(case: dict):
                 tuple(manifest["Scope"]["Product_IDs"]),
                 tuple(tables["initial_state"].Plant_ID.unique()),
                 *manifest["Scope"]["Planning_Horizon"],
-                (3,),
+                (1,),  # The highest priority.
             )
             comparison = compare_published_results(
                 ComparisonInput(manifest, tables, "Baseline"),

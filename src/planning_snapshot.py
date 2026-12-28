@@ -12,7 +12,7 @@ from typing import Sequence
 import pandas as pd
 
 BUSINESS_KEY = ["Plant_ID", "Product Card Id", "Order_Date"]
-PRIORITY_MAP = {"A": 3, "B": 2, "C": 1}
+PRIORITY_MAP = {"A": 1, "B": 2, "C": 3}  # 1 is the highest (Owner decision 2026-12-28)
 SNAPSHOT_COLUMNS = [
     "Plant_ID",
     "Product Card Id",

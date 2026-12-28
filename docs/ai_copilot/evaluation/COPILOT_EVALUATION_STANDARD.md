@@ -2,9 +2,9 @@
 
 | Item | Value |
 |---|---|
-| Version | 1.0.0 |
-| Status | **APPROVED by the Owner on 2026-12-26 and frozen**, including the limits, the memory suite and the early stop. Changes follow §8. |
-| Machine-readable rules | [`copilot_eval_standard.v1.json`](copilot_eval_standard.v1.json), SHA-256 `153ee65959a55ece13efaf839ec053bb095da1521b53a4fd5d7745f7e99912c7` |
+| Version | 2.0.0 (2026-12-28; history in §8) |
+| Status | **Rules and limits APPROVED by the Owner on 2026-12-26 and frozen**, including the memory suite and the early stop. Version 2.0.0 leaves them unchanged. Changes follow §8. |
+| Machine-readable rules | [`copilot_eval_standard.v2.json`](copilot_eval_standard.v2.json), SHA-256 `339cbdfc2bd673bf2bcbe634878f4a41dd5f6c75aebb1312e4779af796d42931` |
 | Checker and scorer | `scripts/copilot_eval_standard.py`, tests in `tests/test_copilot_eval_standard.py` |
 | Companion documents | [Why these rules and limits](COPILOT_EVALUATION_RATIONALE.md); [cost and improvement playbook](COPILOT_IMPROVEMENT_PLAYBOOK.md) |
 | Official results so far | None. §9 gives the reference values from the earlier V2 evaluation. |
@@ -333,6 +333,19 @@ between a freeze and its report, and a missed limit is not a valid reason. New i
 considered together, at most once a year, unless the product itself changes so much that the types no longer fit.
 
 The test suite fails if the JSON file changes without this document, or if a pinned file changes.
+
+### Version history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.0 | 2026-12-26 | First approved version |
+| 2.0.0 | 2026-12-28 | The Owner decided that priority 1 is the highest (before: 3). The plan data were converted (1 and 3 swapped), so the pinned `products.csv` and the regression key changed. Questions, types, counts, scoring, limits and levels are the same. |
+
+**Why 2.0.0 needs no second scoring.** A release that reads 1 as the highest cannot be scored with a key that says 3.
+Instead it was shown that nothing else changed: six plans were calculated with the old and the new code and data. All
+222,806 rows in 85 result files are equal except for the swapped priority numbers. In the key, 10 of 120 answers
+changed, all of them only in the priority number or rule: S14.1, S35.1, S37.1, S45.1, C10.2, C10.3, C12.3 and C15.1 to
+C15.3. The earlier key stays in the repository as evidence of V2, and earlier results stay valid for their release.
 
 ## 9. Reference: the V2 run under these limits
 

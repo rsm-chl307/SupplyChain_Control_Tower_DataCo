@@ -472,7 +472,7 @@ def _allocation_detail(allocation: pd.DataFrame) -> None:
         "Order_Date", "Product Card Id", "Product Name", "Planning_Priority",
         "Net_Demand", "Allocated_Qty", "Backlog", "Remaining_Capacity", "Allocation_Reason",
     ]
-    _display_dataframe(frame[columns].sort_values(["Order_Date", "Planning_Priority", "Product Card Id"], ascending=[True, False, True]), use_container_width=True, hide_index=True)
+    _display_dataframe(frame[columns].sort_values(["Order_Date", "Planning_Priority", "Product Card Id"], ascending=[True, True, True]), use_container_width=True, hide_index=True)
 
 
 
@@ -1530,7 +1530,7 @@ def _plant_products(allocation: pd.DataFrame, scenario: str, plant: str) -> pd.D
     summary["Ending_Backlog"] = summary["Product Card Id"].map(ending)
     summary["_id"] = summary["Product Card Id"].astype(str)
     summary = summary.sort_values(["Unmet_Workload", "Problem_Weeks", "Current_Unfulfilled_Qty", "Planning_Priority", "_id"],
-                                  ascending=[False, False, False, False, True], kind="mergesort")
+                                  ascending=[False, False, False, True, True], kind="mergesort")
     return summary.drop(columns="_id").reset_index(drop=True)
 
 
@@ -1747,7 +1747,7 @@ def _plant_bottlenecks(outputs: dict[str, pd.DataFrame], plants: pd.DataFrame, s
             Required_Production_Qty=("Required_Production_Qty", "sum"),
             Internal_Production_Qty=("Internal_Production_Qty", "sum"),
         ).sort_values(["Unmet_Workload", "Allocated_Workload", "Planning_Priority"],
-                      ascending=[False, False, False], kind="mergesort")
+                      ascending=[False, False, True], kind="mergesort")
         st.markdown(t('ui.planning_risk_summary.a394e9e5b9c1'))
         _display_dataframe(contributors, hide_index=True, width="stretch")
 

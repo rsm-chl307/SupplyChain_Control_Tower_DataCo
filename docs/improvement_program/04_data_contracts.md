@@ -276,7 +276,7 @@ Scenario names must distinguish materially different parameters or be scoped by 
 | Incremental_Demand | float64 | No | Treated qualified demand minus historical qualified demand (nonnegative for current surge scope) |
 | Demand_Treatment_Reference, Coverage_Status | str each | No | Transformation/known-data provenance |
 | ABC_Class | str | No | A/B/C, input version P17 |
-| Planning_Priority | int64 | No | Existing A3/B2/C1 mapping |
+| Planning_Priority | int64 | No | A1/B2/C3 mapping (1 highest, since 2026-12-28) |
 
 Historical reconciliation applies to DC03. If the owner wants a scenario gross/excluded reconciliation as well, P19 must define the synthetic excluded stream. Do not invent it or silently transform observed history.
 

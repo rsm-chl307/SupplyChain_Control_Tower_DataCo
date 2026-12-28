@@ -653,3 +653,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Built (`7e8ebfa`):** seven fixes for right content removed by our checks, a check for the direction of a priority change, clearer rules. 341 recordings replayed: 17 changed, none worse.
 - **Blocked:** the approved check (25 questions, three times) could not start: the API key has reached its spending limit. Cost US$0.
 - **Next:** the Owner raises the limit of the key; then the same check.
+
+### 2026-12-28 — Priority 1 is now the highest
+
+- **Decision (Owner):** `Planning_Priority` 1 is the highest and is served first; before, it was 3. Data converted by swapping 1 and 3.
+- **Proof:** six plans, 222,806 result rows, equal before and after except for the priority number.
+- **Also:** a check for two measures that disagree (S27.1) and four clearer answer rules. Evaluation standard 2.0.0: same rules and limits, new data pins and key.
+- **P5:** the pin of the archived P5 case file moved, because its case EV-06 names priorities.
+- **Not published:** the public site still uses 3 as the highest until the next release. API and page must be released together.

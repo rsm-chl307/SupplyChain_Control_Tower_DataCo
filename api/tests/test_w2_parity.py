@@ -116,7 +116,7 @@ class W2Parity(unittest.TestCase):
                              countermeasure_views.plant_capacity_limit(outputs["pools"], "Baseline", plant, weeks[0]))
         cm = {"base": "Combined_Stress", "levers": {"Extra_Line_Hours": [{"Line_ID": "P1-FW1", "Week": "2017-01-15", "Hours": 8.0}],
                                                     "Extra_Plant_Capacity": [], "PO_Arrival_Changes": [],
-                                                    "Priority_Changes": [{"Product_ID": "1010", "Planning_Priority": 3}]}}
+                                                    "Priority_Changes": [{"Product_ID": "1010", "Planning_Priority": 1}]}}
         config = countermeasures.attach(self.plan.source["config"], cm)
         self.assertEqual(config, countermeasure_views.attach(self.plan.source["config"], cm))
         with tempfile.TemporaryDirectory() as root:

@@ -262,7 +262,7 @@ flowchart LR
 | User Actions | 選首末週日；上傳 mapping 和 priority 1/2/3；JSON 可選 product_ids。 |
 | Required Inputs | 產品、工廠、單一工廠 mapping、完整期間。 |
 | Optional Inputs | priority 獨立檔或明示共同 priority；不可與 master 重複。 |
-| Processing Logic | 一個產品僅對應一個工廠；priority 3 最高；同 trajectory 不可逐週變動；每個初始化 item 須涵蓋每週。 |
+| Processing Logic | 一個產品僅對應一個工廠；priority 1 最高；同 trajectory 不可逐週變動；每個初始化 item 須涵蓋每週。 |
 | Outputs | 規劃 item、週曆、優先級。 |
 | Business Interpretation | 不是跨工廠 sourcing 或自動 ABC 分類。 |
 | Dependencies | F04 / F05 |
@@ -352,7 +352,7 @@ flowchart LR
 | User Actions | 設定 quantity_step；查看 Allocation_Order。 |
 | Required Inputs | Required_Production_Qty、priority、factor、plant-week capacity。 |
 | Optional Inputs | quantity_step=0 連續量；正數為共用包裝步長。 |
-| Processing Logic | 排序 priority DESC、Required_Production_Qty DESC、Product Card Id ASC；可行量 min(requirement, remaining/factor)，依步長向下取整。 |
+| Processing Logic | 排序 priority ASC (1 first)、Required_Production_Qty DESC、Product Card Id ASC；可行量 min(requirement, remaining/factor)，依步長向下取整。 |
 | Outputs | 內製量、已分配／未滿足 workload、剩餘 capacity、分配序。 |
 | Business Interpretation | 跨產品依優先級；先清欠單只發生在各產品內。 |
 | Dependencies | F07 / F10 |
@@ -676,7 +676,7 @@ flowchart LR
 | User Actions | Planning model 選 Legacy independent weeks；設定 horizon／surge／disruption／plant，Run planning。 |
 | Required Inputs | data/ master 與 processed reference inputs。 |
 | Optional Inputs | 既有 legacy output folder。 |
-| Processing Logic | Net=max(Scenario Demand−Beginning Inventory,0)；priority DESC、Net DESC、ID ASC；Allocated=min(Net,remaining quantity capacity)；Backlog=Net−Allocated。 |
+| Processing Logic | Net=max(Scenario Demand−Beginning Inventory,0)；priority ASC (1 first)、Net DESC、ID ASC；Allocated=min(Net,remaining quantity capacity)；Backlog=Net−Allocated。 |
 | Outputs | 三個舊頁籤、performance statuses、Baseline deltas；四個 planning CSV outputs。 |
 | Business Interpretation | 每週獨立、quantity capacity；不是連續庫存／workload 模型。 |
 | Dependencies | legacy planning_snapshot → planning_pipeline → allocation_manager → performance_manager |
@@ -749,7 +749,7 @@ flowchart LR
 Sequential policy: PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT
 Required_Production_Qty = max(Beginning_Backlog + Scenario_Qualified_Demand
                               - Beginning_Inventory - External_Receipts_Qty, 0)
-Order = Planning_Priority DESC, Required_Production_Qty DESC, Product Card Id ASC
+Order = Planning_Priority ASC, Required_Production_Qty DESC, Product Card Id ASC
 Production = min(Required_Production_Qty, Remaining_Workload / Workload_Factor)
 Production = floor_to_quantity_step(Production)  # only when quantity_step > 0
 Allocated_Workload = Production * Workload_Factor
@@ -768,7 +768,7 @@ LOST_SALES: Ending_Backlog = 0; Lost_Sales_Qty = Current_Unfulfilled_Qty
 ```text
 Legacy independent weeks:
 Net_Demand = max(Scenario_Demand - Beginning_Inventory, 0)
-Order = Planning_Priority DESC, Net_Demand DESC, Product Card Id ASC
+Order = Planning_Priority ASC, Net_Demand DESC, Product Card Id ASC
 Allocated_Qty = min(Net_Demand, Remaining_Capacity)
 Backlog = Net_Demand - Allocated_Qty
 ```

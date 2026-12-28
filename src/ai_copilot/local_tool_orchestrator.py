@@ -502,6 +502,7 @@ STRUCTURED_REJECTION_REASONS = (
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
     "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PRODUCT_SCOPE_MISMATCH", "PRIORITY_DIRECTION",
+    "MEASURES_DISAGREE",
     "OUTPUT_LIMIT", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
@@ -922,13 +923,13 @@ def strip_list_markers(text: str) -> str:
 _PRIORITY_TOPIC = re.compile(r"priorit|優先", re.IGNORECASE)
 _PRIORITY_SCALE = re.compile(
     r"(?<![0-9.])1\s*(?:to|through|-|–|~|～|至|到)\s*3(?![0-9.%])"
-    r"|(?<![0-9.])3\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:highest|最高)"
-    r"|(?<![0-9.])1\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:lowest|最低)"
-    # "before the priority 3 products": a level of the scale, not the level of a named product.
-    r"|(?<!are\s)(?<!is\s)(?<!as\s)priority\s+[123]\s+(?:products|items|group|tier|level)\b(?!\s*[:：(（]?\s*(?-i:[A-Z]))"
-    # "Priority 3 is served first, then priority 2, then priority 1": the order itself (regression run 2, S45.1).
-    r"|priority\s+3\s+(?:is|goes|comes)\s+(?:served\s+|planned\s+|allocated\s+)?first"
-    r"(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?2)?(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?1)?(?![0-9.%])",
+    r"|(?<![0-9.])1\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:highest|最高)"
+    r"|(?<![0-9.])3\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:lowest|最低)"
+    # "before the priority 1 products": a level of the scale, not the level of a named product.
+    r"|(?<!are\s)(?<!is\s)(?<!as\s)(?<!\bare\sthe\s)(?<!\bis\sthe\s)(?<!\bas\sthe\s)priority\s+[123]\s+(?:products|items|group|tier|level)\b(?!\s*[:：(（]?\s*(?-i:[A-Z]))"
+    # "Priority 1 is served first, then priority 2, then priority 3": the order itself (regression run 2, S45.1).
+    r"|priority\s+1\s+(?:is|goes|comes)\s+(?:served\s+|planned\s+|allocated\s+)?first"
+    r"(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?2)?(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?3)?(?![0-9.%])",
     re.IGNORECASE)
 _LIMIT_PHRASE = re.compile(
     r"(?:below|under|less than|低於|未達|不到|小於|<)\s*100\s*%"
@@ -1046,7 +1047,8 @@ def _checked_text(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
     return _full_plant_names(text, executions)
 
 
-# Planning_Priority: 3 is the highest. "Raise it from 2 to 1" advises the opposite of what it says (run 2, C11.3).
+# Planning_Priority: 1 is the highest (Owner decision 2026-12-28). "Raise it from 2 to 3" advises the opposite of what it
+# says. Run 2 had this error with the old scale (C11.3).
 _RAISE = re.compile(r"\b(?:rais|increas|bump|elevat|upgrad|promot|boost)(?:e|es|ed|ing)?\b|調高|提高|提升|上調|調升|拉高|升到|升至",
                     re.IGNORECASE)
 _LOWER = re.compile(r"\b(?:lower|decreas|reduc|downgrad|demot|cut)(?:e|es|s|ed|ing)?\b|調低|降低|下調|調降|降到|降至",
@@ -1060,7 +1062,7 @@ _TO_LEVEL = re.compile(r"[^,，:：（(]{0,60}?\bto\s+(?:priority\s+|level\s+)?(
 
 
 def priority_direction_reasons(text: str) -> list[str]:
-    """``["PRIORITY_DIRECTION"]`` when a clause raises a priority to a lower level, or lowers it to a higher one."""
+    """``["PRIORITY_DIRECTION"]`` when a clause raises a priority to a larger number, or lowers it to a smaller one."""
     for clause in _CLAUSE_BREAK.split(text):
         if not _PRIORITY_TOPIC.search(clause):
             continue
@@ -1069,10 +1071,10 @@ def priority_direction_reasons(text: str) -> list[str]:
             continue  # No direction, or both: not decidable.
         for match in _FROM_TO.finditer(clause):
             old, new = (int(match[i] or match[i + 2]) for i in (1, 2))
-            if old != new and (new > old) != bool(up):
+            if old != new and (new < old) != bool(up):
                 return ["PRIORITY_DIRECTION"]
         end = _TO_LEVEL.match(clause, (up or down).end())
-        if end and int(end[1] or end[2]) == (1 if up else 3) and not _FROM_TO.search(clause):
+        if end and int(end[1] or end[2]) == (3 if up else 1) and not _FROM_TO.search(clause):
             return ["PRIORITY_DIRECTION"]
     return []
 
@@ -1091,6 +1093,35 @@ def asked_plant(question: object) -> str | None:
                   flags=re.IGNORECASE)
     plants = set(_PLANT_ALIAS.findall(text))
     return plants.pop() if len(plants) == 1 else None
+
+
+_AGREES = re.compile(r"\b(?:supports?|confirms?|also|as well|likewise|consistent|agrees?|same conclusion|same direction)\b"
+                     r"|同樣|也(?:支持|顯示|是|比)|一致|相同結論|佐證", re.IGNORECASE)
+_CONTRASTS = re.compile(r"\b(?:but|however|although|though|while|whereas|yet|despite|in contrast|opposite|differs?|"
+                        r"disagrees?)\b|但|然而|雖然|不過|相反|反而|不一致|不同", re.IGNORECASE)
+_SPARE = re.compile(r"\b(?:remaining|spare|unused|left)\b|剩餘|閒置", re.IGNORECASE)
+
+
+def measure_agreement_reasons(text: str, executions: tuple[LocalToolExecution, ...]) -> list[str]:
+    """``["MEASURES_DISAGREE"]`` when ``text`` says that utilization and remaining capacity point to the same one of two
+    plants, but in the results they do not (regression run 2, S27.1, critical). ``text`` as from ``_checked_text``."""
+    plants = sorted(set(_PLANT_ALIAS.findall(text)))
+    if len(plants) != 2 or not _SPARE.search(text) or not _AGREES.search(text) or _CONTRASTS.search(text):
+        return []
+    fields = ("Capacity_Utilization", "Remaining_Workload_Capacity")
+    for execution in executions:
+        rows = {}
+        for record in execution.result["records"]:
+            values = record["values"]
+            if (values.get("Plant_ID") in plants and values.get("Order_Date") is None
+                    and all(_num(values.get(f)) is not None for f in fields)):
+                rows.setdefault(values.get("Scenario"), {})[values["Plant_ID"]] = [_num(values[f]) for f in fields]
+        for pair in rows.values():
+            if len(pair) == 2:
+                (use_a, left_a), (use_b, left_b) = pair.values()
+                if (use_a - use_b) * (left_a - left_b) > 0:  # The less used plant also has less capacity left.
+                    return ["MEASURES_DISAGREE"]
+    return []
 
 
 def product_scope_reasons(text: str, question: object, entities: dict, names: dict[str, str]) -> list[str]:
@@ -1261,6 +1292,7 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]], *records))
         reasons.update(product_scope_reasons(checked, question, *records))
         reasons.update(priority_direction_reasons(checked))
+        reasons.update(measure_agreement_reasons(checked, executions))
         derivations += notes
         if seg["type"] == "FACT":
             cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
@@ -1656,6 +1688,7 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *records)
         found += product_scope_reasons(checked, question, *records) + priority_direction_reasons(checked)
+        found += measure_agreement_reasons(checked, executions)
         if found:
             failing.append(position)
     return failing, facts
@@ -1703,6 +1736,7 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
             offending=offending)
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *entities)
         found += product_scope_reasons(checked, question, *entities) + priority_direction_reasons(checked)
+        found += measure_agreement_reasons(checked, executions)
         out["segments"].append({
             "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
             "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"

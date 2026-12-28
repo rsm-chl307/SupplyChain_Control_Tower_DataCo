@@ -29,7 +29,7 @@ _APPROVED = {
     'initial_inventory.csv': '11baf5c688fb1287624fa7cecaaccf489f39bd7bfe32c17191d5187d1d19fc1c',
     'plants.csv': '457033301960c8441008d608ba7d057a03e485f47f92d0ebb430bd95237e6f12',
     'product_plant_mapping.csv': 'a485d4fc94ca1d0e4aad9a5d91fe4858fe4f35d8560872c39141d7d15c604d53',
-    'products.csv': '612c3b8a87efec1d21981acb401d685fa949dc62fac482f487b3049639e09393',
+    'products.csv': '892df8d8e478d4d253c8b8a42f253eeb218df32939c8781c0c6e161921732cfb',
     'weekly_capacity.csv': 'ee782c07e0f1062d7d7e83c46d33b1e68cfcdfd75f129572974a1e4102e82569',
     'workload_factors.csv': '1d801e1491eb3ccae4623c4ba9790abade79a10b149eee174271fdbdbe177dbb',
 }
@@ -45,7 +45,7 @@ _EXTENDED_APPROVED = {
     'initial_inventory.csv': 'f53bbe624462ce6ff089bd78fe5f3de16989ee4eaf347c75443430ebc2ebe2fb',
     'plants.csv': '38d04b3bec39d752cf2b636be4e91ebc77bf8fcf99b4d06baa41949d6a4c67c9',
     'product_plant_mapping.csv': '355af912b9dea252f89e88907df55e9a982a902be9412c52cc8fffd651869aad',
-    'products.csv': '56178b3ce0e3dc03a5070cd271e2e3f42c7a81046f83ac49b6a88f629897c633',
+    'products.csv': '4478b05ee0efa97d1f39d25d9791b44b68d3c685275c8fef2e8d4c76950fc5a3',
     'weekly_capacity.csv': '25efba45c4d36006e47eb96e628b633b83ff4be4e302e7f7f0955568ba3a21d2',
     'workload_factors.csv': '01febc8269c2b41758c24b8e64594f5983adfcff9fbfffd857bc80e92aac7fba',
 }
@@ -64,7 +64,7 @@ _TOLERATED_EXTRA_ARTIFACTS = frozenset({'line_results', 'material_results', 'pla
 # caller-supplied manifest or path is never an authority to add fixture bytes.
 _P5_LOW_RISK_ID = 'p5_low_risk_v1'
 _P5_LOW_RISK_FIXTURE = Path(__file__).resolve().parents[1] / 'tests/fixtures/p5_low_risk_v1'
-_P5_LOW_RISK_MANIFEST_SHA256 = '88e3de4a24521c07b4c8cc1bf661fdf72c3310d6ca74719ec066cf45c52cca86'
+_P5_LOW_RISK_MANIFEST_SHA256 = 'dcf2b12d858ef343147a05252a31544d1dc45af6965bdcba5a407fd22abac600'
 
 
 class ContextRejected(ValueError):

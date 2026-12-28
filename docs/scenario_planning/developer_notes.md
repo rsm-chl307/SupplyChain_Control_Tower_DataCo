@@ -29,7 +29,7 @@ The Planning Data Layer will map existing demand, inventory, capacity, ABC class
 - Decision Support converts evaluated results into transparent recommendations and root-cause views.
 - Power BI consumes published outputs; it is not part of core business logic.
 
-The initial allocation direction is deterministic and rule-based: calculate `Net Demand = max(Scenario Demand - Beginning Inventory, 0)`, rank by Priority descending, Net Demand descending, and Product ID ascending, then allocate `min(Net Demand, Remaining Capacity)`. This direction is documented only at Stage 0 and is not implemented here.
+The initial allocation direction is deterministic and rule-based: calculate `Net Demand = max(Scenario Demand - Beginning Inventory, 0)`, rank by Priority (1 is the highest since 2026-12-28), Net Demand descending, and Product ID ascending, then allocate `min(Net Demand, Remaining Capacity)`. This direction is documented only at Stage 0 and is not implemented here.
 
 ## Technical Assumptions and Constraints
 
@@ -58,7 +58,7 @@ Validation fails loudly for invalid schemas, dates, values, duplicate keys, unsu
 
 Stage 4 adds a lean in-memory allocation layer over the Stage 3 Scenario Snapshot. `allocation_engine.py` processes one Scenario × Plant × Week group, `allocation_manager.py` orchestrates all groups, and `allocation_validator.py` enforces input and output business rules. No module reads or writes CSV files.
 
-The frozen rules are weekly independent allocation, product/plant eligibility from the existing Scenario Snapshot, no cross-plant transfers, product-specific same-week inventory coverage, shared `Scenario_Capacity`, and deterministic ordering by Planning Priority descending, Net Demand descending, and Product Card Id ascending. The result adds Net_Demand, Allocated_Qty, Backlog, Remaining_Capacity, Allocation_Order, Allocation_Strategy, and Allocation_Reason.
+The frozen rules are weekly independent allocation, product/plant eligibility from the existing Scenario Snapshot, no cross-plant transfers, product-specific same-week inventory coverage, shared `Scenario_Capacity`, and deterministic ordering by Planning Priority (1 is the highest since 2026-12-28), Net Demand descending, and Product Card Id ascending. The result adds Net_Demand, Allocated_Qty, Backlog, Remaining_Capacity, Allocation_Order, Allocation_Strategy, and Allocation_Reason.
 
 Eighteen focused tests passed. The real Stage 3 artifact produced `data/processed/allocation_result.csv` with 5,931 rows. Stage 4 does not calculate KPIs, service level, utilization, risk, recommendations, forecasting, optimization, AI, or dashboard changes.
 

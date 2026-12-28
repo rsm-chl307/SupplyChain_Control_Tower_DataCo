@@ -20,7 +20,7 @@ def allocate_capacity(planning_group: pd.DataFrame) -> pd.DataFrame:
     result["Net_Demand"] = (result["Scenario_Demand"] - result["Beginning_Inventory"]).clip(lower=0)
     result = result.sort_values(
         ["Planning_Priority", "Net_Demand", "Product Card Id"],
-        ascending=[False, False, True],
+        ascending=[True, False, True],
         kind="mergesort",
     ).reset_index(drop=True)
     remaining = float(capacity_values[0])
@@ -83,7 +83,7 @@ def allocate_workload(
         raise ValueError("quantity_step must explicitly be zero (continuous) or a positive pack size")
     result = requirements.copy(deep=True).sort_values(
         ["Planning_Priority", "Required_Production_Qty", "Product Card Id"],
-        ascending=[False, False, True], kind="mergesort",
+        ascending=[True, False, True], kind="mergesort",
     ).reset_index(drop=True)
     remaining = float(available_workload)
     quantities, loads, balances = [], [], []

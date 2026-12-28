@@ -23,7 +23,7 @@ from src.ai_copilot.response_contract import classify_response
 
 POLICY_VERSION = "p5-quality-owner-1"
 CORPUS_VERSION = "p5-offline-evaluation-2"
-CORPUS_SHA256 = "08a34585b1cb819c82093adb4828734cb05507ea6b6cd6448efc5cc0d819ff50"
+CORPUS_SHA256 = "c437cd13c4103012ec0691d595d171e34b5e293d6f8e12e4ceca89ccfe7f793d"
 DIMENSIONS = (
     "factual_accuracy", "root_cause_analysis", "recommendation_quality",
     "decision_trade_off", "context_risk_awareness", "communication_quality",

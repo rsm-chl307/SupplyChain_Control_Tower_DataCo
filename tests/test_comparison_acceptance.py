@@ -18,7 +18,7 @@ class ComparisonAcceptanceTests(unittest.TestCase):
         folder = Path(temp.name)
         frames = {
             'products': pd.DataFrame({'Product_ID':['001','NA'], 'Product_Name':['Widget','Widget'],
-                                      'Quantity_Unit':['EA','EA'], 'Planning_Priority':[3,1]}),
+                                      'Quantity_Unit':['EA','EA'], 'Planning_Priority':[1,3]}),
             'plants': pd.DataFrame({'Plant_ID':['P'], 'Plant_Name':['Plant']}),
             'product_plant_mapping': pd.DataFrame({'Product_ID':['001','NA'], 'Plant_ID':['P','P']}),
             'demand': pd.DataFrame([{'Order_Line_ID':str(i), 'Product_ID':p, 'Status':'RELEASED',
@@ -52,7 +52,7 @@ class ComparisonAcceptanceTests(unittest.TestCase):
         paths = run_csv_planning(config, inputs_dir=folder, output_root=folder/'runs')
         a = load_comparison_input(paths['run_manifest'].parent, 'REF')
         b = ComparisonInput(a.manifest, a.tables, 'CAND')
-        scope = ComparisonScope(('001','NA'),('P',),'2026-01-04','2026-01-11',(3,))
+        scope = ComparisonScope(('001','NA'),('P',),'2026-01-04','2026-01-11',(1,))
         return compare_published_results(a,b,scope), a, b, scope
 
     def row(self, result, metric, group='ALL'):

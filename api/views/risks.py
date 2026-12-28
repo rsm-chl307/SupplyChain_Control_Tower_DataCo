@@ -245,7 +245,7 @@ def _plant_products(allocation: pd.DataFrame, scenario: str, plant: str) -> pd.D
     summary["Ending_Backlog"] = summary["Product Card Id"].map(ending)
     summary["_id"] = summary["Product Card Id"].astype(str)
     summary = summary.sort_values(["Unmet_Workload", "Problem_Weeks", "Current_Unfulfilled_Qty", "Planning_Priority", "_id"],
-                                  ascending=[False, False, False, False, True], kind="mergesort")
+                                  ascending=[False, False, False, True, True], kind="mergesort")
     return summary.drop(columns="_id").reset_index(drop=True)
 
 
@@ -288,7 +288,7 @@ def plant(plan: LoadedPlan, scenario: str, plant_id: str) -> dict[str, Any]:
         Allocated_Workload=("Allocated_Workload", "sum"), Unmet_Workload=("Unmet_Workload", "sum"),
         Required_Production_Qty=("Required_Production_Qty", "sum"),
         Internal_Production_Qty=("Internal_Production_Qty", "sum"),
-    ).sort_values(["Unmet_Workload", "Allocated_Workload", "Planning_Priority"], ascending=[False, False, False],
+    ).sort_values(["Unmet_Workload", "Allocated_Workload", "Planning_Priority"], ascending=[False, False, True],
                   kind="mergesort")
     return {
         "plant": str(plant_id),

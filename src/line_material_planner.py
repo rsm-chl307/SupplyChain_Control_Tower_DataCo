@@ -6,7 +6,7 @@ legacy single-pool engine (src/sequential_planner.py) runs unchanged.
 
 Business rules (Owner decisions 2026-12-14):
 * Products are planned per Scenario x Plant x Week in the unchanged priority
-  order: Planning_Priority DESC, required quantity DESC, product id ASC.
+  order: Planning_Priority ASC (1 is the highest), required quantity DESC, product id ASC.
 * Required quantity is unchanged: max(backlog + demand - inventory - receipts, 0).
 * Capacity is hours per line. A product tries its eligible lines in
   preference order (1 = primary). Before producing on a line it pays the
@@ -405,7 +405,7 @@ def simulate_line_material(
                 group["Required_Production_Qty"] = (group.Beginning_Backlog + group.Scenario_Qualified_Demand
                                                     - group.Beginning_Inventory - group.External_Receipts_Qty).clip(lower=0)
                 group = group.sort_values(["Planning_Priority", "Required_Production_Qty", "Product Card Id"],
-                                          ascending=[False, False, True], kind="mergesort").reset_index(drop=True)
+                                          ascending=[True, False, True], kind="mergesort").reset_index(drop=True)
                 for order in range(1, len(group) + 1):
                     product = group.at[order - 1, "Product Card Id"]
                     required = float(group.at[order - 1, "Required_Production_Qty"])

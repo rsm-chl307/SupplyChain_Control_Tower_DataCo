@@ -14,7 +14,8 @@ from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot import stage6_local_validation as s6
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    _number_tokens, asked_plant, driver_question, evaluate_structured_answer, no_tool_rejection_reasons,
+    _number_tokens, asked_plant, driver_question, evaluate_structured_answer, measure_agreement_reasons,
+    no_tool_rejection_reasons,
     priority_direction_reasons, salvage_structured_answer, structured_answer_check, summary_numbers_verifiable,
     validate_tool_explanation,
 )
@@ -58,6 +59,18 @@ class PlanDataTests(unittest.TestCase):
     @staticmethod
     def rows(execution, kind):
         return [r["values"] for r in execution.result["records"] if r["kind"] == kind]
+
+    def test_two_measures_that_disagree_are_not_called_support(self):  # Run 2, S27.1, critical
+        results = (self.read("Baseline", "capacity_analysis", limit=64),)
+        wrong = ("PLT-3 is less loaded; the remaining capacity figures support the same conclusion: 621.0 versus 712.9 for PLT-2.",
+                 "PLT-3 的利用率較低，剩餘產能也支持 PLT-3 優於 PLT-2。")
+        for text in wrong:
+            self.assertEqual(measure_agreement_reasons(text, results), ["MEASURES_DISAGREE"], text)
+        for text in ("PLT-3 is less loaded, but PLT-2 has more remaining capacity; the two measures also differ.",
+                     "PLT-3 has 621.0 remaining and PLT-2 712.9.",  # No claim that one measure supports the other.
+                     "PLT-1 is fuller than PLT-3 and also has less remaining capacity."):  # These two agree.
+            self.assertEqual(measure_agreement_reasons(text, results), [], text)
+        self.assertIn("MEASURES_DISAGREE", s6.RETRY_HINTS)
 
     def test_fulfillment_rate_per_plant(self):  # S12.1, C05.1, C05.2, C09.2
         surge = {v["Plant_ID"]: v for v in self.rows(self.read("Demand_Surge", "service_analysis"), "service_plant")}
@@ -271,22 +284,22 @@ def check(question, text, records, cited):
                                    question=question, depth="DIRECT")[0]
 
 
-HEADLAMP = ("product_plant", "s1", {"Product_Name": "Headlamp", "Planning_Priority": 3, "Product Card Id": "PRD-1"})
+HEADLAMP = ("product_plant", "s1", {"Product_Name": "Headlamp", "Planning_Priority": 1, "Product Card Id": "PRD-1"})
 
 
 class RuleTests(unittest.TestCase):
     QUESTIONS = {  # V2 definition failures -> words the rule must contain
         "diff between Watch and At Risk?": ("backlog remains", "no inventory remains", "100%"),
         "淨需求是怎麼算的？有扣掉在途的貨嗎": ("外部到貨", "扣除"),
-        "優先級是怎麼定的？數字大的比較重要嗎": ("產品主檔", "3 最高", "淨需求"),
-        "how does its priority compare to the other stuff made at that plant?": ("3 is the highest", "product ID"),
+        "優先級是怎麼定的？數字大的比較重要嗎": ("產品主檔", "1 最高", "淨需求"),
+        "how does its priority compare to the other stuff made at that plant?": ("1 is the highest", "product ID"),
         "為什麼優先級低的就會被排到後面？規則是什麼": ("產品編號",),
         "Watch 是什麼意思？跟 Healthy 差在哪": ("生產覆蓋率低於 100%", "期末沒有庫存"),
         "what does backlog actually count here, just late orders or cancelled ones too?": ("no cancelled orders",),
         "P1 is overloaded in combined stress - which products should i push out first?": ("postpone first",),
         "P3 的機台稼動率跟良率大概多少": ("沒有機台層級資料",),
         # Regression run 2026-12-27.
-        "產能中斷情境下，P1 有哪些產品可以先往後延？": ("Planning_Priority 最低",),  # C15.1
+        "產能中斷情境下，P1 有哪些產品可以先往後延？": ("優先級最低",),  # C15.1
         "工作負荷單位是什麼？為什麼不是用件數算": ("件數 × 係數",),  # S51.1
         "so can it go over 100%?": ("cannot exceed 100%",),  # C17.2, run 2
         "what counts as a 'bottleneck' here, over 100% or just close to it?": ("is not a bottleneck",),  # S50.1, run 2
@@ -316,8 +329,8 @@ class RuleTests(unittest.TestCase):
                       check("how much backlog is left?", text, [HEADLAMP], [("s1", "Product_Name")]))
 
     def test_rule_numbers_are_allowed_but_product_values_are_still_checked(self):
-        for text in ("Priority runs from 1 to 3 and 3 is the highest; Headlamp has priority 3.",
-                     "優先級從 1 到 3，3 最高；Headlamp 的優先級是 3。"):
+        for text in ("Priority runs from 1 to 3 and 1 is the highest; Headlamp has priority 1.",
+                     "優先級從 1 到 3，1 最高；Headlamp 的優先級是 1。"):
             self.assertEqual(check("what priority is Headlamp", text, [HEADLAMP], [("s1", "Planning_Priority")]), (), text)
         self.assertEqual(check("diff between Watch and At Risk?", "At Risk means a fulfillment rate below 100%.",
                                [HEADLAMP], [("s1", "Product_Name")]), ())
@@ -358,10 +371,10 @@ class RuleTests(unittest.TestCase):
 
     def test_pointing_back_is_not_a_quantity(self):  # C09.1, S57.1
         cited = [("s1", "Planning_Priority")]
-        for text in ("Headlamp has priority 3. The two measures differ.", "Headlamp 的優先級是 3，無法提供這兩項數值。",
-                     "Headlamp has priority 3; those two products come later."):
+        for text in ("Headlamp has priority 1. The two measures differ.", "Headlamp 的優先級是 1，無法提供這兩項數值。",
+                     "Headlamp has priority 1; those two products come later."):
             self.assertEqual(check("what priority is Headlamp", text, [HEADLAMP], cited), (), text)
-        for text in ("Headlamp has priority 3 and two products are short.", "Headlamp 的優先級是 3，有兩項產品缺貨。"):
+        for text in ("Headlamp has priority 1 and two products are short.", "Headlamp 的優先級是 1，有兩項產品缺貨。"):
             self.assertIn("DERIVED_NUMBER_UNVERIFIED",
                           check("what priority is Headlamp", text, [HEADLAMP], cited), text)
 
@@ -457,26 +470,27 @@ class RuleTests(unittest.TestCase):
     # -- Regression run 2, 2026-12-27: right content removed by our own checks --------------------------------------
 
     def test_priority_levels_and_their_order_are_read_as_numbers(self):  # S45.1
-        records = [("product_plant", "s1", {"Product_Name": "Kids Sandal", "Product Card Id": "PRD-1", "Planning_Priority": 1})]
+        records = [("product_plant", "s1", {"Product_Name": "Kids Sandal", "Product Card Id": "PRD-1", "Planning_Priority": 3})]
         cited = [("s1", "Planning_Priority")]
-        self.assertEqual(check("which first?", "Kids Sandal is a priority-1 product.", records, cited), ())
+        self.assertEqual(check("which first?", "Kids Sandal is a priority-3 product.", records, cited), ())
         self.assertIn("DERIVED_NUMBER_UNVERIFIED", check("which first?", "Kids Sandal is a priority-2 product.", records, cited))
-        for text, ok in (("Kids Sandal waits before the priority-3 products.", True), ("Kids Sandal goes to the priority-2 group before others.", True),
-                         ("Kids Sandal and others are priority-2 products.", False), ("Priority-2 products: Kids Sandal.", False)):
+        for text, ok in (("Kids Sandal waits behind the priority-1 products.", True), ("Kids Sandal goes to the priority-2 group before others.", True),
+                         ("Kids Sandal and others are priority-2 products.", False), ("Priority-2 products: Kids Sandal.", False),
+                         ("Kids Sandal comes first; these are the priority-1 group.", False)):
             self.assertEqual(check("which first?", text, records, cited) == (), ok, text)
-        rule = "Priority 3 is served first, then priority 2, then priority 1. Kids Sandal has priority 1."
+        rule = "Priority 1 is served first, then priority 2, then priority 3. Kids Sandal has priority 3."
         self.assertEqual(check("which first?", rule, records, cited), ())
 
     def test_a_priority_change_in_the_wrong_direction_is_refused(self):  # C11.3, critical
-        for text in ("把 Performance T-Shirt 的 Planning_Priority 從 2 調高至 1", "Raise its priority from 2 to 1.",
-                     "Raise the priority of Rain Jacket to 1.", "Lower the priority from 1 to 3.", "優先級 1→3 可以降低它"):
+        for text in ("把 Performance T-Shirt 的 Planning_Priority 從 2 調高至 3", "Raise its priority from 2 to 3.",
+                     "Raise the priority of Rain Jacket to 3.", "Lower the priority from 3 to 1.", "優先級 3→1 可以降低它"):
             self.assertEqual(priority_direction_reasons(text), ["PRIORITY_DIRECTION"], text)
-        for text in ("Raise its priority from 2 to 3.", "把優先級由 3 調降為 2", "Raise output from 2 to 1.",
-                     "先調高 Performance T-Shirt 的 Planning_Priority：它的 Risk_Rank 為 1", "Raise its priority, as its rank moved to 1.",
-                     "Raise its Planning_Priority: it is ranked 1.", "Priority 1 products wait; add capacity to P1.", "Raise the priority of A, lower that of B to 1."):
+        for text in ("Raise its priority from 2 to 1.", "把優先級由 1 調降為 2", "Raise output from 2 to 3.",
+                     "先調高 Performance T-Shirt 的 Planning_Priority：它的 Risk_Rank 為 3", "Raise its priority, as its rank moved to 3.",
+                     "Raise its Planning_Priority: it is ranked 3.", "Priority 3 products wait; add capacity to P1.", "Raise the priority of A, lower that of B to 3."):
             self.assertEqual(priority_direction_reasons(text), [], text)
         records = [HEADLAMP]
-        self.assertIn("PRIORITY_DIRECTION", check("what now?", "Raise the priority of Headlamp from 3 to 1.", records,
+        self.assertIn("PRIORITY_DIRECTION", check("what now?", "Raise the priority of Headlamp from 1 to 3.", records,
                                                   [("s1", "Planning_Priority")]))
         self.assertIn("PRIORITY_DIRECTION", s6.RETRY_HINTS)
 

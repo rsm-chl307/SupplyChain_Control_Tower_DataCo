@@ -65,10 +65,10 @@ class CountermeasureApi(unittest.TestCase):
             "base": "Combined_Stress", "kind": "PO_Arrival_Changes", "po": po["po"], "week": po["week"]})
         self.assertEqual(late.json()["detail"]["code"], "CM_WEEK_UNKNOWN")     # only earlier weeks
         added = self.post("/api/plan/countermeasures/levers", {"base": "Combined_Stress", "kind": "Priority_Changes",
-                                                               "product": "1010", "priority": 3})
+                                                               "product": "1010", "priority": 1})
         self.assertEqual(added["count"], 4)
         other = self.client.post("/api/plan/countermeasures/levers", headers=self.headers, json={
-            "base": "Baseline", "kind": "Priority_Changes", "product": "1010", "priority": 3})
+            "base": "Baseline", "kind": "Priority_Changes", "product": "1010", "priority": 1})
         self.assertEqual(other.json()["detail"]["code"], "CM_BASE_LOCKED")
         removed = self.post("/api/plan/countermeasures/remove", {"kind": "Extra_Line_Hours", "index": 1})
         self.assertEqual(removed["count"], 3)

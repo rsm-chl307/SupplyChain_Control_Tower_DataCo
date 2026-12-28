@@ -203,14 +203,14 @@
           "source_ref": "s22",
           "kind": "risk",
           "field": "Planning_Priority",
-          "expected": 1
+          "expected": 3
         },
         {
           "section": "risk_analysis",
           "source_ref": "s24",
           "kind": "risk",
           "field": "Planning_Priority",
-          "expected": 3
+          "expected": 1
         },
         {
           "section": "scenario_comparison",

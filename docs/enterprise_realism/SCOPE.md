@@ -99,7 +99,7 @@ Order of delivery: WP-A → WP-C → WP-D → WP-E → WP-F → WP-B → WP-G �
 ## 4. Definitions added or changed
 
 ### 4.1 Unchanged frozen rules
-Net Demand definition; priority order (Planning_Priority DESC, Net Demand DESC, Product ID ASC); capacity shared at Scenario × Plant × Week (now subdivided into lines when line data exists); scenario definitions (Baseline, Demand_Surge, Capacity_Disruption, Combined_Stress).
+Net Demand definition; priority order (Planning_Priority ASC (1 highest, since 2026-12-28), Net Demand DESC, Product ID ASC); capacity shared at Scenario × Plant × Week (now subdivided into lines when line data exists); scenario definitions (Baseline, Demand_Surge, Capacity_Disruption, Combined_Stress).
 
 ### 4.2 Changed (Owner-approved by this grill)
 - Allocation adds line-capacity-after-changeover and material-feasible limits (Q3, Q6).
@@ -185,7 +185,7 @@ Single-level BOM with scrap: fabric cutting 8–12%, injection/extrusion 3–5%,
 MOQ/lot: fabric in 500 m roll multiples, zippers in 1,000 multiples, imported/electronics large MOQ, local small. Suppliers named generically (e.g. "Membrane Supplier A").
 
 ### 5.4 Storylines (Q18)
-1. **Membrane:** short in weeks 4–7; Hiking Boot (priority 2) yields to Rain Jacket (priority 3); recovers when an open PO lands in week 8.
+1. **Membrane:** short in weeks 4–7; Hiking Boot (priority 2) yields to Rain Jacket (priority 1); recovers when an open PO lands in week 8.
 2. **LED module:** 12-week lead time ⇒ whole horizon depends on stock + open POs; Headlamp short in promotion weeks and planned POs cannot fix it in time.
 3. **Zipper:** ample buffer (control case); tight only under Demand_Surge / Combined_Stress.
 4. **Capacity:** FW1 and KN bottlenecks in promotion weeks, made tighter by changeover.

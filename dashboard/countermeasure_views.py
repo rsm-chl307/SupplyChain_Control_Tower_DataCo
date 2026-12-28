@@ -295,7 +295,7 @@ def render_panel(run: dict, scenarios: list[str], recalculate, source: dict | No
         a, b = st.columns([3, 2])
         product = a.selectbox(t("cm.product"), sorted(current), key="cm_product",
                               format_func=lambda v: f"{names.get(v, v)} · {t('cm.priority_now', p=current[v])}")
-        priority = b.segmented_control(t("cm.priority"), [1, 2, 3], default=3, key="cm_priority", help=t("cm.priority_help"))
+        priority = b.segmented_control(t("cm.priority"), [1, 2, 3], default=1, key="cm_priority", help=t("cm.priority_help"))
         if st.button(t("cm.add"), key="cm_add_priority", icon=":material/add:", disabled=priority is None):
             add_lever(state, base, "Priority_Changes", {"Product_ID": product, "Planning_Priority": int(priority)})
             st.rerun()

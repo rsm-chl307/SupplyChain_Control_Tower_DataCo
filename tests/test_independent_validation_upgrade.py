@@ -12,7 +12,7 @@ from src.scenario_generator import SCENARIO_COLUMNS
 class IndependentValidationUpgradeTests(unittest.TestCase):
     def setUp(self):
         self.source = pd.DataFrame([
-            ["P1", 1, "One", "2017-01-08", 8., 0., 10., 0., "A", 3, "P1|1|2017-01-08", "Baseline", 8., 10.],
+            ["P1", 1, "One", "2017-01-08", 8., 0., 10., 0., "A", 1, "P1|1|2017-01-08", "Baseline", 8., 10.],
             ["P1", 2, "Two", "2017-01-08", 6., 0., 10., 0., "B", 2, "P1|2|2017-01-08", "Baseline", 6., 10.],
         ], columns=SCENARIO_COLUMNS)
         self.good = allocate_capacity(self.source)

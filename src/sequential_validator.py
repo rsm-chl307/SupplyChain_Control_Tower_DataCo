@@ -114,7 +114,7 @@ def validate_sequential_results(
                 check("SEQ-REQUIREMENT", close(row.Required_Production_Qty, requirement), "independent uncovered-obligation requirement", 1)
                 check("SEQ-FACTOR", close(row.Workload_Factor, factor) and row.Factor_Version == factor_lookup.loc[product, "Factor_Version"] and row.Workload_Unit == factor_lookup.loc[product, "Workload_Unit"], "factor value/unit/version from source", 1)
                 expected.append((int(row.Planning_Priority), requirement, product, row, inventory, backlog, old_origin, receipt, factor))
-            expected.sort(key=lambda x: (-x[0], -x[1], x[2]))
+            expected.sort(key=lambda x: (x[0], -x[1], x[2]))
             remaining = capacity
             used, unmet = 0.0, 0.0
             for order, (_, requirement, product, row, inventory, backlog, old_origin, receipt, factor) in enumerate(expected, 1):

@@ -116,7 +116,7 @@ METRICS = MappingProxyType({
         "Internal production divided by required production.", "內部生產量除以需求生產量。"),
     # Risk
     "Planning_Priority": _m("PRIORITY", "CONFIG", "planning priority", "規劃優先序",
-        "Allocation priority of the product (higher is served first).", "產品的分配優先序（數字越高越先分配）。"),
+        "Allocation priority of the product (the smallest number is the highest priority and is served first).", "產品的分配優先序（數字最小的最優先、最先分配）。"),
     # What-if inputs (simulation_inputs)
     "demand_multiplier": _m("MULTIPLIER", "CONFIG", "what-if demand multiplier", "模擬需求倍數",
         "Demand multiplier used in the what-if.", "模擬使用的需求倍數。"),
@@ -227,7 +227,7 @@ UNIT_TEXT = MappingProxyType({
     "RATIO": ("ratio; multiply by 100 to show it as a percentage", "比率；乘以 100 即為百分比"),
     "WEEKS": ("count of weeks or plant-weeks", "週數或廠週數（計數）"),
     "COUNT": ("number of products", "產品數（計數）"),
-    "PRIORITY": ("priority rank (higher is served first)", "優先序（數值越高越先分配）"),
+    "PRIORITY": ("priority rank (the smallest number is the highest priority and is served first)", "優先序（數字最小的最優先、最先分配）"),
     "ORDER": ("position in an order (first is served first)", "順序位置（越前面越先分配）"),
     "MULTIPLIER": ("multiplier applied to the Baseline value", "套用於 Baseline 數值的倍數"),
     "PERCENT": ("a percentage, already multiplied by 100", "百分比（已乘以 100）"),
@@ -422,14 +422,14 @@ _RULES = (
      "淨需求（Required_Production_Qty，每產品每週）＝帶入的積壓＋當週需求－週初庫存－當週到貨的外部到貨量，最低為零。外部到貨量"
      "就是已排定會到的貨（在途），在到貨那一週扣除。"),
     (r"priorit|優先|allocation order|分配順序|(?:push(?:ed)?|move[ds]?) (?:out|back)|postpone|defer|delay|延後|延遲|延期|先延|往後排|往後延|往後挪|排到後面|先犧牲|讓出產能",
-     "Priority: Planning_Priority is set per product in the product master data, from 1 to 3; 3 is the highest and "
+     "Priority: Planning_Priority is set per product in the product master data, from 1 to 3; 1 is the highest and "
      "is served first. When a plant's capacity for a week is short, products are planned by priority (highest first), "
      "then by larger net requirement, then by product ID; lower ones get what remains. Within a product, backlog is "
-     "served before new demand. The products to postpone first at a plant are therefore those with its lowest "
-     "Planning_Priority, not those with the best risk rank.",
-     "優先級：Planning_Priority 是產品主檔中逐項設定的值，從 1 到 3，3 最高、最先分配。某工廠當週產能不足時，先依優先級（高的先），"
+     "served before new demand. The products to postpone first at a plant are therefore those with the lowest priority "
+     "there (the largest Planning_Priority number), not those with the best risk rank.",
+     "優先級：Planning_Priority 是產品主檔中逐項設定的值，從 1 到 3，1 最高、最先分配。某工廠當週產能不足時，先依優先級（1 最先），"
      "再依淨需求（大的先），再依產品編號排序，排在後面的只能用剩下的產能；同一產品內先補積壓、再交新需求。因此某工廠要先延後的，"
-     "是該廠 Planning_Priority 最低的產品，而不是風險排名較後的產品。"),
+     "是該廠優先級最低（Planning_Priority 數字最大）的產品，而不是風險排名較後的產品。"),
     (r"backlog|積壓|欠交|欠單|cancel|取消",
      "Backlog is demand that was not delivered in its week and is still owed: it is carried to later weeks and "
      "delivered when capacity allows. It holds no cancelled orders; demand that is given up is counted separately as "

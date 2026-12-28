@@ -24,11 +24,11 @@ class PerformanceEvaluationTests(unittest.TestCase):
             ("Zero_Demand", 0, 0, 10, 0, 0, 10),
         ]
         for scenario, demand, inventory, capacity, allocated, backlog, remaining in scenarios:
-            rows.append(["P1", 1, "Product 1", "2017-01-01", demand, inventory, capacity, 1, "A", 3, f"P1|1|2017-01-01", scenario, demand, capacity, max(demand - inventory, 0), allocated, backlog, remaining, 1, "Priority First", "Demand Fully Satisfied" if allocated else ("Capacity Exhausted" if backlog else "No Production Required")])
+            rows.append(["P1", 1, "Product 1", "2017-01-01", demand, inventory, capacity, 1, "A", 1, f"P1|1|2017-01-01", scenario, demand, capacity, max(demand - inventory, 0), allocated, backlog, remaining, 1, "Priority First", "Demand Fully Satisfied" if allocated else ("Capacity Exhausted" if backlog else "No Production Required")])
         # Inventory-covered and zero-demand observations share the Baseline group.
         rows.extend([
             ["P1", 2, "Product 2", "2017-01-01", 5, 10, 10, 1, "B", 2, "P1|2|2017-01-01", "Baseline", 5, 10, 0, 0, 0, 5, 2, "Priority First", "No Production Required"],
-            ["P1", 3, "Product 3", "2017-01-01", 0, 0, 10, 1, "C", 1, "P1|3|2017-01-01", "Baseline", 0, 10, 0, 0, 0, 5, 3, "Priority First", "No Production Required"],
+            ["P1", 3, "Product 3", "2017-01-01", 0, 0, 10, 1, "C", 3, "P1|3|2017-01-01", "Baseline", 0, 10, 0, 0, 0, 5, 3, "Priority First", "No Production Required"],
         ])
         cls.allocation = pd.DataFrame(rows, columns=columns)
         cls.allocation["Order_Date"] = pd.to_datetime(cls.allocation["Order_Date"])

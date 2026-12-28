@@ -36,7 +36,7 @@ class OfflineEvaluationCaseTests(unittest.TestCase):
                     manifest, tables = bundle.manifest(), bundle.tables()
                     scope = ComparisonScope(tuple(manifest['Scope']['Product_IDs']),
                                             tuple(tables['initial_state'].Plant_ID.unique()),
-                                            *manifest['Scope']['Planning_Horizon'], (3,))
+                                            *manifest['Scope']['Planning_Horizon'], (1,))
                     comparison = compare_published_results(
                         ComparisonInput(manifest, tables, 'Baseline'),
                         ComparisonInput(manifest, tables, 'Demand_Surge'), scope)

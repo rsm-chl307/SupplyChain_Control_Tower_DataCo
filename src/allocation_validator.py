@@ -108,7 +108,7 @@ def validate_allocation_results(
             raise AllocationValidationError(f"capacity over-allocation in group {group_key}")
         rank = group.sort_values(
             ["Planning_Priority", "Net_Demand", "Product Card Id"],
-            ascending=[False, False, True], kind="mergesort",
+            ascending=[True, False, True], kind="mergesort",
         )
         order_values = pd.to_numeric(rank["Allocation_Order"], errors="coerce").to_numpy()
         if not np.array_equal(order_values, np.arange(1, len(rank) + 1)):

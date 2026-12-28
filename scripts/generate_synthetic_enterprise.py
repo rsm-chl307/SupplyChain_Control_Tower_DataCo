@@ -15,7 +15,7 @@ All values are synthetic and deterministic.
 * Opening material stock covers each material's lead-time window with a buffer, so planned POs can
   take over afterwards; four storylines are built in on purpose (Q18):
     1. Waterproof membrane: weeks 4-7 only partial supplier shipments; Hiking Boot (priority 2) yields
-       to Rain Jacket (priority 3); a large open PO lands in week 8.
+       to Rain Jacket (priority 1); a large open PO lands in week 8.
     2. LED module: 12-week lead time, so the whole horizon depends on stock + open POs, which follow
        average demand; the promotion weeks 9-11 run short.
     3. Zipper: small buffer; fine at Baseline, tight under Demand_Surge / Combined_Stress.

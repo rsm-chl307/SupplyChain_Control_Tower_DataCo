@@ -89,3 +89,28 @@ retries (S34.1, S49.1) and of the changed instructions, which a replay cannot sh
 
 **Targeted check not done:** 25 questions, three times each, limit US$0.30, approved by the Owner. All six requests were
 refused with `api_key_spend_limit_exceeded`, the spending limit set for the API key. No answer, no cost.
+
+## 7. Priority 1 is the highest, and the remaining free fixes, 2026-12-28
+
+**Owner decision:** 1 is the highest priority (before: 3). Changed: allocation, validators, sort orders, demo and
+processed data, ABC mapping (A = 1), page texts, Copilot rules and checks, the regression key and the standard (2.0.0).
+
+| Check | Result |
+|---|---|
+| Six plans, old code and data against new | 85 files, 222,806 rows: equal except for the swapped priority numbers |
+| Regression key | 10 of 120 answers changed, only in the priority number or rule |
+| Data check | 120 of 120 questions as expected, no fact missing |
+| 341 recorded replies | 39 answers differ from the code of run 2: the fixes of §6, and old replies that state the old priority numbers and are now refused or cut |
+
+| Question | Change |
+|---|---|
+| **S27.1** | New check: an answer may not say that utilization and remaining capacity support each other when they point to different plants |
+| S37.1 | Why a product is at risk: also give the quantity not delivered in its week |
+| S44.1 | Newly short products are named apart from those already short |
+| S46.1 | A choice between plants compares totals and affected weeks for each |
+| S48.1 | What to watch without a number: the first five by risk rank |
+
+The effect of the last four, and of every retry, needs real questions. The targeted check is still open.
+
+Saved runs from before this date keep the old scale (3 is the highest), and so do the three stored runs in
+`tests/fixtures/published_runs`. CSV files of users with 3 as the highest must be converted before they are uploaded.

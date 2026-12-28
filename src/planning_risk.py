@@ -156,7 +156,7 @@ def product_risk_ranking(allocation: pd.DataFrame,
     return result.sort_values(
         ["_Risk_Order", "Current_Demand_Unfulfilled_Qty", "Ending_Backlog", "Lost_Sales_Qty",
          "Demand_Fulfillment_Rate", "Planning_Priority", "Product Card Id"],
-        ascending=[True, False, False, False, True, False, True], na_position="last", kind="mergesort",
+        ascending=[True, False, False, False, True, True, True], na_position="last", kind="mergesort",
     ).drop(columns="_Risk_Order").reset_index(drop=True)
 
 
@@ -530,7 +530,7 @@ def scenario_product_deterioration(product_risk: pd.DataFrame, scenario: str,
     current["Lost_Sales_Change"] = current.Lost_Sales_Qty - current.Baseline_Lost_Sales_Qty
     return current.sort_values(
         ["Demand_Fulfillment_Change", "Ending_Backlog_Change", "Lost_Sales_Change", "Planning_Priority"],
-        ascending=[True, False, False, False], na_position="last", kind="mergesort",
+        ascending=[True, False, False, True], na_position="last", kind="mergesort",
     ).reset_index(drop=True)
 
 

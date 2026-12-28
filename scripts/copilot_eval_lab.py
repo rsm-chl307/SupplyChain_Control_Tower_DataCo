@@ -38,7 +38,7 @@ from src.ai_copilot.stage6_local_validation import reply_language  # noqa: E402
 from src.synthetic_context import SyntheticHarness  # noqa: E402
 
 EVAL = ROOT / "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation"
-BANK, KEY = EVAL / "COPILOT_OVERALL_BANK_V2.json", EVAL / "COPILOT_OVERALL_GOLD_V2.json"
+BANK, KEY = EVAL / "COPILOT_OVERALL_BANK_V2.json", EVAL / "COPILOT_OVERALL_GOLD_V2_1.json"
 MODEL = "gpt-6-luna"
 QUESTION_CEILING_USD = 0.04  # The app's own reservation limit per question: an upper bound, not an estimate.
 # Standard prices per million tokens, read on the model page on 2026-12-26. Check them again before a later run.

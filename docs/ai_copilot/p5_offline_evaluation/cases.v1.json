@@ -85,8 +85,8 @@
       "comparison": true,
       "focus": "Product priority and allocation trade-offs",
       "evidence": [
-        {"section": "risk_analysis", "source_ref": "s22", "kind": "risk", "field": "Planning_Priority", "expected": 1},
-        {"section": "risk_analysis", "source_ref": "s24", "kind": "risk", "field": "Planning_Priority", "expected": 3},
+        {"section": "risk_analysis", "source_ref": "s22", "kind": "risk", "field": "Planning_Priority", "expected": 3},
+        {"section": "risk_analysis", "source_ref": "s24", "kind": "risk", "field": "Planning_Priority", "expected": 1},
         {"section": "scenario_comparison", "source_ref": "s28", "kind": "comparison_metric", "field": "Reference_Value", "expected": 0.875, "unit": "ratio"},
         {"section": "scenario_comparison", "source_ref": "s28", "kind": "comparison_metric", "field": "Candidate_Value", "expected": 0.7954545454545454, "unit": "ratio"}
       ],

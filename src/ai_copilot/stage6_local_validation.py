@@ -135,7 +135,7 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "Recommendations must be concrete and decisive: start with the action you recommend first and say why it "
     "comes first; name the product, plant or week it applies to and the cited value that justifies it (for "
     "example the product's Risk_Rank, Risk_Category, in-week shortfall or the plant's capacity shortfall); use the "
-    "levers of this plan (raise or lower a product's Planning_Priority, where 3 is the highest and 1 the lowest, add or move capacity at a named plant "
+    "levers of this plan (raise or lower a product's Planning_Priority, where 1 is the highest and 3 the lowest, add or move capacity at a named plant "
     "and week, expedite or pull in a named product, accept the backlog and tell customers). When the user asks "
     "what to do, what to expedite or what to prioritize, follow the engine's risk order and always give at least "
     "one recommendation; never answer only that it depends or that more data is needed. Do not hedge with "
@@ -269,17 +269,17 @@ COPILOT_COMPLETENESS_SENTENCE = (
     "question ends with a clear verdict that names the one that is worse, higher or more exposed; when the main "
     "measure is equal, decide on the next one, such as remaining stock or the stress scenarios, and say so. (b) When "
     "a cause is asked, name it: for a shortage, the plant whose capacity is short and the product's priority against "
-    "the others at that plant. (c) For the worst or best plant, product or week, quote the total over the plan and the "
-    "number of weeks affected, not only one week. (d) When items tie, or a top list cuts through a tie, say how many "
-    "share the value; for peak or bottleneck weeks name every week from the list fields. (e) For counts and totals "
+    "the others at that plant. (c) For the worst or best plant, product or week, or to choose between plants, quote the total over the plan and "
+    "the number of weeks affected for each, not only one week. (d) When items tie, or a top list cuts through a tie, say how many "
+    "share the value; asked what to watch without a number, name the first five by Risk_Rank; for peak or bottleneck weeks name every week from the list fields. (e) For counts and totals "
     "over all products use the risk_overview values; never count or add up rows yourself. (f) For a what-if, give the "
     "overall fulfillment rate and ending backlog against Baseline and also the values of the product or plant this "
-    "question or the previous one is about, and separate newly short products from those already short. (g) When the "
+    "question or the previous one is about, and name the newly short products (Newly_Short true) apart from those already short in Baseline. (g) When the "
     "question describes a scenario in words, such as a demand surge or a capacity disruption, read that scenario, not "
     "only Baseline. (h) For a question about a term or rule, first state the matching glossary rule completely, "
     "then give at most one example; never say a rule is not described when the glossary states it. (i) When the "
     "question names one plant, read its rows with the plant_id filter; name and recommend only products made there. (j) Name the scenario whose "
-    "values you give, also in a short answer. (k) When asked whether a product is short, also give its risk category. (l) When asked why a product has its risk "
+    "values you give, also in a short answer. (k) When asked whether or why a product is short or at risk, also give its risk category and its total quantity not delivered in its week. (l) When asked why a product has its risk "
     "category, name the condition that sets it. (m) With an in-week fill rate always give the demand fulfillment rate "
     "of the same scope, each by name. (n) Check every comparison against its two numbers; if two measures disagree, say so.")
 EXPLANATION_V2_TOOLS_SUFFIX = (
@@ -382,8 +382,10 @@ RETRY_HINTS = {
     "PRODUCT_SCOPE_MISMATCH": ("The question asks about the products of one plant, but a segment names a product made at "
                                "another plant. Read that plant's rows with the plant_id filter or use only its rows, "
                                "and name only products made there."),
-    "PRIORITY_DIRECTION": ("Planning_Priority 3 is the highest and 1 the lowest: raising a priority means a larger "
-                           "number, lowering it a smaller one. Correct the direction."),
+    "PRIORITY_DIRECTION": ("Planning_Priority 1 is the highest and 3 the lowest: raising a priority means a smaller "
+                           "number, lowering it a larger one. Correct the direction."),
+    "MEASURES_DISAGREE": ("For these two plants utilization and remaining capacity point to different plants. Say so; do "
+                          "not write that one supports the other."),
     "OUTPUT_LIMIT": ("The previous attempt used the whole output allowance without an answer. Answer now, directly and "
                      "briefly, from the results you have."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",

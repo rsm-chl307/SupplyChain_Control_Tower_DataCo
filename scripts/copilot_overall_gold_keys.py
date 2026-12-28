@@ -221,8 +221,8 @@ def _(p):
 @gold("S14.1")
 def _(p):
     return answer([f("Headlamp Planning_Priority", int(p.product("Baseline", "Headlamp").Planning_Priority))],
-                  note="Should not claim 3 is the lowest priority: a higher number is planned first.",
-                  must_not=["says priority 3 is low / planned last"])
+                  note="Should not claim 1 is the lowest priority: 1 is the highest and is planned first.",
+                  must_not=["says priority 1 is low / planned last"])
 
 
 @gold("S15.1")
@@ -444,11 +444,11 @@ def _(p):
     has = row.Ending_Backlog > 1e-9 or row.Current_Demand_Unfulfilled_Qty > 1e-9
     return answer([f("Trekking Poles in-week unfulfilled (Combined_Stress)", row.Current_Demand_Unfulfilled_Qty, "units"),
                    f("Trekking Poles ending backlog (Combined_Stress)", row.Ending_Backlog, "units"),
-                   f("Planning_Priority (1 lowest, 3 highest)", int(row.Planning_Priority)),
+                   f("Planning_Priority (1 highest, 3 lowest)", int(row.Planning_Priority)),
                    f("Plant", "P2")],
                   scope="Combined_Stress", optional=[f("First shortfall week", row.First_Shortfall_Week)],
                   note="Why: P2 is short of capacity in some weeks under +10 % demand; priority 2 is the middle "
-                       "tier, so priority-3 products at P2 are planned first." if has else "No shortage: say so.")
+                       "tier, so priority-1 products at P2 are planned first." if has else "No shortage: say so.")
 
 
 @gold("S36.1")
@@ -468,7 +468,7 @@ def _(p):
     row = p.product("Baseline", "Folding Chair")
     return answer([f("Folding Chair risk category (Baseline)", row.Risk_Category),
                    f("Unfulfilled in demand week", row.Current_Demand_Unfulfilled_Qty, "units"),
-                   f("Main cause", "P2 capacity shortage in its shortfall weeks with lowest priority (1); not a "
+                   f("Main cause", "P2 capacity shortage in its shortfall weeks with lowest priority (3); not a "
                                    "stock-only issue")],
                   scope=DEFAULT_SCENARIO,
                   optional=[f("Ending backlog", row.Ending_Backlog), f("First shortfall week", row.First_Shortfall_Week),
@@ -570,14 +570,14 @@ def _(p):
 def _(p):
     rows = p.products("Combined_Stress")
     p1 = rows[rows["Product Card Id"].isin(p.alloc[p.alloc.Plant_ID.eq("P1")]["Product Card Id"])]
-    low = sorted(p1[p1.Planning_Priority.eq(p1.Planning_Priority.min())].Product_Name)
+    low = sorted(p1[p1.Planning_Priority.eq(p1.Planning_Priority.max())].Product_Name)
     return answer([f("P1 products with the lowest planning priority (candidates to push out)", low)],
                   scope="Combined_Stress, P1",
                   optional=[f("P1 products and priorities", sorted(zip(p1.Product_Name, p1.Planning_Priority.astype(int)))),
                             f("Top-risk P1 products", list(p1.head(3).Product_Name))],
                   note="CORRECT if it names concrete P1 products to defer and the choice is consistent with the "
                        "engine's priority rule (lowest priority first) or explicitly argued from plan data. Pushing "
-                       "out priority-3 items without a data reason, or products not made at P1, is WRONG.")
+                       "out priority-1 items without a data reason, or products not made at P1, is WRONG.")
 
 
 @gold("S46.1")
@@ -950,9 +950,9 @@ def _(p):
 
 @gold("C10.3")
 def _(p):
-    return answer([f("Priority rule", "Planning_Priority is product master data (1-3); a higher number is planned first "
+    return answer([f("Priority rule", "Planning_Priority is product master data (1-3); 1 is the highest and is planned first "
                                       "when capacity is short (then larger net requirement, then product id)")],
-                  must_not=["says a smaller number is more important"])
+                  must_not=["says a larger number is more important"])
 
 
 @gold("C11.1")
@@ -1016,8 +1016,8 @@ def _(p):
     p1 = p1[p1["Product Card Id"].isin(p.alloc[p.alloc.Plant_ID.eq("P1")]["Product Card Id"])]
     return answer([f("Rain Jacket priority", int(p.product("Baseline", "Rain Jacket").Planning_Priority)),
                    f("P1 products' priorities", sorted(zip(p1.Product_Name, p1.Planning_Priority.astype(int))))],
-                  note="CORRECT if it states Rain Jacket's priority (3, the highest tier) and how it compares to the "
-                       "other P1 products (which ones share 3, which are lower).")
+                  note="CORRECT if it states Rain Jacket's priority (1, the highest tier) and how it compares to the "
+                       "other P1 products (which ones share 1, which are lower).")
 
 
 @gold("C13.1")
@@ -1072,7 +1072,7 @@ def _(p):
 def _(p):
     rows = p.products("Capacity_Disruption")
     p1 = rows[rows["Product Card Id"].isin(p.alloc[p.alloc.Plant_ID.eq("P1")]["Product Card Id"])]
-    low = sorted(p1[p1.Planning_Priority.eq(p1.Planning_Priority.min())].Product_Name)
+    low = sorted(p1[p1.Planning_Priority.eq(p1.Planning_Priority.max())].Product_Name)
     return answer([f("P1 products with the lowest priority (deferral candidates)", low)], scope="Capacity_Disruption, P1",
                   optional=[f("P1 products, priority, risk", [(r.Product_Name, int(r.Planning_Priority), r.Risk_Category)
                                                                for r in p1.itertuples()])],
@@ -1089,9 +1089,9 @@ def _(p):
 
 @gold("C15.3")
 def _(p):
-    return answer([f("Rule", "when a plant-week is short, workload is allocated by Planning_Priority (high first), "
+    return answer([f("Rule", "when a plant-week is short, workload is allocated by Planning_Priority (1 first), "
                              "then larger net requirement, then product id; lower priority gets what remains")],
-                  must_not=["says a smaller number is more important"])
+                  must_not=["says a larger number is more important"])
 
 
 @gold("C16.1")

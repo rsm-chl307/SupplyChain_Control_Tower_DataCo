@@ -1,6 +1,6 @@
 {
  "standard": "control-tower-copilot-evaluation",
- "version": "1.0.0",
+ "version": "2.0.0",
  "status": "APPROVED",
  "levels": {
   "L0": "Not acceptable",
@@ -120,8 +120,8 @@
  "regression_set": {
   "bank": "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/COPILOT_OVERALL_BANK_V2.json",
   "bank_sha256": "d36c689cc48ed284427dc95f8ed61680b825d46df9259819b2bda01eb7118a9f",
-  "key": "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/COPILOT_OVERALL_GOLD_V2.json",
-  "key_sha256": "a8bcf5a74bebd20fec561b90da3b0519e8f5d3d759f81ac6f003762e11caea96",
+  "key": "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation/COPILOT_OVERALL_GOLD_V2_1.json",
+  "key_sha256": "eaa7cacd8541953c69f9fe60787ba694a1794c9d08df72e5f3b73984090bf67f",
   "plan": "examples/planning/synthetic_realistic"
  },
  "verdicts": [
@@ -265,7 +265,7 @@
    "open_purchase_orders.csv": "02e2911199fe0e978aa0a6c286ed2eeae022451005e0fc53ae5974eae359dc70",
    "plants.csv": "165ae01e0273336bfd463b35363bf2efb7788dac653e12a54d1d0d0acd9656ab",
    "product_plant_mapping.csv": "355af912b9dea252f89e88907df55e9a982a902be9412c52cc8fffd651869aad",
-   "products.csv": "4b39c1d15ac44997c13bb6d20d521f3e9df4cb6a432b4ef8a2deb11543041549"
+   "products.csv": "17f01dc31e7e4ad0832bfe916df99e0ff47c42b797862eb1a5f49fd2c2233573"
   }
  },
  "memory_suite": {

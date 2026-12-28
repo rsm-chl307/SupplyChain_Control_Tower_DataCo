@@ -81,9 +81,9 @@
   ],
   "eligibility_version": "dataco-owner-approved-20261117",
   "priority_value_mapping": {
-    "A": 3,
+    "A": 1,
     "B": 2,
-    "C": 1
+    "C": 3
   },
   "quantity_step": 0,
   "allocation_policy": "PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT",

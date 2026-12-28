@@ -20,7 +20,7 @@ This file is the retained transcription of the owner's Route B decisions. [Busin
 
 ## Retained legacy baseline
 
-Legacy ABC A/B/C maps to 3/2/1. Product ranking is Planning_Priority DESC, Net_Demand DESC, Product Card Id ASC. Single-plant eligibility/no cross-plant transfers remain the baseline: future plant-specific factors do not authorize multi-plant routing.
+ABC A/B/C maps to 1/2/3 and product ranking is Planning_Priority ASC (Owner decision 2026-12-28: 1 is the highest; before, 3/2/1 and DESC, with the same allocation), Net_Demand DESC, Product Card Id ASC. Single-plant eligibility/no cross-plant transfers remain the baseline: future plant-specific factors do not authorize multi-plant routing.
 
 For legacy contracts only:
 - Net_Demand = max(Scenario_Demand - Beginning_Inventory, 0).

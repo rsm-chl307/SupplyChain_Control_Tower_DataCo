@@ -30,7 +30,7 @@ describe('W3 countermeasure simulation', () => {
     await userEvent.click(within(panel).getByRole('tab', { name: '調整優先順序' }))
     await userEvent.click(within(panel).getByRole('button', { name: '加入' }))
     await vi.waitFor(() => expect(body(fetch, '/api/plan/countermeasures/levers'))
-      .toEqual({ base: 'Combined_Stress', kind: 'Priority_Changes', product: '1001', priority: 3 }))
+      .toEqual({ base: 'Combined_Stress', kind: 'Priority_Changes', product: '1001', priority: 1 }))
   })
 
   it('words a refused lever with the engine limit', async () => {
@@ -53,7 +53,7 @@ describe('W3 countermeasure simulation', () => {
     const panel = await screen.findByTestId('countermeasures')
     expect(within(panel).getByText('目前的對策（2 項）')).toBeInTheDocument()
     expect(within(panel).getByText('Running-shoe assembly (P1-FW1)：2017-01-15 週加開 8 小時')).toBeInTheDocument()
-    expect(within(panel).getByText('Compression Socks (1010)：優先順序改為 3')).toBeInTheDocument()
+    expect(within(panel).getByText('Compression Socks (1010)：優先順序改為 1')).toBeInTheDocument()
     expect(within(panel).getByRole('combobox', { name: '以哪個情境為基礎' })).toHaveAttribute('aria-disabled', 'true')
     const result = within(panel).getByTestId('cm-result')
     expect(within(result).getByText('需求及產能變動 與 需求及產能變動 + 對策 比較')).toBeInTheDocument()

@@ -69,7 +69,7 @@ Grain/key: one row per Product_ID.
 | Product_ID | String | Required, unique |
 | Product_Name | Nonempty string | Required |
 | Quantity_Unit | String, e.g. EA | Required unless assumptions.quantity_unit is explicitly supplied |
-| Planning_Priority | Integer 1/2/3 | Required unless a priorities file or explicit assumptions.planning_priority supplies it |
+| Planning_Priority | Integer 1/2/3; 1 is the highest and is served first | Required unless a priorities file or explicit assumptions.planning_priority supplies it |
 
 The current aggregate quantity KPIs require one quantity unit within a run's selected cohort. Mixed EA/kg/box cohorts are rejected; run separately or supply an explicit upstream conversion. No unit conversion is inferred.
 

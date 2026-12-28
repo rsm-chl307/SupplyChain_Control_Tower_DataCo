@@ -1,7 +1,7 @@
 """Answer key for the Copilot overall evaluation (bank V2), computed from Planning Engine outputs; no AI involved.
 
 Reads the extended demo plan through the same pinned harness the app uses, computes every turn's expected answer
-with the functions in GOLD, and writes COPILOT_OVERALL_GOLD_V2.json. What-if keys come from the app's own
+with the functions in GOLD, and writes COPILOT_OVERALL_GOLD_V2_1.json. What-if keys come from the app's own
 deterministic simulator (the local tool gateway) with the inputs the question states. Deterministic: two runs
 give identical bytes.
 
@@ -33,7 +33,7 @@ from src.synthetic_context import SyntheticHarness  # noqa: E402
 
 EVAL = ROOT / "docs/ai_copilot/real_ai_roadmap/stage_8/evaluation"
 BANK = EVAL / "COPILOT_OVERALL_BANK_V2.json"
-OUT = EVAL / "COPILOT_OVERALL_GOLD_V2.json"
+OUT = EVAL / "COPILOT_OVERALL_GOLD_V2_1.json"  # V2.1: 1 is the highest priority (2026-12-28); V2 is kept as evidence.
 SCENARIOS = ("Baseline", "Demand_Surge", "Capacity_Disruption", "Combined_Stress")
 
 
@@ -222,7 +222,7 @@ def build(plan: Plan) -> dict:
             key = GOLD[turn_id](plan)
             key.update(id=turn_id, question=turn["text"], category=turn["category"])
             keys[turn_id] = key
-    return {"version": "overall-gold-v2", "bank": bank["version"],
+    return {"version": "overall-gold-v2.1", "bank": bank["version"],
             "bank_sha256": hashlib.sha256(BANK.read_bytes()).hexdigest(),
             "source": "Planning Engine outputs of the extended demo (examples/planning/synthetic_realistic) and the "
                       "app's deterministic what-if simulator; no AI involved",

@@ -18,6 +18,8 @@ OWNER_REQUESTED = {
     "dashboard/user_guide/locales/en.md", "dashboard/user_guide/locales/zh-TW.md",
     # Owner 2026-12-16: the W1 web wording also in Streamlit (Copilot notice).
     "dashboard/copilot_view.py",
+    # Priority 1 is the highest, Owner 2026-12-28: 「把整個邏輯改成1最高，相對應的DATASET也要改」.
+    "dashboard/countermeasure_views.py",
 }
 # Existing src/ files the Owner allowed to change, by decision (SCOPE §4). Both apps share them.
 OWNER_ALLOWED_SRC = {
@@ -28,6 +30,12 @@ OWNER_ALLOWED_SRC = {
     "src/ai_copilot/stage6_local_validation.py", "src/planning_risk.py", "src/synthetic_context.py",
     # Size limit of a provider reply, Owner 2026-12-27: 「允許修改 src/ai_copilot/cloud_question.py」.
     "src/ai_copilot/cloud_question.py",
+    # Priority 1 is the highest, Owner 2026-12-28 (see above); also the files listed before.
+    "src/allocation_engine.py", "src/allocation_validator.py", "src/line_material_planner.py",
+    "src/planning_snapshot.py", "src/run_planning.py", "src/sequential_validator.py",
+    # Same change: the P5 cases name priorities, so the pins of that file and the "highest" group moved.
+    "src/ai_copilot/eight_call_campaign.py", "src/ai_copilot/quality_evaluation.py",
+    "src/ai_copilot/local_token_count_e2e.py",
 }
 
 

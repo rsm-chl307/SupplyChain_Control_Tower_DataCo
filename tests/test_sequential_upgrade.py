@@ -15,7 +15,7 @@ class SequentialUpgradeTests(unittest.TestCase):
         self.weeks = pd.date_range("2017-01-08", periods=3, freq="W-SUN")
         self.demand = pd.DataFrame([
             ["P1", product, week, float(q), float(q), 0., "OBSERVED_DEMAND" if q else "OBSERVED_ZERO", priority]
-            for product, priority, quantities in [(1, 3, [6, 1, 1]), (2, 1, [4, 1, 0])]
+            for product, priority, quantities in [(1, 1, [6, 1, 1]), (2, 3, [4, 1, 0])]
             for week, q in zip(self.weeks, quantities)
         ], columns=["Plant_ID", "Product Card Id", "Order_Date", "Gross_Demand", "Qualified_Demand", "Excluded_Demand", "Coverage_Status", "Planning_Priority"])
         self.capacity = pd.DataFrame({"Plant_ID": ["P1"] * 3, "Order_Date": self.weeks, "Baseline_Workload_Capacity": [4., 6., 0.],
@@ -152,7 +152,7 @@ class SequentialUpgradeTests(unittest.TestCase):
         quantities = [270.6, 143.0, 116.4217948717951, 24.2, 53.900000000000006,
                       51.70000000000001, 34.1, 30.55982905982931, 26.400000000000006, 22.857264957265038]
         ids = ["365", "191", "403", "276", "172", "235", "273", "278", "249", "282"]
-        priorities = [3, 3, 2, 2, 1, 1, 1, 1, 1, 1]
+        priorities = [1, 1, 2, 2, 3, 3, 3, 3, 3, 3]
         factors = [1., 1.5, 1., 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
         self.demand = pd.DataFrame({"Plant_ID": ["P1"] * 10, "Product Card Id": ids, "Order_Date": ["2017-01-08"] * 10,
                                    "Gross_Demand": quantities, "Qualified_Demand": quantities, "Excluded_Demand": [0.] * 10,

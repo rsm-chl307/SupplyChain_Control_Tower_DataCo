@@ -302,7 +302,7 @@ def run_sequential_planning(
                 raise PlanningRunError(f"{int(unknown.sum())} UNKNOWN product-weeks block simulation; examples: {examples}")
             coverage = coverage.merge(product_master[["Product Card Id", "Product Name"]], on="Product Card Id", validate="many_to_one")
             coverage = coverage.merge(abc[["Product Card Id", "ABC_Class"]], on="Product Card Id", how="left", validate="many_to_one")
-            coverage["Planning_Priority"] = coverage.ABC_Class.map({"A": 3, "B": 2, "C": 1})
+            coverage["Planning_Priority"] = coverage.ABC_Class.map({"A": 1, "B": 2, "C": 3})
             if coverage.Planning_Priority.isna().any():
                 raise PlanningRunError("unresolved ABC product priority")
             factors = read(assumption_root / config["workload_factors_file"])

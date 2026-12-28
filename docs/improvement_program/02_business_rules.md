@@ -273,8 +273,8 @@ Test IDs link to the [test catalog](08_testing_and_acceptance.md). No future tes
 |---|---|
 | Rule ID | BR-ALLOC-003 |
 | Domain | Allocation |
-| Rule | Retain priority descending and Product Card Id ascending tie-break; confirm Route B secondary net-requirement key and cohort sequence. |
-| Formula | Legacy key: Planning_Priority DESC, Net_Demand DESC, Product Card Id ASC. |
+| Rule | Retain highest priority first (1 is the highest, since 2026-12-28) and Product Card Id ascending tie-break; confirm Route B secondary net-requirement key and cohort sequence. |
+| Formula | Legacy key: Planning_Priority ASC, Net_Demand DESC, Product Card Id ASC. |
 | Inputs | ABC/priority, explicit requirement and cohort policy. |
 | Outputs | Allocation_Order and reason. |
 | Constraints | A/B/C maps 3/2/1; P07/P08/P14/P17 govern extensions, not hidden age/workload ranking. |

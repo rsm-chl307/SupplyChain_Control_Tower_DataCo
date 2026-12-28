@@ -157,7 +157,7 @@ max(Scenario Demand - Beginning Inventory, 0)
 Priority:
 
 ```text
-Planning_Priority DESC
+Planning_Priority ASC (1 is the highest)
 Net Demand DESC
 Product Card Id ASC
 ```

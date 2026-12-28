@@ -50,7 +50,7 @@ function LeverForms({ panel, onAdd, busy }: { panel: CmPanel; onAdd: (lever: Lev
   const earlier = chosenPo?.earlier ?? []
   const week = earlier.includes(newWeek) ? newWeek : earlier[0] ?? ''
   const [product, setProduct] = useState(panel.products[0]?.id ?? '')
-  const [priority, setPriority] = useState(3)
+  const [priority, setPriority] = useState(1)
   const base = panel.base
 
   return (

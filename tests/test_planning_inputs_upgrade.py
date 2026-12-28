@@ -103,7 +103,7 @@ class PlanningInputsUpgradeTests(unittest.TestCase):
             calibrate_workload_capacity(demand, self.factors, calibration_start="2017-01-08", calibration_end="2017-01-22", target_utilization=0.5, capacity_version="test")
 
     def requirements(self):
-        return pd.DataFrame({"Product Card Id": [1, 2], "Planning_Priority": [3, 2], "Required_Production_Qty": [4.0, 6.0], "Workload_Factor": [2.0, 1.0]})
+        return pd.DataFrame({"Product Card Id": [1, 2], "Planning_Priority": [1, 2], "Required_Production_Qty": [4.0, 6.0], "Workload_Factor": [2.0, 1.0]})
 
     def test_shared_workload_pool_and_priority(self):
         result = allocate_workload(self.requirements(), 10, quantity_step=0)

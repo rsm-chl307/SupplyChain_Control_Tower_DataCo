@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grade_copilot_overall_eval import cluster_bootstrap, kappa, wilson  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-STANDARD = ROOT / "docs/ai_copilot/evaluation/copilot_eval_standard.v1.json"
+STANDARD = ROOT / "docs/ai_copilot/evaluation/copilot_eval_standard.v2.json"
 STAGE8 = ROOT / "docs/ai_copilot/real_ai_roadmap/stage_8"
 LEVELS = ("L1", "L2", "L3")
 

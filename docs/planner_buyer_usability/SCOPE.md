@@ -181,7 +181,7 @@ Levers applied on top of one chosen scenario, giving a "with countermeasures" re
 | D2 (Q26) | Limit on extra hours | The user enters hours per line-week. Max = 168 − the week's available hours; above that the input is refused with the reason. No cost model in this phase. |
 | D2b (Q27) | Single-pool runs | Lever (a) becomes "extra plant capacity (capacity units) for chosen plant-weeks", max = 100% of that week's capacity (at most double). Labelled "assumed obtainable". |
 | D3 (Q28) | Is a pulled-in PO feasible? | A user assumption, no feasibility check, labelled "assumed agreed with supplier". Earliest new arrival is planning week 1. Quantity is unchanged; only the arrival week moves. |
-| D1c (Q29) | Priority change | The new value must be 1, 2 or 3 (higher = earlier). Tie-breakers are unchanged (Net Demand DESC, Product Card Id ASC). It affects only the "+ countermeasures" result. |
+| D1c (Q29) | Priority change | The new value must be 1, 2 or 3 (1 = highest, served first; changed 2026-12-28). Tie-breakers are unchanged (Net Demand DESC, Product Card Id ASC). It affects only the "+ countermeasures" result. |
 | D4 (Q21) | Where do results go? | A 5th result "<Scenario> + countermeasures", produced with the same engine and validator. The 4 standard scenarios are unchanged. Comparison deltas: DFR, unmet quantity, ending backlog, material availability, and the change in shortage causes (WP-9 split). |
 | D5 (Q22) | How many countermeasure sets? | One active set per session. It can be reset. |
 | D6 (Q23) | Does it publish a run? | Yes, as a normal validated run with the levers recorded in the configuration, so the Copilot and the evidence stay consistent. |

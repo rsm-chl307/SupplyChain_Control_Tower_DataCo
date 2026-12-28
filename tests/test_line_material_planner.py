@@ -13,8 +13,8 @@ WEEKS = pd.date_range("2017-01-08", periods=3, freq="W-SUN")
 
 
 def demand_frame(rows, *, scenario="Baseline", lost_pct=0.0):
-    """rows: {(product, week_index): qty}; products A,B,C at plant P1 with priorities 3,2,1."""
-    priority = {"A": 3, "B": 2, "C": 1}
+    """rows: {(product, week_index): qty}; products A,B,C at plant P1 with priorities 1,2,3."""
+    priority = {"A": 1, "B": 2, "C": 3}
     records = []
     for product in priority:
         for n, week in enumerate(WEEKS):
@@ -80,7 +80,7 @@ class LineAllocationTests(unittest.TestCase):
         self.assertEqual(cell(out["states"], "B", column="Binding_Constraint"), "")
 
     def test_constrained_line_spills_to_alternate(self):
-        # A takes 8 h of L1; B pays 2 h changeover, gets 0 there -> goes to L2 at 5/h after C (priority 1 is later).
+        # A takes 8 h of L1; B pays 2 h changeover, gets 0 there -> goes to L2 at 5/h after C (priority 3 is later).
         out = run({("A", 0): 80, ("B", 0): 30}, lines_data())
         states = out["states"]
         self.assertEqual(cell(states, "A"), 80)
@@ -97,13 +97,13 @@ class LineAllocationTests(unittest.TestCase):
         self.assertTrue(out["lines"].set_index(["Line_ID", "Order_Date"]).loc[("L1", WEEKS[0])].Line_Constrained)
 
     def test_line_capacity_shortage_and_priority(self):
-        # Priority 3 A first: 120 units need 12 h > 10 h -> A gets 100; B blocked on L1, takes all L2 (10 h = 50).
+        # Priority 1 A first: 120 units need 12 h > 10 h -> A gets 100; B blocked on L1, takes all L2 (10 h = 50).
         out = run({("A", 0): 120, ("B", 0): 60, ("C", 0): 10}, lines_data())
         states = out["states"]
         self.assertEqual(cell(states, "A"), 100)
         self.assertEqual(cell(states, "A", column="Binding_Constraint"), "LINE_CAPACITY")
         self.assertEqual(cell(states, "B"), 50)
-        self.assertEqual(cell(states, "C"), 0)  # priority 1 loses L2 to B
+        self.assertEqual(cell(states, "C"), 0)  # priority 3 loses L2 to B
         self.assertEqual(cell(states, "C", column="Binding_Constraint"), "LINE_CAPACITY")  # L2 has no hours left
 
     def test_zero_hours_zero_demand_and_inventory_cover(self):

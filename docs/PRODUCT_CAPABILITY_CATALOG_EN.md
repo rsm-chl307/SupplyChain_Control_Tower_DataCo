@@ -262,7 +262,7 @@ Core engines use DataFrames/pure functions; CSV I/O belongs to adapters, runners
 | User Actions | Select Sunday bounds; supply mapping and priority 1/2/3; JSON can select product_ids. |
 | Required Inputs | Products, plants, single-plant mapping, complete horizon. |
 | Optional Inputs | Separate priority file or explicit common priority; cannot duplicate a master priority. |
-| Processing Logic | One plant per product; priority 3 is highest; no weekly changes within a trajectory; every initialized item covers every week. |
+| Processing Logic | One plant per product; priority 1 is highest; no weekly changes within a trajectory; every initialized item covers every week. |
 | Outputs | Planning items, calendar, priorities. |
 | Business Interpretation | Not cross-plant sourcing or automatic ABC classification. |
 | Dependencies | F04 / F05 |
@@ -352,7 +352,7 @@ Core engines use DataFrames/pure functions; CSV I/O belongs to adapters, runners
 | User Actions | Set quantity_step; inspect Allocation_Order. |
 | Required Inputs | Required_Production_Qty, priority, factor, plant-week capacity. |
 | Optional Inputs | quantity_step=0 for continuous quantity; positive value for a shared pack step. |
-| Processing Logic | Sort priority DESC, Required_Production_Qty DESC, Product Card Id ASC; feasible quantity min(requirement, remaining/factor), rounded down to the step. |
+| Processing Logic | Sort priority ASC (1 first), Required_Production_Qty DESC, Product Card Id ASC; feasible quantity min(requirement, remaining/factor), rounded down to the step. |
 | Outputs | Production, allocated/unmet workload, remaining capacity, allocation order. |
 | Business Interpretation | Cross-product priority first; backlog-first applies within each product. |
 | Dependencies | F07 / F10 |
@@ -676,7 +676,7 @@ Core engines use DataFrames/pure functions; CSV I/O belongs to adapters, runners
 | User Actions | Select Legacy independent weeks; set horizon/surge/disruption/plant and Run planning. |
 | Required Inputs | Reference data/master and processed inputs. |
 | Optional Inputs | Existing legacy output folder. |
-| Processing Logic | Net=max(Scenario Demand−Beginning Inventory,0); priority DESC, Net DESC, ID ASC; Allocated=min(Net,remaining quantity capacity); Backlog=Net−Allocated. |
+| Processing Logic | Net=max(Scenario Demand−Beginning Inventory,0); priority ASC (1 first), Net DESC, ID ASC; Allocated=min(Net,remaining quantity capacity); Backlog=Net−Allocated. |
 | Outputs | Three legacy tabs, performance statuses, Baseline deltas; four planning CSV outputs. |
 | Business Interpretation | Independent weeks and quantity capacity, not continuous inventory/workload. |
 | Dependencies | legacy planning_snapshot → planning_pipeline → allocation_manager → performance_manager |
@@ -749,7 +749,7 @@ These describe current code and do not authorize rule changes. Sequential and Le
 Sequential policy: PRIORITY_NET_UNITS_BACKLOG_FIRST_WITHIN_PRODUCT
 Required_Production_Qty = max(Beginning_Backlog + Scenario_Qualified_Demand
                               - Beginning_Inventory - External_Receipts_Qty, 0)
-Order = Planning_Priority DESC, Required_Production_Qty DESC, Product Card Id ASC
+Order = Planning_Priority ASC, Required_Production_Qty DESC, Product Card Id ASC
 Production = min(Required_Production_Qty, Remaining_Workload / Workload_Factor)
 Production = floor_to_quantity_step(Production)  # only when quantity_step > 0
 Allocated_Workload = Production * Workload_Factor
@@ -768,7 +768,7 @@ Each scenario initializes isolated state, then carries inventory/backlog week by
 ```text
 Legacy independent weeks:
 Net_Demand = max(Scenario_Demand - Beginning_Inventory, 0)
-Order = Planning_Priority DESC, Net_Demand DESC, Product Card Id ASC
+Order = Planning_Priority ASC, Net_Demand DESC, Product Card Id ASC
 Allocated_Qty = min(Net_Demand, Remaining_Capacity)
 Backlog = Net_Demand - Allocated_Qty
 ```

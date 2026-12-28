@@ -9,14 +9,14 @@ from src.allocation_validator import AllocationValidationError, validate_allocat
 class AllocationEngineTests(unittest.TestCase):
     def setUp(self):
         rows = [
-            ["P1", 10, "Product 10", "2017-01-01", 5, 10, 10, 5, "A", 3, "P1|10|2017-01-01", "Baseline", 5, 10],
+            ["P1", 10, "Product 10", "2017-01-01", 5, 10, 10, 5, "A", 1, "P1|10|2017-01-01", "Baseline", 5, 10],
             ["P1", 20, "Product 20", "2017-01-01", 12, 0, 10, 5, "B", 2, "P1|20|2017-01-01", "Baseline", 12, 10],
-            ["P1", 30, "Product 30", "2017-01-01", 4, 0, 10, 5, "C", 1, "P1|30|2017-01-01", "Baseline", 4, 10],
-            ["P2", 40, "Product 40", "2017-01-01", 7, 0, 8, 4, "A", 3, "P2|40|2017-01-01", "Baseline", 7, 8],
-            ["P1", 10, "Product 10", "2017-01-01", 5, 10, 10, 5, "A", 3, "P1|10|2017-01-01", "Demand_Surge_10pct", 5.5, 10],
+            ["P1", 30, "Product 30", "2017-01-01", 4, 0, 10, 5, "C", 3, "P1|30|2017-01-01", "Baseline", 4, 10],
+            ["P2", 40, "Product 40", "2017-01-01", 7, 0, 8, 4, "A", 1, "P2|40|2017-01-01", "Baseline", 7, 8],
+            ["P1", 10, "Product 10", "2017-01-01", 5, 10, 10, 5, "A", 1, "P1|10|2017-01-01", "Demand_Surge_10pct", 5.5, 10],
             ["P1", 20, "Product 20", "2017-01-01", 12, 0, 10, 5, "B", 2, "P1|20|2017-01-01", "Demand_Surge_10pct", 13.2, 10],
-            ["P1", 30, "Product 30", "2017-01-01", 4, 0, 10, 5, "C", 1, "P1|30|2017-01-01", "Demand_Surge_10pct", 4.4, 10],
-            ["P2", 40, "Product 40", "2017-01-01", 7, 0, 8, 4, "A", 3, "P2|40|2017-01-01", "Demand_Surge_10pct", 7.7, 8],
+            ["P1", 30, "Product 30", "2017-01-01", 4, 0, 10, 5, "C", 3, "P1|30|2017-01-01", "Demand_Surge_10pct", 4.4, 10],
+            ["P2", 40, "Product 40", "2017-01-01", 7, 0, 8, 4, "A", 1, "P2|40|2017-01-01", "Demand_Surge_10pct", 7.7, 8],
         ]
         columns = ["Plant_ID", "Product Card Id", "Product Name", "Order_Date", "Weekly_Demand", "Beginning_Inventory", "Weekly_Capacity", "Baseline_Available_Capacity", "ABC_Class", "Planning_Priority", "Planning_Key", "Scenario", "Scenario_Demand", "Scenario_Capacity"]
         self.snapshot = pd.DataFrame(rows, columns=columns)

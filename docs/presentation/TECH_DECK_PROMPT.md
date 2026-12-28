@@ -109,7 +109,7 @@ and the result is shown next to the original four.
 **Frozen business rules.** Changes need explicit Owner approval.
 - Required production = max(beginning backlog + scenario demand − beginning inventory − scheduled receipts, 0).
   This is the sequential form of Net Demand = max(demand − inventory, 0).
-- Priority order: `Planning_Priority` DESC (3 is highest), then Net Demand DESC, then Product ID ASC. Within a
+- Priority order: `Planning_Priority` ASC (1 is highest), then Net Demand DESC, then Product ID ASC. Within a
   product, old backlog is served before current demand.
 - Allocated = min(requirement, remaining capacity); backlog = requirement − allocated.
 - Capacity is a shared pool per **Scenario × Plant × Week**, in workload units (EqWU).
