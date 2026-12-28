@@ -68,3 +68,24 @@ Each paid step needs the Owner's approval. The pass rule is not changed.
 
 Evidence (outside Git): `SupplyChain_Control_Tower_DataCo_eval_evidence/regression_20261227b/`: raw replies, packets, both
 graders' files and the decisions.
+
+## 6. Free fixes, 2026-12-28 (`7e8ebfa`)
+
+| Question | Change |
+|---|---|
+| S45.1 | "priority-1" is read as the number 1; the order "priority 3 first, then 2, then 1" and a level such as "the priority-3 products" are plan rules, not values |
+| C04.1, C10.1 | "zero inventory" in words is a term when its count is cited |
+| C04.3 | Values in brackets with a semicolon are checked against the product before the bracket |
+| S38.1 | The asked metric may be cited in an interpretation, not only in a fact |
+| S52.1 | A rule explained without plan data may have 900 characters instead of 500 |
+| S34.1 | Of several messages the only valid answer is read |
+| S49.1 | A reply cut off at the output limit gets the one retry |
+| **C11.3** | New check: raising a priority to a lower number, or lowering it to a higher one, is refused |
+| C12.1, C17.2, S50.1, C01.1, C09.2, S27.1 | Instructions and rules: utilization never exceeds 100 %, name the condition of a risk category, give both service rates, check comparisons |
+
+All 341 recorded replies were replayed: 17 answers changed, none for the worse. S38.1, S45.1, S52.1, C04.1, C04.3 and C10.1
+now show the content that had been removed; C11.3 no longer shows the wrong advice. **Not proven:** the effect of the
+retries (S34.1, S49.1) and of the changed instructions, which a replay cannot show.
+
+**Targeted check not done:** 25 questions, three times each, limit US$0.30, approved by the Owner. All six requests were
+refused with `api_key_spend_limit_exceeded`, the spending limit set for the API key. No answer, no cost.

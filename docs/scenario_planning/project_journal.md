@@ -647,3 +647,9 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Result:** 101 correct (106 needed), two critical failures (C11.3, S27.1). Cost US$0.2726. Graders agree with kappa 0.91. Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-27_RUN2.md`.
 - **Learned:** 7 of 19 failures come from our own checks, which removed right content. Run 1 (109) was partly luck; both runs together give 87.5 %, right at the limit.
 - **Next:** free fixes of the checks and a check for the direction of a priority change; then, with approval, a targeted check that repeats each question.
+
+### 2026-12-28 — Copilot: causes of regression run 2 fixed, paid check blocked
+
+- **Built (`7e8ebfa`):** seven fixes for right content removed by our checks, a check for the direction of a priority change, clearer rules. 341 recordings replayed: 17 changed, none worse.
+- **Blocked:** the approved check (25 questions, three times) could not start: the API key has reached its spending limit. Cost US$0.
+- **Next:** the Owner raises the limit of the key; then the same check.
