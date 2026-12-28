@@ -14,8 +14,9 @@ from src.ai_brief.workflow import prepare_brief
 from src.ai_copilot import stage6_local_validation as s6
 from src.ai_copilot.local_tool_gateway import LocalPlanningToolGateway, LocalToolExecution
 from src.ai_copilot.local_tool_orchestrator import (
-    _number_tokens, asked_plant, driver_question, evaluate_structured_answer, salvage_structured_answer, structured_answer_check,
-    summary_numbers_verifiable,
+    _number_tokens, asked_plant, driver_question, evaluate_structured_answer, no_tool_rejection_reasons,
+    priority_direction_reasons, salvage_structured_answer, structured_answer_check, summary_numbers_verifiable,
+    validate_tool_explanation,
 )
 from src.ai_copilot.metric_catalog import METRICS, definition_question, glossary, plan_rules, static_number_text
 from src.planning_risk import backlog_peak
@@ -287,6 +288,9 @@ class RuleTests(unittest.TestCase):
         # Regression run 2026-12-27.
         "產能中斷情境下，P1 有哪些產品可以先往後延？": ("Planning_Priority 最低",),  # C15.1
         "工作負荷單位是什麼？為什麼不是用件數算": ("件數 × 係數",),  # S51.1
+        "so can it go over 100%?": ("cannot exceed 100%",),  # C17.2, run 2
+        "what counts as a 'bottleneck' here, over 100% or just close to it?": ("is not a bottleneck",),  # S50.1, run 2
+        "whats driving the risk on rain jacket in demand surge?": ("no inventory remains",),  # C12.1, run 2
         "P2 換線時間大概多久？排程有考慮嗎": ("沒有考慮換線", "system_limitations"),  # C19.1
     }
 
@@ -449,6 +453,93 @@ class RuleTests(unittest.TestCase):
         cited, first = [("s3", "Unmet_Workload"), ("s1", "Ending_Backlog")], "P2 lacks 3591.40 capacity units (EqWU)."
         self.assertIsNotNone(self.linked(first, cited, "Thermal Base Layer ends with 84.48 units of backlog.").answer)
         self.assertIsNone(self.linked(first, cited, "Sports Cap ends with 84.48 units of backlog.").answer)
+
+    # -- Regression run 2, 2026-12-27: right content removed by our own checks --------------------------------------
+
+    def test_priority_levels_and_their_order_are_read_as_numbers(self):  # S45.1
+        records = [("product_plant", "s1", {"Product_Name": "Kids Sandal", "Product Card Id": "PRD-1", "Planning_Priority": 1})]
+        cited = [("s1", "Planning_Priority")]
+        self.assertEqual(check("which first?", "Kids Sandal is a priority-1 product.", records, cited), ())
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", check("which first?", "Kids Sandal is a priority-2 product.", records, cited))
+        for text, ok in (("Kids Sandal waits before the priority-3 products.", True), ("Kids Sandal goes to the priority-2 group before others.", True),
+                         ("Kids Sandal and others are priority-2 products.", False), ("Priority-2 products: Kids Sandal.", False)):
+            self.assertEqual(check("which first?", text, records, cited) == (), ok, text)
+        rule = "Priority 3 is served first, then priority 2, then priority 1. Kids Sandal has priority 1."
+        self.assertEqual(check("which first?", rule, records, cited), ())
+
+    def test_a_priority_change_in_the_wrong_direction_is_refused(self):  # C11.3, critical
+        for text in ("把 Performance T-Shirt 的 Planning_Priority 從 2 調高至 1", "Raise its priority from 2 to 1.",
+                     "Raise the priority of Rain Jacket to 1.", "Lower the priority from 1 to 3.", "優先級 1→3 可以降低它"):
+            self.assertEqual(priority_direction_reasons(text), ["PRIORITY_DIRECTION"], text)
+        for text in ("Raise its priority from 2 to 3.", "把優先級由 3 調降為 2", "Raise output from 2 to 1.",
+                     "先調高 Performance T-Shirt 的 Planning_Priority：它的 Risk_Rank 為 1", "Raise its priority, as its rank moved to 1.",
+                     "Raise its Planning_Priority: it is ranked 1.", "Priority 1 products wait; add capacity to P1.", "Raise the priority of A, lower that of B to 1."):
+            self.assertEqual(priority_direction_reasons(text), [], text)
+        records = [HEADLAMP]
+        self.assertIn("PRIORITY_DIRECTION", check("what now?", "Raise the priority of Headlamp from 3 to 1.", records,
+                                                  [("s1", "Planning_Priority")]))
+        self.assertIn("PRIORITY_DIRECTION", s6.RETRY_HINTS)
+
+    def test_zero_inventory_as_a_term_needs_its_count(self):  # C10.1, C04.1
+        records = [("product", "s1", {"Product_Name": "Trekking Poles", "Zero_Inventory_Weeks": 15, "Ending_Inventory": 11.0})]
+        for text in ("Trekking Poles 的零庫存週數是 15 週。", "Trekking Poles has 15 weeks with zero inventory."):
+            self.assertEqual(check("which is exposed?", text, records, [("s1", "Zero_Inventory_Weeks")]), (), text)
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", check("which is exposed?", "Trekking Poles has zero inventory.", records,
+                                                         [("s1", "Ending_Inventory")]))
+
+    def test_a_complete_risk_rule_may_be_explained_without_data(self):  # S52.1
+        question = "diff between Watch and At Risk?"
+        static = static_number_text(question, "en")
+        text = ("**At Risk**: demand fulfillment is below 100% or backlog remains. **Watch**: none of these, but production "
+                "covered less than required or ending inventory is zero.")
+        self.assertTrue(summary_numbers_verifiable(text, (), question, static))
+        self.assertTrue(validate_tool_explanation((), {"summary": text + " x" * 200, "facts": []}, question=question,
+                                                  static_text=static).summary)
+        self.assertIn("SUMMARY_LENGTH_INVALID", no_tool_rejection_reasons("x " * 500, question, static))
+        self.assertIn("SUMMARY_LENGTH_INVALID", no_tool_rejection_reasons("x " * 300, question))
+        for wrong in ("Watch means zero backlog.", "Watch means below 90%.", "Trekking Poles has 12 units."):
+            self.assertFalse(summary_numbers_verifiable(wrong, (), question, static), wrong)
+
+    def test_values_in_brackets_belong_to_the_product_before_them(self):  # C04.3
+        records = [("product", f"s{n}", {"Product_Name": name, "Product Card Id": f"PRD-{n}", "Risk_Rank": n, "Ending_Backlog": v})
+                   for n, (name, v) in enumerate((("Performance T-Shirt", 81.0), ("Hiking Boot", 75.48)), 1)]
+        cited = [(ref, field) for _, ref, _ in records for field in ("Risk_Rank", "Ending_Backlog")]
+        text = "Performance T-Shirt first (rank 1; ending backlog {}), followed by Hiking Boot (rank 2; {})."
+        self.assertEqual(check("order?", text.format("81", "75.48"), records, cited), ())
+        self.assertIn("NUMBER_ENTITY_MISMATCH", check("order?", text.format("75.48", "81"), records, cited))
+
+    def test_the_asked_metric_may_stand_in_the_interpretation(self):  # S38.1
+        records = [("product", "s1", {"Product_Name": "Hiking Boot", "Risk_Category": "At Risk",
+                                      "Unfulfilled_Change_From_Baseline": 88.12, "Ending_Inventory": 0.0})]
+        done = (execution(records),)
+
+        def reasons(field, value):
+            facts = [{"id": 1, "source_ref": "s1", "field": "Risk_Category"}, {"id": 2, "source_ref": "s1", "field": field}]
+            segments = [{"type": "FACT", "text": "Hiking Boot 是 At Risk。", "fact_ids": [1]},
+                        {"type": "INSIGHT", "text": f"主要拖累是 Hiking Boot（{value}）。", "fact_ids": [2]}]
+            return evaluate_structured_answer(done, {"answer_status": "ANSWERED", "facts": facts, "segments": segments},
+                                              question="滿足率下降，主要是哪幾個產品拖累？", depth="ANALYTICAL").reasons
+        self.assertEqual(reasons("Unfulfilled_Change_From_Baseline", "88.12"), ())
+        self.assertIn("METRIC_SUBSTITUTION", reasons("Ending_Inventory", "0"))
+
+    def test_the_only_answer_among_several_messages_is_read(self):  # S34.1
+        answer = json.dumps({"answer_status": "ANSWERED", "segments": [], "facts": []})
+        self.assertEqual(s6._single_answer(['{"tool_uses": []}', answer]), answer)
+        self.assertIsNone(s6._single_answer([answer, answer]))
+        self.assertIsNone(s6._single_answer(["text", '{"tool_uses": []}']))
+
+    def test_a_reply_cut_off_at_the_output_limit_is_recognised(self):  # S49.1
+        def reply(**changes):
+            body = {"id": "resp_1", "object": "response", "status": "incomplete", "model": s6.FIXED_MODEL_ID, "output": [],
+                    "incomplete_details": {"reason": "max_output_tokens"},
+                    "usage": {"input_tokens": 10, "output_tokens": 8000, "total_tokens": 8010}, **changes}
+            return s6.GenerationHTTPResponse(200, json.dumps(body).encode(), "req_1")
+        self.assertTrue(s6.output_limit_reached(reply()))
+        self.assertFalse(s6.output_limit_reached(reply(status="completed")))
+        self.assertFalse(s6.output_limit_reached(reply(incomplete_details={"reason": "content_filter"})))
+        with self.assertRaises(s6.Stage6Rejected):
+            s6.output_limit_reached(reply(model="another-model"))
+        self.assertIn("briefly", s6.retry_feedback(("OUTPUT_LIMIT",)))
 
     def test_instructions_ask_for_complete_answers(self):
         self.assertIn(s6.COPILOT_COMPLETENESS_SENTENCE, s6.explanation_v2_instructions(tools_offered=True))

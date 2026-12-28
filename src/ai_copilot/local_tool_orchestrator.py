@@ -175,7 +175,7 @@ def _zh_value(digits: str) -> float | None:
 # "these two measures" / 「這兩項數值」 points back at values already named; it states no amount of the plan.
 _BACK_REFERENCE = re.compile(
     r"\b(?:the|these|those|both)\s+(?:two|three|four)\s+(?:measures|metrics|rates|definitions)\b"
-    r"|\b(?:these|those)\s+(?:two|three|four)\s+(?:products|items|plants)\b"
+    r"|\b(?:these|those)\s+(?:two|three|four)\s+(?:products|items|plants|are|share|tie)\b"
     r"|[這这那][兩两二三四][項项個个種种](?:數值|数值|指標|指标|數字|数字|定義|定义)", re.IGNORECASE)
 
 
@@ -299,6 +299,15 @@ _ZERO_FLOOR = re.compile(
     r"|(?:minimum|floor)\s+(?:of|is|at)\s+(?:0(?![0-9%]|\.[0-9])|zero)|\bmax\s*[(（]\s*0\s*[,，]", re.IGNORECASE)
 
 
+# "Zero inventory" as words: the name of a counted condition, or a limit of the risk rule. Exempt only where that count
+# is cited, or where an answer without plan data explains the risk rule (regression run 2, C04.1, C10.1, S52.1).
+_RISK_RULE = re.compile(r"\bWatch\b")
+_ZERO_STOCK = re.compile(
+    r"\bzero[- ](?:(?:ending|remaining|final)[- ])?(?:inventory|stock)\b"
+    r"|\b(?:inventory|stock)\s+(?:is|at|of|equals|reaches)\s+zero\b"
+    r"|零(?:期末)?庫存|庫存(?:為|是|歸|等於)零", re.IGNORECASE)
+
+
 def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecution, ...],
                                question: str | None = None,
                                static_text: str | None = None) -> bool:
@@ -313,6 +322,8 @@ def summary_numbers_verifiable(summary: str, executions: tuple[LocalToolExecutio
     summary = summary.replace("\uff05", "%")  # Full-width percent sign.
     if not executions and _NET_TOPIC.search(summary):
         summary = _ZERO_FLOOR.sub(" ", summary)
+    if not executions and static_text and _RISK_RULE.search(static_text):
+        summary = _ZERO_STOCK.sub(" ", summary)
     unverified = _number_tokens(summary) - verifiable_number_tokens(executions, question, static_text)
     if unverified:
         ratios = _ratio_values(executions)
@@ -399,6 +410,11 @@ def real_data_claim(text: str) -> bool:
     return False
 
 
+def _summary_limit(static_text: str | None) -> int:
+    """500 characters; 900 when the plan rules are explained, because a complete rule needs more (S52.1)."""
+    return 900 if static_text else 500
+
+
 def no_tool_rejection_reasons(summary: object, question: str | None = None,
                               static_text: str | None = None) -> tuple[str, ...]:
     """Diagnose a rejected no-tool answer with allowlisted rule identifiers only.
@@ -408,7 +424,7 @@ def no_tool_rejection_reasons(summary: object, question: str | None = None,
     if type(summary) is not str:
         return ("SHAPE_INVALID",)
     reasons = []
-    if not 1 <= len(summary.strip()) <= 500:
+    if not 1 <= len(summary.strip()) <= _summary_limit(static_text):
         reasons.append("SUMMARY_LENGTH_INVALID")
     if not summary_numbers_verifiable(summary, (), question, static_text):
         reasons.append("SUMMARY_UNVERIFIED_NUMBER")
@@ -439,7 +455,7 @@ def validate_tool_explanation(executions: tuple[LocalToolExecution, ...],
     else:
         if (type(proposed) is not dict or set(proposed) != {"summary", "facts"}
                 or type(proposed["summary"]) is not str
-                or not 1 <= len(proposed["summary"].strip()) <= 500
+                or not 1 <= len(proposed["summary"].strip()) <= _summary_limit(static_text)
                 or not summary_numbers_verifiable(proposed["summary"], executions, question, static_text)
                 or semantic_consistency_reasons(proposed["summary"], executions, question)
                 or type(proposed["facts"]) is not list
@@ -485,7 +501,8 @@ STRUCTURED_REJECTION_REASONS = (
     "SEGMENT_SHAPE_INVALID", "FACT_ID_UNKNOWN", "FACT_SEGMENT_UNCITED", "BUDGET_EXCEEDED",
     "DEPTH_CONTENT_MISSING", "RECOMMENDATION_OUT_OF_TIER", "UNVERIFIED_IDENTIFIER",
     "DERIVED_NUMBER_IN_RECOMMENDATION", "DERIVED_NUMBER_UNVERIFIED", "NUMBER_ENTITY_MISMATCH",
-    "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PRODUCT_SCOPE_MISMATCH", "PERIOD_MISMATCH",
+    "NUMBER_UNIT_MISMATCH", "NEGATION_CONTRADICTS_FACT", "PRODUCT_SCOPE_MISMATCH", "PRIORITY_DIRECTION",
+    "OUTPUT_LIMIT", "PERIOD_MISMATCH",
     "STATUS_INCONSISTENT", "SCENARIO_MISMATCH", "METRIC_SUBSTITUTION", "AGGREGATION_UNDISCLOSED",
     "QUANTITY_FOR_UNSUPPORTED_PERIOD", "QUANTITY_FOR_UNAVAILABLE_METRIC",
     "SCENARIO_MISMATCH_UNDISCLOSED", "REAL_DATA_CLAIM",
@@ -813,9 +830,32 @@ def entity_binding_reasons(text: str, cited_facts: list[dict], entities: dict,
             or negation_contradiction_reasons(text, cited_facts))
 
 
+_BRACKET = re.compile(r"[(（]([^()（）]*[;；][^()（）]*)[)）]")
+
+
+def _bracket_clauses(text: str, names: dict[str, str]) -> str:
+    """"A (rank 1; backlog 81), then B (rank 2; ...)" with each bracket as a clause of its own about the product just
+    before it. Split at the semicolon, 81 was read as B's value (regression run 2, C04.3). Brackets without a
+    semicolon, or without a product before them, stay as they are."""
+    moved: list[str] = []
+
+    def move(match: re.Match) -> str:
+        before = _CLAUSE_BREAK.split(_BRACKET.sub(" ", text[:match.start()]))[-1]
+        lowered = before.casefold()
+        found = [(m.start(), m.group()) for m in _PRODUCT_ALIAS.finditer(before)]
+        found += [(lowered.rfind(name), code) for name, code in names.items() if len(name) >= 3 and name in lowered]
+        if not found:
+            return match[0]
+        moved.append(f"{max(found)[1]} {re.sub('[;；]', ',', match[1])}")
+        return " "
+    kept = _BRACKET.sub(move, text)
+    return "\n".join([kept, *moved])
+
+
 def _entity_reasons(text: str, cited_facts: list[dict], entities: dict,
                     names: dict[str, str]) -> list[str]:
     """``["NUMBER_ENTITY_MISMATCH"]`` when a clause attaches a cited number to another entity, else []."""
+    text = _bracket_clauses(text, names)
     bounds = [0] + [m.end() for m in _CLAUSE_BREAK.finditer(text)] + [len(text)]
     previous_list: list[str] = []
     for start, end in zip(bounds, bounds[1:]):
@@ -883,7 +923,13 @@ _PRIORITY_TOPIC = re.compile(r"priorit|優先", re.IGNORECASE)
 _PRIORITY_SCALE = re.compile(
     r"(?<![0-9.])1\s*(?:to|through|-|–|~|～|至|到)\s*3(?![0-9.%])"
     r"|(?<![0-9.])3\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:highest|最高)"
-    r"|(?<![0-9.])1\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:lowest|最低)", re.IGNORECASE)
+    r"|(?<![0-9.])1\s*(?:is|being|=|是|為|（|\()?\s*(?:the\s+)?(?:lowest|最低)"
+    # "before the priority 3 products": a level of the scale, not the level of a named product.
+    r"|(?<!are\s)(?<!is\s)(?<!as\s)priority\s+[123]\s+(?:products|items|group|tier|level)\b(?!\s*[:：(（]?\s*(?-i:[A-Z]))"
+    # "Priority 3 is served first, then priority 2, then priority 1": the order itself (regression run 2, S45.1).
+    r"|priority\s+3\s+(?:is|goes|comes)\s+(?:served\s+|planned\s+|allocated\s+)?first"
+    r"(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?2)?(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?1)?(?![0-9.%])",
+    re.IGNORECASE)
 _LIMIT_PHRASE = re.compile(
     r"(?:below|under|less than|低於|未達|不到|小於|<)\s*100\s*%"
     r"|(?:above|greater than|more than|大於|高於|超過|>)\s*(?:0|zero|零)(?![0-9.])", re.IGNORECASE)
@@ -909,6 +955,8 @@ def _segment_number_reasons(text: str, cited: list[tuple[str, str, float]],
         offending.append("non-ASCII digit")
         return ["DERIVED_NUMBER_UNVERIFIED"], notes
     text = _mask_rule_numbers(strip_list_markers(text.replace("\uff05", "%")))
+    if any("Zero_" in field for _, field, _ in cited):
+        text = _ZERO_STOCK.sub(" ", text)
     quotes = [c for ref, field, value in cited + implicit for c in _quote_candidates(field, value, ref)]
     derived = _derived_candidates(cited) + list(group or ())
     for token in _number_tokens(text):
@@ -963,6 +1011,7 @@ def _full_plant_names(text: str, executions: tuple[LocalToolExecution, ...]) -> 
 _HYPHENATED_NUMBER = re.compile(
     r"(?<![A-Za-z0-9._/-])([0-9]+(?:\.[0-9]+)?)-(?=(?:ranked|rank|units?|pieces?|weeks?|products?|plants?|points?|"
     r"percentage)\b)", re.IGNORECASE)
+_HYPHENATED_LEVEL = re.compile(r"(?<![A-Za-z0-9_-])(priority|rank|tier)-([0-9]{1,2})(?![A-Za-z0-9.%-])", re.IGNORECASE)
 
 
 _MONTHS = {name: i for i, name in enumerate(
@@ -993,7 +1042,39 @@ def _plan_dates(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
 
 def _checked_text(text: str, executions: tuple[LocalToolExecution, ...]) -> str:
     """The segment text as the number and entity checks read it."""
-    return _full_plant_names(_HYPHENATED_NUMBER.sub(r"\1 ", _plan_dates(text, executions)), executions)
+    text = _HYPHENATED_LEVEL.sub(r"\1 \2", _HYPHENATED_NUMBER.sub(r"\1 ", _plan_dates(text, executions)))
+    return _full_plant_names(text, executions)
+
+
+# Planning_Priority: 3 is the highest. "Raise it from 2 to 1" advises the opposite of what it says (run 2, C11.3).
+_RAISE = re.compile(r"\b(?:rais|increas|bump|elevat|upgrad|promot|boost)(?:e|es|ed|ing)?\b|調高|提高|提升|上調|調升|拉高|升到|升至",
+                    re.IGNORECASE)
+_LOWER = re.compile(r"\b(?:lower|decreas|reduc|downgrad|demot|cut)(?:e|es|s|ed|ing)?\b|調低|降低|下調|調降|降到|降至",
+                    re.IGNORECASE)
+_FROM_TO = re.compile(
+    r"(?:\bfrom\s+(?:priority\s+)?|從|由)\s*([123])(?![0-9.%])[^0-9。；;]{0,14}?(?:\bto\b|至|到|為|成)\s*(?:priority\s+)?"
+    r"([123])(?![0-9.%])|(?<![0-9.])([123])\s*(?:→|->)\s*([123])(?![0-9.%])", re.IGNORECASE)
+# The new level alone, in the same phrase as the verb: "Risk_Rank is 1" later in the sentence is no priority level.
+_TO_LEVEL = re.compile(r"[^,，:：（(]{0,60}?\bto\s+(?:priority\s+|level\s+)?([123])(?![0-9.%])"
+                       r"|(?:至|到|為|成)?\s*([123])(?![0-9.%])", re.IGNORECASE)
+
+
+def priority_direction_reasons(text: str) -> list[str]:
+    """``["PRIORITY_DIRECTION"]`` when a clause raises a priority to a lower level, or lowers it to a higher one."""
+    for clause in _CLAUSE_BREAK.split(text):
+        if not _PRIORITY_TOPIC.search(clause):
+            continue
+        up, down = _RAISE.search(clause), _LOWER.search(clause)
+        if bool(up) == bool(down):
+            continue  # No direction, or both: not decidable.
+        for match in _FROM_TO.finditer(clause):
+            old, new = (int(match[i] or match[i + 2]) for i in (1, 2))
+            if old != new and (new > old) != bool(up):
+                return ["PRIORITY_DIRECTION"]
+        end = _TO_LEVEL.match(clause, (up or down).end())
+        if end and int(end[1] or end[2]) == (1 if up else 3) and not _FROM_TO.search(clause):
+            return ["PRIORITY_DIRECTION"]
+    return []
 
 
 _ASKS_PRODUCTS = re.compile(
@@ -1160,6 +1241,7 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
                          if _num(value) is not None]
     derivations: list[str] = []
     cited_fact_fields: list[tuple[str, dict]] = []
+    cited_metrics: set[str] = set()
     for seg in segments:
         unknown = [i for i in seg["fact_ids"] if i not in facts]
         if unknown:
@@ -1178,9 +1260,12 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         records = _record_entities(executions)
         reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]], *records))
         reasons.update(product_scope_reasons(checked, question, *records))
+        reasons.update(priority_direction_reasons(checked))
         derivations += notes
         if seg["type"] == "FACT":
             cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
+        if seg["type"] != "RECOMMENDATION":  # An INSIGHT may carry the asked metric (regression run 2, S38.1).
+            cited_metrics |= {facts[i]["field"] for i in seg["fact_ids"]}
     # Semantic checks against the code's reading of the question (C4).
     text = " ".join(seg["text"].strip() for seg in segments)
     frame = parse_requested_frame(question or "")
@@ -1200,7 +1285,7 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         kind, fields = group
         if frame["metric"] in _SERVICE_METRICS and driver_question(question):
             fields = fields | _SERVICE_DRIVERS  # "Which products drag the rate down?" is answered in units.
-        cites_metric = any(fact["field"] in fields for _, fact in cited_fact_fields)
+        cites_metric = bool(cited_metrics & fields)
         if (kind == "EQUIVALENT" and claimed == "ANSWERED" and not cites_metric
                 and not definition_question(question)):
             reasons.add("METRIC_SUBSTITUTION")
@@ -1570,7 +1655,7 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
             allow_derived=seg["type"] != "RECOMMENDATION",
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *records)
-        found += product_scope_reasons(checked, question, *records)
+        found += product_scope_reasons(checked, question, *records) + priority_direction_reasons(checked)
         if found:
             failing.append(position)
     return failing, facts
@@ -1617,7 +1702,7 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
             group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")]),
             offending=offending)
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *entities)
-        found += product_scope_reasons(checked, question, *entities)
+        found += product_scope_reasons(checked, question, *entities) + priority_direction_reasons(checked)
         out["segments"].append({
             "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
             "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"

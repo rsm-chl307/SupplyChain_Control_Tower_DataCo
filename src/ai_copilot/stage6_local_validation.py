@@ -135,7 +135,7 @@ EXPLANATION_V2_INSTRUCTIONS = (
     "Recommendations must be concrete and decisive: start with the action you recommend first and say why it "
     "comes first; name the product, plant or week it applies to and the cited value that justifies it (for "
     "example the product's Risk_Rank, Risk_Category, in-week shortfall or the plant's capacity shortfall); use the "
-    "levers of this plan (raise or lower a product's Planning_Priority, add or move capacity at a named plant "
+    "levers of this plan (raise or lower a product's Planning_Priority, where 3 is the highest and 1 the lowest, add or move capacity at a named plant "
     "and week, expedite or pull in a named product, accept the backlog and tell customers). When the user asks "
     "what to do, what to expedite or what to prioritize, follow the engine's risk order and always give at least "
     "one recommendation; never answer only that it depends or that more data is needed. Do not hedge with "
@@ -279,7 +279,9 @@ COPILOT_COMPLETENESS_SENTENCE = (
     "only Baseline. (h) For a question about a term or rule, first state the matching glossary rule completely, "
     "then give at most one example; never say a rule is not described when the glossary states it. (i) When the "
     "question names one plant, read its rows with the plant_id filter; name and recommend only products made there. (j) Name the scenario whose "
-    "values you give, also in a short answer. (k) When asked whether a product is short, also give its risk category.")
+    "values you give, also in a short answer. (k) When asked whether a product is short, also give its risk category. (l) When asked why a product has its risk "
+    "category, name the condition that sets it. (m) With an in-week fill rate always give the demand fulfillment rate "
+    "of the same scope, each by name. (n) Check every comparison against its two numbers; if two measures disagree, say so.")
 EXPLANATION_V2_TOOLS_SUFFIX = (
     " If the results so far cannot answer the question, you may call more read-only functions instead "
     "of answering; otherwise return the JSON answer.")
@@ -380,6 +382,10 @@ RETRY_HINTS = {
     "PRODUCT_SCOPE_MISMATCH": ("The question asks about the products of one plant, but a segment names a product made at "
                                "another plant. Read that plant's rows with the plant_id filter or use only its rows, "
                                "and name only products made there."),
+    "PRIORITY_DIRECTION": ("Planning_Priority 3 is the highest and 1 the lowest: raising a priority means a larger "
+                           "number, lowering it a smaller one. Correct the direction."),
+    "OUTPUT_LIMIT": ("The previous attempt used the whole output allowance without an answer. Answer now, directly and "
+                     "briefly, from the results you have."),
     "PERIOD_MISMATCH": "There is no forecast: use answer_status UNAVAILABLE or PARTIAL for a future period.",
     "STATUS_INCONSISTENT": "The requested metric is not available: do not use answer_status ANSWERED.",
     "SCENARIO_MISMATCH": "Name the scenario the result shows and do not use answer_status ANSWERED.",
@@ -889,6 +895,8 @@ def parse_tool_turn(response: GenerationHTTPResponse, request: PreparedToolReque
     body = json.loads(request.wire)
     if body["parallel_tool_calls"] is not True or request.phase not in ("SELECTION", "SELECTION_RETRY", "EXPLANATION"):
         raise Stage6Rejected("REQUEST_INVALID")
+    if request.phase == "EXPLANATION" and output_limit_reached(response):
+        return ParsedTurn(response.request_id, (), (), None, {})  # evaluate_explanation_v2 asks for the retry.
     data = _parse_response(response, max_input_tokens=COPILOT_MAX_INPUT_TOKENS)
     plants = plants_from_tools(body["tools"])
     calls, carried, messages = [], [], []
@@ -922,12 +930,13 @@ def parse_tool_turn(response: GenerationHTTPResponse, request: PreparedToolReque
             messages.append(parts[0]["text"].strip())
             continue
         raise Stage6Rejected("OUTPUT_INVALID")
-    if not calls and len(messages) != 1:
+    answer = _single_answer(messages) if request.phase == "EXPLANATION" else messages[0] if len(messages) == 1 else None
+    if not calls and answer is None:
         raise Stage6Rejected("OUTPUT_AMBIGUOUS")
     usage = {key: data["usage"][key] for key in ("input_tokens", "output_tokens", "total_tokens")}
     if calls:
         return ParsedTurn(response.request_id, tuple(calls), tuple(carried), None, usage)
-    return ParsedTurn(response.request_id, (), (), messages[0], usage)
+    return ParsedTurn(response.request_id, (), (), answer, usage)
 
 
 def prepare_tool_round_request(previous: PreparedToolRequest, turn: ParsedTurn, outputs: tuple[dict, ...], *,
@@ -969,6 +978,38 @@ def prepare_selection_retry_request(selection_request: PreparedToolRequest,
                     role=selection_request.role, phase="SELECTION_RETRY")
 
 
+def output_limit_reached(response: GenerationHTTPResponse) -> bool:
+    """True for a reply the provider cut off at the output limit: a normal reply but for its status (S49.1)."""
+    if type(response) is not GenerationHTTPResponse or response.status_code != 200:
+        return False
+    try:
+        data = json.loads(response.body)
+        cut = data["status"] == "incomplete" and data["incomplete_details"]["reason"] == "max_output_tokens"
+        whole = canonical_bytes({**data, "status": "completed"})
+    except (ValueError, TypeError, KeyError):
+        return False
+    if not cut:
+        return False
+    # Every other rule for a provider reply still applies: size, model, ids and usage.
+    _parse_response(GenerationHTTPResponse(200, whole, response.request_id), max_input_tokens=COPILOT_MAX_INPUT_TOKENS)
+    return True
+
+
+def _single_answer(messages: list[str]) -> str | None:
+    """The only message, or the only one of several that is a v2 answer; the rest is never shown (S34.1)."""
+    if len(messages) == 1:
+        return messages[0]
+    found = []
+    for text in messages:
+        try:
+            data = json.loads(text)
+        except (ValueError, TypeError):
+            continue
+        if type(data) is dict and set(data) == {"answer_status", "segments", "facts"}:
+            found.append(text)
+    return found[0] if len(found) == 1 else None
+
+
 def _explanation_text(response: GenerationHTTPResponse, *, max_input_tokens: int = MAX_INPUT_TOKENS) -> str:
     data = _parse_response(response, max_input_tokens=max_input_tokens)
     # Reasoning items are legitimate Responses output (as parse_selection already
@@ -976,13 +1017,17 @@ def _explanation_text(response: GenerationHTTPResponse, *, max_input_tokens: int
     output = [item for item in data["output"]
               if not (type(item) is dict and item.get("type") == "reasoning")]
     messages = [item for item in output if type(item) is dict and item.get("type") == "message"]
-    if (len(messages) != 1 or len(output) != 1 or messages[0].get("role") != "assistant"
-            or messages[0].get("status") != "completed"
-            or type(messages[0].get("content")) is not list
-            or len(messages[0]["content"]) != 1
-            or messages[0]["content"][0].get("type") != "output_text"):
+    if (not messages or len(messages) != len(output)
+            or any(m.get("role") != "assistant" or m.get("status") != "completed"
+                   or type(m.get("content")) is not list or len(m["content"]) != 1
+                   or type(m["content"][0]) is not dict
+                   or m["content"][0].get("type") != "output_text" for m in messages)):
         raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
-    return messages[0]["content"][0].get("text")
+    texts = [m["content"][0].get("text") for m in messages]
+    text = _single_answer(texts)
+    if text is None and len(texts) != 1:
+        raise Stage6Rejected("EXPLANATION_OUTPUT_INVALID")
+    return text
 
 
 def v2_depths(payload: dict, execution) -> tuple[str, str]:
@@ -1023,6 +1068,8 @@ def evaluate_explanation_v2(response: GenerationHTTPResponse, request: PreparedT
     payload = _request_payload(request)
     if _payload_format(payload) != "v2":
         raise Stage6Rejected("REQUEST_INVALID")
+    if output_limit_reached(response):
+        return StructuredEvaluation(None, ("OUTPUT_LIMIT",), None, None, ())
     # v2 explanation requests carry several results (Q7): their usage ceiling is the Copilot one.
     text = _explanation_text(response, max_input_tokens=COPILOT_MAX_INPUT_TOKENS
                              if json.loads(request.wire)["parallel_tool_calls"] is True else MAX_INPUT_TOKENS)

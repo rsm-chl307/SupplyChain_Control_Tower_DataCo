@@ -408,7 +408,7 @@ def effective_depth(question_depth: str, tool_name: str | None, section: str | N
 # stated only when the question touches its topic. Checked against planning_risk.product_risk_ranking,
 # sequential_planner and allocation_engine. Rules hold no Planning values.
 _RULES = (
-    (r"\bwatch\b|\bhealthy\b|at[- ]risk|risk (?:categor|level|status|class)|風險(?:等級|類別|分類|狀態)",
+    (r"\bwatch\b|\bhealthy\b|at[- ]risk|risk (?:categor|level|status|class)|the risk on|風險(?:等級|類別|分類|狀態)",
      "Risk categories (default limits). At Risk: some demand was not delivered in its week, or backlog remains at "
      "the end of the plan, or sales were lost, or the demand fulfillment rate is below 100%. Watch: not At Risk, but "
      "internal production covered less than the required production (coverage below 100%), or no inventory remains at "
@@ -449,6 +449,15 @@ _RULES = (
      "工作負荷單位是 EqWU（等效工作負荷單位）。每個產品都有自己的工作負荷係數，也就是每件耗用的產能；工作負荷＝件數 × 係數。不直接用件數，"
      "是因為不同產品每件耗用的工廠產能不同，同樣件數占用的產能可能差很多。係數是計畫的輸入資料；Copilot 不直接列出，但用某產品的 "
      "Allocated_Workload ÷ Internal_Production_Qty 就能看出。"),
+    (r"(?:over|above|exceed\w*|beyond|超過|大於|高於)\s*100\s*%|100\s*%\s*以上"
+     r"|(?:what|how|define|definition|mean)[^?？]{0,40}(?:bottleneck|utili[sz]ation)[^?？]{0,30}(?:mean|count|calculat|defin|comput)"
+     r"|what (?:counts as|is) an? .{0,3}bottleneck|(?:瓶頸|利用率)[^？?]{0,8}(?:定義|怎麼算|怎麼定|是什麼|什麼意思|如何計算)",
+     "Capacity utilization = allocated workload ÷ available capacity. The plan never allocates more than the capacity, so "
+     "utilization cannot exceed 100%, neither for a plant-week nor on average; work that does not fit is recorded as "
+     "Unmet_Workload (capacity shortfall). A bottleneck is a plant-week with a capacity shortfall: it runs at 100%. Close to "
+     "100% without a shortfall is not a bottleneck.",
+     "產能利用率＝已分配工作負荷 ÷ 可用產能。計畫不會分配超過可用產能的工作，因此單週或平均利用率都不會超過 100%；排不進去的工作記為 "
+     "Unmet_Workload（產能缺口）。瓶頸是指有產能缺口的廠週，該週利用率為 100%；只是接近 100% 而沒有缺口，不算瓶頸。"),
     (r"換線|換模|換產|change[- ]?overs?|set-?up times?",
      "Changeover time: a plan without line data does not model changeovers; plant capacity is one weekly total and no "
      "changeover time is deducted. Only a plan with line data charges changeover hours. Read system_limitations to "
