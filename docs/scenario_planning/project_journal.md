@@ -676,3 +676,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Found while looking at it:** the first question waited about 17 s for a check of the plan data. The check now starts while the user is typing.
 - **Not done:** no real AI answer has been seen in the new panel; the paid check still waits for the limit of the API key. Nothing is published.
 - **Next:** the paid check, then the merge with the new `main`; the release needs its own approval.
+
+### 2026-12-30 — Copilot: targeted check with real answers
+
+- **Owner decision:** the key limit is raised; run the approved check. Cost US$0.2660 of US$0.30.
+- **Result:** 58 of 67 answers correct, 5 critical failures, 3 refused although answerable. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-30.md`.
+- **Learned:** 13 of the 19 failures of run 2 are now right every time. The rest shows gaps in our checks: one priority given for a list of products is not compared product by product.
+- **Next (Owner decides):** close the gaps for free, then ask the seven unstable questions again. No regression run before that.
