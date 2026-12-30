@@ -50,6 +50,34 @@ describe('SpecGuard rules version', () => {
     expect(await screen.findByText('這份文件是哪一種原物料？')).toBeInTheDocument()
   })
 
+  it('leads from an empty start page to the results of a demo with one click', async () => {
+    const user = userEvent.setup()
+    let loaded = false
+    const { calls } = open('/specguard', {
+      [`GET ${S}/config`]: () => Response.json(loaded ? fixture.config : { ...fixture.config, families: {}, samples: [] }),
+      [`POST ${S}/admin/examples`]: () => { loaded = true; return Response.json([]) },
+    })
+    const demos = await screen.findByRole('region', { name: '先看示範' })
+    expect(within(demos).getAllByRole('button')).toHaveLength(3)
+    await user.click(within(demos).getByRole('button', { name: /接線盒規格書.*有不合格的項目/ }))
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '先看示範' })).not.toBeInTheDocument()
+    const posts = calls().filter((c) => c.startsWith('POST'))
+    expect(posts).toEqual([`POST ${S}/admin/examples`, `POST ${S}/samples/junction-box-data-sheet`, `POST ${S}/cases/${waiting.case_id}/material`])
+  })
+
+  it('says so when a demo cannot be opened, and offers none without example materials', async () => {
+    const user = userEvent.setup()
+    const first = open('/specguard', { [`POST ${S}/samples/junction-box-data-sheet`]: failure(503, 'busy') })
+    await user.click(await screen.findByRole('button', { name: /接線盒規格書/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('目前使用人數較多')
+    expect(first.calls()).not.toContain(`POST ${S}/admin/examples`) // the materials are there already
+    first.unmount()
+    open('/specguard', { [`GET ${S}/config`]: () => Response.json({ ...fixture.config, samples: [] }) })
+    expect(await screen.findByRole('region', { name: '1. 選擇原物料' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '先看示範' })).not.toBeInTheDocument()
+  })
+
   it('accepts one dragged file, prevents stray drops, and requires the safety check', async () => {
     const user = userEvent.setup()
     const { calls } = open('/specguard', { [`POST ${S}/cases`]: failure(422, 'too_complex') })
@@ -96,7 +124,7 @@ describe('SpecGuard rules version', () => {
     await user.upload(input, new File(['a'], 'own.csv'))
     expect(await screen.findByText('請先選擇原物料，再上傳文件。')).toBeInTheDocument()
     expect(screen.queryByText('own.csv')).not.toBeInTheDocument()
-    const material = screen.getByRole('button', { name: /^鋁框/ })
+    const material = within(screen.getByRole('region', { name: '1. 選擇原物料' })).getByRole('button', { name: /^鋁框/ })
     expect(material).toHaveAttribute('aria-pressed', 'false')
     expect(within(material).queryByRole('radio')).not.toBeInTheDocument()
     await user.click(material)
@@ -108,7 +136,7 @@ describe('SpecGuard rules version', () => {
   it('carries the selected material into confirmation and flags a different system guess', async () => {
     const user = userEvent.setup()
     const { calls } = open('/specguard', { [`POST ${S}/cases`]: () => Response.json({ ...waiting, suggested: null }, { status: 201 }) })
-    await user.click(await screen.findByRole('button', { name: /鋁框/ }))
+    await user.click(within(await screen.findByRole('region', { name: '1. 選擇原物料' })).getByRole('button', { name: /鋁框/ }))
     const form = screen.getByRole('form', { name: '上傳文件' })
     await user.upload(within(form).getByLabelText('選擇檔案'), new File(['a'], 'own.csv'))
     await user.click(within(form).getByRole('checkbox'))

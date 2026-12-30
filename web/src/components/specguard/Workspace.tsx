@@ -16,6 +16,7 @@ import AiAccess from './AiAccess'
 import AiRun from './AiRun'
 import AiSuggestion from './AiSuggestion'
 import ConfirmMaterial from './ConfirmMaterial'
+import Demos from './Demos'
 import { useSpecText, type SpecText } from './format'
 import Results from './Results'
 import UploadForm from './UploadForm'
@@ -86,7 +87,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
     staleTime: Infinity }) // only this visitor changes it, and every change returns the new state
 
   const run = useMutation({
-    mutationFn: (job: { kind: 'add' | 'material' | 'review' | 'sign' | 'accept'; call: () => Promise<SpecCase>; preselected?: string }) => job.call(),
+    mutationFn: (job: { kind: 'add' | 'demo' | 'material' | 'review' | 'sign' | 'accept'; call: () => Promise<SpecCase>; preselected?: string }) => job.call(),
     onSuccess: (c, { kind, preselected: selected }) => {
       if (kind === 'material') client.removeQueries({ queryKey: aiPlan(c.case_id) }) // old suggestions are void
       if (kind === 'add') { setFile(null); if (selected && selected !== 'unsure') setPreselected((old) => ({ ...old, [c.case_id]: selected })) }
@@ -154,6 +155,14 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
   const result = withAi && ai.data?.unlocked && !c?.sign_off ? plan.data?.result : null
   const pending = result && c ? result.items.filter((i) => (i.value || i.readings) && !c.reviews[i.ctq_id]).map((i) => i.ctq_id) : []
   const add = (id: string) => run.mutate({ kind: 'add', call: () => spec.sample(id, who) })
+  /** A sample with its prepared choice of material, straight to the results. */
+  const demo = async (id: string) => {
+    if (blank) await spec.examples()
+    const added = await spec.sample(id, who)
+    const shown = await spec.material(added, who, { ...added.suggested!, product_missing_ok: false, supplier: null })
+    if (blank) await Promise.all([['sg', 'config'], ['sg', 'admin']].map((queryKey) => client.invalidateQueries({ queryKey })))
+    return shown
+  }
   const acceptFile = (next: File | null) => {
     if (withAi && !ai.data?.unlocked && next) { setPendingFile(next); setUnlockOpen(true) }
     else { setFile(next); setPickAgain(false) }
@@ -166,6 +175,8 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
     {expired && <Alert severity="warning" sx={{ mb: 2.5 }}>{t('sg.expired')}</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: c ? 'minmax(0,1fr) 240px' : 'minmax(0,1fr) 320px' }, gap: 3, alignItems: 'start' }}>
       <Box sx={{ minWidth: 0 }}>
+        {!openId && (blank || conf.samples.length > 0) && <Demos method={method} blank={blank} text={text} busy={run.isPending && run.variables.kind === 'demo'} error={failure('demo')}
+          onTry={(id) => run.mutate({ kind: 'demo', call: () => demo(id) })} />}
         {current.isError ? <Alert severity="warning">{text.error(code(current.error))}</Alert>
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
             : !c && blank ? <BlankStart />
