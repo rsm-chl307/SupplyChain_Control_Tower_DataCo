@@ -267,7 +267,8 @@ EXPLANATION_V2_MULTI_SENTENCE = (
 COPILOT_COMPLETENESS_SENTENCE = (
     " Before you answer, check these points. (a) Every part of the question is answered; a comparison or 'which' "
     "question ends with a clear verdict that names the one that is worse, higher or more exposed; when the main "
-    "measure is equal, decide on the next one, such as remaining stock or the stress scenarios, and say so. (b) When "
+    "measure is equal, decide on the next one, such as remaining stock or the stress scenarios, and say so; between products "
+    "without a shortage the one with less remaining stock is more exposed, whatever their Risk_Rank. (b) When "
     "a cause is asked, name it: for a shortage, the plant whose capacity is short and the product's priority against "
     "the others at that plant. (c) For the worst or best plant, product or week, or to choose between plants, quote the total over the plan and "
     "the number of weeks affected for each, not only one week. (d) When items tie, or a top list cuts through a tie, say how many "
@@ -352,7 +353,8 @@ RETRY_FEEDBACK_HEADER = "\n\nYour previous answer to this request was rejected b
 RETRY_HINTS = {
     "JSON_INVALID": "Return valid JSON that matches the schema.",
     "SHAPE_INVALID": "Return exactly answer_status, segments and facts.",
-    "FACT_COUNT_INVALID": "Cite between 1 and 64 facts.",
+    "FACT_COUNT_INVALID": ("Cite between 1 and 64 facts; source_ref is only the record ID, such as s12, without the field "
+                           "name. Write the full answer again, never an empty one."),
     "FACT_SHAPE_INVALID": "Each fact needs a unique integer id from 1 to 99, a source_ref and a field.",
     "FACT_SOURCE_NOT_FOUND": "Cite only source_ref and field pairs that exist in the tool result.",
     "FACT_VALUE_MISMATCH": "Cite only source_ref and field pairs that exist in the tool result.",
@@ -371,7 +373,8 @@ RETRY_HINTS = {
                                   "or remove the number."),
     "NUMBER_ENTITY_MISMATCH": ("A number was written next to a product, plant or week it does not belong to. In "
                                "each sentence, put every number next to the product, plant or week of the fact "
-                               "it comes from."),
+                               "it comes from. This also holds for the priority of every product in a list, for values "
+                               "called Baseline's, and for products called newly short (only Newly_Short true)."),
     "NUMBER_UNIT_MISMATCH": ("A number was written with the wrong unit. Capacity fields (EqWU) are capacity "
                              "units, never pieces or units: write capacity units (EqWU) (中文：產能單位（EqWU）). Quantity fields (EA) "
                              "are units (件)."),
@@ -383,7 +386,9 @@ RETRY_HINTS = {
                                "another plant. Read that plant's rows with the plant_id filter or use only its rows, "
                                "and name only products made there."),
     "PRIORITY_DIRECTION": ("Planning_Priority 1 is the highest and 3 the lowest: raising a priority means a smaller "
-                           "number, lowering it a larger one. Correct the direction."),
+                           "number, lowering it a larger one. When capacity is short, priority 1 is served first; "
+                           "within one priority the larger net requirement is served first, so the smaller one is "
+                           "postponed first. Correct the direction."),
     "MEASURES_DISAGREE": ("For these two plants utilization and remaining capacity point to different plants. Say so; do "
                           "not write that one supports the other."),
     "OUTPUT_LIMIT": ("The previous attempt used the whole output allowance without an answer. Answer now, directly and "

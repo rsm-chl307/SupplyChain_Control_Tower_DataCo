@@ -426,10 +426,11 @@ _RULES = (
      "is served first. When a plant's capacity for a week is short, products are planned by priority (highest first), "
      "then by larger net requirement, then by product ID; lower ones get what remains. Within a product, backlog is "
      "served before new demand. The products to postpone first at a plant are therefore those with the lowest priority "
-     "there (the largest Planning_Priority number), not those with the best risk rank.",
+     "there (the largest Planning_Priority number), not those with the best risk rank; among equal priority, the "
+     "smaller net requirement is postponed first.",
      "優先級：Planning_Priority 是產品主檔中逐項設定的值，從 1 到 3，1 最高、最先分配。某工廠當週產能不足時，先依優先級（1 最先），"
      "再依淨需求（大的先），再依產品編號排序，排在後面的只能用剩下的產能；同一產品內先補積壓、再交新需求。因此某工廠要先延後的，"
-     "是該廠優先級最低（Planning_Priority 數字最大）的產品，而不是風險排名較後的產品。"),
+     "是該廠優先級最低（Planning_Priority 數字最大）的產品，而不是風險排名較後的產品；優先級相同時，淨需求較小的先延後。"),
     (r"backlog|積壓|欠交|欠單|cancel|取消",
      "Backlog is demand that was not delivered in its week and is still owed: it is carried to later weeks and "
      "delivered when capacity allows. It holds no cancelled orders; demand that is given up is counted separately as "

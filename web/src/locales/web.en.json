@@ -350,7 +350,7 @@
   "web.copilot.ai_active_scenario": "Active scenario: {scenario}.",
   "web.copilot.ai_monthly_budget": "The monthly AI budget has been reached; AI is unavailable until next month. Planning remains available.",
   "web.copilot.lock": "Lock AI",
-  "web.copilot.thinking": "The AI is reading the plan; every number is then checked. This can take up to a minute.",
+  "web.copilot.thinking": "The AI is reading the plan; every number is then checked. Most answers take under half a minute; harder questions can take one to two minutes.",
   "web.copilot.error": "The question could not be sent. Please try again.",
   "web.copilot.BUSY": "The previous question is still being answered.",
   "web.copilot.NO_PLAN": "Load a plan first.",

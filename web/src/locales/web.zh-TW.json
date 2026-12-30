@@ -350,7 +350,7 @@
   "web.copilot.ai_active_scenario": "目前使用中的情境：{scenario}。",
   "web.copilot.ai_monthly_budget": "本月 AI 額度已用完；下個月前無法使用 AI。規劃功能仍可使用。",
   "web.copilot.lock": "鎖定 AI",
-  "web.copilot.thinking": "AI 正在讀取計畫，接著會逐一核對數字，最多約需一分鐘。",
+  "web.copilot.thinking": "AI 正在讀取計畫，接著會逐一核對數字，多數不到半分鐘，較難的問題可能要一到兩分鐘。",
   "web.copilot.error": "問題無法送出，請再試一次。",
   "web.copilot.BUSY": "上一個問題仍在回答中。",
   "web.copilot.NO_PLAN": "請先載入計畫。",

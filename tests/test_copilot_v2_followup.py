@@ -494,6 +494,57 @@ class RuleTests(unittest.TestCase):
                                                   [("s1", "Planning_Priority")]))
         self.assertIn("PRIORITY_DIRECTION", s6.RETRY_HINTS)
 
+    # -- Targeted check, 2026-12-30: wrong statements that passed as checked, and right ones that were refused ---------
+
+    def test_one_priority_for_a_list_is_checked_for_every_product(self):  # S38.1, critical
+        records = [("product_plant", f"s{n}", {"Product_Name": name, "Product Card Id": f"PRD-{n}", "Planning_Priority": level})
+                   for n, (name, level) in enumerate((("Running Shorts", 2), ("Thermal Base Layer", 3), ("Hiking Boot", 2)), 1)]
+        cited = [("s1", "Planning_Priority"), ("s2", "Planning_Priority"), ("s3", "Planning_Priority")]
+        for text, ok in (("Running Shorts 與 Thermal Base Layer 的 Planning_Priority 為 3（最低），Hiking Boot 為 2。", False),
+                         ("Thermal Base Layer 的 Planning_Priority 為 3（最低），Running Shorts 與 Hiking Boot 為 2。", True),
+                         ("Running Shorts and Thermal Base Layer have priority 3.", False),
+                         ("Running Shorts and Hiking Boot are both priority 2.", True),
+                         ("Running Shorts 和 Hiking Boot 排在優先級 1 的產品之後。", True)):
+            self.assertEqual("NUMBER_ENTITY_MISMATCH" not in check("why?", text, records, cited), ok, text)
+
+    def test_what_if_values_and_newly_short_products_are_not_mixed_with_baseline(self):  # S44.1, critical
+        records = [("PLANT_IMPACT", "s1", {"Plant_ID": "PLT-1", "Bottleneck_Weeks": 15, "Baseline_Bottleneck_Weeks": 13}),
+                   ("PRODUCT_SHORTFALL", "s2", {"Product_Name": "Fitness Tracker Strap", "Product Card Id": "PRD-1", "Newly_Short": False}),
+                   ("PRODUCT_SHORTFALL", "s3", {"Product_Name": "Headlamp", "Product Card Id": "PRD-2", "Newly_Short": True})]
+        for text, ok in (("PLT-1 has 15 bottleneck weeks, the same as Baseline's 15.", False),
+                         ("PLT-1 has 15 bottleneck weeks, against Baseline's 13.", True),
+                         ("Newly short: Headlamp and Fitness Tracker Strap.", False), ("Newly short: Headlamp.", True),
+                         ("Newly short: Headlamp. Fitness Tracker Strap was already short.", True)):
+            cited = [("s1", "Bottleneck_Weeks"), ("s1", "Baseline_Bottleneck_Weeks"), ("s2", "Newly_Short"), ("s3", "Newly_Short")]
+            self.assertEqual("NUMBER_ENTITY_MISMATCH" not in check("what if?", text, records, cited), ok, text)
+
+    def test_the_allocation_rule_told_the_wrong_way_round_is_refused(self):  # C15.1, S45.1, critical
+        for text in ("工廠產能不足時先排低優先級產品。", "When capacity is short, schedule the lowest-priority products first.",
+                     "Among those three, defer the one with the larger net requirement first."):
+            self.assertEqual(priority_direction_reasons(text), ["PRIORITY_DIRECTION"], text)
+        for text in ("產能不足時先延後低優先級產品。", "先排除低優先級產品。", "Defer the lowest-priority products first.",
+                     "The larger net requirement is served first, so defer the smaller one first."):
+            self.assertEqual(priority_direction_reasons(text), [], text)
+
+    def test_the_week_count_of_a_named_plant_is_linked(self):  # S34.1
+        records = [("plant", "s1", {"Plant_ID": "PLT-1", "Bottleneck_Weeks": 13, "Capacity_Utilization": 0.9217}),
+                   ("plant", "s2", {"Plant_ID": "PLT-2", "Bottleneck_Weeks": 3, "Capacity_Utilization": 0.8063})]
+        def linked(text):
+            facts = [{"id": n, "source_ref": f"s{n}", "field": "Capacity_Utilization"} for n in (1, 2)]
+            return evaluate_structured_answer((execution(records),), {"answer_status": "ANSWERED", "facts": facts, "segments": [
+                {"type": "FACT", "text": text, "fact_ids": [1, 2]}]}, question="why?", depth="DIRECT")
+        right = "In Baseline PLT-1 was short in 13 weeks at 92.17% utilization, PLT-2 in 3 weeks at 80.63%."
+        self.assertIsNotNone(linked(right).answer, linked(right).reasons)
+        swapped = right.replace("13 weeks", "X").replace("3 weeks", "13 weeks").replace("X", "3 weeks")
+        for wrong in (swapped, right.replace("In Baseline ", "Last year ")):
+            self.assertIn("DERIVED_NUMBER_UNVERIFIED", linked(wrong).reasons, wrong)
+
+    def test_a_field_name_written_into_source_ref_is_read(self):  # S49.1
+        proposed = {"answer_status": "ANSWERED", "facts": [{"id": 1, "source_ref": "s1 Planning_Priority", "field": "Planning_Priority"}],
+                    "segments": [{"type": "FACT", "text": "Headlamp has priority 1.", "fact_ids": [1]}]}
+        done = evaluate_structured_answer((execution([HEADLAMP]),), proposed, question="what priority?", depth="DIRECT")
+        self.assertIsNotNone(done.answer, done.reasons)
+
     def test_zero_inventory_as_a_term_needs_its_count(self):  # C10.1, C04.1
         records = [("product", "s1", {"Product_Name": "Trekking Poles", "Zero_Inventory_Weeks": 15, "Ending_Inventory": 11.0})]
         for text in ("Trekking Poles 的零庫存週數是 15 週。", "Trekking Poles has 15 weeks with zero inventory."):

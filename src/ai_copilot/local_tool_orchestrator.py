@@ -599,18 +599,22 @@ def _derived_candidates(cited: list[tuple[str, str, float]]) -> list[_Candidate]
     return found
 
 
-def _group_candidates(cited_facts: list[tuple[str, dict]]) -> list[_Candidate]:
+def _group_candidates(cited_facts: list[tuple[str, dict]], entities: dict | None = None) -> list[_Candidate]:
     """Counts, sums, averages and shares over groups of cited records (Owner decision 2026-12-06).
 
     A group is every record cited in the segment, or the cited records that share one cited category value
     (for example Risk_Category = At Risk, or Plant_ID = PLT-1). Only facts cited in the same segment are used,
-    so every result can be recomputed from the answer's own sources; arbitrary subsets are never searched.
+    so every result can be recomputed from the answer's own sources; arbitrary subsets are never searched. ``entities``
+    (_record_entities) gives the plant of a record whose Plant_ID was not cited (targeted check 2026-12-30, S34.1).
     """
     records: dict[str, dict[str, object]] = {}
     markers: dict[str, list[str]] = {}
     for marker, fact in cited_facts:
         ref = fact["source_ref"]
         records.setdefault(ref, {})[fact["field"]] = fact["value"]
+        plant = (entities or {}).get((fact.get("tool_name"), ref), {}).get("plant")
+        if plant:
+            records[ref]["Plant of the record"] = plant  # Apart from Plant_ID: "all five at PLT-1" counts cited Plant_IDs.
         markers.setdefault(ref, []).append(marker)
     if len(records) < 2:
         return []
@@ -1061,8 +1065,23 @@ _TO_LEVEL = re.compile(r"[^,，:：（(]{0,60}?\bto\s+(?:priority\s+|level\s+)?(
                        r"|(?:至|到|為|成)?\s*([123])(?![0-9.%])", re.IGNORECASE)
 
 
+# The allocation rule told the wrong way round (targeted check 2026-12-30). C15.1: "when capacity is short, low-priority
+# products are scheduled first". S45.1: "defer the one with the larger net requirement first"; the larger one is served first.
+_LOW_SERVED_FIRST = re.compile(
+    r"先\s*(?:排產|排入|排(?!除|到|在|序)|分配|生產|安排|供應|滿足|處理)[^。；;，,]{0,4}(?:低優先|較低優先|優先級(?:較|最)?低)"
+    r"|\b(?:serv|schedul|allocat|plan|produc)\w*\s+(?:the\s+)?low(?:er|est)?[- ]priority\s+(?:products?|items?|ones)\s+first\b"
+    r"|\blow(?:er|est)?[- ]priority\s+(?:products?|items?)\s+(?:are|is|get)\s+(?:served|scheduled|allocated|planned|produced)\s+first\b",
+    re.IGNORECASE)
+_LARGE_DEFERRED_FIRST = re.compile(
+    r"\b(?:defer|postpone|push\s+out|push\s+back|delay)\b[^.;]{0,40}\b(?:larger|largest|bigger|biggest)\s+net\s+(?:requirements?|demand)"
+    r"[^.;,]{0,12}\bfirst\b|(?:先|優先)(?:延後|延遲|往後)[^。；;，,]{0,12}淨需求(?:量)?(?:較|最)?大", re.IGNORECASE)
+
+
 def priority_direction_reasons(text: str) -> list[str]:
-    """``["PRIORITY_DIRECTION"]`` when a clause raises a priority to a larger number, or lowers it to a smaller one."""
+    """``["PRIORITY_DIRECTION"]`` when a clause raises a priority to a larger number, or lowers it to a smaller one, or tells
+    the allocation rule the wrong way round."""
+    if _LOW_SERVED_FIRST.search(text) or _LARGE_DEFERRED_FIRST.search(text):
+        return ["PRIORITY_DIRECTION"]
     for clause in _CLAUSE_BREAK.split(text):
         if not _PRIORITY_TOPIC.search(clause):
             continue
@@ -1076,6 +1095,75 @@ def priority_direction_reasons(text: str) -> list[str]:
         end = _TO_LEVEL.match(clause, (up or down).end())
         if end and int(end[1] or end[2]) == (3 if up else 1) and not _FROM_TO.search(clause):
             return ["PRIORITY_DIRECTION"]
+    return []
+
+
+# "A, B and C have priority 3": one value for a list. The number check reads only the number, and "3 (lowest)" passed as the
+# scale of the rule, so two products got the wrong priority (targeted check 2026-12-30, S38.1, critical).
+_PRODUCT_LIST = (r"PRD-[0-9]+(?:\s*[(（][^()（）]*[)）])?(?:(?:\s*(?:[、,，/&]|與|和|及|以及|\band\b|\bor\b)\s*)+"
+                 r"PRD-[0-9]+(?:\s*[(（][^()（）]*[)）])?)*")
+_LIST_PRIORITY = re.compile(
+    r"(?P<products>" + _PRODUCT_LIST + r")\s*(?:的|'s|’s)?\s*(?:also\s+)?(?:are|is|have|has|皆為|均為|都是|同為)?\s*(?:all|both|at)?\s*"
+    r"(?:Planning_Priority|priority|優先級|優先順序)\s*(?:值)?\s*(?:皆|均|都|同)?\s*(?:為|是|=|:|：|are|is|of)?\s*(?:all|both)?\s*"
+    r"(?P<level>[123])(?![0-9.%])", re.IGNORECASE)
+_LIST_THEN_LEVEL = re.compile(r"(?P<products>" + _PRODUCT_LIST + r")\s*(?:則|皆|均|都)?\s*(?:為|是|are|is)\s*(?P<level>[123])(?![0-9.%])",
+                              re.IGNORECASE)
+_BASELINE_VALUE = re.compile(
+    r"(?:Baseline(?:'s|’s)?|基準(?:情境)?)\s*(?:的|為|是|is|was|has|had|at|of|:|：)?\s*(?P<a>[0-9][0-9,]*(?:\.[0-9]+)?%?)(?![0-9])"
+    r"|(?<![0-9.,A-Za-z-])(?P<b>[0-9][0-9,]*(?:\.[0-9]+)?%?)\s+in\s+(?:the\s+)?Baseline\b", re.IGNORECASE)
+_NEWLY_SHORT = re.compile(r"newly\s+short|新增(?:的)?短缺|新出現(?:的)?短缺|新短缺", re.IGNORECASE)
+_ALREADY_SHORT = re.compile(r"already|existing|原本|原先|已(?:經|有|在)|not\s+newly|並非新|不是新", re.IGNORECASE)
+
+
+def plan_statement_reasons(text: str, cited_facts: list[dict], executions: tuple[LocalToolExecution, ...]) -> list[str]:
+    """``["NUMBER_ENTITY_MISMATCH"]`` when ``text`` gives a product a priority it does not have, calls a what-if value
+    Baseline's although Baseline's differs, or calls a product newly short that was short before (S38.1, S44.1)."""
+    _, names = _record_entities(executions)
+    for name in sorted(names, key=len, reverse=True):
+        if len(name) >= 3:
+            text = re.sub(re.escape(name) + r"(?:\s*[(（]" + names[name] + r"[)）])?", names[name], text, flags=re.IGNORECASE)
+    priorities: dict[str, float] = {}
+    newly_short: dict[str, bool] = {}
+    values_of: dict[tuple[str, str], dict] = {}
+    for execution in executions:
+        for record in execution.result["records"]:
+            values = record["values"]
+            values_of[(execution.tool_name, record["source_ref"])] = values
+            if _num(values.get("Planning_Priority")) is not None:
+                priorities[values.get("Product Card Id")] = _num(values["Planning_Priority"])
+            if type(values.get("Newly_Short")) is bool:
+                newly_short[values.get("Product Card Id")] = values["Newly_Short"]
+    for clause in _CLAUSE_BREAK.split(text):
+        # Priorities of the products named directly before the number.
+        found = list(_LIST_PRIORITY.finditer(clause))
+        if found:
+            found += _LIST_THEN_LEVEL.finditer(clause, found[0].end())
+        for match in found:
+            for product in _PRODUCT_ALIAS.findall(match["products"]):
+                if priorities.get(product, int(match["level"])) != int(match["level"]):
+                    return ["NUMBER_ENTITY_MISMATCH"]
+        # Products called newly short.
+        if _NEWLY_SHORT.search(clause) and not _ALREADY_SHORT.search(clause):
+            if any(newly_short.get(product) is False for product in _PRODUCT_ALIAS.findall(clause)):
+                return ["NUMBER_ENTITY_MISMATCH"]
+        # A number called Baseline's: some cited fact must hold it for Baseline.
+        for match in _BASELINE_VALUE.finditer(clause):
+            token = match["a"] or match["b"]
+            number = token.rstrip("%").replace(",", "")
+            decimals = len(number.split(".")[1]) if "." in number else 0
+            wrong = right = False
+            for fact in cited_facts:
+                if _num(fact["value"]) is None or not any(_matches(float(number), decimals, token.endswith("%"), candidate)
+                                                          for candidate in _quote_candidates(fact["field"], _num(fact["value"]), "")):
+                    continue
+                values = values_of.get((fact["tool_name"], fact["source_ref"]), {})
+                baseline = _num(values.get("Baseline_" + fact["field"]))
+                if baseline is not None and abs(baseline - _num(fact["value"])) > 1e-9:
+                    wrong = True
+                else:
+                    right = True
+            if wrong and not right:
+                return ["NUMBER_ENTITY_MISMATCH"]
     return []
 
 
@@ -1286,13 +1374,14 @@ def structured_answer_check(executions: tuple[LocalToolExecution, ...], proposed
         found, notes = _segment_number_reasons(
             checked, cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
-            group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]]))
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in seg["fact_ids"]], _record_entities(executions)[0]))
         reasons.update(found)
         records = _record_entities(executions)
         reasons.update(entity_binding_reasons(checked, [facts[i] for i in seg["fact_ids"]], *records))
         reasons.update(product_scope_reasons(checked, question, *records))
         reasons.update(priority_direction_reasons(checked))
         reasons.update(measure_agreement_reasons(checked, executions))
+        reasons.update(plan_statement_reasons(checked, [facts[i] for i in seg["fact_ids"]], executions))
         derivations += notes
         if seg["type"] == "FACT":
             cited_fact_fields += [(seg["text"], facts[i]) for i in seg["fact_ids"]]
@@ -1426,7 +1515,8 @@ def resolve_slim_facts(executions: tuple[LocalToolExecution, ...], facts: list) 
                     or type(fact["field"]) is not str):
                 dropped += 1
                 continue
-            found = index.get((fact["source_ref"], fact["field"]), [])
+            # "s535 Risk_Rank" names the field twice; the record is s535 (targeted check 2026-12-30, S49.1).
+            found = index.get((fact["source_ref"].removesuffix(fact["field"]).strip(), fact["field"]), [])
             bodies = {canonical_bytes(item) for item in found}
             if len(bodies) != 1:
                 dropped += 1
@@ -1574,14 +1664,51 @@ def repair_structured_answer(executions: tuple[LocalToolExecution, ...], propose
 
 
 _BASELINE_WORD = re.compile(r"baseline|基準", re.IGNORECASE)
+_WEEKS_AFTER = re.compile(r"\s*(?:個)?\s*(?:capacity\s+)?(?:bottleneck\s+|shortfall\s+|short\s+)?(?:weeks?\b|(?:產能)?(?:瓶頸|短缺|缺口)?週)", re.IGNORECASE)
+
+
+def _plant_totals(text: str, token: str, executions: tuple[LocalToolExecution, ...], shows) -> list[dict]:
+    """The plan totals that ``token`` states about the plant and the scenario named last before it; [] unless every place
+    where the token stands has exactly one source."""
+    number = token.rstrip("%")
+    plain = text.replace(",", "") if "," not in number else text
+    scenarios = {execution.result["scenario_id"] for execution in executions}
+    out: list[dict] = []
+    for place in re.finditer(r"(?<![0-9.,A-Za-z-])" + re.escape(number) + r"(?![0-9]|\.[0-9])", plain):
+        before = plain[:place.start()]
+        plants = _PLANT_ALIAS.findall(before)
+        # "13 bottleneck weeks, versus PLT-2 with 3": the unit of the second number stands before it.
+        weeks = "." not in number and (_WEEKS_AFTER.match(plain, place.end()) is not None
+                                       or re.search(r"week|週", _CLAUSE_BREAK.split(before)[-1], re.IGNORECASE) is not None)
+        named = [(match.start(), scenario) for scenario in scenarios
+                 for match in re.finditer(re.escape(scenario).replace("_", "[ _]"), before, re.IGNORECASE)]
+        if not plants or not named or not (weeks or "." in number):
+            return []
+        scenario = max(named)[1]
+        found = [{"tool_name": execution.tool_name, "scenario_id": execution.result["scenario_id"],
+                  "source_ref": record["source_ref"], "field": field, "value": value}
+                 for execution in executions if execution.result["scenario_id"] == scenario
+                 for record in execution.result["records"]
+                 if record["values"].get("Plant_ID") == plants[-1] and record["values"].get("Order_Date") is None
+                 and "Product Card Id" not in record["values"]
+                 for field, value in record["values"].items()
+                 if field in METRICS and (METRICS[field].unit == "WEEKS") == weeks]
+        found = [item for item in found if shows(item)]
+        if len({(item["field"], item["value"]) for item in found}) != 1:
+            return []
+        if found[0] not in out:
+            out.append(found[0])
+    return out
 
 
 def link_missing_citations(executions: tuple[LocalToolExecution, ...], proposed: object) -> tuple[object, bool]:
     """Add the citation of a right number whose source is certain (regression 2026-12-27, S39.1).
 
-    The text is never changed. Only two sources count: (a) the segment mentions Baseline and cites field X of a record
+    The text is never changed. Only three sources count: (a) the segment mentions Baseline and cites field X of a record
     whose ``Baseline_X`` is the number, or the reverse; (b) the number has decimals, and the answer already cites it in another
-    segment for a product that this segment names. Every number still passes the strict check afterwards.
+    segment for a product that this segment names; (c) the number is a plan total of the plant and the scenario named last
+    before it, and it has decimals or is a number of weeks (targeted check 2026-12-30, S34.1).
+    Every number still passes the strict check afterwards.
     """
     if type(proposed) is not dict or type(proposed.get("facts")) is not list or type(proposed.get("segments")) is not list:
         return proposed, False
@@ -1615,7 +1742,8 @@ def link_missing_citations(executions: tuple[LocalToolExecution, ...], proposed:
                         if item["tool_name"] == f["tool_name"] and shows(item)]
             known = [f for f in facts.values() if decimals and shows(f) and products
                      and entities.get((f["tool_name"], f["source_ref"]), {}).get("product") in products]
-            for item in (siblings or known)[:1]:
+            totals = _plant_totals(text, token, executions, shows)
+            for item in (siblings or known)[:1] or totals:
                 same = next((i for i, f in facts.items() if {k: f[k] for k in item if k != "id"}
                              == {k: v for k, v in item.items() if k != "id"}), None)
                 if same is None:
@@ -1685,10 +1813,11 @@ def _segment_failures(executions: tuple[LocalToolExecution, ...], proposed: dict
         found, _ = _segment_number_reasons(
             checked, cited, implicit, question_values, identifiers,
             allow_derived=seg["type"] != "RECOMMENDATION",
-            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids]))
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids], records[0]))
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *records)
         found += product_scope_reasons(checked, question, *records) + priority_direction_reasons(checked)
         found += measure_agreement_reasons(checked, executions)
+        found += plan_statement_reasons(checked, [facts[i] for i in ids], executions)
         if found:
             failing.append(position)
     return failing, facts
@@ -1732,11 +1861,12 @@ def rejection_diagnostics(executions: tuple[LocalToolExecution, ...], evaluation
         found, _ = _segment_number_reasons(
             checked, cited, implicit, question_values, identifiers,
             allow_derived=seg.get("type") != "RECOMMENDATION",
-            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")]),
+            group=_group_candidates([(f"[{i}]", facts[i]) for i in ids if not facts[i].get("_unknown_source")], entities[0]),
             offending=offending)
         found += entity_binding_reasons(checked, [facts[i] for i in ids], *entities)
         found += product_scope_reasons(checked, question, *entities) + priority_direction_reasons(checked)
         found += measure_agreement_reasons(checked, executions)
+        found += plan_statement_reasons(checked, [facts[i] for i in ids if not facts[i].get("_unknown_source")], executions)
         out["segments"].append({
             "type": seg.get("type"), "text": seg["text"][:MAX_DIAGNOSTIC_TEXT],
             "cited": [f"{facts[i].get('source_ref')}·{facts[i].get('field')}={facts[i].get('value')}"
