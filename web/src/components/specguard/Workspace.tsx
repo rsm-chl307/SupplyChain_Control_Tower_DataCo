@@ -167,16 +167,15 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
     if (withAi && !ai.data?.unlocked && next) { setPendingFile(next); setUnlockOpen(true) }
     else { setFile(next); setPickAgain(false) }
   }
+  const showDemos = !openId && (blank || conf.samples.length > 0)
   const confirming = c && (!c.choice || rematerial)
   return <>
     <Typography color="textSecondary" sx={{ mb: 1.5, maxWidth: 900 }}>{t(!withAi ? 'sg.rules.intro' : ai.data!.design === 'fields' ? 'sg.ai.introAll' : 'sg.ai.intro')}</Typography>
     {withAi && <AiAccess ai={ai.data!} text={text} busy={access.isPending} error={access.isError ? code(access.error) : null}
       open={unlockOpen} onOpen={() => setUnlockOpen(true)} onClose={() => { setUnlockOpen(false); setPendingFile(null) }} onUnlock={(p) => access.mutate(p)} onLock={() => access.mutate(null)} />}
     {expired && <Alert severity="warning" sx={{ mb: 2.5 }}>{t('sg.expired')}</Alert>}
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: c ? 'minmax(0,1fr) 240px' : 'minmax(0,1fr) 320px' }, gap: 3, alignItems: 'start' }}>
-      <Box sx={{ minWidth: 0 }}>
-        {!openId && (blank || conf.samples.length > 0) && <Demos method={method} blank={blank} text={text} busy={run.isPending && run.variables.kind === 'demo'} error={failure('demo')}
-          onTry={(id) => run.mutate({ kind: 'demo', call: () => demo(id) })} />}
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: c ? 'minmax(0,1fr) 240px' : 'minmax(0,1fr) 320px' }, gridTemplateRows: { lg: showDemos ? 'auto 1fr' : 'none' }, gap: 3, alignItems: 'start' }}>
+      <Box sx={{ minWidth: 0, gridRow: { lg: showDemos ? 'span 2' : 'auto' } }}>
         {current.isError ? <Alert severity="warning">{text.error(code(current.error))}</Alert>
           : openId && !c ? <LinearProgress role="status" aria-label={t('sg.loading')} />
             : !c && blank ? <BlankStart />
@@ -226,6 +225,8 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
                   onRematerial={() => (Object.keys(c.reviews).length ? setAsk('rematerial') : setRematerial(true))} /></>}
             </>}
       </Box>
+      {showDemos && <Demos method={method} blank={blank} text={text} busy={run.isPending && run.variables.kind === 'demo'} error={failure('demo')}
+        onTry={(id) => run.mutate({ kind: 'demo', call: () => demo(id) })} />}
       <Stack spacing={2.5} component="aside" sx={{ minWidth: 0 }}>
         {Boolean(list.data?.length) && <Paper sx={{ p: 2 }} component="section" aria-label={t('sg.docs')}>
           <Typography variant="h4" component="h2">{t('sg.docs')}</Typography>

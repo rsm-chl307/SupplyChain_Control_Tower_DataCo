@@ -1,4 +1,6 @@
-import { Alert, Box, ButtonBase, LinearProgress, Typography } from '@mui/material'
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlined'
+import { Alert, Box, ButtonBase, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import type { Shown, SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 
@@ -8,25 +10,29 @@ const DEMOS: Record<'rules' | 'ai', [id: string, ends: Shown][]> = {
   ai: [['glass-standard', 'AI_READ'], ['frame-standard', 'AI_READ'], ['junction-box-standard', 'AI_READ']],
 }
 
-/** One click from the start page to the results of a sample document. */
+/** One click from the start page to the results of a sample document. Beside the page; on a phone above it. */
 export default function Demos({ method, blank, text, busy, error, onTry }: {
   method: 'rules' | 'ai'; blank: boolean; text: SpecText; busy: boolean; error: string | null; onTry: (id: string) => void
 }) {
   const { t } = text
-  return <Box component="section" aria-label={t('sg.demo.title')} sx={{ mb: 3 }}>
-    <Typography variant="h3" component="h2">{t('sg.demo.title')}</Typography>
+  return <Paper component="section" aria-label={t('sg.demo.title')} sx={{ p: 2, border: 1, borderColor: 'primary.main', gridColumn: { lg: 2 }, order: { xs: -1, lg: 0 }, minWidth: 0 }}>
+    <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+      <PlayCircleOutlineIcon color="primary" aria-hidden />
+      <Typography variant="h3" component="h2">{t('sg.demo.title')}</Typography>
+    </Stack>
     <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, mb: 1.5 }}>{t(`sg.demo.p.${method}`)}{blank && ` ${t('sg.demo.blank')}`}</Typography>
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(3, minmax(0,1fr))' }, gap: 1.5 }}>
+    <Stack spacing={1}>
       {DEMOS[method].map(([id, ends]) => <ButtonBase key={id} disabled={busy} onClick={() => onTry(id)}
-        sx={{ p: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 0.75, textAlign: 'left', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper',
+        sx={{ px: 1.5, py: 1, display: 'flex', justifyContent: 'space-between', gap: 1, textAlign: 'left', borderRadius: 1, border: 1, borderColor: 'divider',
           '&:hover, &.Mui-focusVisible': { borderColor: 'primary.main' }, '&.Mui-disabled': { opacity: 0.6 } }}>
-        <Typography component="span" sx={{ fontWeight: 650 }}>{t(`sg.demo.${id}`)}</Typography>
-        <Typography component="span" variant="body2" color="textSecondary">{t(`sg.demo.${id}.p`)}</Typography>
-        <Typography component="span" variant="body2"><OutcomeLabel outcome={ends} text={t(`sg.demo.${id}.ends`)} /></Typography>
-        <Typography component="span" variant="body2" color="primary.main" sx={{ mt: 'auto', pt: 0.5, fontWeight: 600 }}>{t('sg.demo.open')}</Typography>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ display: 'block', fontWeight: 650 }}>{t(`sg.demo.${id}`)}</Typography>
+          <Typography component="span" variant="body2" color="textSecondary"><OutcomeLabel outcome={ends} text={t(`sg.demo.${id}.ends`)} /></Typography>
+        </Box>
+        <ArrowForwardRoundedIcon color="primary" fontSize="small" aria-hidden />
       </ButtonBase>)}
-    </Box>
+    </Stack>
     {busy && <LinearProgress sx={{ mt: 1.5 }} aria-label={t('sg.demo.busy')} />}
     {error && <Alert severity="warning" role="alert" sx={{ mt: 1.5 }}>{text.error(error)}</Alert>}
-  </Box>
+  </Paper>
 }
