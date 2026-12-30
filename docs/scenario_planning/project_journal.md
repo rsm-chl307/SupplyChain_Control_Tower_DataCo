@@ -661,3 +661,10 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Also:** a check for two measures that disagree (S27.1) and four clearer answer rules. Evaluation standard 2.0.0: same rules and limits, new data pins and key.
 - **P5:** the pin of the archived P5 case file moved, because its case EV-06 names priorities.
 - **Not published:** the public site still uses 3 as the highest until the next release. API and page must be released together.
+
+### 2026-12-30 — Copilot: standard 2.0.0 approved, demo flow, navigation plan
+
+- **Decision (Owner):** evaluation standard 2.0.0 is approved.
+- **Written:** a demo flow with six questions (`docs/ui_ux/COPILOT_DEMO_FLOW_zh-TW.md`) and a plan for opening the page that belongs to an answer (`docs/web_app/COPILOT_NAVIGATION_PLAN.md`). No code changed.
+- **Found:** on the plan with lines and materials, the Copilot what-if uses the simple planner. P1 at 80 % gives 99.94 % fulfillment; the page shows 90.99 %. The regression does not cover this plan.
+- **Next (Owner decides):** repair the what-if first, then build the navigation; the paid check after the repair.

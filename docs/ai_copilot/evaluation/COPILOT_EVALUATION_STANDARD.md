@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Version | 2.0.0 (2026-12-28; history in §8) |
-| Status | **Rules and limits APPROVED by the Owner on 2026-12-26 and frozen**, including the memory suite and the early stop. Version 2.0.0 leaves them unchanged. Changes follow §8. |
+| Status | **Rules and limits APPROVED by the Owner on 2026-12-26 and frozen**, including the memory suite and the early stop. Version 2.0.0 leaves them unchanged and was **approved by the Owner on 2026-12-30**. Changes follow §8. |
 | Machine-readable rules | [`copilot_eval_standard.v2.json`](copilot_eval_standard.v2.json), SHA-256 `339cbdfc2bd673bf2bcbe634878f4a41dd5f6c75aebb1312e4779af796d42931` |
 | Checker and scorer | `scripts/copilot_eval_standard.py`, tests in `tests/test_copilot_eval_standard.py` |
 | Companion documents | [Why these rules and limits](COPILOT_EVALUATION_RATIONALE.md); [cost and improvement playbook](COPILOT_IMPROVEMENT_PLAYBOOK.md) |
@@ -381,7 +381,8 @@ The free data check (§7.2) and the recorder for raw replies exist since 2026-12
 - One synthetic plan. The result says nothing about other plans or real company data.
 - The key shows whether the Copilot reports the engine correctly, not whether the engine is right; other tests cover
   that. On the line and material plan the what-if tool is a simpler approximation of the engine, and answers must
-  not hide this.
+  not hide this. Measured on 2026-12-30, the difference is large and answers do not mention it
+  ([navigation plan, §5](../../web_app/COPILOT_NAVIGATION_PLAN.md)); this must be repaired before an official evaluation.
 - The graders are AI models. The planted answers, κ and the blind audit limit this risk but do not remove it.
 - 20 questions per type are enough to find a weak type, not to rank types.
 
