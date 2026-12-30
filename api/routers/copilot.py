@@ -36,7 +36,7 @@ def _raise(exc: copilot_service.CopilotError):
 @router.get("")
 def status(request: Request, role: Role = "PLANNER", scenario: str = Query("Baseline", max_length=80),
            locale: Locale = "zh-TW", session: Session = Depends(get_session)) -> dict[str, Any]:
-    """Unlock state, the conversation for this plan, scenario and role, and the suggested questions."""
+    """Unlock state, the conversation for this plan and role, and the suggested questions."""
     settings = _settings(request)
     copilot = copilot_service.state(session.data)
     body: dict[str, Any] = {
@@ -47,7 +47,7 @@ def status(request: Request, role: Role = "PLANNER", scenario: str = Query("Base
         **copilot_service.access(copilot, settings),
     }
     plan = session.data.get("plan")
-    key = copilot_service.chat_key(plan, scenario, role) if plan is not None else None
+    key = copilot_service.chat_key(plan, role) if plan is not None else None
     body["chat"] = copilot_service.chat(copilot, key) if body["unlocked"] and key else []
     body["history_count"] = len(copilot["history"].get(key, [])[-3:]) if body["unlocked"] and key else 0
     job = request.app.state.jobs.get(copilot.get("job", ""), session.id)
@@ -84,7 +84,7 @@ class ConversationRequest(BaseModel):
 def new_conversation(body: ConversationRequest, session: Session = Depends(require_csrf)) -> dict[str, Any]:
     plan = _plan_and_scenario(session, body.scenario)
     copilot = copilot_service.state(session.data)
-    copilot_service.new_conversation(copilot, copilot_service.chat_key(plan, body.scenario, body.role))
+    copilot_service.new_conversation(copilot, copilot_service.chat_key(plan, body.role))
     return {"chat": []}
 
 
@@ -111,7 +111,7 @@ def ask(body: AskRequest, request: Request, session: Session = Depends(require_c
     running = jobs.get(copilot.get("job", ""), session.id)
     if running is not None and running.status in ("queued", "running"):
         raise HTTPException(status_code=409, detail="BUSY")
-    key = copilot_service.chat_key(plan, body.scenario, body.role)
+    key = copilot_service.chat_key(plan, body.role)
     if len(copilot_service.chat(copilot, key)) >= copilot_service.MAX_CHAT_TURNS:
         raise HTTPException(status_code=409, detail="CHAT_FULL")
     try:

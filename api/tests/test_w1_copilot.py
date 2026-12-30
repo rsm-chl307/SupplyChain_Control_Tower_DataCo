@@ -202,6 +202,8 @@ class CopilotApiTests(unittest.TestCase):
         field, value = next(iter(record["values"].items()))
         self.assertIn(f"{field}: ", answer["sources"][0]["lines"][0])
         self.assertIn("Context ", answer["technical"][0])
+        self.assertEqual(entry["scenario"], "Baseline")
+        self.assertEqual((entry["view_target"]["open"], entry["view_target"]["params"]["scenario"]), (True, "Baseline"))
         status = self.status()
         self.assertEqual(len(status["chat"]), 1)
         self.assertEqual(status["history_count"], 1)
@@ -214,6 +216,15 @@ class CopilotApiTests(unittest.TestCase):
         first = self.app.state.copilot_transport.payloads[2]
         self.assertIn("conversation_history", json.dumps(first))
         self.assertEqual(len(self.status()["chat"]), 2)
+
+    def test_conversation_goes_on_in_another_scenario(self):
+        self.unlock()
+        self.ask()
+        time.sleep(1.1)
+        entry = self.ask("How is service here?", scenario="Demand_Surge")["job"]["result"]["entry"]
+        self.assertEqual((entry["scenario"], entry["view_target"]["params"]["scenario"]), ("Demand_Surge",) * 2)
+        self.assertEqual([turn["scenario"] for turn in self.status()["chat"]], ["Baseline", "Demand_Surge"])
+        self.assertIn("conversation_history", json.dumps(self.app.state.copilot_transport.payloads[2]))
 
     def test_ambiguous_term_is_clarified_before_the_ai_is_called(self):
         self.unlock()
@@ -299,7 +310,7 @@ class CopilotApiTests(unittest.TestCase):
         self.unlock()
         copilot = self.session(self.client).data["copilot"]
         plan = self.session(self.client).data["plan"]
-        key = copilot_service.chat_key(plan, "Baseline", "PLANNER")
+        key = copilot_service.chat_key(plan, "PLANNER")
         copilot["chat"][key] = [{"question": f"q{i}", "error": "x", "refusal": None} for i in range(10)]
         response = self.post("/api/copilot/ask", {"role": "PLANNER", "scenario": "Baseline", "question": "q"})
         self.assertEqual((response.status_code, response.json()["detail"]), (409, "CHAT_FULL"))

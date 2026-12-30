@@ -6,8 +6,8 @@ The Streamlit app keeps this state in ``st.session_state``; here it lives in the
 
 Differences from the Streamlit page (UI plumbing only):
 - The trusted Context expires after 300 s (src/synthetic_context.py). Streamlit then asks the user to load the
-  demo data again; the API rebuilds it before the next question, so the chat is keyed by plan run, scenario and
-  role instead of the Context signature.
+  demo data again; the API rebuilds it before the next question, so the chat is keyed by plan run and role instead
+  of the Context signature. The conversation goes on when the user asks about another scenario (N2, 2026-12-30).
 - A refused question stays in the history of the next questions, without any answer text (Owner decision
   2026-12-27). The Streamlit page is frozen and forgets it.
 - The simulated-AI preview and the rejected-draft debug view are not part of the web app.
@@ -29,7 +29,7 @@ from src.ai_copilot.cloud_access import (
 from src.ai_copilot.cloud_ai_service import CloudAIRejected
 from src.synthetic_context import SyntheticHarness
 
-from api.copilot import refusal, view
+from api.copilot import navigation, refusal, view
 
 MAX_CHAT_TURNS = 10  # Owner decision 2026-12-11: Demo conversations hold 10 questions to save tokens.
 ROLES = ('PLANNER', 'BUYER')
@@ -120,8 +120,8 @@ def lock(copilot: dict[str, Any]) -> None:
     clear_expired(copilot)
 
 
-def chat_key(plan, scenario: str, role: str) -> tuple[str, str, str]:
-    return (plan.run_id, scenario, role)
+def chat_key(plan, role: str) -> tuple[str, str]:
+    return (plan.run_id, role)
 
 
 def chat(copilot: dict[str, Any], key) -> list[dict]:
@@ -140,7 +140,7 @@ def clarification(copilot: dict[str, Any], key, question: str, choice: dict | No
     """Item A: ask which meaning an ambiguous term has before the AI is called (no AI call).
 
     Returns ``(question_to_send, None)`` or ``(None, clarify_prompt)``. A term answered once is not asked
-    again for the same plan, scenario and role.
+    again in the same conversation.
     """
     zh = locale == 'zh-TW'
     choices = copilot['choices'].setdefault(key, {})
@@ -208,11 +208,14 @@ def ensure_context(copilot: dict[str, Any], plan, scenario: str) -> dict[str, An
 def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, *, scenario: str, role: str,
         question: str, sent: str, locale: str, transport=None) -> dict[str, Any]:
     """Run one question through the unchanged tool loop; returns the new chat entry or a not-sent message."""
-    key = chat_key(plan, scenario, role)
+    key = chat_key(plan, role)
     with copilot['lock']:
         ctx = ensure_context(copilot, plan, scenario)
         history = tuple((item['question'], item['summary']) for item in copilot['history'].get(key, []))[-3:]
         question = question.strip()[:500]
+        labels = view.alias_labels(ctx['review'])
+        previous = next((turn['view_target'] for turn in reversed(chat(copilot, key)) if turn.get('view_target')), None)
+        answer_text, cited, whatif = '', [], False
         try:
             answer = service.ask_with_tools(copilot, settings, ctx['review'], ctx['harness'], role, sent,
                                             prior_turns=history, transport=transport)
@@ -221,8 +224,7 @@ def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, 
                 return {'kind': 'not_sent', 'code': exc.code, 'message': view.failure_message(exc, locale)}
             try:
                 details = view.refusal_details(exc, locale=locale, review=ctx['review'], role=role,
-                                               question=question, labels=view.alias_labels(ctx['review']),
-                                               scenario=scenario)
+                                               question=question, labels=labels, scenario=scenario)
                 # Owner decision 2026-12-16 (O1-O3, O6, O7): cause type, the system's reading, specifics.
                 details = refusal.explain(details, exc, question=question, locale=locale, scenario=scenario,
                                           horizon=view._planning_period(ctx['review']))
@@ -233,6 +235,11 @@ def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, 
         else:
             entry = {'question': question, 'answer': view.answer_payload(answer, ctx['review'])}
             shown = answer.answer
+            answer_text = ' '.join(p['text'] for p in entry['answer']['parts'] if p['type'] == 'FACT')
+            cited, whatif = navigation.cited_rows(shown, labels), bool(entry['answer']['whatif'])
+        entry['scenario'] = scenario
+        entry['view_target'] = navigation.view_target(question, answer_text, cited, whatif=whatif, active=scenario,
+                                                      previous=previous, **navigation.plan_catalog(plan))
         copilot['history'][key] = view.remember(copilot['history'].get(key, []), question, shown)
         copilot['chat'][key] = (chat(copilot, key) + [entry])[-MAX_CHAT_TURNS:]
         return {'kind': 'turn', 'entry': entry}
