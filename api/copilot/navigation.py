@@ -10,7 +10,7 @@ import re
 from typing import Any
 
 PAGES = ('overview', 'risks', 'investigation', 'capacity', 'scenarios', 'materials')
-MAX_OTHERS = 3
+MAX_OTHERS = 4  # with the first one: the five of a "top five"
 
 SCENARIO_NAMES = {
     'Baseline': r'\bbaseline\b|基準|基准',
@@ -30,6 +30,8 @@ OUTSIDE = re.compile(
     r"|\b(may|june|july)\b|成本|價格|毛利|利潤|營收|客戶|人力|下個月|下一季|明年", re.IGNORECASE)
 MATERIALS = re.compile(r"\bsuppliers?\b|\blead[- ]?times?\b|\b(raw )?materials?\b|\bpurchase orders?\b"
                        r"|供應商|交期|前置時間|物料|原料|布料|採購單|跟哪家買", re.IGNORECASE)
+# Of these, the questions answered by the second tab of the page (suppliers and orders).
+SUPPLY = re.compile(r"\bsuppliers?\b|\blead[- ]?times?\b|\bpurchase orders?\b|供應商|交期|前置時間|採購單|跟哪家買", re.IGNORECASE)
 CAUSE = re.compile(r"\bwhy\b|\bcauses?\b|\bdriving\b|\breasons?\b|為什麼|為何|原因|造成", re.IGNORECASE)
 COMPARE = re.compile(r"\bvs\.?\b|\bversus\b|\bcompared?\b|\bfrom\b.+\bto\b|比(基準|較)|跟.+比|各情境|個情境", re.IGNORECASE)
 # The question asks for a new subject, so the subject of the previous answer is not kept.
@@ -97,7 +99,10 @@ def view_target(question: str, answer_text: str, cited: list[dict[str, Any]], *,
     if whatif:  # No page shows a simulation that was not saved.
         return None
     if MATERIALS.search(question) and has_materials:
-        return {'open': False, 'page': 'materials', 'params': {'scenario': active}, 'name': None, 'others': []}
+        params = {'scenario': active}
+        if SUPPLY.search(question):
+            params['tab'] = 'supply'
+        return {'open': False, 'page': 'materials', 'params': params, 'name': None, 'others': []}
     if not cited or DEFINITION.search(question) or OUTSIDE.search(question):
         return None
 
@@ -181,4 +186,9 @@ def view_target(question: str, answer_text: str, cited: list[dict[str, Any]], *,
                         'name': products.get(entity, entity)})
     if len(weeks) == 1 and targets[0]['page'] in ('capacity', 'investigation'):
         targets[0]['params']['week'] = weeks[0]
+    # The part of the page that shows the asked numbers.
+    if page == 'overview' and sum(row['week'] is not None for row in cited) > len(cited) / 2:
+        targets[0]['params']['show'] = 'weekly'
+    if page == 'scenarios' and sum('Backlog' in str(row['field']) for row in cited) > len(cited) / 2:
+        targets[0]['params']['metric'] = 'backlog'
     return {'open': True, **targets[0], 'others': targets[1:]}

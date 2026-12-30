@@ -9,6 +9,7 @@ import {
 import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
 import { usePlant, type PlantCard, type PlantView } from '../../api/pages'
+import type { Row } from '../../api/plan'
 import { formatQuantity, formatRatio, shortWeek } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
 import { unitText } from '../../lib/riskText'
@@ -44,7 +45,10 @@ function Cards({ plants, chosen, onPlant }: { plants: PlantCard[]; chosen: strin
   )
 }
 
-function UtilizationChart({ view }: { view: PlantView }) {
+// A marked week stays in full colour; the text above the chart names it too.
+const bar = (value: Row[string], shown: boolean) => ({ value, itemStyle: { opacity: shown ? 1 : 0.35 } })
+
+function UtilizationChart({ view, week }: { view: PlantView; week: string | null }) {
   const { t, metric } = useLabels()
   const theme = useTheme()
   const option = useMemo(() => ({
@@ -56,11 +60,11 @@ function UtilizationChart({ view }: { view: PlantView }) {
     yAxis: { type: 'value', name: metric('Capacity_Utilization'), axisLabel: { formatter: (v: number) => `${Math.round(v * 100)}%` } },
     series: [
       { type: 'bar', stack: 'u', name: t('plant.chart.short'), itemStyle: { color: theme.palette.error.main },
-        data: view.weekly.map((r) => (r.Short ? r.Capacity_Utilization : null)) },
+        data: view.weekly.map((r) => bar(r.Short ? r.Capacity_Utilization : null, !week || r.Order_Date === week)) },
       { type: 'bar', stack: 'u', name: t('plant.chart.ok'), itemStyle: { color: theme.palette.primary.main },
-        data: view.weekly.map((r) => (r.Short ? null : r.Capacity_Utilization)) },
+        data: view.weekly.map((r) => bar(r.Short ? null : r.Capacity_Utilization, !week || r.Order_Date === week)) },
     ],
-  }), [view, t, metric, theme])
+  }), [view, week, t, metric, theme])
   return <EChart option={option} height={260} ariaLabel={t('plant.weekly_title', { plant: view.plant })} />
 }
 
@@ -104,9 +108,9 @@ function LineView({ view, line, onLine }: { view: PlantView; line: string | null
 }
 
 /** Plant bottlenecks tab (Streamlit _plant_bottlenecks): plant first, then lines, products and the hand-off. */
-export default function PlantTab({ scenario, plants, plantTable, plant, line, product, onPlant, onLine, onProduct, onInvestigate, showDetails = true }: {
+export default function PlantTab({ scenario, plants, plantTable, plant, line, product, week, onPlant, onLine, onProduct, onInvestigate, showDetails = true }: {
   scenario: string; plants: PlantCard[]; plantTable: Record<string, unknown>[]; plant: string | null; line: string | null
-  product: string | null; onPlant: (p: string) => void; onLine: (l: string) => void; onProduct: (p: string) => void
+  product: string | null; week: string | null; onPlant: (p: string) => void; onLine: (l: string) => void; onProduct: (p: string) => void
   onInvestigate: (plant: string, product: string, week: string | null) => void
   showDetails?: boolean
 }) {
@@ -118,6 +122,7 @@ export default function PlantTab({ scenario, plants, plantTable, plant, line, pr
   const productIds = data?.products.map((r) => String(r['Product Card Id'])) ?? []
   const pick = product && productIds.includes(product) ? product : productIds[0] ?? null
   const names = Object.fromEntries((data?.products ?? []).map((r) => [String(r['Product Card Id']), String(r['Product Name'])]))
+  const marked = week ? data?.weekly.find((row) => String(row.Order_Date).startsWith(week)) : undefined
   if (!chosen) return null
   return (
     <>
@@ -129,8 +134,10 @@ export default function PlantTab({ scenario, plants, plantTable, plant, line, pr
       <Cards plants={plants} chosen={chosen} onPlant={onPlant} />
       {!data ? <Skeleton variant="rounded" height={300} /> : (
         <>
-          <Card title={t('plant.weekly_title', { plant: data.plant })} variant="outlined" sx={{ mb: 2 }}>
-            <UtilizationChart view={data} />
+          <Card title={t('plant.weekly_title', { plant: data.plant })} variant="outlined" sx={{ mb: 2 }} data-view-focus>
+            {marked && <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+              {t('web.risks.marked_week', { week: String(marked.Order_Date), rate: formatRatio(marked.Capacity_Utilization as number) })}</Typography>}
+            <UtilizationChart view={data} week={marked ? String(marked.Order_Date) : null} />
             <Typography variant="body2" color="text.secondary">
               {data.short.n ? t('plant.weekly_short', { short: data.short.n, weeks: data.short.weeks, first: data.short.first }) : t('plant.weekly_ok')}
             </Typography>

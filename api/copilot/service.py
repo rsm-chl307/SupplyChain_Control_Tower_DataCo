@@ -205,6 +205,13 @@ def ensure_context(copilot: dict[str, Any], plan, scenario: str) -> dict[str, An
     return ctx
 
 
+def prepare(copilot: dict[str, Any], plan, scenario: str) -> dict[str, Any]:
+    """Build the trusted Context before the question arrives; it takes several seconds and calls no AI."""
+    with copilot['lock']:
+        ensure_context(copilot, plan, scenario)
+    return {'ready': True}
+
+
 def ask(copilot: dict[str, Any], service, settings: Mapping[str, object], plan, *, scenario: str, role: str,
         question: str, sent: str, locale: str, transport=None) -> dict[str, Any]:
     """Run one question through the unchanged tool loop; returns the new chat entry or a not-sent message."""

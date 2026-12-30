@@ -1,6 +1,7 @@
 # Plan: the Copilot opens the page that belongs to an answer
 
-Date: 2026-12-30. Status: **assessment and plan; nothing is built.** Owner request: a user who asks the Copilot
+Date: 2026-12-30. Status: **N0 to N4 are built on the branch `docs/copilot-evaluation-standard`;
+not published (§7).** Owner request: a user who asks the Copilot
 should see the matching page without searching for it.
 
 ## 1. Assessment
@@ -22,6 +23,8 @@ the scenario missing because the answer also read Baseline. No case with one wro
 a development figure on known answers, not a score.
 
 ## 2. Behaviour
+
+The plan as approved. §7 lists where the built version differs.
 
 1. The answer is checked as today. Only then does the page change.
 2. The Copilot is a panel at the right side on every plan page (a drawer on a phone).
@@ -70,7 +73,7 @@ no new regression run. N0 changes what-if answers on plans with lines; the paid 
 
 **Release:** API and page together, with the priority change. An older page ignores the new field.
 
-## 5. Finding: what-if contradicts the page
+## 5. Finding: what-if contradicts the page (repaired in N0)
 
 The page opens with `synthetic_enterprise`, which has production lines and materials. The Copilot simulator uses the
 simple planner without them. Measured on 2026-12-30:
@@ -98,3 +101,30 @@ simple planner without them. Measured on 2026-12-30:
 | Wrong page looks like a wrong answer | Expected targets first; no jump when unclear |
 | Conversation seems lost after a change of scenario | N2 separates the scenario of the page from that of the conversation |
 | Two scenarios on the screen | The panel always names the scenario of the answer |
+
+## 7. Result
+
+The Owner approved N0 to N4 on 2026-12-30, with one condition: the user experience is the acceptance criterion, not
+only the task list.
+
+| WP | Result |
+|---|---|
+| N0 (`3223760`) | The what-if uses the line and material engine. It equals the published Baseline, and at P1 0.8 the published `Capacity_Disruption`, also after a recalculation |
+| N1 (`ed17b2d`) | 120 of 120 expected targets on the answers of run 2. On the different answers of run 1: 114 of 120. Both sets were used to improve the rules, so these are development figures, not a score |
+| N2 | A header button on the seven plan pages opens the panel: beside the page on a desktop, over the page on a phone |
+| N3 | Automatic opening, Back, the switch and the stop rules |
+| N4 | `/materials?tab=supply`, `/scenarios?metric=backlog`, `/overview?show=weekly`, `/capacity?week=`; the page scrolls to the subject and marks it for a moment; the week is also given as text |
+
+**Different from the plan**
+- A ranked answer opens its first item and offers the others as buttons. The plan had only buttons.
+- A follow-up question keeps the subject of the conversation.
+- There is one conversation per plan and role, no longer one per scenario. A question about another scenario stays in it.
+- The default scenario follows the page until the first question, then stays; one tap takes over that of the page.
+- On a phone the panel folds into a bar at the bottom after it has opened a page, so that the page is visible.
+- The card with the opened page is above the answer, and the newest question is at the top of the panel.
+- The Copilot section of the overview is gone; the panel replaces it.
+- `POST /api/copilot/prepare` checks the plan data while the user is still typing. That check took about 17 s
+  on the development machine and used to start with the question. It calls no AI and costs nothing.
+
+**Checked** in Chromium with a scripted model in place of the AI: 1440 and 1280 px dark, 1920 px light, phone 390 px
+light. Real AI answers have not been seen in the new panel yet.

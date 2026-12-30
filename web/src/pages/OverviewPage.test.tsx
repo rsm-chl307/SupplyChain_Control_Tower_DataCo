@@ -32,8 +32,8 @@ describe('overview page', () => {
     expect(screen.getByText('建議採購單')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: '庫存、欠單與流失銷售週次趨勢圖' }))
     expect(screen.getByRole('img', { name: '每週庫存、積壓與流失銷售' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'AI Copilot 決策輔助' }))
-    expect(screen.getByRole('heading', { name: 'AI Copilot 決策輔助' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'AI Copilot 決策輔助' }))
+    expect(await screen.findByRole('heading', { name: 'AI Copilot' })).toBeInTheDocument()
     expect(screen.queryByText('預覽功能')).not.toBeInTheDocument()
   })
 

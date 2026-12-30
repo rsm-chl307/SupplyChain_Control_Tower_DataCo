@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatEntry } from '../../api/copilot'
 import { resetClientForTests } from '../../api/client'
@@ -73,7 +74,9 @@ function copilotApi() {
 
 function renderPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><CopilotPanel scenario="Baseline" /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><MemoryRouter>
+    <CopilotPanel runId="R1" scenarios={['Baseline', 'Demand_Surge']} pageScenario="Baseline" docked open onClose={() => undefined} />
+  </MemoryRouter></QueryClientProvider>)
 }
 
 describe('Copilot panel', () => {
@@ -99,12 +102,13 @@ describe('Copilot panel', () => {
     renderPanel()
     await userEvent.click(await screen.findByText('需求滿足率是多少？'))
     await userEvent.click(screen.getByRole('button', { name: '詢問 AI' }))
-    expect(await screen.findByText(/基準情境的需求滿足率為 97.72%。 （解讀） 整體服務仍穩定。/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByText('基準情境的需求滿足率為 97.72%。', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByText('（解讀） 整體服務仍穩定。')).toBeInTheDocument()
     expect(screen.getByText(/所有數字已與規劃結果核對/)).toBeInTheDocument()
     expect(screen.getByText(/來源 \(1\)/)).toBeInTheDocument()
     expect(screen.getByText(/優先檢查 P1 產能/)).toBeInTheDocument()
     expect(state.asked[0]).toMatchObject({ role: 'PLANNER', scenario: 'Baseline', locale: 'zh-TW', question: '需求滿足率是多少？' })
-    await waitFor(() => expect(screen.getByText(/本段對話：第 1 \/ 10 題/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/第 1 \/ 10 題/)).toBeInTheDocument())
   })
 
   it('asks which meaning an ambiguous term has before sending', async () => {

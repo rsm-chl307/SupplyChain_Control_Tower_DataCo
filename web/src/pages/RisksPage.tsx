@@ -182,7 +182,7 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
           </>}
           {mode === 'capacity' && <>
             <PlantTab scenario={scenario} plants={data.plants} plantTable={data.plant_table} plant={get('plant')}
-              line={get('line')} product={get('product')} onPlant={(plant) => update({ plant, line: null, product: null })}
+              line={get('line')} product={get('product')} week={get('week')} onPlant={(plant) => update({ plant, line: null, product: null, week: null })}
               onLine={(line) => update({ line })} onProduct={(product) => update({ product })}
               onInvestigate={(plant, product, week) => navigate(investigationUrl({ plant, product, week }))}
               showDetails={capacityPrefs.visible('plantDetails')} />

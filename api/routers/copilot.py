@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from api.copilot import service as copilot_service
@@ -34,8 +34,8 @@ def _raise(exc: copilot_service.CopilotError):
 
 
 @router.get("")
-def status(request: Request, role: Role = "PLANNER", scenario: str = Query("Baseline", max_length=80),
-           locale: Locale = "zh-TW", session: Session = Depends(get_session)) -> dict[str, Any]:
+def status(request: Request, role: Role = "PLANNER", locale: Locale = "zh-TW",
+           session: Session = Depends(get_session)) -> dict[str, Any]:
     """Unlock state, the conversation for this plan and role, and the suggested questions."""
     settings = _settings(request)
     copilot = copilot_service.state(session.data)
@@ -86,6 +86,19 @@ def new_conversation(body: ConversationRequest, session: Session = Depends(requi
     copilot = copilot_service.state(session.data)
     copilot_service.new_conversation(copilot, copilot_service.chat_key(plan, body.role))
     return {"chat": []}
+
+
+@router.post("/prepare")
+def prepare(body: ConversationRequest, request: Request, session: Session = Depends(require_csrf)) -> dict[str, Any]:
+    """Prepare the data for the next question while the user is still typing. Costs nothing and calls no AI."""
+    plan = _plan_and_scenario(session, body.scenario)
+    copilot = copilot_service.state(session.data)
+    if not copilot_service.access(copilot, _settings(request))["unlocked"]:
+        raise HTTPException(status_code=403, detail="ai_denied")
+    if not copilot["lock"].locked():  # Otherwise a question or an earlier preparation is already building it.
+        request.app.state.jobs.submit(session.id, "copilot_prepare",
+                                      lambda: copilot_service.prepare(copilot, plan, body.scenario))
+    return {"status": "started"}
 
 
 class Choice(BaseModel):

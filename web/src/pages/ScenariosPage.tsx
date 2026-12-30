@@ -27,7 +27,7 @@ function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: stri
   const option = useMemo(() => ({
     title: { text: title, left: 0, textStyle: { fontSize: 13, fontWeight: 600 } },
     grid: { left: 8, right: 24, top: 32, bottom: 8, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (v: number) => (ratio ? `${Math.round(v * 100)}%` : formatQuantity(v)) } },
+    xAxis: { type: 'value', axisLabel: { hideOverlap: true, formatter: (v: number) => (ratio ? `${Math.round(v * 100)}%` : formatQuantity(v)) } },
     yAxis: { type: 'category', inverse: true, data: rows.map((r) => scenario(String(r.Scenario))) },
     tooltip: { trigger: 'item', valueFormatter: (v: number) => (ratio ? formatRatio(v) : formatQuantity(v)) },
     series: [{ type: 'bar', barWidth: 18, data: rows.map((r) => ({ value: r[column],
@@ -46,7 +46,7 @@ const SECTIONS: readonly ViewSection[] = [
 /** Scenarios page (Streamlit _scenarios_page): comparison, countermeasure simulation, trade-off. */
 export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const { t, metric, scenario } = useLabels()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const location = useLocation()
   const selected = params.get('scenario')
   const riskScenario = selected && plan.scenarios?.includes(selected) ? selected : plan.scenarios?.[0] ?? ''
@@ -55,7 +55,7 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const showRisk = prefs.visible('risk') || params.get('view') === 'risk'
   const riskView = useRisks(showRisk && riskOpen ? riskScenario : '')
   const view = useScenarios()
-  const [metricView, setMetricView] = useState<'fulfillment' | 'backlog'>('fulfillment')
+  const metricView = params.get('metric') === 'backlog' ? 'backlog' : 'fulfillment'
   const data: ScenariosView | undefined = view.data
   const render = useMemo(() => {
     const r: Record<string, (v: Row[string]) => string> = { Scenario: (v) => scenario(String(v)) }
@@ -79,9 +79,9 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
       {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
       {!data && !view.isError ? <Skeleton variant="rounded" height={400} /> : data ? (
         <>
-          <Box sx={{ mb: 3 }}>
+          <Box sx={{ mb: 3 }} data-view-focus>
             <Typography component="h2" variant="h2" sx={{ mb: 1 }}>{t('nav.scenario_comparison')}<MetricHelp metric="Demand_Fulfillment_Rate" /></Typography>
-            <Tabs value={metricView} onChange={(_, value: typeof metricView) => setMetricView(value)} sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, '& .MuiTab-root': { minHeight: 44 } }}>
+            <Tabs value={metricView} onChange={(_, value: string) => setParams((p) => { p.set('metric', value); return p }, { replace: true })} sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, '& .MuiTab-root': { minHeight: 44 } }}>
               <Tab value="fulfillment" label={metric('Demand_Fulfillment_Rate')} />
               <Tab value="backlog" label={metric('Ending_Backlog')} />
             </Tabs>

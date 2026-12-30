@@ -51,3 +51,23 @@ body { margin: 0; font-variant-numeric: tabular-nums; }
   .portal-enter, .portal-route-path, .portal-route-node, .overview-data-enter { animation: none; }
   .story-panel, .story-panel-mobile { transition: none !important; transform: none; }
 }
+
+/* The part of a page that belongs to a Copilot answer (src/lib/useViewFocus.ts). */
+[data-view-focus] { scroll-margin-top: 96px; border-radius: 8px; }
+@keyframes view-focus {
+  0% { outline-color: transparent; outline-offset: 16px; }
+  18%, 70% { outline-color: var(--view-focus); outline-offset: 8px; }
+  100% { outline-color: transparent; outline-offset: 8px; }
+}
+.view-focus { outline: 2px solid transparent; animation: view-focus 2.4s ease-out both; }
+
+/* A new turn of the Copilot conversation. */
+@keyframes copilot-turn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes copilot-dot { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.copilot-turn { animation: copilot-turn .24s ease-out both; }
+.copilot-dot { animation: copilot-dot 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view-focus { animation: none; outline-color: var(--view-focus); outline-offset: 8px; }
+  .copilot-turn, .copilot-dot { animation: none; }
+}

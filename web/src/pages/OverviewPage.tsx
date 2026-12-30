@@ -1,8 +1,7 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { Alert, Box, Button, Chip, Grid, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useOverview, type Overview, type PlanSummary } from '../api/plan'
-import CopilotPanel from '../components/copilot/CopilotPanel'
 import DataTable from '../components/DataTable'
 import CapacityHeatmap from '../components/overview/CapacityHeatmap'
 import ExplorationPanel from '../components/overview/ExplorationPanel'
@@ -20,7 +19,7 @@ import { useLabels } from '../lib/labels'
 import { useScenario } from '../lib/useScenario'
 import { withReturn } from '../lib/contextLinks'
 
-function ExecutiveSummary({ data }: { data: Overview }) {
+function ExecutiveSummary({ data, focus }: { data: Overview; focus: boolean }) {
   const { t, metric } = useLabels()
   const location = useLocation()
   const from = `${location.pathname}${location.search}`
@@ -35,7 +34,7 @@ function ExecutiveSummary({ data }: { data: Overview }) {
     { id: 'capacity', label: t('web.overview.bottleneck_weeks'), helpKey: 'web.ia.help.bottleneck_weeks', value: formatQuantity(data.bottleneck_weeks),
       to: `/capacity?scenario=${scenario}` },
   ]
-  return <Box sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider', py: 2, mb: 3 }}>
+  return <Box data-view-focus={focus ? '' : undefined} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider', py: 2, mb: 3 }}>
     <Grid container columnSpacing={0} rowSpacing={{ xs: 1.5, md: 0 }}>
       {values.map((item, index) => <Grid key={item.id} size={{ xs: 6, md: 3 }}>
         <Box data-testid={`summary-${item.id}`}
@@ -98,7 +97,6 @@ const SECTIONS: readonly ViewSection[] = [
   { id: 'enterpriseKpis', label: 'web.ia.section.overview.enterprise_kpis', defaultVisible: false },
   { id: 'weeklyChart', label: 'web.ia.section.overview.weekly_chart', defaultVisible: false },
   { id: 'capacityTable', label: 'web.ia.section.overview.capacity_table', defaultVisible: false },
-  { id: 'copilot', label: 'web.ia.section.overview.copilot', defaultVisible: false },
 ]
 export default function OverviewPage({ plan }: { plan: PlanSummary }) {
   const { t, code } = useLabels()
@@ -108,6 +106,8 @@ export default function OverviewPage({ plan }: { plan: PlanSummary }) {
   const [scenario, setScenario] = useScenario(scenarios)
   const view = useOverview(scenario)
   const prefs = useViewPreferences('overview', SECTIONS)
+  const [params] = useSearchParams()
+  const showWeekly = params.get('show') === 'weekly'  // a link can ask for the chart without changing the saved view
   const data = view.data
   const query = `scenario=${encodeURIComponent(scenario ?? '')}`
   const previews: ('cause' | 'capacity' | 'scenario')[] = []
@@ -119,7 +119,7 @@ export default function OverviewPage({ plan }: { plan: PlanSummary }) {
     ...(prefs.visible('pressureKpis') ? ['Capacity_Utilization', 'Ending_Backlog', 'Lost_Sales_Qty'] : []),
   ]
   const hasOptionalAnalysis = tileMetrics.length > 0 || prefs.visible('causeChart') || prefs.visible('capacityHeatmap') || prefs.visible('scenarioChart') ||
-    prefs.visible('enterpriseKpis') || prefs.visible('weeklyChart') || prefs.visible('capacityTable')
+    prefs.visible('enterpriseKpis') || (prefs.visible('weeklyChart') && !showWeekly) || prefs.visible('capacityTable')
 
   return <Box component="section" aria-labelledby="page-overview">
     <PageHeader id="page-overview" title={t('shell.overview.title')} subtitle={t('web.overview.subtitle')}
@@ -131,7 +131,8 @@ export default function OverviewPage({ plan }: { plan: PlanSummary }) {
     </Stack>
     {view.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('web.plan.failed')}</Alert>}
     {!data && !view.isError ? <Skeleton variant="rounded" height={420} /> : data ? <Box className="overview-data-enter">
-      <ExecutiveSummary data={data} />
+      <ExecutiveSummary data={data} focus={!showWeekly} />
+      {showWeekly && <Box data-view-focus><WeeklyChart weekly={data.weekly} /></Box>}
       <PriorityAttention data={data} />
       <InlineCustomizeView sections={SECTIONS} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />
       {previews.length > 0 && <ExplorationPanel data={data} onSelect={setScenario} sections={previews} />}
@@ -156,14 +157,11 @@ export default function OverviewPage({ plan }: { plan: PlanSummary }) {
         {prefs.visible('enterpriseKpis') && (data.enterprise_kpis
           ? <EnterpriseKpis kpis={data.enterprise_kpis} />
           : <Alert severity="info" sx={{ mb: 2 }}>{t('web.overview.enterprise_unavailable')}</Alert>)}
-        {prefs.visible('weeklyChart') && <WeeklyChart weekly={data.weekly} />}
+        {prefs.visible('weeklyChart') && !showWeekly && <WeeklyChart weekly={data.weekly} />}
         {prefs.visible('capacityTable') && <Box sx={{ mb: 2 }}>
           <Typography component="h3" variant="h4" sx={{ mb: 1 }}>{t('shell.overview.capacity_table')}</Typography>
           <DataTable rows={data.pools} label={t('shell.overview.capacity_table')} />
         </Box>}
-      </Box>}
-      {prefs.visible('copilot') && <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2.5, mb: 3 }}>
-        {scenario && <CopilotPanel scenario={scenario} />}
       </Box>}
     </Box> : null}
   </Box>

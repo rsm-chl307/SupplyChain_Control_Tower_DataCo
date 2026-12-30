@@ -217,6 +217,20 @@ class CopilotApiTests(unittest.TestCase):
         self.assertIn("conversation_history", json.dumps(first))
         self.assertEqual(len(self.status()["chat"]), 2)
 
+    def test_data_is_prepared_before_the_question_without_calling_the_ai(self):
+        body = {"role": "PLANNER", "scenario": "Baseline"}
+        self.assertEqual(self.post("/api/copilot/prepare", body).status_code, 403)
+        self.unlock()
+        copilot = self.session(self.client).data["copilot"]
+        self.assertEqual(self.post("/api/copilot/prepare", body).status_code, 200)
+        deadline = time.time() + 60
+        while not copilot.get("ctx") and time.time() < deadline:
+            time.sleep(0.2)
+        prepared = copilot["ctx"]
+        self.assertEqual(self.app.state.copilot_transport.payloads, [])
+        self.ask()
+        self.assertIs(copilot["ctx"], prepared)
+
     def test_conversation_goes_on_in_another_scenario(self):
         self.unlock()
         self.ask()

@@ -668,3 +668,11 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Written:** a demo flow with six questions (`docs/ui_ux/COPILOT_DEMO_FLOW_zh-TW.md`) and a plan for opening the page that belongs to an answer (`docs/web_app/COPILOT_NAVIGATION_PLAN.md`). No code changed.
 - **Found:** on the plan with lines and materials, the Copilot what-if uses the simple planner. P1 at 80 % gives 99.94 % fulfillment; the page shows 90.99 %. The regression does not cover this plan.
 - **Next (Owner decides):** repair the what-if first, then build the navigation; the paid check after the repair.
+
+### 2026-12-30 — Copilot: what-if repaired, answers open their page (N0 to N4)
+
+- **Decision (Owner):** build N0 to N4 on the separate branch; judge them by the user experience, not only by the task list.
+- **Built:** the what-if uses the line and material engine; code chooses the page of an answer; the Copilot is a panel beside every plan page, with automatic opening, Back and a switch.
+- **Found while looking at it:** the first question waited about 17 s for a check of the plan data. The check now starts while the user is typing.
+- **Not done:** no real AI answer has been seen in the new panel; the paid check still waits for the limit of the API key. Nothing is published.
+- **Next:** the paid check, then the merge with the new `main`; the release needs its own approval.

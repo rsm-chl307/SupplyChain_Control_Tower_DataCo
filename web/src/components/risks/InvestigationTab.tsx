@@ -79,6 +79,7 @@ export default function InvestigationTab({ scenario, entry, onEntry, showPeers =
             (week) => onEntry({ plant: sel.plant, product: sel.product, week }))}
         </Grid>
       </Grid>
+      <Box data-view-focus>
       <Typography sx={{ mb: 1 }}><Md text={t('rca.header', { product: sel.product_name, plant: sel.plant, week: sel.week })} /></Typography>
       {data.verdict.messages.map((m) => <Alert key={m.key} severity={m.severity} sx={{ mb: 1 }}>{verdictText(m, data, t)}</Alert>)}
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
@@ -89,6 +90,7 @@ export default function InvestigationTab({ scenario, entry, onEntry, showPeers =
             help={t('rca.metric.order_help', { priority: data.verdict.priority })} />
         </Grid>
       </Grid>
+      </Box>
       <Typography><Md text={t('rca.signals')} /></Typography>
       <Box component="ul" sx={{ mt: 0.5, mb: 1 }}>{data.signals.map((s) => <li key={s}><Typography variant="body2">{translateRisk(s, t, zh)}</Typography></li>)}</Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('ui.root_cause_investigation.c3a4a7323672')}</Typography>

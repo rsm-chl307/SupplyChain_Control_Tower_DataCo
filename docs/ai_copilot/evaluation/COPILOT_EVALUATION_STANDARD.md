@@ -380,9 +380,8 @@ The free data check (§7.2) and the recorder for raw replies exist since 2026-12
 
 - One synthetic plan. The result says nothing about other plans or real company data.
 - The key shows whether the Copilot reports the engine correctly, not whether the engine is right; other tests cover
-  that. On the line and material plan the what-if tool is a simpler approximation of the engine, and answers must
-  not hide this. Measured on 2026-12-30, the difference is large and answers do not mention it
-  ([navigation plan, §5](../../web_app/COPILOT_NAVIGATION_PLAN.md)); this must be repaired before an official evaluation.
+  that. Until 2026-12-30 the what-if tool was a much simpler approximation on the line and material plan
+  ([navigation plan, §5](../../web_app/COPILOT_NAVIGATION_PLAN.md)). Since `3223760` it uses the same engine as the page.
 - The graders are AI models. The planted answers, κ and the blind audit limit this risk but do not remove it.
 - 20 questions per type are enough to find a weak type, not to rank types.
 

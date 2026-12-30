@@ -111,7 +111,8 @@ function ProductDashboard({ data, riskRow, scenario, investigationUrl, showTrend
   // The resolver chooses the affected plant for this product and week.
   const causeUrl = investigationUrl({ product: data.product_id, week: data.first_problem_week })
   return <Box key={data.product_id}>
-    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ mb: 2, gap: 1, alignItems: { sm: 'center' } }}>
+    <Box data-view-focus>
+    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ mb: 2, gap: 1, alignItems: { xs: 'flex-start', sm: 'center' } }}>
       <Typography component="h2" sx={{ fontSize: '1.3rem', fontWeight: 650 }}>{data.name}</Typography>
       <Typography variant="body2" color="text.secondary">{data.product_id}</Typography>
       <Chip size="small" color={statusColor} variant="outlined" label={localize(data.category)} />
@@ -119,6 +120,7 @@ function ProductDashboard({ data, riskRow, scenario, investigationUrl, showTrend
     <Grid container spacing={1.5} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
       {data.cards.filter((card) => PRIMARY_CARDS.includes(card.metric)).map((card) => <Grid key={card.metric} size={{ xs: 6, md: 3 }}><MetricCard {...card} /></Grid>)}
     </Grid>
+    </Box>
     <Box component="section" aria-labelledby="risk-evidence" sx={{ mt: 3, maxWidth: 950 }}>
       <Typography id="risk-evidence" component="h2" sx={{ fontSize: '1.15rem', fontWeight: 650, mb: 1 }}>{t('web.risks.evidence_title')}</Typography>
       <Typography variant="body2" color="text.secondary">{translateRisk(data.reason, t, zh) || t('web.risks.no_cause')}</Typography>

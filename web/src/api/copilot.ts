@@ -22,7 +22,14 @@ export interface Refusal {
   cause?: 'ai_error' | 'not_in_data' | 'out_of_range'; retried?: boolean; reading?: QuestionReading
   specific?: RefusalSpecific | null; highlight?: string | null
 }
-export interface ChatEntry { question: string; answer?: Answer; error?: string; refusal?: Refusal | null }
+/** The page that belongs to an answer, chosen by the API from the checked numbers (api/copilot/navigation.py). */
+export type ViewPage = 'overview' | 'risks' | 'investigation' | 'capacity' | 'scenarios' | 'materials'
+export interface ViewLink { page: ViewPage; params: Record<string, string>; name: string | null }
+export interface ViewTarget extends ViewLink { open: boolean; others: ViewLink[] }
+export interface ChatEntry {
+  question: string; answer?: Answer; error?: string; refusal?: Refusal | null
+  scenario?: string; view_target?: ViewTarget | null
+}
 export interface CopilotStatus {
   configured: boolean; real_enabled: boolean; unlocked: boolean; locked?: boolean; until?: number
   max_turns: number; suggestions: string[]; chat: ChatEntry[]; history_count: number; job: JobState | null
@@ -31,13 +38,13 @@ export interface Clarify { term_id: string; prompt: string; options: { id: strin
 type AskResult = { kind: 'turn'; entry: ChatEntry } | { kind: 'not_sent'; code: string; message: string }
 export type AskOutcome = { status: 'clarify'; clarify: Clarify } | { status: 'done'; result: AskResult }
 
-const key = (role: Role, scenario: string, locale: Locale) => ['copilot', role, scenario, locale] as const
-
-export function useCopilotStatus(role: Role, scenario: string, locale: Locale) {
+/** One conversation per plan run and role; it goes on when the page or its scenario changes. */
+export function useCopilotStatus(role: Role, runId: string | undefined, locale: Locale) {
   return useQuery({
-    queryKey: key(role, scenario, locale),
-    queryFn: () => api.get<CopilotStatus>(
-      `/api/copilot?role=${role}&scenario=${encodeURIComponent(scenario)}&locale=${encodeURIComponent(locale)}`),
+    queryKey: ['copilot', runId, role, locale],
+    queryFn: () => api.get<CopilotStatus>(`/api/copilot?role=${role}&locale=${encodeURIComponent(locale)}`),
+    // A question asked before the browser page was reloaded is still running on the server.
+    refetchInterval: (query) => (query.state.data?.job ? 2000 : false),
   })
 }
 
@@ -51,6 +58,11 @@ export function useCopilotAction() {
           : api.post('/api/copilot/new', { role: request.role, scenario: request.scenario }),
     onSettled: () => client.invalidateQueries({ queryKey: ['copilot'] }),
   })
+}
+
+/** The server gets the data ready while the user is still typing; a failure only means that the question waits for it. */
+export function prepareCopilot(role: Role, scenario: string) {
+  void api.post('/api/copilot/prepare', { role, scenario }).catch(() => undefined)
 }
 
 /** Ask a question: a clarification comes back at once; otherwise the job is polled until it finishes. */

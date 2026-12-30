@@ -6,7 +6,7 @@ import ReportIcon from '@mui/icons-material/Report'
 import SpaceDashboardIcon from '@mui/icons-material/SpaceDashboard'
 import StorageIcon from '@mui/icons-material/Storage'
 
-// Same page ids and order as dashboard/ui_shell.py PAGES (Copilot lives on Overview).
+// Same page ids and order as dashboard/ui_shell.py PAGES (the Copilot is a panel beside every plan page).
 export interface PageDef { id: string; icon: SvgIconComponent; phase: string; subtitleKey: string }
 
 export const PAGES: readonly PageDef[] = [
