@@ -359,6 +359,18 @@ describe('SpecGuard AI version', () => {
       expect(sent()).not.toHaveProperty('reading')
     })
 
+    it.each([
+      ['Newton je mm² = MPa', 'Newton je mm²', /是 AI 認為它是「MPa」/],
+      ['ksi = MPa?', 'ksi', /AI 認為文件上的單位是「MPa」，和系統讀到的不同/],
+      ['Shore = –', 'Shore', /這個項目沒有單位/],
+    ])('asks about the unit the AI chose: %s', async (detail, word, hint) => {
+      await start({ ...old, ...words, result: 'WARNED', warnings: [{ code: 'UNIT_BY_MODEL', detail }] })
+      const form = await screen.findByRole('region', { name: 'AI 建議' })
+      expect(within(form).getByRole('radiogroup', { name: new RegExp(`的單位和換算正確（文件寫「${word}」），對嗎？`) })).toBeInTheDocument()
+      expect(within(form).getByText(hint)).toBeInTheDocument()
+      expect(form).not.toHaveTextContent(/UNIT_BY_MODEL|\{/) // no internal codes, no empty place
+    })
+
     it('shows both readings side by side and takes over the one a person chooses', async () => {
       const readings = [
         { by: 'RULES', result: 'CHECKED', value: '≥ 8 HW', quote: 'Hardness min. 8 HW', warnings: [], may_be_spec: false, ...place },
@@ -506,7 +518,7 @@ describe('SpecGuard AI version', () => {
   })
 
   it('has a text in both languages for every doubt and refusal of the service', () => {
-    const doubts = ['COLUMN_NOT_CERTAIN', 'LIMIT_BY_MODEL', 'NAME_BY_MODEL', 'NUMBER_AMBIGUOUS', 'RULES_DOUBT', 'SEVERAL_COLUMNS', 'WORTH_BY_MODEL']
+    const doubts = ['COLUMN_NOT_CERTAIN', 'LIMIT_BY_MODEL', 'NAME_BY_MODEL', 'NUMBER_AMBIGUOUS', 'RULES_DOUBT', 'SEVERAL_COLUMNS', 'UNIT_BY_MODEL', 'WORTH_BY_MODEL']
     const refusals = ['LIMIT_LEFT_OUT', 'LIMIT_NOT_WRITTEN', 'LIMIT_OF_OTHER_COLUMN', 'LIMIT_CONTRADICTED', 'EVIDENCE_NOT_FOUND', 'NUMBER_NOT_IN_ROW', 'ANSWER_INCOMPLETE', 'UNIT_CONTRADICTED', 'ROW_NOT_FOUND']
     for (const texts of [zh, en] as Record<string, string>[]) {
       for (const d of doubts) expect(texts[`sg.ai.w.${d}`] && texts[`sg.ai.y.${d}`], d).toBeTruthy()

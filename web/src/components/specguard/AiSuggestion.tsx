@@ -76,7 +76,7 @@ function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, c
   const page = !cited && image && <SourcePage image={image} alt={`${c.file} · ${t('sg.page', { n: item.page! })}`} box={item.box} quote={item.quote} />
   /** The words that raised the doubt, unless the label or the quote above shows them already. */
   const said = (w: AiItem['warnings'][number]) => {
-    if (w.code === 'UNKNOWN_WORD' || w.code === 'NAME_BY_MODEL' || w.detail.includes('…')) return ''
+    if (w.code === 'UNKNOWN_WORD' || w.code === 'NAME_BY_MODEL' || w.code === 'UNIT_BY_MODEL' || w.detail.includes('…')) return ''
     if (w.code.startsWith('RULES_')) return /^UNEXPLAINED: [A-Z]+: (.+)$/.exec(w.detail)?.[1] ?? '' // the rest is internal
     if (w.code === 'LIMIT_BY_MODEL') return w.detail.replace(/\s*= [A-Z_]+$/, '')
     if (w.code === 'NAME_OF_OTHER_ITEM') return w.detail.split(', ').map((id) => { const other = c.findings.find((x) => x.ctq_id === id); return other ? text.item(other) : id }).join(t('sg.sep'))
@@ -108,10 +108,18 @@ function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, c
 
   const value = aiValue(item.value), limit = limitText(f.requirement, f.comparator, f.unit)
   /** Every doubt is one question; without a doubt the person still confirms the value itself. */
-  const questions = warnings.length > 0 ? warnings.map((w) => ({
-    code: w.code, ask: text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f), value, word: (w.code === 'NAME_BY_MODEL' && item.name) || w.detail }),
-    hint: `${text.known(`sg.ai.y.${w.code}`, '')}${said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}`,
-  })) : [{ code: 'VALUE', ask: t('sg.ai.w.VALUE', { item: text.item(f), value }), hint: '' }]
+  const questions = warnings.length > 0 ? warnings.map((w) => {
+    if (w.code === 'UNIT_BY_MODEL') {
+      // "words = unit": the AI chose the unit. "words = unit?": the system read another one and used that. "–": no unit.
+      const [, word, unit, differs] = /^(.*) = (.+?)(\?)?$/.exec(w.detail) ?? ['', w.detail, '–', '']
+      const hint = differs ? 'sg.ai.y.UNIT_BY_MODEL.differs' : unit === '–' ? 'sg.ai.y.UNIT_BY_MODEL.none' : 'sg.ai.y.UNIT_BY_MODEL'
+      return { code: w.code, ask: t('sg.ai.w.UNIT_BY_MODEL', { value, word }), hint: t(hint, { word, unit }) }
+    }
+    return {
+      code: w.code, ask: text.known(`sg.ai.w.${w.code}`, w.code, { item: text.item(f), value, word: (w.code === 'NAME_BY_MODEL' && item.name) || w.detail }),
+      hint: `${text.known(`sg.ai.y.${w.code}`, '')}${said(w) && ` ${t('sg.ai.noticed', { text: said(w) })}`}`,
+    }
+  }) : [{ code: 'VALUE', ask: t('sg.ai.w.VALUE', { item: text.item(f), value }), hint: '' }]
   const comparing = !classify || basis === 'SUPPLIER_SPEC'
   const wrong = basis === 'NONE' || (comparing && questions.some((q) => answers[q.code] === 'no'))
   const right = comparing && questions.every((q) => answers[q.code] === 'yes')
