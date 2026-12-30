@@ -1,4 +1,7 @@
-"""Bounded, in-memory synthetic what-if using the approved sequential Planning Engine."""
+"""Bounded, in-memory synthetic what-if using the approved sequential Planning Engine.
+
+A plan with production lines uses the line and material engine, like the published Run (Owner 2026-12-30). Until then
+it used the single-pool engine, and the what-if contradicted the page."""
 from __future__ import annotations
 
 from io import BytesIO
@@ -14,11 +17,13 @@ from src.ai_copilot.local_tool_contracts import (
     LocalToolRejected, WHATIF_CAPACITY_BOUNDS, WHATIF_DEMAND_BOUNDS,
 )
 from src.kpi_engine import calculate_sequential_kpis
+from src.line_material_planner import LineMaterialInputs, simulate_line_material
+from src.line_material_validator import validate_line_material_results
 from src.planning_risk import plant_bottleneck_summary, plant_week_extremes, product_stock_timeline
 from src.scenario_generator import generate_sequential_scenarios
 from src.sequential_planner import simulate_sequential
 from src.sequential_validator import validate_sequential_results
-from src.synthetic_context import SyntheticContext, SyntheticHarness
+from src.synthetic_context import LINE_INPUT_ARTIFACTS, SyntheticContext, SyntheticHarness
 
 
 def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
@@ -50,9 +55,18 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         if (manifest["Run_ID"] != context.run_id or context.scenario != "Baseline"
                 or config["data_mode"] not in (("SYNTHETIC_DEMO", "USER_DATA") if copilot else ("SYNTHETIC_DEMO",))):
             raise LocalToolRejected("SCENARIO_SOURCE_INVALID")
+        line_plan = manifest.get("Planning_Model") in ("LINES", "LINES_AND_MATERIALS")
+        if line_plan and "line_input_lines" not in snapshot:  # A Run from before 2026-12-30: no right answer exists.
+            raise LocalToolRejected("SCENARIO_SOURCE_INVALID")
+        # The line engine compares identifiers with the line inputs, which are text.
+        text_ids = {name: str for name in ("Plant_ID", "Product Card Id", "Line_ID", "Material_ID", "PO_ID",
+                                           "From_Product", "To_Product")} if line_plan else None
         def table(name: str) -> pd.DataFrame:
-            return pd.read_csv(BytesIO(snapshot[name]), parse_dates=["Order_Date"] if name in {
-                "demand_coverage", "scenario_snapshot", "capacity_pools", "external_receipts"} else None)
+            frame = pd.read_csv(BytesIO(snapshot[name]), dtype=text_ids, float_precision="round_trip")
+            if name in {"demand_coverage", "scenario_snapshot", "capacity_pools", "external_receipts",
+                        "line_input_line_calendar", "line_input_open_pos"}:
+                frame["Order_Date"] = pd.to_datetime(frame["Order_Date"])
+            return frame
         if copilot:
             raw_plants = {alias: raw for raw, alias in _aliases(table("initial_state"), profile).items()
                           if alias.startswith("PLT-")}
@@ -71,22 +85,31 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
         baseline_pools = pools[pools.Scenario.eq("Baseline")][
             ["Plant_ID", "Order_Date", "Baseline_Workload_Capacity",
              "Workload_Unit", "Factor_Version"]]
-        definition = {"Scenario": "Stage6_WhatIf",
+        baseline = next(d for d in config["scenarios"] if d["Scenario"] == "Baseline")
+        # Only the asked inputs differ from Baseline; the lost-sales setting stays the plan's own.
+        definition = {**baseline, "Scenario": "Stage6_WhatIf",
                       "Demand_Multiplier": float(arguments["demand_multiplier"]),
                       "Capacity_Multiplier": float(arguments["capacity_multiplier"]),
-                      "Disruption_Plants": [plant],
-                      "Disruption_Weeks": None, "Backlog_Policy": "CARRY_FORWARD"}
-        baseline = next(d for d in config["scenarios"] if d["Scenario"] == "Baseline")
+                      "Disruption_Plants": [plant], "Disruption_Weeks": None}
         scenario_demand, scenario_pools = generate_sequential_scenarios(
             demand, baseline_pools, [baseline, definition])
         initial, receipts, factors = (table(name) for name in (
             "initial_state", "external_receipts", "workload_factors"))
-        states, pool_results = simulate_sequential(
-            scenario_demand, scenario_pools, initial, receipts, factors,
-            quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"])
-        validation = validate_sequential_results(
-            states, pool_results, scenario_demand, scenario_pools, initial, receipts, factors,
-            quantity_step=config["quantity_step"])
+        if line_plan:
+            line_material = LineMaterialInputs(**{
+                name.removeprefix("line_input_"): table(name) for name in LINE_INPUT_ARTIFACTS if name in snapshot})
+            result = simulate_line_material(
+                scenario_demand, scenario_pools, initial, receipts, line_material,
+                quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"])
+            states, pool_results = result["states"], result["pools"]
+            validation = validate_line_material_results(result, scenario_demand, initial, receipts, line_material)
+        else:
+            states, pool_results = simulate_sequential(
+                scenario_demand, scenario_pools, initial, receipts, factors,
+                quantity_step=config["quantity_step"], allocation_policy=config["allocation_policy"])
+            validation = validate_sequential_results(
+                states, pool_results, scenario_demand, scenario_pools, initial, receipts, factors,
+                quantity_step=config["quantity_step"])
         if not validation.Passed.all():
             raise LocalToolRejected("SCENARIO_VALIDATION_FAILED")
         kpis = calculate_sequential_kpis(states, pool_results)
@@ -113,7 +136,7 @@ def simulate_local_whatif(harness: SyntheticHarness, context: SyntheticContext,
             raise LocalToolRejected("SCENARIO_RESULT_INVALID")
         source = {name: hashlib.sha256(snapshot[name]).hexdigest() for name in (
             "run_manifest", "demand_coverage", "scenario_snapshot", "capacity_pools", "initial_state",
-            "external_receipts", "workload_factors")}
+            "external_receipts", "workload_factors", *LINE_INPUT_ARTIFACTS) if name in snapshot}
         result = {"tool_name": "simulate_synthetic_what_if", "run_id": planning_run_id,
                   "scenario_id": "Stage6_WhatIf", "context_id": context_id,
                   "section": "simulated_scenario", "data_status": "SIMULATED_NOT_PUBLISHED",

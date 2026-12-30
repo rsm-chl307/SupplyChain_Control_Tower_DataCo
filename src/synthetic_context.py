@@ -59,6 +59,11 @@ _PUBLISHED_DATA_MODES = ('SYNTHETIC_DEMO', 'USER_DATA')
 # them, but the Copilot reads only ARTIFACT_TABLES; these names are tolerated, never read.
 _TOLERATED_EXTRA_ARTIFACTS = frozenset({'line_results', 'material_results', 'planned_purchase_orders',
                                         'past_due_releases', 'line_material_kpis', 'material_master', 'line_master'})
+# Validated line and material inputs of the Run (Owner 2026-12-30): needed by the what-if, so they are copied, hashed
+# and captured like the other evidence. Absent in single-pool Runs; the last ones are optional in a line plan.
+LINE_INPUT_ARTIFACTS = ('line_input_lines', 'line_input_line_calendar', 'line_input_line_products',
+                        'line_input_changeovers', 'line_input_materials', 'line_input_bom',
+                        'line_input_material_stock', 'line_input_open_pos')
 
 # Separate P5 admission. The manifest itself is pinned in trusted code; a
 # caller-supplied manifest or path is never an authority to add fixture bytes.
@@ -224,7 +229,8 @@ class SyntheticHarness:
         try:
             raw = _read_at(source_fd, 'run_manifest.json')
             manifest = json.loads(raw)
-            names = ['run_manifest.json'] + [manifest['Artifacts'][n]['Path'] for n in ARTIFACT_TABLES]
+            line_inputs = [n for n in LINE_INPUT_ARTIFACTS if n in manifest['Artifacts']]
+            names = ['run_manifest.json'] + [manifest['Artifacts'][n]['Path'] for n in [*ARTIFACT_TABLES, *line_inputs]]
             if any('/' in n or n.startswith('.') for n in names):
                 raise ContextRejected('Unapproved artifact path')
             payloads = {n: raw if n == 'run_manifest.json' else _read_at(source_fd, n) for n in names}
@@ -273,10 +279,12 @@ class SyntheticHarness:
                         or m.get('Data_Mode') not in modes
                         or m.get('Configuration') != self._config
                         or m.get('Source_Hashes') != self._source_hashes
-                        or not set(ARTIFACT_TABLES) <= set(m.get('Artifacts', {})) <= set(ARTIFACT_TABLES) | _TOLERATED_EXTRA_ARTIFACTS):
+                        or not set(ARTIFACT_TABLES) <= set(m.get('Artifacts', {})) <= (
+                            set(ARTIFACT_TABLES) | _TOLERATED_EXTRA_ARTIFACTS | set(LINE_INPUT_ARTIFACTS))):
                     raise ContextRejected('Unapproved Run provenance')
                 contents, hashes = {}, []
-                for name, table in ARTIFACT_TABLES.items():
+                line_inputs = [n for n in LINE_INPUT_ARTIFACTS if n in m['Artifacts']]
+                for name in [*ARTIFACT_TABLES, *line_inputs]:
                     entry = m['Artifacts'][name]
                     if entry['Path'] != name + '.csv':
                         raise ContextRejected('Unapproved artifact path')

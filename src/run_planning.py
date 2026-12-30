@@ -363,6 +363,10 @@ def run_sequential_planning(
             }
             if line_material.has_materials:
                 extra_artifacts["material_master"] = line_material.materials
+            # The validated inputs, so that the Copilot what-if can run this same engine from the published run.
+            for name, frame in vars(line_material).items():
+                if frame is not None:
+                    extra_artifacts[f"line_input_{name}"] = frame
             manifest["Planning_Model"] = "LINES_AND_MATERIALS" if line_material.has_materials else "LINES"
             manifest["Limitations"] = [item for item in manifest["Limitations"] if not item.startswith("No production lead-time")] + [
                 "Weekly time buckets: changeover is charged per product change on a line, not sequenced within the week.",
