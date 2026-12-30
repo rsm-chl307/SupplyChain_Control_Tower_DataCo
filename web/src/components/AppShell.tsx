@@ -1,3 +1,4 @@
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import FactoryOutlinedIcon from '@mui/icons-material/FactoryOutlined'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
@@ -7,7 +8,7 @@ import LightModeIcon from '@mui/icons-material/LightMode'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
 import {
-  Box, Chip, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Select,
+  Box, Button, Chip, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Select,
   Stack, Tooltip, Typography,
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
@@ -17,7 +18,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api, retryTransientGet } from '../api/client'
 import { planKeys, type PlanSummary } from '../api/plan'
 import { LOCALES, setLocale, type Locale } from '../i18n'
-import { useOverlay, useStepMemory } from '../lib/navigation'
+import { useGoUp, useOverlay, useStepMemory } from '../lib/navigation'
 import { PAGES, navKey } from '../pages/pages'
 import { TOKENS } from '../theme'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -89,6 +90,9 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   // A document or a step of the setup is a view of its own and starts at the top.
   const query = new URLSearchParams(search)
   useStepMemory([pathname, query.get('doc'), query.get('setup'), query.get('step')].join('|'))
+  const { goUp } = useGoUp()
+  // The step before, whatever it was. A page opened directly has none: first the overview, then the products.
+  const goBack = () => goUp(pathname === '/overview' ? '/' : '/overview', () => true)
   const [guide, showGuide, hideGuide] = useOverlay('guide')
   const [mobileOpen, showMenu, hideMenu] = useOverlay('menu')
   const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity, enabled: !isPortal && !isSpecGuard })
@@ -143,6 +147,10 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
         <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: 'center', minHeight: 66, px: { xs: 2, md: 3 }, flexWrap: 'wrap', py: 1 }}>
           <IconButton onClick={showMenu} aria-label={t('web.workspace.menu.open')}
             sx={{ display: { lg: 'none' } }}><MenuIcon /></IconButton>
+          <Button variant="outlined" color="inherit" size="small" onClick={goBack} startIcon={<ArrowBackIcon fontSize="small" />} aria-label={t('web.workspace.back')}
+            sx={{ borderColor: 'divider', whiteSpace: 'nowrap', minWidth: { xs: 40, sm: 'auto' }, minHeight: 36, px: { xs: 1, sm: 1.5 }, '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.5 } } }}>
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{t('web.workspace.back')}</Box>
+          </Button>
           <Box sx={{ flex: 1, minWidth: 120 }}><Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
             {t('web.workspace.title')} / {title}</Typography><Typography sx={{ fontWeight: 700, fontSize: '.93rem' }}>{title}</Typography></Box>
           {needsPlan && <Chip size="small" variant="outlined" label={dataStatus} color={plan.isError ? 'error' : plan.data?.data_mode === 'SYNTHETIC_DEMO' ? 'warning' : 'default'} />}

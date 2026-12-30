@@ -83,7 +83,7 @@ export function useGoUp() {
       navigate(steps)
     },
   })
-  return { goUp, linkUp }
+  return { goUp, linkUp, stepsTo: find }
 }
 
 /** A tab in the address. Opening one is a step; `replace` for a small switch inside a page. */
