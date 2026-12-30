@@ -43,7 +43,7 @@ describe('overview page', () => {
     await screen.findByTestId('summary-risk')
     await userEvent.click(screen.getByRole('tab', { name: '條件改變會如何' }))
     await userEvent.click(screen.getByRole('button', { name: '需求及產能變動' }))
-    expect(window.location.search).toBe('?scenario=Combined_Stress')
+    expect(new URLSearchParams(window.location.search).get('scenario')).toBe('Combined_Stress')
     const tile = await screen.findByTestId('summary-fulfillment')
     const value = fixture.overview_Combined_Stress.tiles[0]
     expect(within(tile).getByText(`${(value.value! * 100).toFixed(1)}%`)).toBeInTheDocument()

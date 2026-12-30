@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Action, AiItem, Finding, ReviewInput, SpecCase, SpecConfig } from '../../api/specguard'
+import { useOverlay } from '../../lib/navigation'
 import EvidencePanel from './EvidencePanel'
 import { aiValue, deviates, limitText, shownAs, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
@@ -38,9 +39,15 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
     return ai?.value ? aiValue(ai.value) : ai?.said
   }
   const manual = (f: Finding) => (start?: Action) => <ReviewForm key={`${f.ctq_id}-${c.seq}`} c={c} f={f} text={text} busy={busy} error={error} start={start} onReview={onReview} />
+  // On a narrow screen the panel stands below the list. Going there is a step, so that Back returns to the list.
+  const [atPanel, goToPanel, backToList] = useOverlay('item')
+  const scrollToPanel = () => panel.current?.scrollIntoView({ block: 'start' })
+  useEffect(() => { if (atPanel) scrollToPanel() }, [atPanel])
   const pick = (id: string) => {
     setPicked(id)
-    if (window.matchMedia?.('(max-width: 1199px)').matches) panel.current?.scrollIntoView({ block: 'start' })
+    if (!window.matchMedia?.('(max-width: 1199px)').matches) return
+    if (atPanel) scrollToPanel()
+    else goToPanel()
   }
   const left = c.open_items.length
   const nextOpen = sorted.find((f) => suggested.includes(f.ctq_id) && f.ctq_id !== current?.ctq_id)
@@ -87,7 +94,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
         {rows.length === 0 && <Typography color="textSecondary" sx={{ p: 2 }}>{t('sg.noRows')}</Typography>}
       </Box>
       {current && <Box ref={panel} sx={{ minWidth: 0, height: '100%' }}>
-        <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => list.current?.scrollIntoView({ block: 'start' })}>{t('sg.backToItems')}</Button>
+        <Button size="small" sx={{ display: { xs: 'inline-flex', lg: 'none' }, mb: 1 }} onClick={() => (atPanel ? backToList() : list.current?.scrollIntoView({ block: 'start' }))}>{t('sg.backToItems')}</Button>
         <EvidencePanel c={c} f={current} text={text} shown={state(current)} label={label(current)} ai={aiItem?.(current)}>
           {aid?.(current, manual(current)) || manual(current)()}
         </EvidencePanel>

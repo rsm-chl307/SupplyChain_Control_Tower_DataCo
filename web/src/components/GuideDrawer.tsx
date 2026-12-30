@@ -7,7 +7,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Markdown } from '../lib/markdown'
 
@@ -22,7 +22,13 @@ export function GuideContent({ onClose, standalone = false }: { onClose?: () => 
     queryKey: ['guide', locale], staleTime: Infinity,
     queryFn: () => api.get<{ sections: GuideSection[] }>(`/api/guide?locale=${locale}`),
   })
-  const [active, setActive] = useState('system_overview')
+  const [params, setParams] = useSearchParams()
+  const [inDrawer, setInDrawer] = useState('system_overview')
+  // On the page of the guide a chapter is a step of its own; the drawer stays one step over the page below.
+  const active = standalone ? params.get('chapter') ?? 'system_overview' : inDrawer
+  const setActive = (id: string) => { if (standalone) setParams({ chapter: id }); else setInDrawer(id) }
+  // From the drawer the page takes the place of the open drawer in the history, which also closes it.
+  const openPage = (page: string) => navigate(`/${page}?intro=1`, { replace: !standalone })
   const sections = guide.data?.sections ?? []
   const section = sections.find((s) => s.id === active) ?? sections[0]
 
@@ -48,13 +54,10 @@ export function GuideContent({ onClose, standalone = false }: { onClose?: () => 
                 </ListItemButton>
               ))}
             </List>
-            <Button size="small" startIcon={<TourIcon />} sx={{ mt: 1 }} onClick={() => {
-              onClose?.()
-              navigate('/overview?intro=1')
-            }}>{t('tour.reopen')}</Button>
+            <Button size="small" startIcon={<TourIcon />} sx={{ mt: 1 }} onClick={() => openPage('overview')}>{t('tour.reopen')}</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{t('web.ia.reopen_pages')}</Typography>
             {['overview', 'thisweek', 'risks', 'investigation', 'capacity', 'materials', 'scenarios', 'data'].map((page) =>
-              <Button key={page} size="small" onClick={() => { onClose?.(); navigate(`/${page}?intro=1`) }} sx={{ mr: 0.5, mt: 0.5 }}>
+              <Button key={page} size="small" onClick={() => openPage(page)} sx={{ mr: 0.5, mt: 0.5 }}>
                 {t(`web.ia.page.${page}`)}
               </Button>)}
           </Box>

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -76,9 +76,34 @@ describe('platform workflow', () => {
     expect(window.location.pathname).toBe('/investigation')
     const back = await screen.findByRole('link', { name: '返回先前分析' })
     expect(back).toHaveAttribute('href', expect.stringContaining('/risks?'))
+    const steps = window.history.length
     await userEvent.click(back)
-    expect(window.location.pathname).toBe('/risks')
+    await waitFor(() => expect(window.location.pathname).toBe('/risks'))
+    expect(window.history.length).toBe(steps) // a step back, so that the next Back does not return to the investigation
     expect(new URLSearchParams(window.location.search).get('product')).toBe('1001')
+  })
+
+  it('returns to the tab that was open, and does not stop at a change of the scenario', async () => {
+    renderAt('/materials')
+    await userEvent.click(await screen.findByRole('tab', { name: '供應與處置' }))
+    expect(window.location.search).toContain('area=supply')
+    const steps = window.history.length
+    await userEvent.click(screen.getByRole('combobox', { name: '目前情境' }))
+    await userEvent.click((await screen.findAllByRole('option'))[1])
+    expect(window.history.length).toBe(steps)
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.search).not.toContain('area=supply'))
+    expect(window.location.pathname).toBe('/materials')
+  })
+
+  it('closes the guide with Back and stays on the page', async () => {
+    renderAt('/settings')
+    await screen.findByRole('heading', { level: 1, name: '設定' })
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: '使用說明' }))
+    expect(await screen.findByRole('navigation', { name: '目錄' })).toBeInTheDocument()
+    act(() => window.history.back())
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: '目錄' })).not.toBeInTheDocument())
+    expect(window.location.pathname).toBe('/settings')
   })
 
   it('opens Settings and the full User Guide without starting a plan', async () => {

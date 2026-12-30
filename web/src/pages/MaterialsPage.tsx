@@ -21,6 +21,7 @@ import { CustomizeView } from '../components/ViewPreferences'
 import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import { formatQuantity, shortWeek } from '../lib/format'
 import { useLabels } from '../lib/labels'
+import { useUrlTab } from '../lib/navigation'
 import { useScenario } from '../lib/useScenario'
 import { withReturn } from '../lib/contextLinks'
 
@@ -128,7 +129,7 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
   const { t } = useLabels()
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
-  const [area, setArea] = useState<'impact' | 'supply'>('impact')
+  const [area, setArea] = useUrlTab('area', ['impact', 'supply'])
   const prefs = useViewPreferences('materials', SECTIONS)
   const [params, setParams] = useSearchParams()
   const location = useLocation()

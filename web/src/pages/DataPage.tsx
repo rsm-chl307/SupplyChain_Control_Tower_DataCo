@@ -12,6 +12,7 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
+import { useUrlTab } from '../lib/navigation'
 import { ApiError, apiUrl } from '../api/client'
 import {
   useCheckAndRun, useDataSchema, useInspection, usePublishedRun, useUploadAction,
@@ -482,7 +483,7 @@ const SECTIONS: readonly ViewSection[] = [
 ]
 export default function DataPage() {
   const { t } = useLabels()
-  const [workflow, setWorkflow] = useState<'demo' | 'upload'>('demo')
+  const [workflow, setWorkflow] = useUrlTab('source', ['demo', 'upload'])
   const prefs = useViewPreferences('data', SECTIONS)
   return (
     <Box component="section" aria-labelledby="page-data">

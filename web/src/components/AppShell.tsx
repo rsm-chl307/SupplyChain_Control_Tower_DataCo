@@ -11,12 +11,13 @@ import {
   Stack, Tooltip, Typography,
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { api, retryTransientGet } from '../api/client'
 import { planKeys, type PlanSummary } from '../api/plan'
 import { LOCALES, setLocale, type Locale } from '../i18n'
+import { useOverlay, useStepMemory } from '../lib/navigation'
 import { PAGES, navKey } from '../pages/pages'
 import { TOKENS } from '../theme'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -32,8 +33,8 @@ const page = (id: string) => PAGES.find((item) => item.id === id)!
 interface Props { mode: 'light' | 'dark'; onToggleMode: () => void; children: ReactNode }
 
 /** Existing routes grouped by the job they support. */
-function WorkspaceNav({ scenario, pathname, onNavigate }: {
-  scenario: string | null; pathname: string; onNavigate: () => void
+function WorkspaceNav({ scenario, pathname, fromMenu }: {
+  scenario: string | null; pathname: string; fromMenu: boolean // the page takes the place of the open menu in the history
 }) {
   const { t } = useTranslation()
   const withScenario = (path: string, extra?: Record<string, string>) => {
@@ -67,7 +68,7 @@ function WorkspaceNav({ scenario, pathname, onNavigate }: {
         {t(group.title)}
       </Typography>
       <List dense disablePadding>{group.items.map(({ id, label, icon: Icon, to, active }) => <ListItemButton
-        key={id} component={Link} to={to} selected={active} aria-current={active ? 'page' : undefined} onClick={onNavigate}
+        key={id} component={Link} to={to} selected={active} aria-current={active ? 'page' : undefined} replace={fromMenu}
         sx={{ minHeight: 43, mb: 0.25, px: 1.25, borderRadius: 1, color: active ? 'primary.main' : 'text.secondary',
           borderLeft: '2px solid', borderColor: active ? 'primary.main' : 'transparent',
           '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' },
@@ -85,16 +86,11 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const { pathname, search } = useLocation()
   const isPortal = pathname === '/'
   const isSpecGuard = pathname === '/specguard' || pathname.startsWith('/specguard/')
-  const viewKey = pathname
-  const previousView = useRef(viewKey)
-  useEffect(() => {
-    if (previousView.current !== viewKey) {
-      window.scrollTo(0, 0)
-      previousView.current = viewKey
-    }
-  }, [viewKey])
-  const [guide, setGuide] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  // A document or a step of the setup is a view of its own and starts at the top.
+  const query = new URLSearchParams(search)
+  useStepMemory([pathname, query.get('doc'), query.get('setup'), query.get('step')].join('|'))
+  const [guide, showGuide, hideGuide] = useOverlay('guide')
+  const [mobileOpen, showMenu, hideMenu] = useOverlay('menu')
   const version = useQuery({ queryKey: ['version'], queryFn: api.version, retry: 1, staleTime: Infinity, enabled: !isPortal && !isSpecGuard })
   const needsPlan = !isSpecGuard && !['/', '/settings', '/guide'].includes(pathname)
   const plan = useQuery({ queryKey: planKeys.summary, queryFn: () => api.get<PlanSummary>('/api/plan'), enabled: needsPlan,
@@ -109,15 +105,15 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
     : pathname === '/capacity' ? t('web.workspace.capacity') : pathname === '/investigation' ? t('nav.root_cause_investigation')
     : pathname === '/risks' ? t('web.risks.monitor_title')
     : currentId ? t(navKey(currentId)) : t('web.workspace.title')
-  const wantedScenario = new URLSearchParams(search).get('scenario')
+  const wantedScenario = query.get('scenario')
   const currentScenario = wantedScenario && plan.data?.scenarios?.includes(wantedScenario) ? wantedScenario : plan.data?.scenarios?.[0] ?? null
   const dataStatus = plan.isError && !plan.data ? t('web.workspace.status.error')
     : !plan.data ? t('web.workspace.status.loading') : !plan.data.loaded ? t('web.workspace.status.empty')
     : plan.data.data_mode === 'USER_DATA' ? t('web.workspace.status.uploaded')
       : plan.data.data_mode === 'SYNTHETIC_DEMO' ? t('web.workspace.status.demo') : t('web.workspace.status.loaded')
-  const navProps = { scenario: currentScenario, pathname, onNavigate: () => setMobileOpen(false) }
+  const navProps = { scenario: currentScenario, pathname, fromMenu: mobileOpen }
   const sidebar = <Stack sx={{ width: SIDEBAR_WIDTH, height: '100%', bgcolor: TOKENS[mode].sidebar, borderRight: 1, borderColor: 'divider' }}>
-    <Box component={Link} to="/" onClick={() => setMobileOpen(false)} sx={{ display: 'flex', alignItems: 'center', gap: 1.25,
+    <Box component={Link} to="/" replace={mobileOpen} sx={{ display: 'flex', alignItems: 'center', gap: 1.25,
       minHeight: 76, px: 2.5, color: 'text.primary', textDecoration: 'none', borderBottom: 1, borderColor: 'divider' }}>
       <Box aria-hidden sx={{ width: 29, height: 29, flex: 'none', borderRadius: 1, border: 1, borderColor: 'primary.main',
         color: 'primary.main', display: 'grid', placeItems: 'center', fontWeight: 750, fontSize: '.9rem' }}>S</Box>
@@ -136,16 +132,16 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
     <Box sx={{ display: { xs: 'none', lg: 'block' }, position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 1100 }}>
       {sidebar}
     </Box>
-    <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} sx={{ display: { lg: 'none' } }}
+    <Drawer open={mobileOpen} onClose={hideMenu} sx={{ display: { lg: 'none' } }}
       slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH } } }}>
-      <IconButton onClick={() => setMobileOpen(false)} aria-label={t('web.workspace.menu.close')}
+      <IconButton onClick={hideMenu} aria-label={t('web.workspace.menu.close')}
         sx={{ position: 'absolute', top: 17, right: 10, zIndex: 1 }}><CloseIcon /></IconButton>
       {sidebar}
     </Drawer>
     <Box sx={{ ml: { lg: `${SIDEBAR_WIDTH}px` }, minWidth: 0 }}>
       <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 1000, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: 'center', minHeight: 66, px: { xs: 2, md: 3 }, flexWrap: 'wrap', py: 1 }}>
-          <IconButton onClick={() => setMobileOpen(true)} aria-label={t('web.workspace.menu.open')}
+          <IconButton onClick={showMenu} aria-label={t('web.workspace.menu.open')}
             sx={{ display: { lg: 'none' } }}><MenuIcon /></IconButton>
           <Box sx={{ flex: 1, minWidth: 120 }}><Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
             {t('web.workspace.title')} / {title}</Typography><Typography sx={{ fontWeight: 700, fontSize: '.93rem' }}>{title}</Typography></Box>
@@ -155,13 +151,13 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
             {LOCALES.map((locale) => <MenuItem key={locale} value={locale}>{LOCALE_NAMES[locale]}</MenuItem>)}
           </Select>
           <PageOrientation key={pathname} pathname={pathname} />
-          <Tooltip title={t('guide.entry')}><IconButton onClick={() => setGuide(true)} aria-label={t('guide.entry')}><HelpOutlineIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title={t('guide.entry')}><IconButton onClick={showGuide} aria-label={t('guide.entry')}><HelpOutlineIcon fontSize="small" /></IconButton></Tooltip>
           <Tooltip title={t('web.theme.toggle')}><IconButton onClick={onToggleMode} aria-label={t('web.theme.toggle')}>
             {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
           </IconButton></Tooltip>
         </Stack>
       </Box>
-      <GuideDrawer open={guide} onClose={() => setGuide(false)} />
+      <GuideDrawer open={guide} onClose={hideGuide} />
       <Box component="main" sx={{ maxWidth: 1500, mx: 'auto', px: { xs: 2, sm: 3, xl: 4 }, py: { xs: 3, md: 4 }, minHeight: 'calc(100vh - 66px)' }}>
         <ContextBack />
         <ErrorBoundary>{children}</ErrorBoundary>

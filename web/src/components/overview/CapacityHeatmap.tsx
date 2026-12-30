@@ -1,10 +1,11 @@
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { Overview } from '../../api/plan'
 import { formatQuantity, formatRatio, shortWeek } from '../../lib/format'
 import { HEAT_COLORS, HEAT_GRADIENT, heatPosition } from '../../lib/heat'
+import { withReturn } from '../../lib/contextLinks'
 import { useLabels } from '../../lib/labels'
 import Card from '../Card'
 import EChart from '../charts/EChart'
@@ -13,6 +14,8 @@ import EChart from '../charts/EChart'
 export default function CapacityHeatmap({ data }: { data: Overview }) {
   const { t, metric } = useLabels()
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const from = `${pathname}${search}`
   const theme = useTheme()
   const weeks = useMemo(() => [...new Set(data.heatmap.map((c) => c.Order_Date))].sort(), [data.heatmap])
   const plants = useMemo(() => [...new Set(data.heatmap.map((c) => c.Plant_ID))].sort(), [data.heatmap])
@@ -45,7 +48,7 @@ export default function CapacityHeatmap({ data }: { data: Overview }) {
 
   const onClick = (params: { data?: unknown }) => {
     const cell = (params.data as { cell?: { Plant_ID: string; Order_Date: string } } | undefined)?.cell
-    if (cell) navigate(`/investigation?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(cell.Plant_ID)}&week=${encodeURIComponent(cell.Order_Date)}`)
+    if (cell) navigate(withReturn(`/investigation?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(cell.Plant_ID)}&week=${encodeURIComponent(cell.Order_Date)}`, from))
   }
 
   return (
@@ -62,7 +65,7 @@ export default function CapacityHeatmap({ data }: { data: Overview }) {
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
             {data.plants.map((p) => (
               <Button key={p.plant} size="small" variant="outlined" component={Link}
-                to={`/capacity?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(p.plant)}`}
+                to={withReturn(`/capacity?scenario=${encodeURIComponent(data.scenario)}&plant=${encodeURIComponent(p.plant)}`, from)}
                 color={p.weeks ? 'error' : 'inherit'} sx={{ textTransform: 'none' }}>
                 {t('shell.overview.plant_line', { plant: p.plant, util: formatRatio(p.utilization), weeks: p.weeks, total: p.total })}
               </Button>

@@ -20,6 +20,7 @@ import { ScenarioRisk } from './RisksPage'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
 import { withReturn } from '../lib/contextLinks'
+import { useUrlTab } from '../lib/navigation'
 
 function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: string; ratio: boolean; title: string }) {
   const { scenario } = useLabels()
@@ -55,7 +56,7 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const showRisk = prefs.visible('risk') || params.get('view') === 'risk'
   const riskView = useRisks(showRisk && riskOpen ? riskScenario : '')
   const view = useScenarios()
-  const [metricView, setMetricView] = useState<'fulfillment' | 'backlog'>('fulfillment')
+  const [metricView, setMetricView] = useUrlTab('metric', ['fulfillment', 'backlog'], true)
   const data: ScenariosView | undefined = view.data
   const render = useMemo(() => {
     const r: Record<string, (v: Row[string]) => string> = { Scenario: (v) => scenario(String(v)) }

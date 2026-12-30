@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App'
@@ -150,6 +150,27 @@ describe('a new material', () => {
     await user.click(within(second).getByLabelText('我已核對，要求正確'))
     expect(screen.queryByText('完成以下項目後才能進行下一步：')).toBeNull()
     expect(next).toBeEnabled()
+  })
+
+  it('goes back step by step, saves typed answers and ends at the settings', async () => {
+    const user = userEvent.setup()
+    const ready = { ...proposed, items: [{ ...item, limit_confirmed: true, names: [] }] }
+    const { sent } = open({ [`POST ${S}/propose`]: () => Response.json(ready) })
+    await user.click(await screen.findByRole('button', { name: '新增材料' }))
+    await user.type(screen.getByLabelText(/材料名稱/), '背板')
+    await user.click(screen.getByRole('button', { name: '開始設定' }))
+    await user.click(await screen.findByRole('button', { name: '由 AI 建議檢測項目' }))
+    await user.type(await screen.findByLabelText('材料中文名稱'), '料')
+    act(() => window.history.back())
+    expect(await screen.findByRole('button', { name: '由 AI 建議檢測項目' })).toBeInTheDocument()
+    await waitFor(() => expect(sent('PUT', S).at(-1)).toMatchObject({ name_zh: '背板料' }))
+    act(() => window.history.forward())
+    expect(await screen.findByLabelText('材料中文名稱')).toHaveValue('背板料')
+    await user.click(screen.getByRole('button', { name: '下一步' }))
+    expect(await screen.findByRole('button', { name: '上一步' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: '回到材料設定' }))
+    await waitFor(() => expect(window.location.search).not.toContain('setup'))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /新增材料：背板/ })).not.toBeInTheDocument())
   })
 
   it('works without the AI', async () => {

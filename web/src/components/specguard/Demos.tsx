@@ -10,7 +10,7 @@ const DEMOS: Record<'rules' | 'ai', [id: string, ends: Shown][]> = {
   ai: [['glass-standard', 'AI_READ'], ['frame-standard', 'AI_READ'], ['junction-box-standard', 'AI_READ']],
 }
 
-/** One click from the start page to the results of a sample document. Beside the page; on a phone above it. */
+/** One click from the start page to the results of an example document. Beside the page; on a phone above it. */
 export default function Demos({ method, blank, text, busy, error, onTry }: {
   method: 'rules' | 'ai'; blank: boolean; text: SpecText; busy: boolean; error: string | null; onTry: (id: string) => void
 }) {
