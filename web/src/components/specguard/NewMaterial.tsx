@@ -4,14 +4,23 @@ import { useState } from 'react'
 import { spec, SpecError } from '../../api/specguard'
 import type { FileKind, ItemDraft, ItemName, MaterialSetting, Setup, SetupOptions, Source } from '../../api/specguard'
 import { LimitFields } from './EditItem'
-import { limitText, unitText, useSpecText } from './format'
+import { limitFilled, limitText, unitText, useSpecText } from './format'
 
 const KINDS: FileKind[] = ['COMPANY_SPEC', 'SUPPLIER_DATASHEET', 'COA_OR_CERT']
 const SHAPES = ['MIN', 'MAX', 'RANGE', 'NOMINAL_TOL', 'CATEGORICAL', 'ATTESTATION'] as const
 const STEPS = ['sg.new.s1', 'sg.new.s2', 'sg.new.s3', 'sg.new.s4']
 const EMPTY: ItemDraft = { name_en: '', name_zh: '', shape: 'MIN', unit: '', other_unit: '', critical: false, names: [], limits: null, limit_source: null, limit_confirmed: false, unusual_ok: false }
 const numeric = (i: ItemDraft) => i.shape !== 'CATEGORICAL' && i.shape !== 'ATTESTATION'
-const itemDone = (i: ItemDraft, units: string[]) => Boolean((i.name_zh || i.name_en).trim() && i.limits && i.limit_confirmed && (!numeric(i) || units.includes(i.unit)))
+type Need = 'name' | 'unit' | 'limit' | 'confirm'
+/** What a person still has to do for this item, in the order of the fields. */
+function needs(i: ItemDraft, units: string[]): Need[] {
+  const open: Need[] = []
+  if (!(i.name_zh || i.name_en).trim()) open.push('name')
+  if (numeric(i) && !units.includes(i.unit)) open.push('unit')
+  if (!limitFilled(i.shape, i.limits)) open.push('limit')
+  else if (!i.limit_confirmed) open.push('confirm')
+  return open
+}
 
 /** Four steps from a name to the trial. The AI only proposes; a person answers every question. */
 export default function NewMaterial({ start, options, me, onClose, onStarted }: {
@@ -39,7 +48,9 @@ export default function NewMaterial({ start, options, me, onClose, onStarted }: 
   const nameOf = (i: ItemDraft) => (zh ? i.name_zh || i.name_en : i.name_en || i.name_zh) || t('sg.new.unnamed')
   const place = (x: Source) => t('sg.new.source', { file: x.file, place: x.page ? t('sg.new.page', { n: x.page }) : x.cell ?? '' })
   const open = s.items.flatMap((i) => i.names).filter((n) => n.answer === null).length
-  const complete = s.items.length > 0 && s.items.every((i) => itemDone(i, options.units))
+  const unfinished = s.items.map((i, n) => ({ key: n, name: `${n + 1}. ${nameOf(i)}`, need: needs(i, options.units) })).filter((x) => x.need.length > 0)
+  const complete = s.items.length > 0 && unfinished.length === 0
+  const needText = (need: Need[]) => need.map((k) => t(`sg.new.need.${k}`)).join(t('sg.sep'))
   const suppliers = s.files.filter((f) => f.kind !== 'COMPANY_SPEC')
   const list = (items: ItemName[]) => items.map((u) => text.item(u)).join(t('sg.sep'))
   const nav = (next: boolean) => <Stack direction="row" sx={{ gap: 1, mt: 3 }}>
@@ -88,7 +99,7 @@ export default function NewMaterial({ start, options, me, onClose, onStarted }: 
         <TextField size="small" label={t('sg.new.nameZh')} value={s.name_zh} onChange={(e) => setS({ ...s, name_zh: e.target.value })} slotProps={{ htmlInput: { maxLength: 80 } }} />
         <TextField size="small" required label={t('sg.new.nameEn')} value={s.name_en} onChange={(e) => setS({ ...s, name_en: e.target.value })} slotProps={{ htmlInput: { maxLength: 80 } }} />
       </Stack>
-      <Stack sx={{ gap: 1.5 }}>{s.items.map((i, n) => <Paper key={n} variant="outlined" role="group" aria-label={nameOf(i)} sx={{ p: 2, borderColor: itemDone(i, options.units) ? 'success.main' : 'divider' }}>
+      <Stack sx={{ gap: 1.5 }}>{s.items.map((i, n) => <Paper key={n} variant="outlined" role="group" aria-label={nameOf(i)} sx={{ p: 2, borderColor: needs(i, options.units).length === 0 ? 'success.main' : 'divider' }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 120px' }, gap: 1.5 }}>
           <TextField size="small" label={t('sg.new.itemZh')} value={i.name_zh} onChange={(e) => change(n, { name_zh: e.target.value })} slotProps={{ htmlInput: { maxLength: 80 } }} />
           <TextField size="small" label={t('sg.new.itemEn')} value={i.name_en} onChange={(e) => change(n, { name_en: e.target.value })} slotProps={{ htmlInput: { maxLength: 80 } }} />
@@ -99,17 +110,24 @@ export default function NewMaterial({ start, options, me, onClose, onStarted }: 
         </Box>
         {numeric(i) && i.unit === 'OTHER' && <Alert severity="warning" sx={{ mt: 1.5 }}>{t('sg.new.otherUnit', { unit: i.other_unit || '?' })}</Alert>}
         <Box sx={{ mt: 2 }}><LimitFields shape={i.shape} unit={i.unit === 'OTHER' ? '' : i.unit} value={i.limits ?? {}} onChange={(limits) => change(n, { limits, limit_confirmed: true, unusual_ok: false })} /></Box>
-        {i.limit_source ? <><Typography variant="body2" color="textSecondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{place(i.limit_source)}「{i.limit_source.quote}」</Typography>
-          <FormControlLabel control={<Checkbox checked={i.limit_confirmed} onChange={(e) => change(n, { limit_confirmed: e.target.checked })} />} label={t('sg.new.limitOk')} /></>
+        {i.limit_source ? <Typography variant="body2" color="textSecondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{place(i.limit_source)}「{i.limit_source.quote}」</Typography>
           : !i.limits && <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>{t('sg.new.noLimit')}</Typography>}
+        {/* A new unit gives the number another meaning, so a typed limit needs the box as well. */}
+        {limitFilled(i.shape, i.limits) && <FormControlLabel control={<Checkbox checked={i.limit_confirmed} onChange={(e) => change(n, { limit_confirmed: e.target.checked })} />} label={t('sg.new.limitOk')} />}
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2 }}>
           <FormControlLabel control={<Checkbox checked={i.critical} onChange={(e) => change(n, { critical: e.target.checked })} />} label={t('sg.set.critical')} />
           {((problem instanceof SpecError && problem.code === 'setting_unusual') || i.unusual_ok) && numeric(i) && <FormControlLabel control={<Checkbox checked={i.unusual_ok} onChange={(e) => change(n, { unusual_ok: e.target.checked })} />} label={t('sg.set.unusual')} />}
           <Button size="small" color="inherit" onClick={() => setS({ ...s, items: s.items.filter((_, k) => k !== n) })}>{t('sg.new.remove')}</Button>
         </Stack>
+        {needs(i, options.units).length > 0 && <Typography variant="body2" color="warning" sx={{ mt: 0.5 }}>{t('sg.new.need', { what: needText(needs(i, options.units)) })}</Typography>}
       </Paper>)}</Stack>
       <Button sx={{ mt: 1.5 }} disabled={s.items.length >= 30} onClick={() => setS({ ...s, items: [...s.items, EMPTY] })}>{t('sg.new.addItem')}</Button>
-      {!complete && <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>{t('sg.new.incomplete', { n: s.items.filter((i) => !itemDone(i, options.units)).length })}</Typography>}
+      {(!complete || !s.name_en.trim()) && <Alert severity="info" sx={{ mt: 1.5 }}>{t('sg.new.incomplete')}
+        <Box component="ul" sx={{ my: 0.5, pl: 2.5 }}>
+          {!s.name_en.trim() && <li>{t('sg.new.need.nameEn')}</li>}
+          {s.items.length === 0 && <li>{t('sg.new.need.item')}</li>}
+          {unfinished.map((x) => <li key={x.key}>{t('sg.new.needOf', { item: x.name, what: needText(x.need) })}</li>)}
+        </Box></Alert>}
       {nav(complete && s.name_en.trim() !== '')}
     </>}
 

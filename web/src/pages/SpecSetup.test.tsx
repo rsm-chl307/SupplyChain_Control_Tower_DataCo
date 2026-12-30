@@ -114,6 +114,44 @@ describe('a new material', () => {
     expect(await screen.findByText('厚度：系統還無法讀取這個單位。')).toBeInTheDocument()
   })
 
+  it('says what is missing, and lets a person confirm a typed limit again after a new unit', async () => {
+    const user = userEvent.setup()
+    open({
+      [`GET ${A}/setups`]: () => Response.json([{ id: 's1', name: '背板', created_at: version.changed_at }]),
+      [`GET ${S}`]: () => Response.json({ ...draft, items: [item, { ...peel, unit: '' }, { ...peel, name_zh: '厚度範圍', shape: 'RANGE', unit: 'mm' }] }),
+    })
+    await user.click(await screen.findByRole('button', { name: '繼續設定' }))
+    const next = await screen.findByRole('button', { name: '下一步' })
+    expect(screen.getByText('填寫材料英文名稱')).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/材料英文名稱/), 'Backsheet')
+    expect(screen.queryByText('填寫材料英文名稱')).toBeNull()
+
+    expect(screen.getByText('1. 厚度：勾選「我已核對，要求正確」')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('group', { name: '厚度' })).getByLabelText('我已核對，要求正確'))
+    expect(screen.queryByText(/^1\. 厚度：/)).toBeNull()
+
+    // One of two fields is not enough.
+    const range = screen.getByRole('group', { name: '厚度範圍' })
+    const [low, high] = within(range).getAllByRole('textbox').slice(-2)
+    await user.type(low, '1')
+    expect(screen.getByText('3. 厚度範圍：填寫公司的要求')).toBeInTheDocument()
+    await user.type(high, '2')
+    expect(screen.queryByText(/^3\. 厚度範圍：/)).toBeNull()
+
+    // The limit first, then the unit: the box must be there to go on.
+    const second = screen.getByRole('group', { name: '剝離強度' })
+    expect(screen.getByText('2. 剝離強度：選擇單位，填寫公司的要求')).toBeInTheDocument()
+    await user.type(within(second).getByLabelText(/至少/), '40')
+    expect(within(second).getByText('還需要：選擇單位')).toBeInTheDocument()
+    await user.click(within(second).getByRole('combobox', { name: /單位/ }))
+    await user.click(await screen.findByRole('option', { name: 'N/cm' }))
+    expect(within(second).getByText('還需要：勾選「我已核對，要求正確」')).toBeInTheDocument()
+    expect(next).toBeDisabled()
+    await user.click(within(second).getByLabelText('我已核對，要求正確'))
+    expect(screen.queryByText('完成以下項目後才能進行下一步：')).toBeNull()
+    expect(next).toBeEnabled()
+  })
+
   it('works without the AI', async () => {
     const user = userEvent.setup()
     open({ [`GET ${A}/setup-options`]: () => Response.json({ units: ['mm'], ai: false }) })

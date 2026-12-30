@@ -3,13 +3,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { spec, SpecError } from '../../api/specguard'
 import type { ItemEdit, MaterialSetting, SettingItem, SettingLimits } from '../../api/specguard'
-import { unitText, useSpecText } from './format'
+import { LIMIT_FIELDS, unitText, useSpecText } from './format'
 
-type Field = 'lower' | 'upper' | 'nominal' | 'tol'
-const FIELDS: Record<string, [Field, string][]> = {
-  MIN: [['lower', 'sg.set.MIN']], MAX: [['upper', 'sg.set.MAX']],
-  RANGE: [['lower', 'sg.set.lower'], ['upper', 'sg.set.upper']], NOMINAL_TOL: [['nominal', 'sg.set.nominal'], ['tol', 'sg.set.tol']],
-}
 const WORDS = { PASS: 1, FAIL: 1, NEEDS_REVIEW: 1, UNKNOWN: 1 }
 const codeOf = (e: unknown) => (e instanceof SpecError ? e.code : 'else')
 
@@ -20,7 +15,7 @@ export function LimitFields({ shape, unit, value: v, onChange }: { shape: string
   return <>
     {shape === 'CATEGORICAL' && <NameList label={t('sg.set.allowed')} value={v.allowed ?? []} onChange={(allowed) => limit({ allowed })} />}
     {shape === 'ATTESTATION' && <TextField fullWidth multiline size="small" required label={t('sg.set.text')} value={v.text ?? ''} onChange={(e) => limit({ text: e.target.value })} slotProps={{ htmlInput: { maxLength: 300 } }} />}
-    <Stack direction="row" sx={{ gap: 1.5 }}>{(FIELDS[shape] ?? []).map(([key, label]) => <TextField key={key} size="small" required label={t(label)} value={v[key] ?? ''}
+    <Stack direction="row" sx={{ gap: 1.5 }}>{(LIMIT_FIELDS[shape] ?? []).map(([key, label]) => <TextField key={key} size="small" required label={t(label)} value={v[key] ?? ''}
       onChange={(e) => limit({ [key]: e.target.value })}
       slotProps={{ htmlInput: { inputMode: 'decimal', maxLength: 20 }, input: { endAdornment: <InputAdornment position="end">{unitText(unit)}</InputAdornment> } }} />)}</Stack>
   </>

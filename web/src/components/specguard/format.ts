@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { AiItem, Comparator, Finding, Outcome, Review, SpecCase, SpecValue } from '../../api/specguard'
+import type { AiItem, Comparator, Finding, Outcome, Review, SettingLimits, SpecCase, SpecValue } from '../../api/specguard'
 
 const UNIT: Record<string, string> = { 'ohm*cm': 'Ω·cm', mohm: 'mΩ', degC: '°C', '%/degC': '%/°C', um: 'µm', mm2: 'mm²', deg: '°' }
 export const unitText = (u: string) => (u && u !== '1' ? UNIT[u] ?? u : '')
@@ -82,3 +82,17 @@ export function useSpecText() {
   }
 }
 export type SpecText = ReturnType<typeof useSpecText>
+
+type Field = 'lower' | 'upper' | 'nominal' | 'tol'
+export const LIMIT_FIELDS: Record<string, [Field, string][]> = {
+  MIN: [['lower', 'sg.set.MIN']], MAX: [['upper', 'sg.set.MAX']],
+  RANGE: [['lower', 'sg.set.lower'], ['upper', 'sg.set.upper']], NOMINAL_TOL: [['nominal', 'sg.set.nominal'], ['tol', 'sg.set.tol']],
+}
+
+/** Every field of the requirement holds something. The service checks the numbers themselves. */
+export function limitFilled(shape: string, v: SettingLimits | null): boolean {
+  if (!v) return false
+  if (shape === 'CATEGORICAL') return (v.allowed ?? []).length > 0
+  if (shape === 'ATTESTATION') return Boolean(v.text?.trim())
+  return (LIMIT_FIELDS[shape] ?? []).every(([key]) => Boolean(v[key]?.trim()))
+}
