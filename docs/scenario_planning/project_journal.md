@@ -683,3 +683,12 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - **Result:** 58 of 67 answers correct, 5 critical failures, 3 refused although answerable. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-30.md`.
 - **Learned:** 13 of the 19 failures of run 2 are now right every time. The rest shows gaps in our checks: one priority given for a list of products is not compared product by product.
 - **Next (Owner decides):** close the gaps for free, then ask the seven unstable questions again. No regression run before that.
+
+## Copilot checks after the targeted check — 2026-12-30
+
+- Closed the gaps of the targeted check (`c80fcb8`): priorities given for a list, Baseline values, newly short products,
+  the direction of the allocation rule.
+- Asked the seven unstable questions five times each: 29 of 35 correct, 2 critical, US$0.2209.
+- Repaired what this check found: two more wordings of a wrong priority, and three causes of refused right answers. Free
+  replay only; not asked again yet. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-30.md`.
+- Not pushed, not deployed. A regression run needs Owner approval.

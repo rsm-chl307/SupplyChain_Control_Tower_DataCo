@@ -504,7 +504,12 @@ class RuleTests(unittest.TestCase):
                          ("Thermal Base Layer 的 Planning_Priority 為 3（最低），Running Shorts 與 Hiking Boot 為 2。", True),
                          ("Running Shorts and Thermal Base Layer have priority 3.", False),
                          ("Running Shorts and Hiking Boot are both priority 2.", True),
-                         ("Running Shorts 和 Hiking Boot 排在優先級 1 的產品之後。", True)):
+                         ("Running Shorts 和 Hiking Boot 排在優先級 1 的產品之後。", True),
+                         # Second check of the same day: the list is only referred to, or called the lowest level.
+                         ("拖累的是 Running Shorts、Thermal Base Layer 及 Hiking Boot。這三項都在 PLT-1，Planning_Priority 都是 2。", False),
+                         ("拖累的是 Thermal Base Layer、Running Shorts 及 Hiking Boot。這兩項的 Planning_Priority 都是 2。", True),
+                         ("最低優先級產品是 Thermal Base Layer（Planning_Priority 3）和 Hiking Boot（Planning_Priority 2）。", False),
+                         ("最低優先級產品是 Thermal Base Layer，其次是 Running Shorts 和 Hiking Boot。", True)):
             self.assertEqual("NUMBER_ENTITY_MISMATCH" not in check("why?", text, records, cited), ok, text)
 
     def test_what_if_values_and_newly_short_products_are_not_mixed_with_baseline(self):  # S44.1, critical
@@ -538,6 +543,29 @@ class RuleTests(unittest.TestCase):
         swapped = right.replace("13 weeks", "X").replace("3 weeks", "13 weeks").replace("X", "3 weeks")
         for wrong in (swapped, right.replace("In Baseline ", "Last year ")):
             self.assertIn("DERIVED_NUMBER_UNVERIFIED", linked(wrong).reasons, wrong)
+
+    def test_a_priority_level_of_a_group_is_not_read_as_a_named_products_priority(self):  # S38.1, S45.1, second check
+        records = [("product_plant", f"s{n}", {"Product_Name": name, "Product Card Id": f"PRD-{n}", "Planning_Priority": level})
+                   for n, (name, level) in enumerate((("Running Shorts", 2), ("Thermal Base Layer", 3), ("Rain Jacket", 1)), 1)]
+        cited = [("s1", "Planning_Priority"), ("s2", "Planning_Priority"), ("s3", "Planning_Priority")]
+        for text, ok in (("受影響產品的 Planning_Priority 為 2 或 3，而 Rain Jacket 為優先級 1。", True),
+                         ("Postpone those priority-3 products before the priority-2 products, such as Running Shorts.", True),
+                         ("Running Shorts 的 Planning_Priority 為 2，Thermal Base Layer 為 3（1最高、3最低）。", True),
+                         ("Rain Jacket 的 Planning_Priority 為 2。", False)):
+            self.assertEqual("NUMBER_ENTITY_MISMATCH" not in check("why?", text, records, cited), ok, text)
+
+    def test_source_marks_and_too_many_facts_do_not_void_a_right_answer(self):  # S34.1, S44.1, second check
+        records = [("PRODUCT_SHORTFALL", f"s{n}", {"Product_Name": f"Item{chr(64 + n)}", "Product Card Id": f"PRD-{n}",
+                                                   "Risk_Category": "At Risk", "Ending_Backlog": n + 0.5}) for n in range(1, 25)]
+        facts = [{"id": 24 * k + n, "source_ref": f"s{n}", "field": field} for n in range(1, 25)
+                 for k, field in enumerate(("Product_Name", "Risk_Category", "Ending_Backlog"))]
+        def answer(text):
+            return evaluate_structured_answer((execution(records),), {"answer_status": "ANSWERED", "facts": facts, "segments": [
+                {"type": "FACT", "text": text, "fact_ids": [f["id"] for f in facts]}]}, question="which?", depth="DIRECT")
+        done = answer("ItemA ends with 1.5 units of backlog [49], ItemX with 24.5 [50–72].")
+        self.assertIsNotNone(done.answer, done.reasons)
+        self.assertEqual((len(done.answer.facts), "[" in done.proposed["segments"][0]["text"]), (64, False))
+        self.assertIn("DERIVED_NUMBER_UNVERIFIED", answer("ItemA ends with 1.7 units of backlog [49].").reasons)
 
     def test_a_field_name_written_into_source_ref_is_read(self):  # S49.1
         proposed = {"answer_status": "ANSWERED", "facts": [{"id": 1, "source_ref": "s1 Planning_Priority", "field": "Planning_Priority"}],

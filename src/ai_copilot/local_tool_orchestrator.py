@@ -876,7 +876,8 @@ def _entity_reasons(text: str, cited_facts: list[dict], entities: dict,
                 continue
         elif len(product_order) >= 2:
             previous_list = product_order
-        masked = _DATE.sub(" ", _PLANT_ALIAS.sub(" ", _PRODUCT_ALIAS.sub(" ", clause)))
+        masked = _GROUP_LEVEL.sub(" ", _PRIORITY_SCALE.sub(" ", clause)) if _PRIORITY_TOPIC.search(clause) else clause
+        masked = _DATE.sub(" ", _PLANT_ALIAS.sub(" ", _PRODUCT_ALIAS.sub(" ", masked)))
         for name in sorted(names, key=len, reverse=True):  # "Daypack 20L" is a name, not the number 20
             if len(name) >= 3:
                 masked = re.sub(re.escape(name), " ", masked, flags=re.IGNORECASE)
@@ -935,6 +936,11 @@ _PRIORITY_SCALE = re.compile(
     r"|priority\s+1\s+(?:is|goes|comes)\s+(?:served\s+|planned\s+|allocated\s+)?first"
     r"(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?2)?(?:,?\s+(?:and\s+)?then\s+(?:priority\s+)?3)?(?![0-9.%])",
     re.IGNORECASE)
+# A level of a group, not of the product that the clause also names: "priority is 2 or 3", "the priority-2 products,
+# such as Hiking Boot" (second check 2026-12-30, S38.1 and S45.1).
+_GROUP_LEVEL = re.compile(
+    r"(?:Planning_Priority|priority|優先級)\s*(?:為|是|is|are|of)?\s*[123]\s*(?:或|or)\s*[123](?![0-9.%])"
+    r"|(?:those|these|the|before|and)\s+priority-[123]\s+(?:products|items)\b(?!\s*[:：(（]?\s*(?-i:[A-Z]))", re.IGNORECASE)
 _LIMIT_PHRASE = re.compile(
     r"(?:below|under|less than|低於|未達|不到|小於|<)\s*100\s*%"
     r"|(?:above|greater than|more than|大於|高於|超過|>)\s*(?:0|zero|零)(?![0-9.])", re.IGNORECASE)
@@ -1108,6 +1114,16 @@ _LIST_PRIORITY = re.compile(
     r"(?P<level>[123])(?![0-9.%])", re.IGNORECASE)
 _LIST_THEN_LEVEL = re.compile(r"(?P<products>" + _PRODUCT_LIST + r")\s*(?:則|皆|均|都)?\s*(?:為|是|are|is)\s*(?P<level>[123])(?![0-9.%])",
                               re.IGNORECASE)
+# "these seven are all priority 2": the products are the seven named last before it (second check 2026-12-30, S38.1).
+_COUNTED_PRIORITY = re.compile(
+    r"(?:(?:這|那|此|上述|前述|以上)\s*(?P<zh>[二兩三四五六七八九十0-9]+)\s*(?:項|個|款|種)|\b(?:all|these)\s+(?P<en>two|three|four|five|six|seven|eight|nine|ten|[0-9]+)\b)"
+    r"[^。.;；0-9]{0,40}?(?:PLT-[0-9]+[^。.;；0-9]{0,40}?)?(?:Planning_Priority|priority|優先級)\s*(?:值)?\s*(?:皆|均|都|同)?\s*(?:為|是|=|of)?\s*(?P<level>[123])(?![0-9.%])", re.IGNORECASE)
+_COUNT_WORDS = {word: n for n, words in enumerate((("二", "兩", "two"), ("三", "three"), ("四", "four"), ("五", "five"), ("六", "six"),
+                                                   ("七", "seven"), ("八", "eight"), ("九", "nine"), ("十", "ten")), 2) for word in words}
+# "the lowest-priority products are A, B and C": one level, so A, B and C must share it (C15.1).
+_LOWEST_ARE = re.compile(
+    r"(?:最低優先級(?:的)?(?:產品|品項)?|優先級最低的(?:產品|品項)?|lowest[- ]priority\s+(?:products?|items?))\s*(?:是|為|有|包括|are|include)\s*[:：]?"
+    r"(?P<products>(?:(?!其次|再來|接著|然後|而|若|\bthen\b|\bfollowed\b|\bnext\b|\bwhile\b|\bwhereas\b|\bahead\b|\bbefore\b)[^。.;；])*)", re.IGNORECASE)
 _BASELINE_VALUE = re.compile(
     r"(?:Baseline(?:'s|’s)?|基準(?:情境)?)\s*(?:的|為|是|is|was|has|had|at|of|:|：)?\s*(?P<a>[0-9][0-9,]*(?:\.[0-9]+)?%?)(?![0-9])"
     r"|(?<![0-9.,A-Za-z-])(?P<b>[0-9][0-9,]*(?:\.[0-9]+)?%?)\s+in\s+(?:the\s+)?Baseline\b", re.IGNORECASE)
@@ -1133,6 +1149,18 @@ def plan_statement_reasons(text: str, cited_facts: list[dict], executions: tuple
                 priorities[values.get("Product Card Id")] = _num(values["Planning_Priority"])
             if type(values.get("Newly_Short")) is bool:
                 newly_short[values.get("Product Card Id")] = values["Newly_Short"]
+    for match in _COUNTED_PRIORITY.finditer(text):
+        word = (match["zh"] or match["en"]).lower()
+        count = int(word) if word.isdigit() else _COUNT_WORDS.get(word, 0)
+        named_before = list(dict.fromkeys(reversed(_PRODUCT_ALIAS.findall(text[:match.start()]))))
+        if 0 < count <= len(named_before):
+            for product in named_before[:count]:
+                if priorities.get(product, int(match["level"])) != int(match["level"]):
+                    return ["NUMBER_ENTITY_MISMATCH"]
+    for match in _LOWEST_ARE.finditer(text):
+        levels = {priorities[product] for product in _PRODUCT_ALIAS.findall(match["products"]) if product in priorities}
+        if len(levels) > 1:
+            return ["NUMBER_ENTITY_MISMATCH"]
     for clause in _CLAUSE_BREAK.split(text):
         # Priorities of the products named directly before the number.
         found = list(_LIST_PRIORITY.finditer(clause))
@@ -1558,6 +1586,9 @@ def _merge(a: dict, b: dict) -> dict:
             "fact_ids": list(dict.fromkeys(a["fact_ids"] + b["fact_ids"]))}
 
 
+_SOURCE_MARK = re.compile(r"\s*\[[0-9]{1,2}(?:\s*[,，、–—-]\s*[0-9]{1,2})*\]")
+
+
 def repair_structured_answer(executions: tuple[LocalToolExecution, ...], proposed: object, *,
                              depth: str, content_depth: str | None = None
                              ) -> tuple[object, tuple[str, ...], str]:
@@ -1603,7 +1634,9 @@ def repair_structured_answer(executions: tuple[LocalToolExecution, ...], propose
                 or seg["type"] not in SEGMENT_TYPES or type(seg["text"]) is not str
                 or type(seg["fact_ids"]) is not list or any(type(i) is not int for i in seg["fact_ids"])):
             return proposed, (), required  # Strict check reports SEGMENT_SHAPE_INVALID.
-        text = seg["text"].strip()
+        # "[7-10]" and "[1, 2]" are the model's own source marks, not values (second check 2026-12-30, S34.1).
+        text = _SOURCE_MARK.sub(lambda mark: "" if {int(n) for n in re.findall(r"[0-9]+", mark[0])} <= known else mark[0],
+                                seg["text"]).strip()
         if not text:
             continue
         ids = list(dict.fromkeys(remap.get(i, i) for i in seg["fact_ids"]))
@@ -1640,7 +1673,13 @@ def repair_structured_answer(executions: tuple[LocalToolExecution, ...], propose
         repairs.append("SEGMENTS_MERGED")
     if len(kept) > MAX_V2_FACTS:
         cited = {i for seg in segments for i in seg["fact_ids"]}
-        kept = [fact for fact in kept if type(fact) is dict and fact.get("id") in cited][:MAX_V2_FACTS]
+        kept = [fact for fact in kept if type(fact) is dict and fact.get("id") in cited]
+        # A long list cites name, risk and quantity of every product. The names go first: every record already says
+        # which product it is about. An id that is cut must leave the segments too (second check 2026-12-30, S44.1).
+        kept.sort(key=lambda fact: fact.get("field") == "Product_Name")
+        kept = kept[:MAX_V2_FACTS]
+        left = {fact["id"] for fact in kept}
+        segments = [{**seg, "fact_ids": [i for i in seg["fact_ids"] if i in left]} for seg in segments]
         repairs.append("FACTS_DROPPED")
     budget = DEPTH_BUDGETS[depth]
     while len(segments) > 1 and sum(len(seg["text"]) for seg in segments) > budget:
