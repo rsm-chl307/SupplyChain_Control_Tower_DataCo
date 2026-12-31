@@ -6,7 +6,7 @@ import EvidencePanel from './EvidencePanel'
 import { aiValue, deviates, limitText, shownAs, type Shown, type SpecText } from './format'
 import OutcomeLabel from './OutcomeLabel'
 import RangeBar from './RangeBar'
-import ReviewForm from './ReviewForm'
+import ReviewForm, { type AiRead } from './ReviewForm'
 
 /** On a phone the result stands under the item name instead of in a fourth column. */
 const WIDE = { display: { xs: 'none', sm: 'table-cell' } }
@@ -16,7 +16,7 @@ const AFTER_AI: Shown[] = ['AI_READ', 'BOTH_MISSED']
 
 export default function Results({ c, config, text, busy, error, suggested = [], aiItem, aid, onReview, onSignOff, onRematerial }: {
   c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null
-  suggested?: string[]; aiItem?: (f: Finding) => AiItem | undefined; aid?: (f: Finding, manual: (start?: Action) => ReactNode) => ReactNode // items with an open AI suggestion; its panel, which places the manual form
+  suggested?: string[]; aiItem?: (f: Finding) => AiItem | undefined; aid?: (f: Finding, manual: (start?: Action, read?: AiRead) => ReactNode) => ReactNode // items with an open AI suggestion; its panel, which places the manual form
   onReview: (input: ReviewInput) => void; onSignOff: () => void; onRematerial: () => void
 }) {
   const { t, zh } = text
@@ -38,7 +38,7 @@ export default function Results({ c, config, text, busy, error, suggested = [], 
     const ai = state(f) === 'AI_READ' ? aiItem?.(f) : undefined
     return ai?.value ? aiValue(ai.value) : ai?.said
   }
-  const manual = (f: Finding) => (start?: Action) => <ReviewForm key={`${f.ctq_id}-${c.seq}`} c={c} f={f} text={text} busy={busy} error={error} start={start} onReview={onReview} />
+  const manual = (f: Finding) => (start?: Action, read?: AiRead) => <ReviewForm key={`${f.ctq_id}-${c.seq}`} c={c} f={f} text={text} busy={busy} error={error} start={start} read={read} onReview={onReview} />
   // On a narrow screen the panel stands below the list. Going there is a step, so that Back returns to the list.
   const [atPanel, goToPanel, backToList] = useOverlay('item')
   const scrollToPanel = () => panel.current?.scrollIntoView({ block: 'start' })

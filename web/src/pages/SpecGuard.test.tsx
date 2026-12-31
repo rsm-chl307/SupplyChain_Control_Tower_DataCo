@@ -532,7 +532,23 @@ describe('SpecGuard AI version', () => {
       await user.click(within(panel).getByRole('radio', { name: '不對，我來更正' }))
       expect(within(panel).getByRole('radio', { name: '更正數值' })).toBeChecked()
       expect(within(panel).getByRole('button', { name: '記錄覆核' })).toBeInTheDocument()
+      // What the AI read is filled in, to be corrected instead of typed again.
+      expect(within(panel).getByLabelText(/正確數值與單位/)).toHaveValue(old.value)
+      expect(within(panel).getByText('已帶入 AI 讀到的數值，請與文件核對後再儲存。')).toBeInTheDocument()
       expect(within(panel).queryByRole('form', { name: '步驟 2：你的決定' })).not.toBeInTheDocument()
+    })
+
+    it('fills in a value that is shown as text', async () => {
+      await start({ result: 'AS_WRITTEN', check: 'UNIT_NOT_WRITTEN', said: '300 (-10 / +30)', page: 1, warnings: [] })
+      expect(await screen.findByLabelText(/正確數值與單位/)).toHaveValue('300 (-10 / +30)')
+    })
+
+    it('offers a refused value only on request', async () => {
+      const { user } = await start({ result: 'REJECTED', check: 'NUMBER_NOT_IN_ROW', said: '≥ 77 MPa', warnings: [] })
+      await user.click(await screen.findByRole('radio', { name: '更正數值' }))
+      expect(screen.getByLabelText(/正確數值與單位/)).toHaveValue('')
+      await user.click(screen.getByRole('button', { name: '帶入 AI 讀到的數值：≥ 77 MPa' }))
+      expect(screen.getByLabelText(/正確數值與單位/)).toHaveValue('≥ 77 MPa')
     })
 
     it('says so when both read the same value', async () => {
@@ -600,6 +616,34 @@ describe('SpecGuard AI version', () => {
     expect(await screen.findByText('AI 建議 9 項，擋下 1 項，未找到 1 項')).toBeInTheDocument()
     const sent = fetch.mock.calls.find(([url, init]) => String(url).endsWith(`/cases/${id}/ai`) && init?.method === 'POST')![1]!
     expect(JSON.parse(String(sent.body))).toMatchObject({ consent: true })
+  })
+
+  it('keeps the box when the service asks for the agreement', async () => {
+    const user = userEvent.setup()
+    const live = { ...ai.unlocked, mode: 'live', available: true }
+    const { fetch } = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: () => Response.json(live),
+      [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 0, consent_required: false }),
+      [`POST ${S}/cases/${id}/ai`]: failure(403, 'ai_consent_required') }))
+    await openDocument(user)
+    await user.click(await screen.findByRole('button', { name: '執行 AI 判讀' }))
+    expect(await screen.findByText('請先勾選同意，才能把文件文字送給 AI。')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /同意把文件文字送給 OpenAI/ }))
+    await user.click(screen.getByRole('button', { name: '執行 AI 判讀' }))
+    await waitFor(() => expect(fetch.mock.calls.filter(([url, init]) => String(url).endsWith(`/cases/${id}/ai`) && init?.method === 'POST').map(([, init]) => JSON.parse(String(init!.body)).consent)).toEqual([false, true]))
+  })
+
+  it('reads a document again on request and says what that costs', async () => {
+    const user = userEvent.setup()
+    const live = { ...ai.unlocked, mode: 'live', available: true }, again = { max_usd: 0.0042, consent_required: false }
+    const { fetch } = open('/specguard/ai', routes({ [`POST ${S}/ai/unlock`]: () => Response.json(live),
+      [`GET ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.plan, calls: 0, result: { ...ai.reply, runs: 1, again } }),
+      [`POST ${S}/cases/${id}/ai`]: () => Response.json({ ...ai.reply, runs: 2, again }) }))
+    await openDocument(user)
+    expect(await screen.findByText(/費用最多 US\$0.0042，回答可能不同。您已確認的項目不會改變/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '再判讀一次' }))
+    expect(await screen.findByText(/目前是第 2 次判讀的結果/)).toBeInTheDocument()
+    const sent = fetch.mock.calls.find(([url, init]) => String(url).endsWith(`/cases/${id}/ai`) && init?.method === 'POST')![1]!
+    expect(JSON.parse(String(sent.body))).toMatchObject({ again: true })
   })
 
   it('says when a sample shows a stored reply because the AI could not answer', async () => {

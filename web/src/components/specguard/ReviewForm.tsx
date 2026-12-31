@@ -7,15 +7,18 @@ import type { SpecText } from './format'
 const JUDGED: Partial<Record<Pick, boolean>> = { MET: true, NOT_MET: false }
 type Pick = Action | 'MET' | 'NOT_MET'
 
-export default function ReviewForm({ c, f, text, busy, error, start, onReview }: {
-  c: SpecCase; f: Finding; text: SpecText; busy: boolean; error: string | null; start?: Action; onReview: (input: ReviewInput) => void
+/** What the AI read and where. doubtful: the program did not find it like that in the document. */
+export interface AiRead { value: string; page?: number | null; cell?: string | null; doubtful?: boolean }
+
+export default function ReviewForm({ c, f, text, busy, error, start, read, onReview }: {
+  c: SpecCase; f: Finding; text: SpecText; busy: boolean; error: string | null; start?: Action; read?: AiRead; onReview: (input: ReviewInput) => void
 }) {
   const { t } = text
   const pdf = c.file.toLowerCase().endsWith('.pdf'), cited = f.extraction?.citation, done = c.reviews[f.ctq_id]
   const [action, setAction] = useState<Pick | ''>(start ?? '')
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(read && !read.doubtful ? read.value : '')
   const [meets, setMeets] = useState('')
-  const [place, setPlace] = useState(String((pdf ? cited?.pages?.[0] : cited?.cells?.[0]) ?? ''))
+  const [place, setPlace] = useState(String((pdf ? read?.page ?? cited?.pages?.[0] : read?.cell ?? cited?.cells?.[0]) ?? ''))
   const [reason, setReason] = useState('')
   const [unusual, setUnusual] = useState(false)
   // The rules cannot decide such a value, and a second "read correctly" would not decide it either.
@@ -44,7 +47,8 @@ export default function ReviewForm({ c, f, text, busy, error, start, onReview }:
       {options.map((a) => <FormControlLabel key={a} value={a} control={<Radio size="small" slotProps={{ input: { required: true } }} />} label={t(`sg.act.${a}`)} />)}
     </RadioGroup>
     <Stack spacing={1.5} sx={{ mt: 1 }}>
-      {action === 'CORRECT' && <TextField required size="small" label={t('sg.newVal')} value={value} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />}
+      {action === 'CORRECT' && read?.doubtful && value !== read.value && <Button size="small" variant="outlined" sx={{ alignSelf: 'flex-start', textTransform: 'none' }} onClick={() => setValue(read.value)}>{t('sg.fillAi', { value: read.value })}</Button>}
+      {action === 'CORRECT' && <TextField required size="small" label={t('sg.newVal')} helperText={read && value === read.value ? t('sg.filledAi') : t('sg.newValHint')} value={value} onChange={(e) => setValue(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />}
       {action === 'JUDGE' && <Box><FormLabel id="sg-judge">{t('sg.judge')}</FormLabel>
         <RadioGroup row aria-labelledby="sg-judge" value={meets} onChange={(e) => setMeets(e.target.value)}>
           {['yes', 'no'].map((k) => <FormControlLabel key={k} value={k} control={<Radio size="small" slotProps={{ input: { required: true } }} />} label={t(`sg.${k}`)} />)}

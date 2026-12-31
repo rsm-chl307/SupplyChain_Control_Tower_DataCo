@@ -83,16 +83,20 @@ export function useSpecText() {
 }
 export type SpecText = ReturnType<typeof useSpecText>
 
-type Field = 'lower' | 'upper' | 'nominal' | 'tol'
+type Field = 'lower' | 'upper' | 'nominal' | 'tol' | 'tol_plus' | 'tol_minus'
 export const LIMIT_FIELDS: Record<string, [Field, string][]> = {
   MIN: [['lower', 'sg.set.MIN']], MAX: [['upper', 'sg.set.MAX']],
   RANGE: [['lower', 'sg.set.lower'], ['upper', 'sg.set.upper']], NOMINAL_TOL: [['nominal', 'sg.set.nominal'], ['tol', 'sg.set.tol']],
 }
+
+/** "300 +30 / −10" has a tolerance for each side. */
+export const TWO_SIDED: [Field, string][] = [['nominal', 'sg.set.nominal'], ['tol_plus', 'sg.set.tolPlus'], ['tol_minus', 'sg.set.tolMinus']]
+export const limitFields = (shape: string, v: SettingLimits) => (shape === 'NOMINAL_TOL' && v.tol_plus !== undefined ? TWO_SIDED : LIMIT_FIELDS[shape] ?? [])
 
 /** Every field of the requirement holds something. The service checks the numbers themselves. */
 export function limitFilled(shape: string, v: SettingLimits | null): boolean {
   if (!v) return false
   if (shape === 'CATEGORICAL') return (v.allowed ?? []).length > 0
   if (shape === 'ATTESTATION') return Boolean(v.text?.trim())
-  return (LIMIT_FIELDS[shape] ?? []).every(([key]) => Boolean(v[key]?.trim()))
+  return limitFields(shape, v).every(([key]) => Boolean(v[key]?.trim()))
 }

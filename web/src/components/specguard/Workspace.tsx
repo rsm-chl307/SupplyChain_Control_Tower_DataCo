@@ -86,7 +86,7 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
   const plan = useQuery({ queryKey: aiPlan(openId ?? ''), queryFn: () => spec.aiPlan(openId!), retry: false, staleTime: Infinity,
     enabled: withAi && Boolean(ai.data?.unlocked && current.data?.choice && !current.data.sign_off) })
   const aiRun = useMutation({
-    mutationFn: ({ c, consent }: { c: SpecCase; consent: boolean }) => spec.aiRun(c, who, consent),
+    mutationFn: ({ c, consent, again }: { c: SpecCase; consent: boolean; again: boolean }) => spec.aiRun(c, who, consent, again),
     onSuccess: async (result, { c }) => {
       // Values of the rules that the AI did not confirm no longer decide: fetch the document again first.
       if (result.seq && result.seq !== c.seq) await client.invalidateQueries({ queryKey: detail(c.case_id) })
@@ -181,14 +181,14 @@ export default function Workspace({ method, canAdd = false }: { method: 'rules' 
               {failure('material') === 'state_changed' || failure('review') === 'state_changed' || failure('accept') === 'state_changed' ? <Alert severity="warning" sx={{ mb: 2 }}>{text.error('state_changed')}</Alert> : null}
               {confirming ? <ConfirmMaterial key={c.case_id} c={c} config={conf} text={text} busy={run.isPending} error={failure('material')}
                 onConfirm={(choice) => run.mutate({ kind: 'material', call: () => spec.material(c, who, choice) }, { onSuccess: () => { if (rematerial) goUp(address(c.case_id)) } })} />
-                : <>{withAi && !c.sign_off && <AiRun key={`ai-run-${c.case_id}`} c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={(consent) => aiRun.mutate({ c, consent })}
+                : <>{withAi && !c.sign_off && <AiRun key={`ai-run-${c.case_id}`} c={c} ai={ai.data!} plan={plan.data} text={text} busy={aiRun.isPending} onRun={(consent, again) => aiRun.mutate({ c, consent, again })}
                   error={aiRun.isError ? code(aiRun.error) : plan.isError ? code(plan.error) : null} />}
                 <Results key={`results-${c.case_id}`} c={c} config={conf} text={text} busy={run.isPending} error={failure('review') ?? failure('sign')}
                   suggested={pending} aiItem={(f) => result?.items.find((i) => i.ctq_id === f.ctq_id)}
                   aid={(f, manual) => {
                     const item = result?.items.find((i) => i.ctq_id === f.ctq_id)
                     const review = c.reviews[f.ctq_id]
-                    return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')} manual={manual}
+                    return item && (!review || review.origin) && <AiSuggestion key={`ai-${f.ctq_id}-${c.seq}-${result?.runs ?? 1}`} c={c} f={f} item={item} result={result!} text={text} busy={run.isPending} error={failure('accept')} manual={manual}
                       onAccept={(reason, confirmed, basis, reading, decision) => run.mutate({ kind: 'accept', call: () => spec.aiAccept(c, who, f.ctq_id, reason, confirmed, basis, reading, decision) })} />
                   }}
                   onReview={(input) => run.mutate({ kind: 'review', call: () => spec.review(c, who, input) })}

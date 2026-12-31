@@ -3,6 +3,7 @@ import { Alert, Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextFie
 import { useState, type ReactNode } from 'react'
 import type { Action, AiBasis, AiDecision, AiItem, AiReading, AiResult, Finding, ReadBy, SpecCase } from '../../api/specguard'
 import { aiValue, limitText, type SpecText } from './format'
+import type { AiRead } from './ReviewForm'
 import SourcePage from './SourcePage'
 
 /** Doubts that can turn the result around come first; the two frequent, weak ones come last. */
@@ -10,7 +11,7 @@ const WEAK = ['NAME_NOT_FOUND', 'UNKNOWN_WORD']
 
 interface Props {
   c: SpecCase; f: Finding; item: AiItem; result: AiResult; text: SpecText; busy: boolean; error: string | null
-  manual: (start?: Action) => ReactNode // the form in which a person enters the value or asks the supplier
+  manual: (start?: Action, read?: AiRead) => ReactNode // the form in which a person enters the value or asks the supplier
   onAccept: (reason: string, confirmed: string[], basis: AiBasis | null, reading: ReadBy | null, decision: AiDecision | null) => void
 }
 const frame = { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }
@@ -104,7 +105,7 @@ function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, c
       {source}
       {quote}
     </> : <Typography variant="body2" color="textSecondary">{t(item.result === 'NOT_STATED' ? 'sg.ai.none' : 'sg.ai.unclear')}</Typography>}
-  </Box>{manual(item.result === 'AS_WRITTEN' ? 'CORRECT' : undefined)}</>
+  </Box>{manual(item.result === 'AS_WRITTEN' ? 'CORRECT' : undefined, item.said ? { value: item.said, page: item.page, cell: item.cell, doubtful: item.result === 'REJECTED' } : undefined)}</>
 
   const value = aiValue(item.value), limit = limitText(f.requirement, f.comparator, f.unit)
   /** Every doubt is one question; without a doubt the person still confirms the value itself. */
@@ -154,7 +155,7 @@ function Suggestion({ c, f, item, result, text, busy, error, manual, onAccept, c
         </RadioGroup>
       </Box>)}
     </Box>}
-    {wrong && manual('CORRECT')}
+    {wrong && manual('CORRECT', { value: item.value, page: item.page, cell: item.cell })}
     {!wrong && (right || asReference) && <Box component="form" aria-label={t('sg.ai.decide')} sx={{ mt: 2 }} onSubmit={(e) => {
       e.preventDefault()
       onAccept(reason.trim() || (passes ? t('sg.autoReason') : ''), asReference ? [] : warnings.map((w) => w.code), basis, chosen ? item.by! : null, partly && !asReference ? decision || null : null)

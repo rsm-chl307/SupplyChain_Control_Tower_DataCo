@@ -57,7 +57,7 @@ export interface AiItem {
 export type ReadBy = 'RULES' | 'AI'
 export type AiReading = Pick<AiItem, 'result' | 'warnings' | 'quote' | 'value' | 'may_be_spec' | 'page' | 'cell' | 'box' | 'preview'> & { by: ReadBy }
 /** stored_because: the model could not answer now, so the reply stored with the sample is shown. */
-export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; design?: 'text' | 'fields'; seq?: number; items: AiItem[]; images: Record<string, PageImage> }
+export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; design?: 'text' | 'fields'; seq?: number; runs?: number; again?: { max_usd: number; consent_required: boolean } | null; items: AiItem[]; images: Record<string, PageImage> }
 export interface AiPlan { open_items: number; calls: number; max_usd: number; refused: boolean; not_sent: string | null; result: AiResult | null; consent_required?: boolean; stored_sample?: boolean }
 /** supplier: asked only for a material in trial mode. */
 export type MaterialInput = Choice & { product_missing_ok: boolean; supplier: string | null }
@@ -73,7 +73,7 @@ export interface Account { client_id: string; nonce: string; email: string | nul
 export interface AdminStatus { configured: boolean; unlocked: boolean; until: number | null }
 export interface SettingVersion { version: number; reason: string; changed_by: string; changed_at: string; restored_from: number | null }
 export interface MaterialRow extends SettingVersion { code: string; label: string; label_zh: string; items: number }
-export type SettingLimits = Partial<Record<'lower' | 'upper' | 'nominal' | 'tol' | 'text', string>> & { allowed?: string[] }
+export type SettingLimits = Partial<Record<'lower' | 'upper' | 'nominal' | 'tol' | 'tol_plus' | 'tol_minus' | 'text', string>> & { allowed?: string[] }
 export interface SettingItem {
   ctq_id: string; name: string; name_zh: string; critical: boolean; shape: Shape; unit: string
   names_en: string[]; names_zh: string[]; limits: Record<string, SettingLimits>
@@ -161,7 +161,7 @@ export const spec = {
   aiUnlock: (password: string) => call<AiStatus>('POST', '/ai/unlock', { password }),
   aiLock: () => call<AiStatus>('POST', '/ai/lock', {}),
   aiPlan: (id: string) => call<AiPlan>('GET', `/cases/${id}/ai`),
-  aiRun: (c: SpecCase, actor: string, consent: boolean) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent }),
+  aiRun: (c: SpecCase, actor: string, consent: boolean, again = false) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent, ...(again && { again }) }),
   aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[], basis: AiBasis | null = null, reading: ReadBy | null = null, decision: AiDecision | null = null) =>
     call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings, basis, ...(reading && { reading }), ...(decision && { decision }) }),
   account: () => call<Account>('GET', '/account'),

@@ -49,6 +49,19 @@ describe('material settings', () => {
     expect(sent(`${A}/unlock`)).toEqual([{ password: 'secret' }])
   })
 
+  it('takes a different tolerance for each side', async () => {
+    const user = userEvent.setup()
+    const { sent } = open()
+    await user.click(await screen.findByRole('button', { name: '修改「厚度」' }))
+    const dialog = await screen.findByRole('dialog')
+    const front = within(within(dialog).getByRole('group', { name: 'Front glass' }))
+    await user.click(front.getByRole('checkbox', { name: /上下誤差不同/ }))
+    await user.clear(front.getByLabelText(/上誤差/))
+    await user.type(front.getByLabelText(/上誤差/), '0.3')
+    await user.click(within(dialog).getByRole('button', { name: '試算影響' }))
+    await waitFor(() => expect(sent(`${GLASS}/check`)).toMatchObject([{ items: [{ limits: { FRONT_AR: { tol_plus: '0.3', tol_minus: '0.15' }, REAR: { tol: '0.15' } } }] }]))
+  })
+
   it('shows the effect of a change on request, saves it with Done and says so', async () => {
     const user = userEvent.setup()
     const { sent } = open()
