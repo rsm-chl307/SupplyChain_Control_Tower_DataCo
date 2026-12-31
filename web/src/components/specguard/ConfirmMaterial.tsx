@@ -4,8 +4,8 @@ import type { MaterialInput, SpecCase, SpecConfig } from '../../api/specguard'
 import type { SpecText } from './format'
 
 /** Nothing is extracted until a person has confirmed what the document is about. */
-export default function ConfirmMaterial({ c, config, text, busy, error, preselected, onConfirm }: {
-  c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null; preselected?: string
+export default function ConfirmMaterial({ c, config, text, busy, error, onConfirm }: {
+  c: SpecCase; config: SpecConfig; text: SpecText; busy: boolean; error: string | null
   onConfirm: (choice: MaterialInput) => void
 }) {
   const { t } = text
@@ -14,13 +14,12 @@ export default function ConfirmMaterial({ c, config, text, busy, error, preselec
     const all = Object.keys(config.families[family]?.variants ?? {})
     return all.length === 1 ? all[0] : ''
   }
-  const first = c.choice?.family ?? preselected ?? start?.family ?? c.material_guess.proposed[0] ?? ''
+  const first = start?.family ?? c.material_guess.proposed[0] ?? ''
   const [form, setForm] = useState({
     family: first, variant: start?.family === first ? start.variant : only(first), genre: start?.genre ?? '', product: start?.product ?? '', lot: start?.lot ?? '',
   })
   const [supplier, setSupplier] = useState('')
   const [missingOk, setMissingOk] = useState(false)
-  const [editingFamily, setEditingFamily] = useState(false)
   const trial = config.families[form.family]?.trial === true
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
   const askMissing = error === 'product_not_found' || missingOk
@@ -31,16 +30,8 @@ export default function ConfirmMaterial({ c, config, text, busy, error, preselec
     {!c.text_layer && <Alert severity="warning" sx={{ mb: 2 }}>{t('sg.noText')}</Alert>}
     <Typography variant="h3" id="sg-material">{t('sg.confirmH')}</Typography>
     <Typography color="textSecondary" sx={{ mb: 2 }}>{t(c.suggested && !c.choice ? 'sg.suggestedChoice' : 'sg.confirmP')}</Typography>
-    {preselected && !c.choice && c.material_guess.proposed.length > 0 && !c.material_guess.proposed.includes(preselected) &&
-      <Alert severity="warning" sx={{ mb: 2 }}>{t('sg.materialDiff', {
-        chosen: text.family(preselected, config.families[preselected]),
-        guessed: c.material_guess.proposed.map((key) => text.family(key, config.families[key])).join(t('sg.sep')),
-      })}</Alert>}
     <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>{t('sg.matchedHint')}</Typography>
-    {preselected && !editingFamily && !c.choice ? <Paper sx={{ p: 1.5, display: 'flex', gap: 2, alignItems: 'center' }}>
-      <Typography sx={{ flex: 1, fontWeight: 650 }}>{text.family(form.family, config.families[form.family])}</Typography>
-      <Button size="small" onClick={() => setEditingFamily(true)}>{t('sg.changeFamily')}</Button>
-    </Paper> : <RadioGroup aria-labelledby="sg-material" value={form.family}
+    <RadioGroup aria-labelledby="sg-material" value={form.family}
       onChange={(e) => setForm({ ...form, family: e.target.value, variant: only(e.target.value) })}>
       {c.material_guess.ranked.map((r) => <Paper key={r.family} sx={{ mb: 1, px: 1.5, py: 0.5, borderColor: form.family === r.family ? 'primary.main' : 'divider' }}>
         <FormControlLabel value={r.family} control={<Radio size="small" slotProps={{ input: { required: true } }} />} sx={{ width: '100%', m: 0 }} label={<Box sx={{ py: 0.5 }}>
@@ -49,7 +40,7 @@ export default function ConfirmMaterial({ c, config, text, busy, error, preselec
           <Typography variant="body2" color="textSecondary">{r.ctqs.length ? t('sg.matched', { n: r.ctqs.length }) : t('sg.none')}</Typography>
         </Box>} />
       </Paper>)}
-    </RadioGroup>}
+    </RadioGroup>
     <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2, mt: 2.5 }}>
       <TextField select required size="small" label={t('sg.f.genre')} value={form.genre} onChange={set('genre')}>
         {config.genres.map((g) => <MenuItem key={g} value={g}>{t(`sg.g.${g}`)}</MenuItem>)}

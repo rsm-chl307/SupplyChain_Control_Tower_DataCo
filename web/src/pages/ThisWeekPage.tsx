@@ -5,8 +5,7 @@ import {
   Tab, Tabs, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import type { TFunction } from 'i18next'
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useMarkDone, useThisWeek, type ActionGroup, type ActionRow } from '../api/pages'
 import type { PlanSummary } from '../api/plan'
 import PageHeader from '../components/PageHeader'
@@ -72,8 +71,11 @@ export default function ThisWeekPage({ plan }: { plan: PlanSummary }) {
   const { t } = useLabels()
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
-  const [window, setWindow] = useState(4)
-  const [selectedGroup, setSelectedGroup] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const window = Number(params.get('weeks')) || 4
+  const setWindow = (n: number) => setParams((p) => { p.set('weeks', String(n)); return p }, { replace: true })
+  const selectedGroup = params.get('group')
+  const setSelectedGroup = (group: string) => setParams((p) => { p.set('group', group); return p })
   const prefs = useViewPreferences('thisweek', SECTIONS)
   const view = useThisWeek(scenario, window)
   const mark = useMarkDone(scenario)

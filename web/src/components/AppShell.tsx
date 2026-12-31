@@ -1,3 +1,4 @@
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import FactoryOutlinedIcon from '@mui/icons-material/FactoryOutlined'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
@@ -13,12 +14,13 @@ import {
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { api, retryTransientGet } from '../api/client'
 import { planKeys, type PlanSummary } from '../api/plan'
 import { LOCALES, setLocale, type Locale } from '../i18n'
+import { useGoUp, useOverlay, useStepMemory } from '../lib/navigation'
 import { PAGES, navKey } from '../pages/pages'
 import { useViewFocus } from '../lib/useViewFocus'
 import { TOKENS } from '../theme'
@@ -40,8 +42,8 @@ const page = (id: string) => PAGES.find((item) => item.id === id)!
 interface Props { mode: 'light' | 'dark'; onToggleMode: () => void; children: ReactNode }
 
 /** Existing routes grouped by the job they support. */
-function WorkspaceNav({ scenario, pathname, onNavigate }: {
-  scenario: string | null; pathname: string; onNavigate: () => void
+function WorkspaceNav({ scenario, pathname, fromMenu }: {
+  scenario: string | null; pathname: string; fromMenu: boolean // the page takes the place of the open menu in the history
 }) {
   const { t } = useTranslation()
   const withScenario = (path: string, extra?: Record<string, string>) => {
@@ -75,7 +77,7 @@ function WorkspaceNav({ scenario, pathname, onNavigate }: {
         {t(group.title)}
       </Typography>
       <List dense disablePadding>{group.items.map(({ id, label, icon: Icon, to, active }) => <ListItemButton
-        key={id} component={Link} to={to} selected={active} aria-current={active ? 'page' : undefined} onClick={onNavigate}
+        key={id} component={Link} to={to} selected={active} aria-current={active ? 'page' : undefined} replace={fromMenu}
         sx={{ minHeight: 43, mb: 0.25, px: 1.25, borderRadius: 1, color: active ? 'primary.main' : 'text.secondary',
           borderLeft: '2px solid', borderColor: active ? 'primary.main' : 'transparent',
           '&.Mui-selected': { bgcolor: 'action.selected', color: 'text.primary' },
@@ -93,16 +95,14 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const { pathname, search } = useLocation()
   const isPortal = pathname === '/'
   const isSpecGuard = pathname === '/specguard' || pathname.startsWith('/specguard/')
-  const viewKey = pathname
-  const previousView = useRef(viewKey)
-  useEffect(() => {
-    if (previousView.current !== viewKey) {
-      window.scrollTo(0, 0)
-      previousView.current = viewKey
-    }
-  }, [viewKey])
-  const [guide, setGuide] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  // A document or a step of the setup is a view of its own and starts at the top.
+  const query = new URLSearchParams(search)
+  useStepMemory([pathname, query.get('doc'), query.get('setup'), query.get('step')].join('|'))
+  const { goUp } = useGoUp()
+  // The step before, whatever it was. A page opened directly has none: first the overview, then the products.
+  const goBack = () => goUp(pathname === '/overview' ? '/' : '/overview', () => true)
+  const [guide, showGuide, hideGuide] = useOverlay('guide')
+  const [mobileOpen, showMenu, hideMenu] = useOverlay('menu')
   // The Copilot stands beside the page on a wide screen and covers it on a small one. Once opened it stays mounted.
   const theme = useTheme()
   const wide = useMediaQuery(theme.breakpoints.up('lg'))
@@ -129,7 +129,7 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
     : pathname === '/capacity' ? t('web.workspace.capacity') : pathname === '/investigation' ? t('nav.root_cause_investigation')
     : pathname === '/risks' ? t('web.risks.monitor_title')
     : currentId ? t(navKey(currentId)) : t('web.workspace.title')
-  const wantedScenario = new URLSearchParams(search).get('scenario')
+  const wantedScenario = query.get('scenario')
   const currentScenario = wantedScenario && plan.data?.scenarios?.includes(wantedScenario) ? wantedScenario : plan.data?.scenarios?.[0] ?? null
   const dataStatus = plan.isError && !plan.data ? t('web.workspace.status.error')
     : !plan.data ? t('web.workspace.status.loading') : !plan.data.loaded ? t('web.workspace.status.empty')
@@ -140,9 +140,9 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
   const docked = copilotShown && wide
   const menuShown = !docked || roomForMenu  // Between lg and xl the page needs the space of the menu.
   const menuButton = { xs: 'inline-flex', lg: menuShown ? 'none' : 'inline-flex' }
-  const navProps = { scenario: currentScenario, pathname, onNavigate: () => setMobileOpen(false) }
+  const navProps = { scenario: currentScenario, pathname, fromMenu: mobileOpen }
   const sidebar = <Stack sx={{ width: SIDEBAR_WIDTH, height: '100%', bgcolor: TOKENS[mode].sidebar, borderRight: 1, borderColor: 'divider' }}>
-    <Box component={Link} to="/" onClick={() => setMobileOpen(false)} sx={{ display: 'flex', alignItems: 'center', gap: 1.25,
+    <Box component={Link} to="/" replace={mobileOpen} sx={{ display: 'flex', alignItems: 'center', gap: 1.25,
       minHeight: 76, px: 2.5, color: 'text.primary', textDecoration: 'none', borderBottom: 1, borderColor: 'divider' }}>
       <Box aria-hidden sx={{ width: 29, height: 29, flex: 'none', borderRadius: 1, border: 1, borderColor: 'primary.main',
         color: 'primary.main', display: 'grid', placeItems: 'center', fontWeight: 750, fontSize: '.9rem' }}>S</Box>
@@ -163,18 +163,22 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
       transition: `transform ${SLIDE}, visibility .26s`, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
       {sidebar}
     </Box>
-    <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} sx={{ display: { lg: menuShown ? 'none' : 'block' } }}
+    <Drawer open={mobileOpen} onClose={hideMenu} sx={{ display: { lg: menuShown ? 'none' : 'block' } }}
       slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH } } }}>
-      <IconButton onClick={() => setMobileOpen(false)} aria-label={t('web.workspace.menu.close')}
+      <IconButton onClick={hideMenu} aria-label={t('web.workspace.menu.close')}
         sx={{ position: 'absolute', top: 17, right: 10, zIndex: 1 }}><CloseIcon /></IconButton>
       {sidebar}
     </Drawer>
     <Box sx={{ ml: { lg: menuShown ? `${SIDEBAR_WIDTH}px` : 0 }, mr: { lg: docked ? `${COPILOT_WIDTH}px` : 0 }, minWidth: 0,
       '--view-focus': theme.palette.primary.main, transition: `margin ${SLIDE}`, '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }}>
       <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 1000, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-        <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: 'center', minHeight: 66, px: { xs: 2, md: 3 }, flexWrap: 'wrap', py: 1 }}>
-          <IconButton onClick={() => setMobileOpen(true)} aria-label={t('web.workspace.menu.open')}
+        <Stack direction="row" spacing={{ xs: 1, sm: docked && !roomForMenu ? 0.75 : 2 }} sx={{ alignItems: 'center', minHeight: 66, px: { xs: 2, md: 3 }, flexWrap: 'wrap', py: 1 }}>
+          <IconButton onClick={showMenu} aria-label={t('web.workspace.menu.open')}
             sx={{ display: menuButton }}><MenuIcon /></IconButton>
+          <Button variant="outlined" color="inherit" size="small" onClick={goBack} startIcon={<ArrowBackIcon fontSize="small" />} aria-label={t('web.workspace.back')}
+            sx={{ borderColor: 'divider', whiteSpace: 'nowrap', minWidth: { xs: 40, sm: 'auto' }, minHeight: 36, px: { xs: 1, sm: 1.5 }, '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.5 } } }}>
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{t('web.workspace.back')}</Box>
+          </Button>
           <Box sx={{ flex: 1, minWidth: 120 }}><Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
             {t('web.workspace.title')} / {title}</Typography><Typography sx={{ fontWeight: 700, fontSize: '.93rem' }}>{title}</Typography></Box>
           {copilotHere && <Button size="small" variant={copilotShown ? 'contained' : 'outlined'} startIcon={<AutoAwesomeIcon />}
@@ -186,13 +190,13 @@ export default function AppShell({ mode, onToggleMode, children }: Props) {
             {LOCALES.map((locale) => <MenuItem key={locale} value={locale}>{LOCALE_NAMES[locale]}</MenuItem>)}
           </Select>
           <PageOrientation key={pathname} pathname={pathname} />
-          <Tooltip title={t('guide.entry')}><IconButton onClick={() => setGuide(true)} aria-label={t('guide.entry')}><HelpOutlineIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title={t('guide.entry')}><IconButton onClick={showGuide} aria-label={t('guide.entry')}><HelpOutlineIcon fontSize="small" /></IconButton></Tooltip>
           <Tooltip title={t('web.theme.toggle')}><IconButton onClick={onToggleMode} aria-label={t('web.theme.toggle')}>
             {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
           </IconButton></Tooltip>
         </Stack>
       </Box>
-      <GuideDrawer open={guide} onClose={() => setGuide(false)} />
+      <GuideDrawer open={guide} onClose={hideGuide} />
       <Box component="main" sx={{ maxWidth: 1500, mx: 'auto', px: { xs: 2, sm: 3, xl: 4 }, py: { xs: 3, md: 4 }, minHeight: 'calc(100vh - 66px)' }}>
         <ContextBack />
         <ErrorBoundary>{children}</ErrorBoundary>

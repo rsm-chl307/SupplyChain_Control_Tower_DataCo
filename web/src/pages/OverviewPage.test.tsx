@@ -43,7 +43,7 @@ describe('overview page', () => {
     await screen.findByTestId('summary-risk')
     await userEvent.click(screen.getByRole('tab', { name: '條件改變會如何' }))
     await userEvent.click(screen.getByRole('button', { name: '需求及產能變動' }))
-    expect(window.location.search).toBe('?scenario=Combined_Stress')
+    expect(new URLSearchParams(window.location.search).get('scenario')).toBe('Combined_Stress')
     const tile = await screen.findByTestId('summary-fulfillment')
     const value = fixture.overview_Combined_Stress.tiles[0]
     expect(within(tile).getByText(`${(value.value! * 100).toFixed(1)}%`)).toBeInTheDocument()
@@ -72,11 +72,16 @@ describe('overview page', () => {
     expect(window.location.search).not.toContain('tab=')
   })
 
-  it('autoloads the demo when no plan is loaded', async () => {
+  it('offers two ways to start when no plan is loaded, and loads the demo only on request', async () => {
     const fetch = mockFetch({}, { planLoaded: false })
     renderAt('/overview')
-    expect(await screen.findByText(/正在載入擴充示範計畫/)).toBeInTheDocument()
-    await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url) === '/api/plan/demo')).toBe(true))
+    const load = await screen.findByRole('button', { name: '載入 Demo' })
+    expect(screen.getByRole('link', { name: '匯入資料' })).toHaveAttribute('href', '/data?source=upload')
+    const posts = () => fetch.mock.calls.filter(([url]) => String(url).endsWith('/api/plan/demo'))
+    expect(posts()).toHaveLength(0)
+    await userEvent.click(load)
+    expect(await screen.findByText(/正在載入擴充示範計畫|計畫無法執行或載入/)).toBeInTheDocument()
+    expect(posts()).toHaveLength(1)
   })
 
   it('renders the Scenarios comparison table', async () => {

@@ -138,6 +138,10 @@ describe('Copilot opens the page of its answer', () => {
     const bar = await screen.findByRole('region', { name: 'AI Copilot 決策輔助' })
     expect(bar).toHaveTextContent('產品風險 · Trail Running Shoe · 基準情境')
     expect(screen.queryByLabelText('供應鏈問題')).not.toBeInTheDocument()
+    window.history.back()  // the bar must not call the page of the answer the page on screen any more
+    await userEvent.click(await within(bar).findByRole('button', { name: /^開啟：產品風險/ }))
+    expect(place()).toBe('/risks?1001')
+    expect(within(bar).getByText('目前畫面')).toBeInTheDocument()
     await userEvent.click(within(bar).getByRole('button', { name: '看回答' }))
     expect(await screen.findByText('答案在這裡。')).toBeInTheDocument()
   })

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -65,7 +65,7 @@ describe('platform workflow', () => {
     expect(screen.getByRole('checkbox', { name: '庫存、欠單與流失銷售週次趨勢圖' })).toBeChecked()
   })
 
-  it('offers metric help on click and a return link that preserves product context', async () => {
+  it('offers metric help on click and a way back that preserves product context', async () => {
     renderAt('/risks?scenario=Baseline&product=1001')
     await screen.findByRole('heading', { name: 'Trail Running Shoe' })
     const help = screen.getAllByRole('button', { name: '指標說明' })[0]
@@ -74,11 +74,60 @@ describe('platform workflow', () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: '根因調查' }))
     expect(window.location.pathname).toBe('/investigation')
-    const back = await screen.findByRole('link', { name: '返回先前分析' })
-    expect(back).toHaveAttribute('href', expect.stringContaining('/risks?'))
-    await userEvent.click(back)
-    expect(window.location.pathname).toBe('/risks')
+    const steps = window.history.length
+    expect(screen.queryByRole('link', { name: '返回先前分析' })).not.toBeInTheDocument() // the header leads there already
+    await userEvent.click(screen.getByRole('button', { name: '返回' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/risks'))
+    expect(window.history.length).toBe(steps) // a step back, so that the next Back does not return to the investigation
     expect(new URLSearchParams(window.location.search).get('product')).toBe('1001')
+  })
+
+  it('offers the way to the origin of an analysis when it is not the step before', async () => {
+    renderAt(`/investigation?scenario=Baseline&product=1001&from=${encodeURIComponent('/risks?scenario=Baseline&product=1001')}`)
+    const back = await screen.findByRole('link', { name: '返回先前分析' })
+    expect(back).toHaveAttribute('href', '/risks?scenario=Baseline&product=1001')
+    await userEvent.click(back)
+    await waitFor(() => expect(window.location.pathname).toBe('/risks'))
+  })
+
+  it('returns to the tab that was open, and does not stop at a change of the scenario', async () => {
+    renderAt('/materials')
+    await userEvent.click(await screen.findByRole('tab', { name: '供應與處置' }))
+    expect(window.location.search).toContain('tab=supply')
+    const steps = window.history.length
+    await userEvent.click(screen.getByRole('combobox', { name: '目前情境' }))
+    await userEvent.click((await screen.findAllByRole('option'))[1])
+    expect(window.history.length).toBe(steps)
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.search).not.toContain('tab=supply'))
+    expect(window.location.pathname).toBe('/materials')
+  })
+
+  it('has a back button on every page: the step before, or one level up without one', async () => {
+    renderAt('/settings')
+    await screen.findByRole('heading', { level: 1, name: '設定' })
+    await userEvent.click(screen.getByRole('button', { name: '開啟導覽選單' }))
+    await userEvent.click(await screen.findByRole('link', { name: '使用指南' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '使用指南' })).toBeInTheDocument()
+    const back = () => userEvent.click(screen.getByRole('button', { name: '返回' }))
+    await back()
+    await waitFor(() => expect(window.location.pathname).toBe('/settings'))
+    const steps = window.history.length
+    await back() // opened directly: there is no step before
+    await waitFor(() => expect(window.location.pathname).toBe('/overview'))
+    await back() // not back to the settings
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(window.history.length).toBe(steps)
+  })
+
+  it('closes the guide with Back and stays on the page', async () => {
+    renderAt('/settings')
+    await screen.findByRole('heading', { level: 1, name: '設定' })
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: '使用說明' }))
+    expect(await screen.findByRole('navigation', { name: '目錄' })).toBeInTheDocument()
+    act(() => window.history.back())
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: '目錄' })).not.toBeInTheDocument())
+    expect(window.location.pathname).toBe('/settings')
   })
 
   it('opens Settings and the full User Guide without starting a plan', async () => {

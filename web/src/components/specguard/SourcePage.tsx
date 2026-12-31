@@ -5,6 +5,7 @@ import ZoomOutIcon from '@mui/icons-material/ZoomOut'
 import { Box, Button, Dialog, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useOverlay } from '../../lib/navigation'
 import type { Box as Place, PageImage } from '../../api/specguard'
 
 interface Source { image: PageImage; alt: string; box?: Place | null }
@@ -54,16 +55,16 @@ function Viewer({ image, alt, box, quote, onClose }: Source & { quote?: string |
 /** A small view of the source page; a click opens it large with the same mark. */
 export default function SourcePage({ image, alt, box, quote }: Source & { quote?: string | null }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [open, show, hide] = useOverlay(`source ${image.src}`)
   const frame = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
   useEffect(() => { if (frame.current && mark.current) frame.current.scrollTop = Math.max(0, mark.current.offsetTop - 110) }, [image.src, box])
   return <Box>
-    <Box ref={frame} onClick={() => setOpen(true)} sx={{ maxHeight: 320, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1, cursor: 'zoom-in', '&:hover': { borderColor: 'primary.main' } }}>
+    <Box ref={frame} onClick={show} sx={{ maxHeight: 320, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1, cursor: 'zoom-in', '&:hover': { borderColor: 'primary.main' } }}>
       <MarkedPage image={image} alt={alt} box={box} mark={mark} />
     </Box>
-    <Button size="small" startIcon={<ZoomInIcon />} onClick={() => setOpen(true)} sx={{ mt: 0.5 }}>{t('sg.zoom.open')}</Button>
-    <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg" aria-labelledby="sg-source" slotProps={{ paper: { sx: { height: '94vh', maxHeight: '94vh', m: { xs: 1, sm: 3 }, width: { xs: 'calc(100% - 16px)' } } } }}>
-      <Viewer image={image} alt={alt} box={box} quote={quote} onClose={() => setOpen(false)} />
+    <Button size="small" startIcon={<ZoomInIcon />} onClick={show} sx={{ mt: 0.5 }}>{t('sg.zoom.open')}</Button>
+    <Dialog open={open} onClose={hide} fullWidth maxWidth="lg" aria-labelledby="sg-source" slotProps={{ paper: { sx: { height: '94vh', maxHeight: '94vh', m: { xs: 1, sm: 3 }, width: { xs: 'calc(100% - 16px)' } } } }}>
+      <Viewer image={image} alt={alt} box={box} quote={quote} onClose={hide} />
     </Dialog>
   </Box>
 }

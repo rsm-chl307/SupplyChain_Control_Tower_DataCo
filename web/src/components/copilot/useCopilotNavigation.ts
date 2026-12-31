@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { ViewLink } from '../../api/copilot'
 import { withReturn } from '../../lib/contextLinks'
 import { useLabels } from '../../lib/labels'
+import { useGoUp } from '../../lib/navigation'
 
 const AUTO_KEY = 'ct.copilot.autoOpen'
 function savedAuto() {
@@ -12,6 +13,7 @@ function savedAuto() {
 /** Opens the page of an answer, knows whether it is on screen, and goes back to the page before it. */
 export function useCopilotNavigation() {
   const navigate = useNavigate()
+  const { goUp } = useGoUp()
   const { pathname, search } = useLocation()
   const here = `${pathname}${search}`
   const [auto, setAutoState] = useState(savedAuto)
@@ -38,7 +40,7 @@ export function useCopilotNavigation() {
     void navigate(withReturn(`/${link.page}?${new URLSearchParams(link.params)}`, from), { state: { viewFocus: Date.now() } })
   }
   const goBack = () => {
-    if (back) void navigate(back)
+    if (back) goUp(back)
     setBack(null)
   }
   return { auto, setAuto, back, isHere, open, goBack, currentPage: () => latest.current, opensPages: () => autoNow.current }

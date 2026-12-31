@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigationType } from 'react-router-dom'
 
 const LOOK_EVERY_MS = 100
 const WAIT_MS = 8000
@@ -13,7 +13,9 @@ const MARK_MS = 2600 // a little longer than the animation in index.css
 export function useViewFocus() {
   const { state } = useLocation()
   const client = useQueryClient()
-  const focus = (state as { viewFocus?: number } | null)?.viewFocus
+  const type = useNavigationType()
+  // Back and reload return to where the person was on the page (useStepMemory), without marking again.
+  const focus = type === 'POP' ? undefined : (state as { viewFocus?: number } | null)?.viewFocus
   useEffect(() => {
     if (!focus) return
     let marked: Element | null = null

@@ -20,6 +20,7 @@ import { ScenarioRisk } from './RisksPage'
 import { formatPoints, formatQuantity, formatRatio, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
 import { withReturn } from '../lib/contextLinks'
+import { useUrlTab } from '../lib/navigation'
 
 function ScenarioBar({ rows, column, ratio, title }: { rows: Row[]; column: string; ratio: boolean; title: string }) {
   const { scenario } = useLabels()
@@ -46,7 +47,7 @@ const SECTIONS: readonly ViewSection[] = [
 /** Scenarios page (Streamlit _scenarios_page): comparison, countermeasure simulation, trade-off. */
 export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const { t, metric, scenario } = useLabels()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const location = useLocation()
   const selected = params.get('scenario')
   const riskScenario = selected && plan.scenarios?.includes(selected) ? selected : plan.scenarios?.[0] ?? ''
@@ -55,7 +56,7 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
   const showRisk = prefs.visible('risk') || params.get('view') === 'risk'
   const riskView = useRisks(showRisk && riskOpen ? riskScenario : '')
   const view = useScenarios()
-  const metricView = params.get('metric') === 'backlog' ? 'backlog' : 'fulfillment'
+  const [metricView, setMetricView] = useUrlTab('metric', ['fulfillment', 'backlog'], true)
   const data: ScenariosView | undefined = view.data
   const render = useMemo(() => {
     const r: Record<string, (v: Row[string]) => string> = { Scenario: (v) => scenario(String(v)) }
@@ -81,7 +82,7 @@ export default function ScenariosPage({ plan }: { plan: PlanSummary }) {
         <>
           <Box sx={{ mb: 3 }} data-view-focus>
             <Typography component="h2" variant="h2" sx={{ mb: 1 }}>{t('nav.scenario_comparison')}<MetricHelp metric="Demand_Fulfillment_Rate" /></Typography>
-            <Tabs value={metricView} onChange={(_, value: string) => setParams((p) => { p.set('metric', value); return p }, { replace: true })} sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, '& .MuiTab-root': { minHeight: 44 } }}>
+            <Tabs value={metricView} onChange={(_, value: 'fulfillment' | 'backlog') => setMetricView(value)} sx={{ borderBottom: 1, borderColor: 'divider', mb: 2, '& .MuiTab-root': { minHeight: 44 } }}>
               <Tab value="fulfillment" label={metric('Demand_Fulfillment_Rate')} />
               <Tab value="backlog" label={metric('Ending_Backlog')} />
             </Tabs>

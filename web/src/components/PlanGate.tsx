@@ -1,16 +1,18 @@
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
+import PlayArrowIcon from '@mui/icons-material/PlayArrow'
+import UploadFileIcon from '@mui/icons-material/UploadFile'
+import { Alert, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { usePlanJob, usePlanSummary, type PlanSummary } from '../api/plan'
 
-const AUTOLOADED = 'ct.demoAutoloaded'
+const DEMO_LOAD = 'ct.demoAutoloaded' // the name is older than the button; open browser tabs still hold it
 const PENDING_MS = 120_000 // matches waitForJob's bounded polling window
 type Attempt = 'idle' | 'pending' | 'failed'
 
 function savedAttempt(): Attempt {
-  const value = sessionStorage.getItem(AUTOLOADED)
+  const value = sessionStorage.getItem(DEMO_LOAD)
   if (!value) return 'idle'
   if (value.startsWith('pending:')) {
     const until = Number(value.slice('pending:'.length))
@@ -27,21 +29,21 @@ function demoError(error: Error | null, t: (key: string) => string): string {
   return t('web.plan.failed')
 }
 
-/** Auto-load once per session, then follow the published plan without repeating a POST after refresh. */
+/** Without a plan the visitor chooses: load the demo or import own data. Nothing is loaded unasked.
+    A demo that was started is followed after a refresh without a second POST. */
 export default function PlanGate({ children }: { children: (plan: PlanSummary) => ReactNode }) {
   const { t } = useTranslation()
   const [attempt, setAttempt] = useState<Attempt>(savedAttempt)
   const summary = usePlanSummary(attempt === 'pending')
   const job = usePlanJob()
-  const started = useRef(false)
   const jobActive = useRef(false)
   const [checking, setChecking] = useState(false)
   const checkingRef = useRef(false)
 
   const mark = useCallback((next: Attempt) => {
     setAttempt(next)
-    if (next === 'idle') sessionStorage.removeItem(AUTOLOADED)
-    else sessionStorage.setItem(AUTOLOADED, next === 'pending' ? `pending:${Date.now() + PENDING_MS}` : 'failed')
+    if (next === 'idle') sessionStorage.removeItem(DEMO_LOAD)
+    else sessionStorage.setItem(DEMO_LOAD, next === 'pending' ? `pending:${Date.now() + PENDING_MS}` : 'failed')
   }, [])
   const startJob = useCallback(() => {
     if (jobActive.current) return
@@ -54,23 +56,18 @@ export default function PlanGate({ children }: { children: (plan: PlanSummary) =
   }, [job, mark])
 
   useEffect(() => {
-    if (summary.data?.loaded) {
-      sessionStorage.removeItem(AUTOLOADED)
-    } else if (summary.data && !summary.data.loaded && attempt === 'idle' && !started.current) {
-      started.current = true
-      startJob()
-    }
-  }, [summary.data, attempt, startJob])
+    if (summary.data?.loaded) sessionStorage.removeItem(DEMO_LOAD)
+  }, [summary.data])
 
   useEffect(() => {
     if (attempt !== 'pending') return
-    const value = sessionStorage.getItem(AUTOLOADED)
+    const value = sessionStorage.getItem(DEMO_LOAD)
     const until = value?.startsWith('pending:') ? Number(value.slice('pending:'.length)) : Date.now()
     const timer = window.setTimeout(() => mark('failed'), Math.max(0, until - Date.now()))
     return () => window.clearTimeout(timer)
   }, [attempt, mark])
 
-  const retry = async () => {
+  const loadDemo = async () => {
     if (checkingRef.current || jobActive.current) return
     checkingRef.current = true
     setChecking(true)
@@ -89,23 +86,24 @@ export default function PlanGate({ children }: { children: (plan: PlanSummary) =
     {t('web.workspace.plan_unavailable')}
   </Alert>
   if (summary.data?.loaded) return <>{children(summary.data)}</>
-  if (job.isPending || summary.isLoading || attempt === 'pending' || checking) {
+  const loadingDemo = job.isPending || attempt === 'pending' || checking
+  if (loadingDemo || summary.isLoading) {
     return <Stack direction="row" spacing={2} sx={{ alignItems: 'center', py: 6 }} role="status">
       <CircularProgress size={22} />
-      <Typography>{t('shell.demo.autoloading')}</Typography>
+      <Typography>{t(loadingDemo ? 'shell.demo.autoloading' : 'web.loading')}</Typography>
     </Stack>
   }
-  return <Box sx={{ py: 3 }}>
+  return <Paper sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 760 }} component="section" aria-label={t('shell.empty.subtitle')}>
     {(job.isError || attempt === 'failed') && <Alert severity="error" sx={{ mb: 2 }}>
       {job.isError ? demoError(job.error, t) : t('web.plan.demo_incomplete')}
     </Alert>}
-    <Typography variant="h3" sx={{ mb: 1 }}>{t('shell.empty.subtitle')}</Typography>
-    <Typography color="text.secondary" sx={{ mb: 2 }}>{t('shell.empty.body')}</Typography>
-    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-      <Button variant="contained" disabled={checking || job.isPending} onClick={() => void retry()}>
-        {attempt === 'failed' ? t('web.workspace.retry') : t('shell.empty.load_extended')}
+    <Typography variant="h3" component="h2" sx={{ mb: 1 }}>{t('shell.empty.subtitle')}</Typography>
+    <Typography color="text.secondary" sx={{ mb: 2.5 }}>{t('shell.empty.body')}</Typography>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+      <Button variant="contained" size="large" startIcon={<PlayArrowIcon />} onClick={() => void loadDemo()}>
+        {t(attempt === 'failed' ? 'web.workspace.retry' : 'web.plan.load_demo')}
       </Button>
-      <Button component={Link} to="/data">{t('web.workspace.open_data')}</Button>
+      <Button variant="outlined" size="large" startIcon={<UploadFileIcon />} component={Link} to="/data?source=upload">{t('web.plan.import_data')}</Button>
     </Stack>
-  </Box>
+  </Paper>
 }

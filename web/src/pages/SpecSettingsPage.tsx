@@ -6,6 +6,7 @@ import { openSession, spec, SpecError } from '../api/specguard'
 import type { MaterialSetting, SettingItem, Setup } from '../api/specguard'
 import PageHeader from '../components/PageHeader'
 import { OPTIONS, useAccount } from '../components/specguard/account'
+import { useGoUp, useOverlay } from '../lib/navigation'
 import BlankStart from '../components/specguard/BlankStart'
 import EditItem from '../components/specguard/EditItem'
 import NameQuestions from '../components/specguard/NameQuestions'
@@ -21,7 +22,11 @@ export default function SpecSettingsPage() {
   const { t } = text
   const client = useQueryClient()
   const [password, setPassword] = useState('')
-  const [code, setCode] = useState<string | null>(null)
+  // The material, the draft and the form for a new one are part of the address, so that Back works inside this page.
+  const [query, setQuery] = useSearchParams()
+  const { goUp, linkUp } = useGoUp()
+  const [started, setStarted] = useState<string | null>(null) // the material that was just set up
+  const code = started ?? query.get('material'), setupId = query.get('setup'), adding = query.has('new')
   const session = useQuery({ queryKey: ['sg', 'session'], queryFn: openSession, staleTime: Infinity, gcTime: 0, retry: 1 })
   const account = useAccount(session.isSuccess)
   const status = useQuery({ queryKey: STATUS, queryFn: spec.admin, enabled: session.isSuccess, retry: false })
@@ -36,25 +41,28 @@ export default function SpecSettingsPage() {
   const options = useQuery({ queryKey: OPTIONS, queryFn: spec.setupOptions, enabled: open, retry: false })
   const drafts = useQuery({ queryKey: DRAFTS, queryFn: spec.setups, enabled: open, retry: false })
   const asked = useQuery({ queryKey: ASKED, queryFn: spec.questions, enabled: open, retry: false })
-  const [draft, setDraft] = useState<Setup | null>(null)
-  const [query] = useSearchParams()
-  const [adding, setAdding] = useState(query.has('new'))
+  const draftKey = (id: string) => ['sg', 'setup', id]
+  const opened = useQuery({ queryKey: draftKey(setupId ?? ''), queryFn: () => spec.setup(setupId!), enabled: open && setupId !== null, staleTime: Infinity, retry: false })
+  const draft = setupId === null ? null : opened.data ?? null // null as well when the draft is finished or deleted
+  const list = open && !draft && !opened.isLoading
+  const setAdding = (on: boolean) => setQuery(on ? { new: '1' } : {}, { replace: true })
   const [name, setName] = useState('')
-  const [started, setStarted] = useState<string | null>(null)
   const [wipe, setWipe] = useState(false)
   const [remove, setRemove] = useState<string | null>(null)
-  const openDraft = useMutation({ mutationFn: (call: () => Promise<Setup>) => call(), onSuccess: (now) => { setDraft(now); setAdding(false); setName('') } })
-  const discard = useMutation({ mutationFn: spec.setupDiscard, onSuccess: () => { setRemove(null); void client.invalidateQueries({ queryKey: DRAFTS }) } })
+  const openDraft = useMutation({ mutationFn: (call: () => Promise<Setup>) => call(), onSuccess: (now) => { client.setQueryData(draftKey(now.id), now); setName(''); setStarted(null); setQuery({ setup: now.id, step: now.items.length ? '1' : '0' }) } })
+  const discard = useMutation({ mutationFn: spec.setupDiscard, onSuccess: (_, id) => { setRemove(null); client.removeQueries({ queryKey: draftKey(id) }); void client.invalidateQueries({ queryKey: DRAFTS }) } })
+  // Leaves the setup by going back to the list, so that its steps are not in the way afterwards.
+  const goToList = () => { if (setupId !== null) goUp('/specguard/settings', (address) => address.startsWith('/specguard/settings') && !address.includes('setup=')) }
   const access = useMutation({
     mutationFn: (value: string | null) => (value === null ? spec.adminLock() : spec.adminUnlock(value)),
     onSuccess: (now) => {
       setPassword('')
       client.setQueryData(STATUS, now)
-      if (!now.unlocked) { setDraft(null); for (const queryKey of [ROWS, DRAFTS, ASKED]) client.removeQueries({ queryKey }) }
+      if (!now.unlocked) { goToList(); for (const queryKey of [ROWS, DRAFTS, ASKED, ['sg', 'setup']]) client.removeQueries({ queryKey }) }
     },
   })
   const again = () => { for (const queryKey of [ROWS, ASKED, ['sg', 'config']]) void client.invalidateQueries({ queryKey }) }
-  const clear = useMutation({ mutationFn: spec.settingsClear, onSuccess: (left) => { setWipe(false); setCode(null); client.setQueryData(ROWS, left); again() } })
+  const clear = useMutation({ mutationFn: spec.settingsClear, onSuccess: (left) => { setWipe(false); setStarted(null); setQuery({}, { replace: true }); client.setQueryData(ROWS, left); again() } })
   const save = useMutation({ mutationFn: spec.settingsExport, onSuccess: (all) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a'); a.href = url; a.download = 'specguard-settings.json'; a.click()
@@ -64,12 +72,12 @@ export default function SpecSettingsPage() {
   // A service without this function answers "not found".
   const off = status.data?.configured === false || (status.error !== null && codeOf(status.error) !== 'network')
   const label = (m: { code: string; label: string; label_zh: string }) => text.family(m.code, m)
-  const closed = () => { setDraft(null); void client.invalidateQueries({ queryKey: DRAFTS }) }
+  const closed = () => { goToList(); void client.invalidateQueries({ queryKey: DRAFTS }) }
 
   return <>
     <PageHeader id="spec-settings-title" title={t('sg.set.title')} />
     <Stack direction="row" sx={{ gap: 1, mb: 1.5 }}>
-      <Button component={Link} to="/specguard" size="small">{t('sg.set.back')}</Button>
+      <Button component={Link} {...linkUp('/specguard', (address) => address === '/specguard' || address === '/specguard/ai')} size="small">{t('sg.set.back')}</Button>
       {open && account.isSuccess && !personal && <Button size="small" color="inherit" onClick={() => access.mutate(null)}>{t('sg.set.lock')}</Button>}
     </Stack>
     <Typography color="textSecondary" sx={{ mb: 2, maxWidth: 820 }}>{t('sg.set.intro')}{account.data && !account.data.email && <Box component="span" sx={{ display: 'block', mt: 0.5 }}>{t('sg.acc.visitor')}</Box>}</Typography>
@@ -85,8 +93,8 @@ export default function SpecSettingsPage() {
       <Button type="submit" variant="contained" sx={{ mt: 2 }} disabled={access.isPending || !password.trim()}>{t('sg.set.open')}</Button>
     </Paper>}
     {open && draft && options.data && <NewMaterial key={draft.id} start={draft} options={options.data} me={me} onClose={closed}
-      onStarted={(m) => { closed(); setCode(m.code); setStarted(m.code); client.setQueryData([...ROWS, m.code], m); for (const queryKey of [ROWS, ASKED, ['sg', 'config']]) void client.invalidateQueries({ queryKey }) }} />}
-    {open && !draft && <>
+      onStarted={(m) => { closed(); client.removeQueries({ queryKey: draftKey(draft.id) }); setStarted(m.code); client.setQueryData([...ROWS, m.code], m); for (const queryKey of [ROWS, ASKED, ['sg', 'config']]) void client.invalidateQueries({ queryKey }) }} />}
+    {list && <>
       {asked.data && <NameQuestions rows={asked.data} me={me} onAnswered={(left, yes) => { client.setQueryData(ASKED, left); if (yes) { void client.invalidateQueries({ queryKey: ROWS }); void client.invalidateQueries({ queryKey: ['sg', 'config'] }) } }} />}
       {options.data && <Box sx={{ mb: 3 }}>
         {(openDraft.error ?? discard.error) && <Alert severity="warning" role="alert" sx={{ mb: 1 }}>{text.error(codeOf(openDraft.error ?? discard.error))}</Alert>}
@@ -104,14 +112,14 @@ export default function SpecSettingsPage() {
         </Stack>)}
       </Box>}
     </>}
-    {open && !draft && Boolean(rows.data?.length) && <ToggleButtonGroup exclusive size="small" value={chosen} aria-label={t('sg.set.materials')} sx={{ flexWrap: 'wrap', mb: 2 }}
-      onChange={(_, value: string | null) => value && setCode(value)}>
+    {list && Boolean(rows.data?.length) && <ToggleButtonGroup exclusive size="small" value={chosen} aria-label={t('sg.set.materials')} sx={{ flexWrap: 'wrap', mb: 2 }}
+      onChange={(_, value: string | null) => { if (value) { setStarted(null); setQuery({ material: value }) } }}>
       {rows.data!.map((m) => <ToggleButton key={m.code} value={m.code}>{label(m)}</ToggleButton>)}
     </ToggleButtonGroup>}
-    {open && !draft && setting.data && <Material key={setting.data.code} data={setting.data} title={label(setting.data)} me={me} started={started === setting.data.code}
+    {list && setting.data && <Material key={setting.data.code} data={setting.data} title={label(setting.data)} me={me} started={started === setting.data.code}
       onSaved={(now) => { client.setQueryData([...ROWS, now.code], now); void client.invalidateQueries({ queryKey: ['sg', 'config'] }) }}
       onStale={(why) => { void client.invalidateQueries({ queryKey: why === 'admin_locked' ? STATUS : ROWS }) }} />}
-    {open && !draft && personal && Boolean(rows.data?.length) && <Stack direction="row" sx={{ gap: 1, mt: 4, flexWrap: 'wrap' }}>
+    {list && personal && Boolean(rows.data?.length) && <Stack direction="row" sx={{ gap: 1, mt: 4, flexWrap: 'wrap' }}>
       <Button size="small" disabled={save.isPending} onClick={() => save.mutate()}>{t('sg.acc.export')}</Button>
       <Button size="small" color="error" onClick={() => { clear.reset(); setWipe(true) }}>{t('sg.acc.clear')}</Button>
     </Stack>}
@@ -130,7 +138,9 @@ function Material({ data, title, me, started, onSaved, onStale }: {
 }) {
   const text = useSpecText()
   const { t, zh } = text
-  const [editing, setEditing] = useState<SettingItem | null>(null)
+  const [form, showForm, hideForm] = useOverlay('item')
+  const [chosen, setChosen] = useState<SettingItem | null>(null)
+  const editing = form ? chosen : null
   const [back, setBack] = useState<number | null>(null)
   const [who, setWho] = useState(me ?? '')
   const [reason, setReason] = useState('')
@@ -178,7 +188,7 @@ function Material({ data, title, me, started, onSaved, onStale }: {
               <Box key={v}>{limitText(x, i.shape, i.unit)}{shown.length < limits.length || Object.keys(data.variants).length === 1 ? null
                 : <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{data.variants[v]}</Typography>}</Box>)}</TableCell>
             <TableCell sx={{ minWidth: 200 }}>{[...i.names_zh, ...i.names_en].join(zh ? '、' : ', ')}</TableCell>
-            <TableCell align="right"><Button size="small" aria-label={t('sg.set.editOf', { item: item(i.ctq_id) })} onClick={() => { setDone(null); setEditing(i) }}>{t('sg.set.edit')}</Button></TableCell>
+            <TableCell align="right"><Button size="small" aria-label={t('sg.set.editOf', { item: item(i.ctq_id) })} onClick={() => { setDone(null); setChosen(i); showForm() }}>{t('sg.set.edit')}</Button></TableCell>
           </TableRow>
         })}</TableBody>
       </Table>
@@ -190,8 +200,8 @@ function Material({ data, title, me, started, onSaved, onStale }: {
       {v.version === data.version ? <Chip size="small" color="success" variant="outlined" label={t('sg.set.inUse')} />
         : <Button size="small" onClick={() => { save.reset(); setBack(v.version) }}>{t('sg.set.restore')}</Button>}
     </Stack>)}</Stack>
-    {editing && <EditItem key={editing.ctq_id} data={data} item={editing} me={me} nameOf={item} onClose={() => setEditing(null)}
-      onDone={(next) => { setEditing(null); setDone(editing.ctq_id); onSaved(next) }} onStale={(why) => { setEditing(null); onStale(why) }} />}
+    {editing && <EditItem key={editing.ctq_id} data={data} item={editing} me={me} nameOf={item} onClose={hideForm}
+      onDone={(next) => { hideForm(); setDone(editing.ctq_id); onSaved(next) }} onStale={(why) => { hideForm(); onStale(why) }} />}
     <Dialog open={finishing} onClose={() => setFinishing(false)} aria-labelledby="sg-finish" fullWidth maxWidth="sm">
       <DialogTitle id="sg-finish">{t('sg.trial.finishH')}</DialogTitle>
       <DialogContent><Typography variant="body2">{t('sg.trial.finishP')}</Typography>{signed}

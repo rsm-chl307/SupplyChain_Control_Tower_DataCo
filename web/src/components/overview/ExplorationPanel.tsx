@@ -1,11 +1,11 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { Box, Button, Chip, Stack, Tab, Tabs, Typography } from '@mui/material'
-import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Overview } from '../../api/plan'
 import { formatPoints, formatRatio, formatSignedQuantity } from '../../lib/format'
 import { useLabels } from '../../lib/labels'
 import { withReturn } from '../../lib/contextLinks'
+import { useUrlTab } from '../../lib/navigation'
 
 /** One question at a time, with actual plan values and an optional inline full view. */
 type ExploreSection = 'cause' | 'capacity' | 'scenario'
@@ -15,7 +15,7 @@ export default function ExplorationPanel({ data, onSelect, sections = ['cause', 
   const { t, scenario } = useLabels()
   const location = useLocation()
   const from = `${location.pathname}${location.search}`
-  const [section, setSection] = useState<ExploreSection>('cause')
+  const [section, setSection] = useUrlTab<ExploreSection>('explore', ['cause', 'capacity', 'scenario'], true)
   const active = sections.includes(section) ? section : sections[0]
   const query = `scenario=${encodeURIComponent(data.scenario)}`
   const parts = [...data.causes.split].sort((a, b) => b.qty - a.qty)

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'r
 import type { SpecConfig } from '../../api/specguard'
 import type { SpecText } from './format'
 
-export default function UploadForm({ config, text, idleHours, busy, error, family, file, onFile, onPick, onUpload }: {
+export default function UploadForm({ config, text, idleHours, busy, error, file, onFile, onPick, onUpload }: {
   config: SpecConfig; text: SpecText; idleHours: number; busy: boolean; error: string | null
-  family: string; file: File | null; onFile: (file: File | null) => void; onPick: () => boolean; onUpload: (file: File) => void
+  file: File | null; onFile: (file: File | null) => void; onPick: () => boolean; onUpload: (file: File) => void
 }) {
   const { t } = text
   const input = useRef<HTMLInputElement>(null)
@@ -23,7 +23,6 @@ export default function UploadForm({ config, text, idleHours, busy, error, famil
   const receive = (files: FileList | File[]) => {
     setDragging(false)
     if (files.length === 0) return // dragged text or a link, not a file
-    if (!family) { setLocalError('sg.chooseFirst'); return }
     onFile(null)
     setSafe(false)
     if (files.length !== 1) { setLocalError('sg.uploadMultiple'); return }
@@ -44,12 +43,9 @@ export default function UploadForm({ config, text, idleHours, busy, error, famil
     event.stopPropagation()
     receive(event.dataTransfer.files)
   }
-  const activate = () => {
-    if (!family) { setLocalError('sg.chooseFirst'); return }
-    if (onPick()) input.current?.click()
-  }
+  const activate = () => { if (onPick()) input.current?.click() }
   return <Paper component="form" aria-label={t('sg.upload')} sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, position: 'relative' }}
-    onSubmit={(event) => { event.preventDefault(); if (file && safe && !busy && family) onUpload(file) }}>
+    onSubmit={(event) => { event.preventDefault(); if (file && safe && !busy) onUpload(file) }}>
     <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>{t('sg.upload')}</Typography>
     <Box role="button" tabIndex={0} aria-label={t('sg.dropZone')} onClick={activate}
       onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate() } }}

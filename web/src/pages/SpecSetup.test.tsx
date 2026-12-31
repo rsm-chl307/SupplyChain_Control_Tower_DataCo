@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App'
@@ -112,6 +112,65 @@ describe('a new material', () => {
     expect(ask).toBeEnabled()
     await user.click(screen.getByRole('button', { name: '自行填寫' }))
     expect(await screen.findByText('厚度：系統還無法讀取這個單位。')).toBeInTheDocument()
+  })
+
+  it('says what is missing, and lets a person confirm a typed limit again after a new unit', async () => {
+    const user = userEvent.setup()
+    open({
+      [`GET ${A}/setups`]: () => Response.json([{ id: 's1', name: '背板', created_at: version.changed_at }]),
+      [`GET ${S}`]: () => Response.json({ ...draft, items: [item, { ...peel, unit: '' }, { ...peel, name_zh: '厚度範圍', shape: 'RANGE', unit: 'mm' }] }),
+    })
+    await user.click(await screen.findByRole('button', { name: '繼續設定' }))
+    const next = await screen.findByRole('button', { name: '下一步' })
+    expect(screen.getByText('填寫材料英文名稱')).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/材料英文名稱/), 'Backsheet')
+    expect(screen.queryByText('填寫材料英文名稱')).toBeNull()
+
+    expect(screen.getByText('1. 厚度：勾選「我已核對，要求正確」')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('group', { name: '厚度' })).getByLabelText('我已核對，要求正確'))
+    expect(screen.queryByText(/^1\. 厚度：/)).toBeNull()
+
+    // One of two fields is not enough.
+    const range = screen.getByRole('group', { name: '厚度範圍' })
+    const [low, high] = within(range).getAllByRole('textbox').slice(-2)
+    await user.type(low, '1')
+    expect(screen.getByText('3. 厚度範圍：填寫公司的要求')).toBeInTheDocument()
+    await user.type(high, '2')
+    expect(screen.queryByText(/^3\. 厚度範圍：/)).toBeNull()
+
+    // The limit first, then the unit: the box must be there to go on.
+    const second = screen.getByRole('group', { name: '剝離強度' })
+    expect(screen.getByText('2. 剝離強度：選擇單位，填寫公司的要求')).toBeInTheDocument()
+    await user.type(within(second).getByLabelText(/至少/), '40')
+    expect(within(second).getByText('還需要：選擇單位')).toBeInTheDocument()
+    await user.click(within(second).getByRole('combobox', { name: /單位/ }))
+    await user.click(await screen.findByRole('option', { name: 'N/cm' }))
+    expect(within(second).getByText('還需要：勾選「我已核對，要求正確」')).toBeInTheDocument()
+    expect(next).toBeDisabled()
+    await user.click(within(second).getByLabelText('我已核對，要求正確'))
+    expect(screen.queryByText('完成以下項目後才能進行下一步：')).toBeNull()
+    expect(next).toBeEnabled()
+  })
+
+  it('goes back step by step, saves typed answers and ends at the settings', async () => {
+    const user = userEvent.setup()
+    const ready = { ...proposed, items: [{ ...item, limit_confirmed: true, names: [] }] }
+    const { sent } = open({ [`POST ${S}/propose`]: () => Response.json(ready) })
+    await user.click(await screen.findByRole('button', { name: '新增材料' }))
+    await user.type(screen.getByLabelText(/材料名稱/), '背板')
+    await user.click(screen.getByRole('button', { name: '開始設定' }))
+    await user.click(await screen.findByRole('button', { name: '由 AI 建議檢測項目' }))
+    await user.type(await screen.findByLabelText('材料中文名稱'), '料')
+    act(() => window.history.back())
+    expect(await screen.findByRole('button', { name: '由 AI 建議檢測項目' })).toBeInTheDocument()
+    await waitFor(() => expect(sent('PUT', S).at(-1)).toMatchObject({ name_zh: '背板料' }))
+    act(() => window.history.forward())
+    expect(await screen.findByLabelText('材料中文名稱')).toHaveValue('背板料')
+    await user.click(screen.getByRole('button', { name: '下一步' }))
+    expect(await screen.findByRole('button', { name: '上一步' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: '回到材料設定' }))
+    await waitFor(() => expect(window.location.search).not.toContain('setup'))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /新增材料：背板/ })).not.toBeInTheDocument())
   })
 
   it('works without the AI', async () => {

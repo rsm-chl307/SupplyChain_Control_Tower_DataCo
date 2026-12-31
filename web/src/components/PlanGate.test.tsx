@@ -13,6 +13,8 @@ function renderOverview(strict = false) {
   return render(strict ? <StrictMode><App /></StrictMode> : <App />)
 }
 
+const loadDemo = async () => userEvent.click(await screen.findByRole('button', { name: '載入 Demo' }))
+
 function deferred() {
   let resolve!: () => void
   const promise = new Promise<void>((done) => { resolve = done })
@@ -51,11 +53,23 @@ describe('demo initialization', () => {
     expect(plans).toBe(0)
     expect(posts).toBe(0)
     gate.resolve()
+    await screen.findByRole('button', { name: '載入 Demo' })
+    expect(posts).toBe(0) // nothing is loaded unasked
+    await loadDemo()
     expect(await screen.findByTestId('summary-risk')).toBeInTheDocument()
     expect(posts).toBe(1)
     expect(plans).toBeGreaterThan(0)
     expect(fetch.mock.calls.findIndex(([url]) => String(url) === '/api/plan'))
       .toBeGreaterThan(fetch.mock.calls.findIndex(([url]) => String(url) === '/api/session'))
+  })
+
+  it('leads from "import data" to the upload on the data page, without loading the demo', async () => {
+    const fetch = mockFetch({}, { planLoaded: false })
+    renderOverview()
+    await userEvent.click(await screen.findByRole('link', { name: '匯入資料' }))
+    expect(await screen.findByTestId('upload-workflow')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/data')
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/api/plan/demo'))).toBe(false)
   })
 
   it('retries one transient plan GET failure, then starts only one demo job', async () => {
@@ -78,6 +92,7 @@ describe('demo initialization', () => {
       return base(input, init)
     }))
     renderOverview()
+    await loadDemo()
     expect(await screen.findByTestId('summary-risk')).toBeInTheDocument()
     expect(reads).toBeGreaterThanOrEqual(2)
     expect(posts).toBe(1)
@@ -105,6 +120,7 @@ describe('demo initialization', () => {
       return base(input, init)
     }))
     renderOverview()
+    await loadDemo()
     expect(await screen.findByText('瀏覽器工作階段已變更，Demo 尚未載入。請按「重試」重新建立連線。')).toBeInTheDocument()
     expect(posts).toBe(1)
     await userEvent.click(screen.getByRole('button', { name: '重試' }))
@@ -126,6 +142,7 @@ describe('demo initialization', () => {
       return base(input, init)
     }))
     const first = renderOverview()
+    await loadDemo()
     await vi.waitFor(() => expect(posts).toBe(1))
     first.unmount()
     renderOverview()
@@ -146,6 +163,7 @@ describe('demo initialization', () => {
       return base(input, init)
     }))
     renderOverview()
+    await loadDemo()
     expect(await screen.findByText('計畫無法執行或載入，請稍後再試。')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '重試' })).toBeEnabled()
     expect(posts).toBe(1)

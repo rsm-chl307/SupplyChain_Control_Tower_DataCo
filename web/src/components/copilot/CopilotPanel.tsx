@@ -137,14 +137,19 @@ export default function CopilotPanel({ runId, scenarios, pageScenario, docked, o
   useEffect(() => { if (open && docked) input.current?.focus() }, [open, docked])
 
   const target = last?.view_target
+  // Back in the browser may have left the opened page: then the bar offers it instead of calling it the page on screen.
+  const shown = target && [target, ...target.others].find((link) => navigation.isHere(link))
   if (folded && !docked && target && open) {
     return (
       <Box role="region" aria-label={t('web.copilot.title')} className="copilot-turn" sx={{ position: 'fixed', left: 12, right: 12,
         bottom: 'calc(12px + env(safe-area-inset-bottom))', zIndex: 1250, maxWidth: 560, mx: 'auto', p: 1.25, borderRadius: 3, border: 1, borderColor: 'primary.main', bgcolor: 'background.paper', boxShadow: 8 }}>
-        <Typography variant="caption" color="text.secondary" component="div" role="status" sx={{ px: 0.5 }}>{t('web.copilot.view.on_screen')}</Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600, px: 0.5, mb: 0.75 }}>{viewLabel([target, ...target.others].find((link) => navigation.isHere(link)) ?? target)}</Typography>
+        {shown ? <>
+          <Typography variant="caption" color="text.secondary" component="div" role="status" sx={{ px: 0.5 }}>{t('web.copilot.view.on_screen')}</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600, px: 0.5, mb: 0.75 }}>{viewLabel(shown)}</Typography>
+        </> : <Button fullWidth size="small" onClick={() => openView(target)} sx={{ justifyContent: 'flex-start', textAlign: 'left', mb: 0.75 }}>
+          {t('web.copilot.view.open', { view: viewLabel(target) })}</Button>}
         <Stack direction="row" spacing={1}>
-          {navigation.back && <Button size="small" startIcon={<ArrowBackIcon />} onClick={() => { navigation.goBack(); setFolded(false); onClose() }}>{t('web.copilot.view.back')}</Button>}
+          {shown && navigation.back && <Button size="small" startIcon={<ArrowBackIcon />} onClick={() => { navigation.goBack(); setFolded(false); onClose() }}>{t('web.copilot.view.back')}</Button>}
           <Box sx={{ flex: 1 }} />
           <Button size="small" onClick={() => { setFolded(false); onClose() }}>{t('web.copilot.panel.close')}</Button>
           <Button size="small" variant="contained" startIcon={<AutoAwesomeIcon />} onClick={() => setFolded(false)}>{t('web.copilot.view.answer')}</Button>

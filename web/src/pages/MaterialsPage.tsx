@@ -21,6 +21,7 @@ import { CustomizeView } from '../components/ViewPreferences'
 import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import { formatQuantity, shortWeek } from '../lib/format'
 import { useLabels } from '../lib/labels'
+import { useUrlTab } from '../lib/navigation'
 import { useScenario } from '../lib/useScenario'
 import { withReturn } from '../lib/contextLinks'
 
@@ -128,12 +129,12 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
   const { t } = useLabels()
   const scenarios = plan.scenarios ?? []
   const [scenario, setScenario] = useScenario(scenarios)
+  const [area, setArea] = useUrlTab('tab', ['impact', 'supply'])
   const prefs = useViewPreferences('materials', SECTIONS)
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const from = `${location.pathname}${location.search}`
   const supplier = params.get('supplier')
-  const area = params.get('tab') === 'supply' ? 'supply' : 'impact'
   const plant = params.get('plant'), material = params.get('material')
   const span = Number(params.get('range') ?? 1)
   const view = useMaterials(scenario, supplier, plant && material ? { plant, material } : null, [1, 4, 8, 0].includes(span) ? span : 1)
@@ -171,7 +172,7 @@ export default function MaterialsPage({ plan }: { plan: PlanSummary }) {
             {plant && material && <Button component={RouterLink} to={withReturn(`/risks?scenario=${encodeURIComponent(scenario)}`, from)}
               size="small">{t('web.ia.view_product_risk')}</Button>}
           </Stack>
-          <Tabs value={area} data-view-focus onChange={(_, next: string) => update({ tab: next === 'supply' ? next : null })} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
+          <Tabs value={area} data-view-focus onChange={(_, next: 'impact' | 'supply') => setArea(next)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { minHeight: 44 } }}>
             <Tab value="impact" label={t('web.materials.impact')} />
             <Tab value="supply" label={t('web.materials.supply')} />
           </Tabs>

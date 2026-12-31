@@ -57,10 +57,10 @@ function Signed({ account, onSignedOut }: { account: Account; onSignedOut: () =>
         window.google?.accounts.id.disableAutoSelect()
         // Back to the start; nothing that was open stays on the screen.
         void navigate('/specguard'); onSignedOut()
-        for (const key of ['case', 'aiPlan']) client.removeQueries({ queryKey: ['sg', key] })
+        for (const key of ['case', 'aiPlan', 'setup']) client.removeQueries({ queryKey: ['sg', key] })
       }
       // Other settings apply now, so everything except the workspace itself is asked again.
-      await client.resetQueries({ predicate: ({ queryKey: [a, b] }) => a === 'sg' && !['session', 'account', 'case', 'aiPlan', 'options'].includes(String(b)) })
+      await client.resetQueries({ predicate: ({ queryKey: [a, b] }) => a === 'sg' && !['session', 'account', 'case', 'aiPlan', 'options', 'setup'].includes(String(b)) })
       // Kept while it is asked again, so a draft that is open stays open after signing in.
       await client.invalidateQueries({ queryKey: OPTIONS })
     },

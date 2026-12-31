@@ -698,3 +698,15 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - PASSED on `b90eb69`: 111 of 120 correct, no critical failure, no refusal, US$0.2560. Development figure, not an accuracy.
 - The run stopped once because the plan context of the tool lives 300 s; the missing questions were asked again.
 - Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-31.md`. Not pushed, not deployed.
+
+## Copilot merged with the website and released — 2026-12-31
+
+- **Owner decision:** merge the current `main`, test, and publish if the checks are good.
+- Merged `main` at `ba6e267`. Three conflicts (page frame, Materials, Scenarios); the Copilot now follows the rule of the
+  website for Back: its "Back" returns to the earlier step, and Back in the browser restores the place without marking it again.
+  The tab of the Materials page is `tab=supply` in the address (`area=supply` for one day before).
+- Found in the browser and repaired: `ContextBack` stood twice after the automatic merge; on a phone the bar still named
+  the page of the answer after Back; the header broke into two lines beside the Copilot at 1280 px.
+- `src`, `api`, `data`, `examples` and `dashboard` are identical to the version that passed regression run 3, so its result stays valid.
+- Tests: web 153 passed; main suite 1411 and API 76, each with its one known failure; parity 11 passed.
+- Open: the official evaluation with unseen questions. Until then no accuracy may be quoted.

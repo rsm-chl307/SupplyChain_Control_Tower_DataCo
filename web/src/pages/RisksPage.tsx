@@ -22,6 +22,7 @@ import { useViewPreferences, type ViewSection } from '../lib/viewPreferences'
 import { formatPoints, formatSignedQuantity } from '../lib/format'
 import { isRatio, useLabels } from '../lib/labels'
 import { translateRisk } from '../lib/riskText'
+import { useGoUp } from '../lib/navigation'
 import { useScenario } from '../lib/useScenario'
 import { withReturn } from '../lib/contextLinks'
 
@@ -149,13 +150,14 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
   const sections = mode === 'product' ? PRODUCT_SECTIONS : mode === 'capacity' ? CAPACITY_SECTIONS : INVESTIGATION_SECTIONS
   const prefs = mode === 'product' ? productPrefs : mode === 'capacity' ? capacityPrefs : investigationPrefs
   const get = (key: string) => params.get(key)
-  const update = (changes: Record<string, string | null | undefined>) => setParams((p) => {
+  const { linkUp } = useGoUp()
+  const update = (changes: Record<string, string | null | undefined>, replace = false) => setParams((p) => {
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === undefined || value === '') p.delete(key)
       else p.set(key, value)
     }
     return p
-  })
+  }, { replace })
   const investigationUrl = (entry: InvestigationEntry) => {
     const query = new URLSearchParams({ scenario })
     for (const [key, value] of Object.entries(entry)) if (value) query.set(key, value)
@@ -169,7 +171,7 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
         subtitle={mode === 'product' ? t('web.risks.monitor_subtitle') : undefined}
         aside={<Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           <ScenarioSwitch scenarios={scenarios} value={scenario}
-            onChange={(s) => update({ scenario: s, plant: null, product: null, week: null, line: null })} />
+            onChange={(s) => update({ scenario: s, plant: null, product: null, week: null, line: null }, true)} />
           <CustomizeView sections={sections} values={prefs.values} onChange={prefs.change} onReset={prefs.reset} />
         </Stack>} />
       {view.isError && <Alert severity="error">{t('web.plan.failed')}</Alert>}
@@ -195,7 +197,7 @@ export default function RisksPage({ plan, mode }: { plan: PlanSummary; mode: 'pr
               onEntry={(entry) => update({ plant: entry.plant ?? null, product: entry.product ?? null, week: entry.week ?? null })}
               showPeers={investigationPrefs.visible('peers')} showAdjacent={investigationPrefs.visible('adjacent')}
               showEvidence={investigationPrefs.visible('evidence')} />
-            <Button component={Link} to={`/risks?scenario=${encodeURIComponent(scenario)}${get('product') ? `&product=${encodeURIComponent(get('product')!)}` : ''}`} sx={{ mt: 2 }}>{t('web.risks.back_product')}</Button>
+            <Button component={Link} {...linkUp(`/risks?scenario=${encodeURIComponent(scenario)}${get('product') ? `&product=${encodeURIComponent(get('product')!)}` : ''}`)} sx={{ mt: 2 }}>{t('web.risks.back_product')}</Button>
             <Button component={Link} to={withReturn(`/capacity?scenario=${encodeURIComponent(scenario)}${get('plant') ? `&plant=${encodeURIComponent(get('plant')!)}` : ''}`, `${location.pathname}${location.search}`)}
               sx={{ mt: 2 }}>{t('web.workspace.capacity')}</Button>
             <Button component={Link} to={withReturn(`/materials?scenario=${encodeURIComponent(scenario)}`, `${location.pathname}${location.search}`)}

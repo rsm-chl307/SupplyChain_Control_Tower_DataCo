@@ -16,7 +16,7 @@ export interface Finding {
   outcome: Outcome; reason: string; requirement: SpecValue; actions: Action[]
   extraction: { status: string; value: SpecValue | null; conflict_values?: SpecValue[] | null; authority?: string | null; context?: string | null; citation?: Citation | null } | null
 }
-export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null; origin?: { kind: string } | null }
+export interface Review { action: Action; actor: string; reason: string; value?: string | null; meets?: boolean | null; page?: number | null; cell?: string | null; origin?: { kind: string; basis?: AiBasis; shown_value?: string } | null }
 export interface PageImage { src: string; width: number; height: number }
 export type Box = [number, number, number, number]
 export interface CaseSummary {
@@ -37,13 +37,27 @@ export interface SpecConfig {
 export interface SpecSession { csrf_token: string; new: boolean; idle_hours: number }
 export interface AiStatus {
   configured: boolean; mode: 'live' | 'replay' | null; available: boolean; unlocked: boolean; until: number | null; blocked: boolean; model: string
+  design?: 'text' | 'fields' // fields: the AI reads every item and is compared with the rules (ADR-058)
 }
+/** What a person says a value is worth when the document does not (BASIS_OPEN) or calls it a reference (REFERENCE). */
+export type AiBasis = 'SUPPLIER_SPEC' | 'REFERENCE'
+/** What the person decides about a value that is read right but only partly meets the requirement. */
+export type AiDecision = 'MET' | 'NOT_MET' | 'ASK_SUPPLIER'
+/** What the rules would decide if a person took the value over; worked out by the service, nothing is stored. */
+export interface Preview { outcome: Outcome; reason: string }
+/** AS_WRITTEN: the text is in the document, but the program cannot make a value of it; a person types it. */
 export interface AiItem {
-  ctq_id: string; result: 'FILLED' | 'WARNED' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
-  quote: string | null; value?: string; said?: string | null; page?: number | null; cell?: string | null; box?: Box | null
+  ctq_id: string; result: 'FILLED' | 'WARNED' | 'CHECKED' | 'AGREED' | 'TWO_VALUES' | 'BASIS_OPEN' | 'REFERENCE' | 'AS_WRITTEN' | 'REJECTED' | 'NOT_STATED' | 'UNCLEAR'; check: string; warnings: { code: string; detail: string }[]
+  quote: string | null; value?: string; said?: string | null; may_be_spec?: boolean; page?: number | null; cell?: string | null; box?: Box | null
+  by?: ReadBy // RULES: read by the rules, and the AI did not confirm it
+  name?: string | null; limit?: string | null; worth?: string | null; condition?: string | null // words of the document
+  preview?: Preview
+  readings?: AiReading[] // the rules and the AI read different values; a person chooses
 }
+export type ReadBy = 'RULES' | 'AI'
+export type AiReading = Pick<AiItem, 'result' | 'warnings' | 'quote' | 'value' | 'may_be_spec' | 'page' | 'cell' | 'box' | 'preview'> & { by: ReadBy }
 /** stored_because: the model could not answer now, so the reply stored with the sample is shown. */
-export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; items: AiItem[]; images: Record<string, PageImage> }
+export interface AiResult { source: string; stored_because?: string | null; model: string; usd: number; design?: 'text' | 'fields'; seq?: number; runs?: number; again?: { max_usd: number; consent_required: boolean } | null; items: AiItem[]; images: Record<string, PageImage> }
 export interface AiPlan { open_items: number; calls: number; max_usd: number; refused: boolean; not_sent: string | null; result: AiResult | null; consent_required?: boolean; stored_sample?: boolean }
 /** supplier: asked only for a material in trial mode. */
 export type MaterialInput = Choice & { product_missing_ok: boolean; supplier: string | null }
@@ -59,7 +73,7 @@ export interface Account { client_id: string; nonce: string; email: string | nul
 export interface AdminStatus { configured: boolean; unlocked: boolean; until: number | null }
 export interface SettingVersion { version: number; reason: string; changed_by: string; changed_at: string; restored_from: number | null }
 export interface MaterialRow extends SettingVersion { code: string; label: string; label_zh: string; items: number }
-export type SettingLimits = Partial<Record<'lower' | 'upper' | 'nominal' | 'tol' | 'text', string>> & { allowed?: string[] }
+export type SettingLimits = Partial<Record<'lower' | 'upper' | 'nominal' | 'tol' | 'tol_plus' | 'tol_minus' | 'text', string>> & { allowed?: string[] }
 export interface SettingItem {
   ctq_id: string; name: string; name_zh: string; critical: boolean; shape: Shape; unit: string
   names_en: string[]; names_zh: string[]; limits: Record<string, SettingLimits>
@@ -147,9 +161,9 @@ export const spec = {
   aiUnlock: (password: string) => call<AiStatus>('POST', '/ai/unlock', { password }),
   aiLock: () => call<AiStatus>('POST', '/ai/lock', {}),
   aiPlan: (id: string) => call<AiPlan>('GET', `/cases/${id}/ai`),
-  aiRun: (c: SpecCase, actor: string, consent: boolean) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent }),
-  aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[]) =>
-    call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings }),
+  aiRun: (c: SpecCase, actor: string, consent: boolean, again = false) => call<AiResult>('POST', `/cases/${c.case_id}/ai`, { ...command(c, actor), consent, ...(again && { again }) }),
+  aiAccept: (c: SpecCase, actor: string, ctq_id: string, reason: string, confirmed_warnings: string[], basis: AiBasis | null = null, reading: ReadBy | null = null, decision: AiDecision | null = null) =>
+    call<SpecCase>('POST', `/cases/${c.case_id}/ai/accept`, { ...command(c, actor), ctq_id, reason, confirmed_warnings, basis, ...(reading && { reading }), ...(decision && { decision }) }),
   account: () => call<Account>('GET', '/account'),
   signIn: (credential: string) => call<Account>('POST', '/account/sign-in', { credential }),
   signOut: () => call<Account>('POST', '/account/sign-out', {}),
