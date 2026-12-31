@@ -692,3 +692,9 @@ With Owner approval, the files that tests read from the ignored `tmp/` folder we
 - Repaired what this check found: two more wordings of a wrong priority, and three causes of refused right answers. Free
   replay only; not asked again yet. Report: `docs/ai_copilot/evaluation/COPILOT_TARGETED_CHECK_2026-12-30.md`.
 - Not pushed, not deployed. A regression run needs Owner approval.
+
+## Copilot regression run 3 — 2026-12-31
+
+- PASSED on `b90eb69`: 111 of 120 correct, no critical failure, no refusal, US$0.2560. Development figure, not an accuracy.
+- The run stopped once because the plan context of the tool lives 300 s; the missing questions were asked again.
+- Report: `docs/ai_copilot/evaluation/COPILOT_REGRESSION_2026-12-31.md`. Not pushed, not deployed.
